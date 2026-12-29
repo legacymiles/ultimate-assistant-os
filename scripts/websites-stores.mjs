@@ -27,6 +27,7 @@ export const READ = {
   "social-personas:v1": "personas.ts",
   "src/lib/social-personas/types.ts": "personas.ts",
   "src/lib/client-review/store.ts": "/api/websites (client sites)",
+  "src/lib/vendor-sourcing/server/store.ts": "/api/websites (suppliers and their product pages)",
   queue_apps: "/api/websites (connected apps)",
   jarvis_memories: "/api/websites (memory)",
   app_state: "the synced copy of the keys above",

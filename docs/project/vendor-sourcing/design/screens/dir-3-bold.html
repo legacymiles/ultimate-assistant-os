@@ -1,0 +1,787 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sourcing Manifest — Direction 3 · Bold</title>
+<meta name="mockup-label" content="Bold — Night-Shift War Room (cinematic-ui · terminal-console)">
+<meta name="mockup-reading" content="The harness is the page: you talk, a light bar sweeps the five marketplaces, and vendor rows materialise into the manifest above it under a cyan-to-amber night gradient.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* ──────────────────────────────────────────────────────────────────────────
+   DIRECTION 3 · BOLD · lead cinematic-ui · layout TERMINAL-CONSOLE
+   Ground hue travel (measured off the base gradient stops):
+     top  #07232B = hue 193°   →   bottom #311B0B = hue 30°
+     = 163° of hue across the page. Never black, never a flat fill.
+   ────────────────────────────────────────────────────────────────────────── */
+:root{
+  --bone:#EDE6DA;
+  --bone-dim:#A99F92;
+  --amber:#F2A33C;
+  --amber-deep:#C87A1E;
+  --cyan:#4FD6E6;
+  --cyan-deep:#1D7F8E;
+  --hazard:#E8402A;
+  --ink:#0B1016;
+  --oxblood:#2A1016;
+  --rule:rgba(237,230,218,.14);
+  --rule-hot:rgba(242,163,60,.34);
+  --rule-cold:rgba(79,214,230,.30);
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+  --disp:"Saira Condensed","Archivo",Impact,sans-serif;
+  --dock:264px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  min-height:100%;
+  color:var(--bone);
+  font-family:var(--mono);
+  font-size:15px;
+  line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+  background:
+    linear-gradient(180deg,
+      #07232B 0%,
+      #0A1E27 10%,
+      #101823 24%,
+      #17131D 38%,
+      #210F18 50%,
+      #2A1016 60%,
+      #2E1512 72%,
+      #301A0D 86%,
+      #311B0B 100%);
+  background-attachment:fixed;
+  padding-bottom:calc(var(--dock) + 18px);
+}
+/* cold cyan wash where results arrive + sodium amber desk pool at the bottom */
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(120% 52% at 50% -8%, rgba(79,214,230,.26), rgba(79,214,230,0) 62%),
+    radial-gradient(90% 44% at 50% 104%, rgba(242,163,60,.30), rgba(242,163,60,0) 64%),
+    radial-gradient(70% 40% at 12% 44%, rgba(168,42,54,.16), rgba(168,42,54,0) 70%);
+}
+/* slow drifting light + lens vignette + letterbox bands */
+body::after{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:60;
+  background:
+    radial-gradient(130% 100% at 50% 50%, rgba(0,0,0,0) 48%, rgba(5,8,12,.55) 86%, rgba(3,5,8,.85) 100%),
+    repeating-linear-gradient(180deg, rgba(0,0,0,.14) 0 1px, rgba(0,0,0,0) 1px 4px);
+  mix-blend-mode:multiply;
+}
+.drift{
+  position:fixed;left:-40%;top:-30%;width:120%;height:90%;z-index:0;pointer-events:none;
+  background:radial-gradient(50% 50% at 50% 50%, rgba(79,214,230,.17), rgba(79,214,230,0) 70%);
+  animation:drift 34s ease-in-out infinite alternate;
+}
+@keyframes drift{from{transform:translate3d(0,0,0)}to{transform:translate3d(42%,16%,0)}}
+.letterbox{position:fixed;left:0;right:0;height:26px;z-index:70;pointer-events:none;background:linear-gradient(180deg,#05090D,#070C11)}
+.letterbox.top{top:0;border-bottom:1px solid var(--rule-cold);box-shadow:0 8px 26px rgba(0,0,0,.6)}
+.badge{
+  position:fixed;top:34px;right:14px;z-index:72;
+  font-family:var(--disp);font-weight:700;font-size:16px;letter-spacing:.16em;
+  color:#120B06;background:linear-gradient(180deg,var(--amber),var(--amber-deep));
+  padding:7px 12px;border:1px solid rgba(255,220,170,.5);
+  box-shadow:0 0 26px rgba(242,163,60,.42);
+}
+.wrap{position:relative;z-index:2;max-width:1440px;margin:0 auto;padding:46px 26px 0}
+
+/* ── header / headline state ─────────────────────────────────────────────── */
+.topbar{display:flex;flex-wrap:wrap;gap:14px;align-items:baseline;justify-content:space-between;
+  border-bottom:1px solid var(--rule-cold);padding-bottom:12px}
+.sys{font-size:15px;letter-spacing:.2em;color:var(--cyan)}
+.sys b{color:var(--bone);font-weight:700}
+.clock{font-size:15px;letter-spacing:.16em;color:var(--bone-dim)}
+.state{margin:26px 0 8px}
+.state .kicker{font-size:15px;letter-spacing:.3em;color:var(--cyan);margin-bottom:6px}
+.state h1{
+  font-family:var(--disp);font-weight:800;font-size:clamp(40px,7.4vw,86px);line-height:.92;
+  letter-spacing:.012em;margin:0;color:var(--bone);
+  text-shadow:0 0 44px rgba(79,214,230,.26);text-transform:uppercase;
+}
+.state h1 em{font-style:normal;color:var(--amber);text-shadow:0 0 38px rgba(242,163,60,.5)}
+.state .sub{margin-top:10px;font-size:16px;letter-spacing:.07em;color:var(--bone-dim);max-width:62ch}
+
+/* ── feature rail ────────────────────────────────────────────────────────── */
+.rail{display:grid;grid-template-columns:repeat(6,1fr);gap:1px;background:var(--rule);
+  border:1px solid var(--rule);margin:24px 0 0}
+.rail .cell{background:linear-gradient(180deg,rgba(10,22,30,.78),rgba(16,14,20,.72));
+  padding:13px 13px 14px;min-height:92px;display:flex;flex-direction:column;gap:5px}
+.rail .mk{display:flex;align-items:center;gap:8px}
+.rail svg{width:17px;height:17px;flex:none}
+.rail .lbl{font-family:var(--disp);font-weight:700;font-size:17px;letter-spacing:.11em;text-transform:uppercase;color:var(--bone)}
+.rail .ln{font-size:15px;line-height:1.35;color:var(--bone-dim)}
+.rail .cell:nth-child(n+4){background:linear-gradient(180deg,rgba(28,15,20,.74),rgba(36,20,14,.7))}
+
+/* ── query console ───────────────────────────────────────────────────────── */
+.console{margin-top:24px;border:1px solid var(--rule-cold);background:rgba(8,20,27,.56);
+  box-shadow:inset 0 1px 0 rgba(79,214,230,.16)}
+.console .hd{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  padding:11px 15px;border-bottom:1px solid var(--rule);font-size:15px;letter-spacing:.2em;color:var(--cyan)}
+.qline{padding:16px 15px 6px;display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.qline .caret{color:var(--amber);font-weight:700;font-size:19px;line-height:1.2}
+.qline .q{font-size:clamp(17px,2.1vw,25px);color:var(--bone);letter-spacing:.01em;
+  border-bottom:1px dashed var(--rule-hot);padding-bottom:4px;flex:1 1 320px}
+.markets{display:flex;flex-wrap:wrap;gap:1px;background:var(--rule);margin:14px 15px 15px;border:1px solid var(--rule)}
+.markets .m{background:rgba(6,18,25,.8);padding:8px 11px;font-size:15px;letter-spacing:.13em;
+  color:var(--bone-dim);flex:1 1 auto;text-align:center;min-width:120px}
+.markets .m b{display:block;color:var(--bone);font-weight:700;letter-spacing:.1em}
+
+/* ── lane selector (registry component stand-in) ─────────────────────────── */
+.lanes-wrap{margin:22px 0 0}
+.lanes-top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:9px}
+.lanes-top .t{font-family:var(--disp);font-weight:700;font-size:19px;letter-spacing:.17em;text-transform:uppercase}
+.compmark{font-size:15px;letter-spacing:.09em;color:var(--cyan-deep)}
+.lanes{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--rule);border:1px solid var(--rule-hot)}
+.lane{appearance:none;border:0;cursor:pointer;min-height:62px;padding:10px 12px;
+  background:rgba(12,18,26,.8);color:var(--bone-dim);font-family:var(--disp);font-weight:700;
+  font-size:19px;letter-spacing:.16em;text-transform:uppercase;transition:background .5s ease,color .5s ease;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.lane small{font-family:var(--mono);font-size:15px;font-weight:400;letter-spacing:.06em;text-transform:none;color:var(--bone-dim)}
+.lane:hover{background:rgba(79,214,230,.1);color:var(--bone)}
+.lane[aria-pressed="true"]{background:linear-gradient(180deg,rgba(242,163,60,.92),rgba(200,122,30,.86));color:#150D05;
+  box-shadow:0 0 34px rgba(242,163,60,.34) inset}
+.lane[aria-pressed="true"] small{color:#2B1A08}
+
+/* ── the sweep (signature / data-standout) ───────────────────────────────── */
+.sweep{position:relative;margin:22px 0 0;border:1px solid var(--rule-cold);overflow:hidden;
+  background:linear-gradient(180deg,rgba(7,24,32,.72),rgba(22,14,18,.66))}
+.sweep .hd{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:11px 15px;
+  border-bottom:1px solid var(--rule);font-size:15px;letter-spacing:.2em;color:var(--cyan)}
+.sweep .hd .st{color:var(--amber)}
+.lanesrc{position:relative}
+.src{display:grid;grid-template-columns:28px 1fr auto auto;gap:12px;align-items:center;
+  padding:0 15px;height:54px;border-bottom:1px solid rgba(237,230,218,.07);
+  font-size:16px;letter-spacing:.09em;color:var(--bone-dim);transition:color .4s ease,background .4s ease}
+.src:last-child{border-bottom:0}
+.src .n{font-size:15px;color:var(--cyan-deep)}
+.src .nm{font-family:var(--disp);font-weight:600;font-size:19px;letter-spacing:.14em;color:var(--bone-dim);text-transform:uppercase}
+.src .dots{height:1px;background:repeating-linear-gradient(90deg,var(--rule) 0 3px,transparent 3px 8px)}
+.src .hits{font-size:17px;color:var(--bone-dim);min-width:112px;text-align:right}
+.src .flag{font-size:15px;letter-spacing:.16em;min-width:92px;text-align:right;color:var(--bone-dim)}
+.src.live{background:rgba(79,214,230,.1);color:var(--bone)}
+.src.live .nm{color:var(--cyan);text-shadow:0 0 22px rgba(79,214,230,.6)}
+.src.live .flag{color:var(--cyan)}
+.src.done .nm{color:var(--bone)}
+.src.done .hits{color:var(--amber)}
+.src.done .flag{color:var(--amber-deep)}
+.lightbar{position:absolute;left:0;right:0;top:0;height:54px;pointer-events:none;opacity:0;
+  background:linear-gradient(90deg,rgba(79,214,230,0),rgba(79,214,230,.30) 40%,rgba(237,230,218,.5) 50%,rgba(242,163,60,.26) 62%,rgba(242,163,60,0));
+  box-shadow:0 0 42px rgba(79,214,230,.5);
+  transition:transform 900ms cubic-bezier(.33,.02,.2,1),opacity 420ms ease}
+.sweep .foot{padding:11px 15px;border-top:1px solid var(--rule);font-size:15px;letter-spacing:.1em;color:var(--bone-dim)}
+
+/* ── manifest ────────────────────────────────────────────────────────────── */
+.manifest{margin:26px 0 0}
+.mhd{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:9px}
+.mhd h2{font-family:var(--disp);font-weight:800;font-size:27px;letter-spacing:.14em;margin:0;text-transform:uppercase}
+.sample{font-size:15px;letter-spacing:.2em;color:#14100A;background:var(--amber);padding:5px 10px;font-weight:700}
+.tbl{border:1px solid var(--rule);background:rgba(8,14,20,.5)}
+.row{display:grid;align-items:start;gap:0;border-bottom:1px solid rgba(237,230,218,.08);
+  grid-template-columns:46px 1.85fr .95fr .62fr .56fr .5fr 1.35fr .64fr .82fr .58fr 1.05fr 1fr}
+.row:last-child{border-bottom:0}
+.row>*{padding:12px 9px;font-size:16px;line-height:1.35}
+.row.head{background:rgba(6,20,27,.86);border-bottom:1px solid var(--rule-cold);position:sticky;top:26px;z-index:3}
+.row.head>*{font-family:var(--disp);font-weight:700;font-size:16px;letter-spacing:.12em;color:var(--cyan);
+  text-transform:uppercase;padding-top:10px;padding-bottom:10px}
+.row.rec{transition:background .5s ease}
+.row.rec:nth-child(even){background:rgba(237,230,218,.022)}
+.row.rec:hover{background:rgba(79,214,230,.07)}
+.row .no{color:var(--bone-dim);font-size:15px}
+.row .vend{color:var(--bone);font-weight:500}
+.row .vend .brk{color:var(--amber);opacity:0;transition:opacity .5s ease}
+.row .cav{display:block;margin-top:6px;font-size:15px;letter-spacing:.05em;color:var(--hazard)}
+.row .mkt{color:var(--cyan);font-size:15px;letter-spacing:.08em}
+.row .num{font-variant-numeric:tabular-nums}
+.row .landed{color:var(--bone);font-weight:700}
+.row .moq .over{display:block;font-size:15px;color:var(--hazard);letter-spacing:.1em;margin-top:4px}
+.row .rel i{font-style:normal;display:block;height:4px;margin-top:6px;background:rgba(237,230,218,.14)}
+.row .rel i span{display:block;height:4px;background:linear-gradient(90deg,var(--cyan-deep),var(--cyan))}
+.row .mine{color:var(--bone-dim);font-size:15px}
+.row .mine.good{color:var(--bone)}
+.row .marg{color:var(--bone);font-variant-numeric:tabular-nums}
+.row.drop{animation:drop 620ms cubic-bezier(.16,.84,.26,1) both}
+@keyframes drop{from{opacity:0;transform:translateY(-16px);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
+.row.lockon{background:linear-gradient(90deg,rgba(242,163,60,.2),rgba(242,163,60,.05) 55%,rgba(242,163,60,0));
+  box-shadow:inset 3px 0 0 var(--amber), 0 0 48px rgba(242,163,60,.16)}
+.row.lockon .vend{color:#FFE7C4}
+.row.lockon .vend .brk{opacity:1}
+.row.lockon .landed{color:var(--amber);text-shadow:0 0 22px rgba(242,163,60,.5)}
+.stamp{display:inline-block;margin-top:7px;font-family:var(--disp);font-weight:800;font-size:16px;
+  letter-spacing:.2em;color:#160D04;background:var(--amber);padding:3px 8px;transform:rotate(-1.4deg)}
+.mfoot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:11px 2px 0;
+  font-size:15px;letter-spacing:.09em;color:var(--bone-dim)}
+
+/* ── landed cost readout ─────────────────────────────────────────────────── */
+.landedbox{margin:26px 0 30px;border:1px solid var(--rule-hot);
+  background:linear-gradient(180deg,rgba(26,16,14,.72),rgba(42,22,10,.6))}
+.landedbox .hd{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:11px 15px;
+  border-bottom:1px solid var(--rule);font-size:15px;letter-spacing:.2em;color:var(--amber)}
+.lgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--rule)}
+.lcell{background:rgba(18,12,12,.76);padding:14px 15px}
+.lcell .k{font-size:15px;letter-spacing:.18em;color:var(--bone-dim);margin-bottom:7px}
+.lcell .v{font-family:var(--disp);font-weight:700;font-size:34px;letter-spacing:.02em;line-height:1}
+.lcell.out{background:rgba(44,24,8,.8)}
+.lcell.out .v{color:var(--amber);font-size:42px;text-shadow:0 0 30px rgba(242,163,60,.45)}
+.odo{display:inline-flex;align-items:flex-start;line-height:1;font-variant-numeric:tabular-nums}
+.dgt{display:inline-block;height:1em;overflow:hidden;width:.58em}
+.dgt-s{display:block;transition:transform 900ms cubic-bezier(.16,.84,.26,1)}
+.dgt-s span{display:block;height:1em;text-align:center}
+.freight{display:flex;gap:1px;background:var(--rule);border-top:1px solid var(--rule);padding:0}
+.fbtn{appearance:none;border:0;cursor:pointer;flex:1 1 0;min-height:52px;background:rgba(16,12,12,.8);
+  color:var(--bone-dim);font-family:var(--disp);font-weight:700;font-size:18px;letter-spacing:.17em;text-transform:uppercase}
+.fbtn:hover{background:rgba(242,163,60,.14);color:var(--bone)}
+.fbtn[aria-pressed="true"]{background:rgba(242,163,60,.9);color:#160D04}
+
+/* ── docked harness ──────────────────────────────────────────────────────── */
+.harness{
+  position:fixed;left:0;right:0;bottom:0;z-index:55;height:var(--dock);
+  display:flex;flex-direction:column;
+  background:linear-gradient(180deg,rgba(24,13,10,.93),rgba(46,25,9,.96) 60%,rgba(54,30,10,.98));
+  border-top:1px solid var(--rule-hot);
+  box-shadow:0 -24px 70px rgba(0,0,0,.72), 0 -2px 0 rgba(242,163,60,.22) inset;
+  backdrop-filter:blur(7px)
+}
+.harness::before{content:"";position:absolute;left:0;right:0;top:-1px;height:26px;pointer-events:none;
+  background:linear-gradient(180deg,#05090D,rgba(5,9,13,0))}
+.hwrap{max-width:1440px;width:100%;margin:0 auto;padding:16px 26px 14px;display:flex;flex-direction:column;height:100%}
+.hhd{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:15px;letter-spacing:.2em;color:var(--amber);margin-bottom:8px}
+.hhd .live{color:var(--cyan)}
+.hhd .live b{display:inline-block;width:9px;height:9px;background:var(--cyan);margin-right:7px;
+  box-shadow:0 0 14px var(--cyan);animation:pulse 2.6s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.tape{flex:1 1 auto;overflow-y:auto;border:1px solid rgba(242,163,60,.2);background:rgba(10,7,6,.55);
+  padding:10px 13px;font-size:16px;line-height:1.55;scrollbar-width:thin}
+.tape p{margin:0 0 4px;opacity:0;transform:translateY(5px);animation:line 620ms ease forwards}
+@keyframes line{to{opacity:1;transform:none}}
+.tape .you{color:var(--bone)}
+.tape .you s{text-decoration:none;color:var(--amber);font-weight:700}
+.tape .sysl{color:var(--cyan)}
+.tape .ok{color:var(--amber)}
+.tape .dim{color:var(--bone-dim)}
+.compose{display:flex;gap:10px;margin-top:10px;align-items:stretch;flex-wrap:wrap}
+.compose .fieldlbl{position:absolute;left:-9999px}
+.compose input{flex:1 1 300px;min-height:56px;background:rgba(8,6,6,.7);border:1px solid rgba(242,163,60,.3);
+  color:var(--bone);font-family:var(--mono);font-size:16px;padding:0 14px;letter-spacing:.02em}
+.compose input::placeholder{color:#8E8478}
+.compose input:focus{outline:2px solid var(--cyan);outline-offset:-2px}
+.btn-primary{appearance:none;border:0;cursor:pointer;min-height:64px;padding:0 26px;
+  background:linear-gradient(180deg,var(--amber),var(--amber-deep));color:#140C04;
+  font-family:var(--disp);font-weight:800;font-size:22px;letter-spacing:.17em;text-transform:uppercase;
+  box-shadow:0 0 42px rgba(242,163,60,.42);transition:filter .3s ease,transform .3s ease;flex:0 0 auto}
+.btn-primary:hover{filter:brightness(1.1)}
+.btn-primary:active{transform:translateY(1px)}
+.btn-primary[disabled]{filter:grayscale(.5) brightness(.8);cursor:progress}
+.btn-ghost{appearance:none;cursor:pointer;min-height:56px;padding:0 18px;background:transparent;
+  border:1px solid var(--rule-cold);color:var(--cyan);font-family:var(--disp);font-weight:700;
+  font-size:18px;letter-spacing:.15em;text-transform:uppercase;flex:0 0 auto}
+.btn-ghost:hover{background:rgba(79,214,230,.12)}
+
+/* ── stacked records (phone / narrow) ────────────────────────────────────── */
+.recline{display:none}
+@media (max-width:1180px){
+  .rail{grid-template-columns:repeat(3,1fr)}
+  .row{grid-template-columns:1fr}
+  .row.head{display:none}
+  .row.rec{border-bottom:1px solid var(--rule);padding:4px 0 10px}
+  .row.rec>*{padding:5px 13px;display:grid;grid-template-columns:132px 1fr;gap:10px;font-size:16px}
+  .row.rec>*::before{content:attr(data-k);font-size:15px;letter-spacing:.15em;color:var(--cyan-deep)}
+  .row.rec>.vend{grid-template-columns:1fr;padding-top:12px}
+  .row.rec>.vend::before{display:none}
+  .row.rec>.no{grid-template-columns:1fr;color:var(--amber);font-size:15px;letter-spacing:.2em;padding-bottom:0}
+  .row.rec>.no::before{display:none}
+  .row .rel i{max-width:220px}
+  .lgrid{grid-template-columns:repeat(2,1fr)}
+}
+@media (max-width:780px){
+  :root{--dock:252px}
+  .wrap{padding:40px 14px 0}
+  .badge{font-size:15px;padding:6px 9px;top:32px;right:10px}
+  .rail{grid-template-columns:1fr;max-height:286px;overflow-y:auto;scrollbar-width:thin}
+  .rail .cell{min-height:0;flex-direction:row;align-items:flex-start;gap:11px;padding:12px}
+  .rail .mk{flex:0 0 auto;padding-top:1px}
+  .rail .txt{display:flex;flex-direction:column;gap:3px}
+  .lanes{grid-template-columns:1fr}
+  .lane{min-height:56px;flex-direction:row;gap:10px;justify-content:space-between;padding:10px 14px;text-align:left}
+  .src{grid-template-columns:24px 1fr auto;height:auto;padding:11px 12px;gap:9px}
+  .src .dots{display:none}
+  .src .flag{min-width:0}
+  .lightbar{height:50px}
+  .lgrid{grid-template-columns:1fr}
+  .lcell.out .v{font-size:38px}
+  .hwrap{padding:14px 14px 12px}
+  .compose{flex-direction:column}
+  .btn-primary{width:100%;font-size:20px;letter-spacing:.13em;padding:0 12px}
+  .btn-ghost{width:100%}
+  .state h1{font-size:40px}
+  .freight{flex-wrap:wrap}
+  .fbtn{flex:1 1 30%}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+</style>
+</head>
+<body>
+<div class="drift" aria-hidden="true"></div>
+<div class="letterbox top" aria-hidden="true"></div>
+<div class="badge">DIR 3 · BOLD · WAR ROOM</div>
+
+<div class="wrap">
+
+  <div class="topbar">
+    <div class="sys">JARVIS SOURCING HARNESS <b>v3</b> · NIGHT SHIFT · CHANNEL <b>CN-WHOLESALE</b></div>
+    <div class="clock" id="clock">03:14 LOCAL · 16:14 CST SHENZHEN</div>
+  </div>
+
+  <section class="state">
+    <div class="kicker">SOURCING MANIFEST · SESSION 0412</div>
+    <h1 id="headline">132 HITS SWEPT<br><em id="headline2">7 VENDORS ON THE BOARD</em></h1>
+    <p class="sub" id="substate">Five marketplaces crossed. Cheapest locked on. Ask the harness for anything else — it searches, compares, costs it out and writes to your vendor database.</p>
+  </section>
+
+  <!-- FEATURE RAIL -->
+  <nav class="rail" data-rail="manifest" aria-label="What this page does">
+    <div class="cell">
+      <div class="mk"><svg viewBox="0 0 24 24" fill="none" stroke="#4FD6E6" stroke-width="2"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
+      <span class="lbl">Find vendors</span></div>
+      <div class="txt"><div class="ln">Sweep 5 marketplaces for factory-direct clothing.</div></div>
+    </div>
+    <div class="cell">
+      <div class="mk"><svg viewBox="0 0 24 24" fill="none" stroke="#4FD6E6" stroke-width="2"><path d="M4 4v16M12 4v16M20 4v16"/></svg>
+      <span class="lbl">Compare side by side</span></div>
+      <div class="txt"><div class="ln">Price, MOQ, GSM, fabric and reviews in one column set.</div></div>
+    </div>
+    <div class="cell">
+      <div class="mk"><svg viewBox="0 0 24 24" fill="none" stroke="#4FD6E6" stroke-width="2"><path d="M3 20h18M6 20V9M12 20V4M18 20v-7"/></svg>
+      <span class="lbl">Landed cost</span></div>
+      <div class="txt"><div class="ln">Unit + freight + duty → real cost per piece and margin.</div></div>
+    </div>
+    <div class="cell">
+      <div class="mk"><svg viewBox="0 0 24 24" fill="none" stroke="#F2A33C" stroke-width="2"><path d="M4 8h16v12H4z"/><path d="M4 8 12 3l8 5"/></svg>
+      <span class="lbl">Samples</span></div>
+      <div class="txt"><div class="ln">Request, track and log every sample order.</div></div>
+    </div>
+    <div class="cell">
+      <div class="mk"><svg viewBox="0 0 24 24" fill="none" stroke="#F2A33C" stroke-width="2"><path d="M4 5h16v11H9l-5 4z"/></svg>
+      <span class="lbl">Messages</span></div>
+      <div class="txt"><div class="ln">Negotiate with suppliers without leaving the board.</div></div>
+    </div>
+    <div class="cell">
+      <div class="mk"><svg viewBox="0 0 24 24" fill="none" stroke="#F2A33C" stroke-width="2"><path d="M12 3.5 14.6 9l6 .8-4.3 4.2 1 6-5.3-2.9L6.7 20l1-6L3.4 9.8 9.4 9z"/></svg>
+      <span class="lbl">My ratings</span></div>
+      <div class="txt"><div class="ln">Your 1–10 score and would-order-again flag, kept forever.</div></div>
+    </div>
+  </nav>
+
+  <!-- QUERY CONSOLE -->
+  <section class="console" aria-label="Active sourcing query">
+    <div class="hd"><span>ACTIVE QUERY</span><span>SCOPE · FACTORY-DIRECT ONLY · TRADE ASSURANCE PREFERRED</span></div>
+    <div class="qline">
+      <span class="caret" aria-hidden="true">&gt;</span>
+      <span class="q">380gsm boxy hoodie, blank, MOQ under 50</span>
+    </div>
+    <div class="markets" aria-label="Marketplaces searched">
+      <div class="m"><b>ALIBABA</b>trade assurance</div>
+      <div class="m"><b>1688</b>domestic CN prices</div>
+      <div class="m"><b>ALIEXPRESS</b>low MOQ / test runs</div>
+      <div class="m"><b>MADE-IN-CHINA</b>audited factories</div>
+      <div class="m"><b>GLOBAL SOURCES</b>export-ready</div>
+    </div>
+  </section>
+
+  <!-- LANE SELECTOR -->
+  <div class="lanes-wrap">
+    <div class="lanes-top">
+      <div class="t">Rank the board by</div>
+      <div class="compmark">data-component · shadcn/ui Tabs → segmented lane selector</div>
+    </div>
+    <div class="lanes" role="group" aria-label="Ranking lane" data-component="shadcn/ui tabs (segmented lane selector) + magicui number-ticker (odometer figures)">
+      <button class="lane" type="button" data-lane="cheapest" aria-pressed="true">Cheapest<small>lowest unit price first</small></button>
+      <button class="lane" type="button" data-lane="quality" aria-pressed="false">Best quality<small>GSM + reliability + my score</small></button>
+      <button class="lane" type="button" data-lane="value" aria-pressed="false">Best value<small>quality you can actually afford</small></button>
+    </div>
+  </div>
+
+  <!-- THE SWEEP · SIGNATURE -->
+  <section class="sweep" data-standout="marketplace sweep: a light bar crosses all five sources, each reports its hit count, rows drop in newest-first and the winner locks on" aria-label="Marketplace sweep">
+    <div class="hd"><span>MARKETPLACE SWEEP · SIGNATURE</span><span class="st" id="sweepState">READY — PRESS RUN SOURCING SWEEP</span></div>
+    <div class="lanesrc" id="srcList">
+      <div class="lightbar" id="lightbar" aria-hidden="true"></div>
+      <div class="src" data-m="ALIBABA"><span class="n">01</span><span class="nm">Alibaba</span><span class="dots"></span><span class="hits">— hits</span><span class="flag">QUEUED</span></div>
+      <div class="src" data-m="1688"><span class="n">02</span><span class="nm">1688</span><span class="dots"></span><span class="hits">— hits</span><span class="flag">QUEUED</span></div>
+      <div class="src" data-m="ALIEXPRESS"><span class="n">03</span><span class="nm">AliExpress</span><span class="dots"></span><span class="hits">— hits</span><span class="flag">QUEUED</span></div>
+      <div class="src" data-m="MADE-IN-CHINA"><span class="n">04</span><span class="nm">Made-in-China</span><span class="dots"></span><span class="hits">— hits</span><span class="flag">QUEUED</span></div>
+      <div class="src" data-m="GLOBAL SOURCES"><span class="n">05</span><span class="nm">Global Sources</span><span class="dots"></span><span class="hits">— hits</span><span class="flag">QUEUED</span></div>
+    </div>
+    <div class="foot" id="sweepFoot">Rows materialise into the manifest below as each source is crossed · newest first.</div>
+  </section>
+
+  <!-- MANIFEST -->
+  <section class="manifest" aria-label="Sourcing manifest">
+    <div class="mhd">
+      <h2>The manifest · <span id="laneName">cheapest</span></h2>
+      <span class="sample">SAMPLE DATA · ILLUSTRATIVE ROWS, NOT REAL QUOTES</span>
+    </div>
+    <div class="tbl" id="tbl">
+      <div class="row head" aria-hidden="false">
+        <span>#</span><span>Vendor</span><span>Market</span><span>Unit</span><span>MOQ</span><span>GSM</span>
+        <span>Fabric</span><span>Ship/pc</span><span>Landed/pc</span><span>Rel.</span><span>My rating</span><span>Margin</span>
+      </div>
+      <div id="rows"></div>
+    </div>
+    <div class="mfoot">
+      <span>7 of 132 hits kept · 3 written to vendor database · duty 16.5% applied to every landed figure</span>
+      <span>RESALE PRICE HELD AT $29.99 ACROSS THE BOARD</span>
+    </div>
+  </section>
+
+  <!-- LANDED COST READOUT -->
+  <section class="landedbox" aria-label="Landed cost readout">
+    <div class="hd"><span>LANDED COST · <span id="lcVendor">SHANTOU RUIXIN KNITWEAR</span></span><span>ODOMETER FIGURES · RECALCULATES LIVE</span></div>
+    <div class="lgrid">
+      <div class="lcell"><div class="k">UNIT PRICE</div><div class="v"><span class="odo" id="odoUnit">$5.95</span></div></div>
+      <div class="lcell"><div class="k">QTY ORDERED</div><div class="v"><span class="odo" id="odoQty">300</span></div></div>
+      <div class="lcell"><div class="k">FREIGHT · <span id="lcMode">SEA</span></div><div class="v"><span class="odo" id="odoShip">$1.60</span></div></div>
+      <div class="lcell"><div class="k">DUTY RATE</div><div class="v"><span class="odo" id="odoDuty">16.5</span>%</div></div>
+      <div class="lcell out"><div class="k">→ COST PER PIECE</div><div class="v"><span class="odo" id="odoLanded">$8.01</span></div></div>
+      <div class="lcell"><div class="k">SUGGESTED RETAIL</div><div class="v"><span class="odo" id="odoRetail">$29.99</span></div></div>
+      <div class="lcell"><div class="k">MARGIN</div><div class="v"><span class="odo" id="odoMargin">73</span>%</div></div>
+      <div class="lcell"><div class="k">PROFIT · FULL RUN</div><div class="v"><span class="odo" id="odoProfit">$6594</span></div></div>
+    </div>
+    <div class="freight" role="group" aria-label="Freight mode">
+      <button class="fbtn" type="button" data-mode="SEA" aria-pressed="true">Sea freight</button>
+      <button class="fbtn" type="button" data-mode="AIR" aria-pressed="false">Air freight</button>
+      <button class="fbtn" type="button" data-mode="EXPRESS" aria-pressed="false">Express courier</button>
+    </div>
+  </section>
+
+</div><!-- /wrap -->
+
+<!-- DOCKED HARNESS -->
+<section class="harness" data-harness aria-label="Jarvis sourcing harness">
+  <div class="hwrap">
+    <div class="hhd">
+      <span>JARVIS HARNESS · DOCKED · IT OPERATES THIS BOARD</span>
+      <span class="live"><b aria-hidden="true"></b><span id="harnessState">LISTENING</span></span>
+    </div>
+    <div class="tape" id="tape" aria-live="polite">
+      <p class="you">&gt; <s>find me 400gsm hoodies under $9 with MOQ 30</s></p>
+      <p class="sysl">SEARCHING ALIBABA · 1688 · ALIEXPRESS · MADE-IN-CHINA · GLOBAL SOURCES …</p>
+      <p class="dim">34 HITS · 9 UNDER MOQ 30</p>
+      <p class="ok">SAVED 3 TO VENDOR DB · RANKED BY VALUE</p>
+      <p class="dim">manifest updated · landed cost recalculated at duty 16.5% · sea freight</p>
+    </div>
+    <div class="compose">
+      <label class="fieldlbl" for="say">Tell the harness what to source</label>
+      <input id="say" type="text" placeholder="Ask: &quot;compare row 2 and row 5 on GSM and reliability, then message both for a 30pc sample price&quot;">
+      <button class="btn-ghost" type="button" id="sampleBtn">Request samples</button>
+      <button class="btn-primary" type="button" id="runBtn" data-primary>Run sourcing sweep</button>
+    </div>
+  </div>
+</section>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ── SAMPLE DATA · verbatim from the spec ─────────────────────────────── */
+  var ROWS = [
+    {n:1, vendor:"Nanchang Yiyang Garment", mkt:"1688",           unit:6.80, moq:100, gsm:340, fab:"80/20 cotton-poly fleece",  ship:1.95, landed:9.12,  rel:71, mine:"—",               marg:"70% @ $29.99"},
+    {n:2, vendor:"Dongguan Hongtu Apparel", mkt:"ALIBABA",        unit:8.40, moq:50,  gsm:400, fab:"100% cotton french terry",  ship:2.10, landed:11.02, rel:88, mine:"8/10 · reorder",  marg:"63% @ $29.99"},
+    {n:3, vendor:"Quanzhou Jinjiang Knit",  mkt:"ALIBABA",        unit:7.25, moq:30,  gsm:380, fab:"95/5 cotton-spandex",       ship:2.40, landed:10.11, rel:64, mine:"5/10 · no",       marg:"66% @ $29.99"},
+    {n:4, vendor:"Yiwu Chenxi Trading",     mkt:"ALIEXPRESS",     unit:9.90, moq:5,   gsm:320, fab:"60/40 cotton-poly",         ship:3.10, landed:13.42, rel:52, mine:"—",               marg:"55% @ $29.99"},
+    {n:5, vendor:"Hangzhou Luoqi Textile",  mkt:"MADE-IN-CHINA",  unit:7.95, moq:200, gsm:450, fab:"100% cotton heavy fleece",  ship:1.70, landed:10.04, rel:93, mine:"9/10 · reorder",  marg:"67% @ $29.99"},
+    {n:6, vendor:"Guangzhou Weiyi Fashion", mkt:"GLOBAL SOURCES", unit:11.20,moq:100, gsm:420, fab:"70/30 cotton-poly brushed", ship:2.05, landed:14.09, rel:79, mine:"7/10 · maybe",    marg:"53% @ $29.99"},
+    {n:7, vendor:"Shantou Ruixin Knitwear", mkt:"1688",           unit:5.95, moq:300, gsm:280, fab:"100% poly fleece",          ship:1.60, landed:8.01,  rel:58, mine:"3/10 · no",       marg:"73% @ $29.99",
+       caveat:"CAVEAT · 280 GSM, 100% POLY — THIN AND PILLS. CHEAPEST IS NOT BEST."}
+  ];
+
+  var LANES = {
+    cheapest:{order:[7,1,3,5,2,4,6], win:7, label:"cheapest",     stamp:"CHEAPEST",     line:"RE-RANKED BY UNIT PRICE · ROW 7 LOCKED ON · QUALITY CAVEAT FLAGGED"},
+    quality: {order:[5,2,6,1,3,7,4], win:5, label:"best quality", stamp:"BEST QUALITY", line:"RE-RANKED BY GSM + RELIABILITY + MY SCORE · ROW 5 LOCKED ON"},
+    value:   {order:[2,5,1,3,7,6,4], win:2, label:"best value",   stamp:"BEST VALUE",   line:"RE-RANKED BY VALUE · ROW 2 LOCKED ON · 400 GSM AT 88 RELIABILITY"}
+  };
+
+  var MARKETS = [
+    {m:"ALIBABA",        hits:34, note:"9 UNDER MOQ 50"},
+    {m:"1688",           hits:61, note:"CN DOMESTIC"},
+    {m:"ALIEXPRESS",     hits:18, note:"LOW MOQ"},
+    {m:"MADE-IN-CHINA",  hits:12, note:"AUDITED"},
+    {m:"GLOBAL SOURCES", hits:7,  note:"EXPORT"}
+  ];
+
+  var FREIGHT = {SEA:{add:0, days:"28-34 DAYS"}, AIR:{add:1.80, days:"8-11 DAYS"}, EXPRESS:{add:3.50, days:"4-6 DAYS"}};
+
+  var $  = function(s){return document.querySelector(s);};
+  var $$ = function(s){return Array.prototype.slice.call(document.querySelectorAll(s));};
+  var rowsEl = $("#rows");
+  var lane = "cheapest";
+  var mode = "SEA";
+  var busy = false;
+
+  function money(v){ return "$" + v.toFixed(2); }
+  function byN(n){ for(var i=0;i<ROWS.length;i++){ if(ROWS[i].n===n) return ROWS[i]; } return null; }
+
+  /* ── odometer figures ─────────────────────────────────────────────────── */
+  function odo(el, text){
+    if(!el) return;
+    var want = String(text);
+    if(el.getAttribute("data-val") === want) return;
+    el.setAttribute("data-val", want);
+    el.innerHTML = "";
+    var reels = [];
+    for(var i=0;i<want.length;i++){
+      var ch = want.charAt(i);
+      if(ch >= "0" && ch <= "9"){
+        var d = document.createElement("span"); d.className = "dgt";
+        var st = document.createElement("span"); st.className = "dgt-s";
+        for(var k=0;k<=9;k++){ var s = document.createElement("span"); s.textContent = String(k); st.appendChild(s); }
+        d.appendChild(st); el.appendChild(d);
+        reels.push([st, Number(ch)]);
+      } else {
+        var lit = document.createElement("span"); lit.textContent = ch; el.appendChild(lit);
+      }
+    }
+    requestAnimationFrame(function(){
+      reels.forEach(function(r, idx){
+        setTimeout(function(){ r[0].style.transform = "translateY(-" + (r[1] * 10) + "%)"; }, idx * 55);
+      });
+    });
+  }
+
+  /* ── manifest render ──────────────────────────────────────────────────── */
+  function rowNode(r, rank){
+    var el = document.createElement("div");
+    el.className = "row rec";
+    el.setAttribute("data-n", r.n);
+    var over = r.moq > 50 ? '<span class="over">OVER MOQ · TARGET 50</span>' : "";
+    var cav  = r.caveat ? '<span class="cav">' + r.caveat + "</span>" : "";
+    el.innerHTML =
+      '<span class="no" data-k="RANK">' + (rank < 10 ? "0" : "") + rank + ' / ROW ' + r.n + '</span>' +
+      '<span class="vend" data-k="VENDOR"><span class="brk">[ </span>' + r.vendor + '<span class="brk"> ]</span>' + cav + '</span>' +
+      '<span class="mkt"  data-k="MARKET">' + r.mkt + '</span>' +
+      '<span class="num"  data-k="UNIT">' + money(r.unit) + '</span>' +
+      '<span class="num moq" data-k="MOQ">' + r.moq + over + '</span>' +
+      '<span class="num"  data-k="GSM">' + r.gsm + '</span>' +
+      '<span class="fab"  data-k="FABRIC">' + r.fab + '</span>' +
+      '<span class="num"  data-k="SHIP/PC">' + money(r.ship) + '</span>' +
+      '<span class="num landed" data-k="LANDED/PC" data-landed="' + r.landed + '">' + money(r.landed) + '</span>' +
+      '<span class="num rel" data-k="RELIABILITY">' + r.rel + '/100<i><span style="width:' + r.rel + '%"></span></i></span>' +
+      '<span class="mine' + (r.mine === "—" ? "" : " good") + '" data-k="MY RATING">' + r.mine + '</span>' +
+      '<span class="marg" data-k="MARGIN">' + r.marg + '</span>';
+    return el;
+  }
+
+  function paint(animate){
+    var cfg = LANES[lane];
+    rowsEl.innerHTML = "";
+    cfg.order.forEach(function(n, i){
+      var el = rowNode(byN(n), i + 1);
+      if(animate){ el.classList.add("drop"); el.style.animationDelay = (i * 70) + "ms"; }
+      rowsEl.appendChild(el);
+    });
+    $("#laneName").textContent = cfg.label;
+    lockOn(cfg.win, false);
+  }
+
+  /* ── lock-on: brackets + count-up of the landed cost ──────────────────── */
+  function lockOn(n, countUp){
+    $$("#rows .row.rec").forEach(function(el){
+      el.classList.remove("lockon");
+      var st = el.querySelector(".stamp");
+      if(st) st.parentNode.removeChild(st);
+    });
+    var row = rowsEl.querySelector('.row.rec[data-n="' + n + '"]');
+    if(!row) return;
+    row.classList.add("lockon");
+    var stamp = document.createElement("span");
+    stamp.className = "stamp";
+    stamp.textContent = LANES[lane].stamp + " · LOCKED ON";
+    row.querySelector(".marg").appendChild(stamp);
+
+    var cell = row.querySelector(".landed");
+    var target = Number(cell.getAttribute("data-landed"));
+    if(countUp){
+      var t0 = null, dur = 1100;
+      function step(ts){
+        if(t0 === null) t0 = ts;
+        var p = Math.min(1, (ts - t0) / dur);
+        var e = 1 - Math.pow(1 - p, 3);
+        cell.textContent = money(target * e);
+        if(p < 1) requestAnimationFrame(step);
+      }
+      cell.textContent = "$0.00";
+      requestAnimationFrame(step);
+    } else {
+      cell.textContent = money(target);
+    }
+    readout(byN(n));
+  }
+
+  /* ── landed cost readout ──────────────────────────────────────────────── */
+  function readout(r){
+    var ship   = r.ship + FREIGHT[mode].add;
+    var landed = r.landed + FREIGHT[mode].add;
+    var margin = Math.round(((29.99 - landed) / 29.99) * 100);
+    var profit = Math.round((29.99 - landed) * r.moq);
+    $("#lcVendor").textContent = r.vendor.toUpperCase();
+    $("#lcMode").textContent = mode;
+    odo($("#odoUnit"),   money(r.unit));
+    odo($("#odoQty"),    String(r.moq));
+    odo($("#odoShip"),   money(ship));
+    odo($("#odoDuty"),   "16.5");
+    odo($("#odoLanded"), money(landed));
+    odo($("#odoRetail"), "$29.99");
+    odo($("#odoMargin"), String(margin));
+    odo($("#odoProfit"), "$" + profit);
+  }
+
+  /* ── harness tape ─────────────────────────────────────────────────────── */
+  function say(cls, text){
+    var tape = $("#tape");
+    var p = document.createElement("p");
+    p.className = cls;
+    p.textContent = text;
+    tape.appendChild(p);
+    tape.scrollTop = tape.scrollHeight;
+    while(tape.children.length > 40) tape.removeChild(tape.firstChild);
+    return p;
+  }
+
+  /* ── THE SWEEP · signature ────────────────────────────────────────────── */
+  function sweep(){
+    if(busy) return;
+    busy = true;
+    var btn = $("#runBtn");
+    btn.disabled = true;
+    btn.textContent = "Sweeping…";
+    $("#harnessState").textContent = "WORKING";
+    $("#sweepState").textContent = "SWEEPING · 5 SOURCES";
+    $("#headline").innerHTML = 'SWEEP RUNNING<br><em id="headline2">CROSSING 5 MARKETPLACES</em>';
+    $("#substate").textContent = "A light bar is crossing each source in turn. Hits report as it passes; rows drop into the manifest newest-first.";
+    rowsEl.innerHTML = "";
+
+    var items = $$("#srcList .src");
+    items.forEach(function(el){
+      el.className = "src";
+      el.querySelector(".hits").textContent = "— hits";
+      el.querySelector(".flag").textContent = "QUEUED";
+    });
+    var bar = $("#lightbar");
+    bar.style.opacity = "1";
+    bar.style.transform = "translateY(0)";
+
+    say("you", "> run sourcing sweep — 380gsm boxy hoodie, blank, MOQ under 50");
+    say("sysl", "SEARCHING ALIBABA · 1688 · ALIEXPRESS · MADE-IN-CHINA · GLOBAL SOURCES …");
+
+    var total = 0;
+    var step = 900;
+
+    MARKETS.forEach(function(mk, i){
+      setTimeout(function(){
+        var el = items[i];
+        bar.style.transform = "translateY(" + el.offsetTop + "px)";
+        items.forEach(function(x){ x.classList.remove("live"); });
+        el.classList.add("live");
+        el.querySelector(".flag").textContent = "CROSSING";
+        $("#sweepState").textContent = "SWEEPING · " + mk.m;
+      }, i * step);
+
+      setTimeout(function(){
+        var el = items[i];
+        el.classList.remove("live");
+        el.classList.add("done");
+        el.querySelector(".hits").textContent = mk.hits + " hits";
+        el.querySelector(".flag").textContent = mk.note;
+        total += mk.hits;
+        say("dim", mk.m + " · " + mk.hits + " HITS · " + mk.note + " · RUNNING TOTAL " + total);
+        $("#headline").innerHTML = total + ' HITS SWEPT<br><em>' + (i + 1) + ' OF 5 SOURCES CROSSED</em>';
+      }, i * step + step - 180);
+    });
+
+    // rows materialise newest-first, then the winner locks on
+    var afterSweep = MARKETS.length * step;
+    var order = LANES[lane].order.slice();
+    order.slice().reverse().forEach(function(n, i){
+      setTimeout(function(){
+        var rank = order.indexOf(n) + 1;
+        var el = rowNode(byN(n), rank);
+        el.classList.add("drop");
+        rowsEl.insertBefore(el, rowsEl.firstChild);
+        say("dim", "ROW " + n + " MATERIALISED · " + byN(n).vendor + " · LANDED " + money(byN(n).landed));
+      }, afterSweep + 150 + i * 230);
+    });
+
+    setTimeout(function(){
+      bar.style.opacity = "0";
+      lockOn(LANES[lane].win, true);
+      $("#sweepState").textContent = "SWEEP COMPLETE · 132 HITS";
+      $("#headline").innerHTML = '132 HITS SWEPT<br><em>7 VENDORS ON THE BOARD</em>';
+      $("#substate").textContent = "Five marketplaces crossed. " + LANES[lane].label.toUpperCase() + " locked on. Ask the harness for anything else — it searches, compares, costs it out and writes to your vendor database.";
+      $("#sweepFoot").textContent = "LAST SWEEP: 132 hits across 5 sources · 7 kept · 3 written to the vendor database · duty 16.5% applied.";
+      say("ok", "132 HITS · 7 KEPT · SAVED 3 TO VENDOR DB · " + LANES[lane].line);
+      $("#harnessState").textContent = "LISTENING";
+      btn.disabled = false;
+      btn.textContent = "Run sourcing sweep";
+      busy = false;
+    }, afterSweep + 150 + order.length * 230 + 420);
+  }
+
+  /* ── controls ─────────────────────────────────────────────────────────── */
+  $$(".lane").forEach(function(b){
+    b.addEventListener("click", function(){
+      if(busy) return;
+      $$(".lane").forEach(function(x){ x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+      lane = b.getAttribute("data-lane");
+      paint(true);
+      setTimeout(function(){ lockOn(LANES[lane].win, true); }, 520);
+      say("you", "> rank by " + LANES[lane].label);
+      say("ok", LANES[lane].line);
+    });
+  });
+
+  $$(".fbtn").forEach(function(b){
+    b.addEventListener("click", function(){
+      $$(".fbtn").forEach(function(x){ x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+      mode = b.getAttribute("data-mode");
+      readout(byN(LANES[lane].win));
+      say("you", "> cost it on " + mode.toLowerCase() + " freight");
+      say("sysl", mode + " · " + FREIGHT[mode].days + " · LANDED COST RECALCULATED AT DUTY 16.5%");
+    });
+  });
+
+  $("#runBtn").addEventListener("click", sweep);
+
+  $("#sampleBtn").addEventListener("click", function(){
+    var r = byN(LANES[lane].win);
+    say("you", "> request samples from " + r.vendor);
+    say("sysl", "MESSAGING " + r.mkt + " SUPPLIER · 2 PCS · " + r.gsm + " GSM · " + r.fab.toUpperCase());
+    say("ok", "SAMPLE REQUEST SENT · TRACKED IN SAMPLES · ETA 9-14 DAYS · $" + (r.unit * 2 + 18).toFixed(2) + " INC. COURIER");
+  });
+
+  $("#say").addEventListener("keydown", function(e){
+    if(e.key !== "Enter" || !this.value.trim()) return;
+    var v = this.value.trim();
+    this.value = "";
+    say("you", "> " + v);
+    say("sysl", "PARSING · ROUTING TO 5 MARKETPLACES · APPLYING LANE " + LANES[lane].label.toUpperCase());
+    setTimeout(function(){ say("ok", "UNDERSTOOD · PRESS RUN SOURCING SWEEP TO EXECUTE AGAINST THE LIVE BOARD"); }, 700);
+  });
+
+  /* ── boot ─────────────────────────────────────────────────────────────── */
+  paint(true);
+  MARKETS.forEach(function(mk, i){
+    var el = $$("#srcList .src")[i];
+    el.classList.add("done");
+    el.querySelector(".hits").textContent = mk.hits + " hits";
+    el.querySelector(".flag").textContent = mk.note;
+  });
+  setTimeout(function(){ lockOn(LANES[lane].win, true); }, 900);
+})();
+</script>
+</body>
+</html>

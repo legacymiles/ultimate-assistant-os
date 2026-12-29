@@ -34,7 +34,8 @@ export type PurposeId =
   | "content"
   | "forms"
   | "assets"
-  | "music";
+  | "music"
+  | "sourcing";
 
 export interface Purpose {
   id: PurposeId;
@@ -372,6 +373,35 @@ export const PURPOSES: Purpose[] = [
       "record_set",
       "record_capture",
     ],
+  },
+  {
+    // Wholesale Vendor Sourcing (/apps/vendor-sourcing). The owner, 2026-12-27:
+    // "u just make the website i will add vendors my self with the jarvis chat
+    // harness agent on the website." So this lane's whole job is WRITING their
+    // vendor database as they talk, not describing it back to them.
+    id: "sourcing",
+    title: "Sourcing clerk",
+    tagline: "Tell me what you found. I'll put it on the board and work out what it really costs.",
+    placeholder: "\"Hangzhou Luoqi, Alibaba, $7.95, MOQ 200, 450gsm cotton fleece\" \u00b7 or paste a listing screenshot\u2026",
+    mode: "do",
+    specialty:
+      "running the owner's wholesale clothing sourcing desk: saving factory-direct suppliers and their products off Alibaba, 1688, "
+      + "AliExpress, Made-in-China and Global Sources the moment the owner names one; keeping price, MOQ, GSM, fabric composition, "
+      + "shipping and review counts straight; working out the real landed cost per piece and the resale margin; ranking everything as "
+      + "Cheapest, Best quality and Best value and saying plainly what the cheap one costs you; scoring how far a supplier has earned "
+      + "trust and labelling a trading company as a middleman rather than hiding it; tracking samples from requested to judged, logging "
+      + "real orders, and keeping the negotiation history; and writing the next message to a supplier out of the owner's own numbers. It "
+      + "SAVES with its tools as the owner talks - it never promises to do it later, never invents a supplier, a price or a review score, "
+      + "and when a number is missing it says which one it still needs",
+    lane: ["save a supplier", "add a product and price", "cheapest vs best value", "landed cost and margin", "write the negotiation"],
+    // The desk's OWN tools - save_vendor, save_product, rate_product, show,
+    // compare, draft_negotiation and the rest - are not harness tools and are
+    // not listed here: they run inside the app, through the pane's onJob and
+    // /api/vendor-sourcing/chat, which is what lets a sentence write a row
+    // whether or not a PC agent is mounted. What IS in lane here is the harness
+    // work the sourcing desk leans on: looking a supplier up on the web,
+    // reading a listing page, remembering a preference, and changing this app.
+    tools: [...COMMON, "draw_image"],
   },
   {
     // 3D Assets (/apps/3d-assets). The owner, 2026-12-26: "make sure users can prompt to build

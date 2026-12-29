@@ -1,0 +1,959 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sourcing Manifest · Direction 1 — As asked · Split-Flap Board</title>
+<meta name="mockup-label" content="1 — As asked · brutalist-skill · SPLIT-FLAP BOARD">
+<meta name="mockup-reading" content="The bill-of-lading desk at a container port: kraft manifest card stock under a sodium dock lamp, carbon ink, hazard red, container-yellow stripes — and the board physically flips character by character when you press a lane, with a rubber stamp landing on the winner.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=IBM+Plex+Mono:wght@400;500;600;700&family=Saira+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ──────────────────────────────────────────────────────────────────────────
+   DIRECTION 1 — "AS ASKED" · lead brutalist-skill · layout SPLIT-FLAP BOARD
+   World: the bill-of-lading desk at a container port, under the manifest board.
+   90° corners only. No border-radius. No blur. No soft shadow. Hairlines are
+   the grid (display:grid + gap:1px over a carbon parent).
+   ────────────────────────────────────────────────────────────────────────── */
+:root{
+  --ink:#101010;            /* carbon ink            */
+  --ink-2:#23201B;          /* carbon, warmed        */
+  --kraft:#C9A571;          /* kraft manifest stock  */
+  --kraft-lo:#B38B57;       /* kraft, oiled          */
+  --kraft-dk:#9C7544;       /* kraft, shadowed       */
+  --wash:#E8D3B0;           /* kraft wash (lit)      */
+  --sodium:#F7C66B;         /* sodium dock lamp      */
+  --red:#E61919;            /* hazard red — ONLY accent */
+  --yellow:#F2C230;         /* container warning yellow */
+  --green:#3F8F2E;          /* phosphor — BEST VALUE stamp ONLY */
+  --cold:#2A3340;           /* cold shadow at the edges */
+  --flap:#D8BE94;           /* flap card face        */
+  --flap-dk:#C2A471;        /* flap card, lower half */
+
+  --speckle:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='s'><feTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' seed='7'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 3.4 -0.62'/></filter><rect width='160' height='160' filter='url(%23s)'/></svg>");
+  --grain:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' seed='3'/><feColorMatrix values='0 0 0 0 0.06  0 0 0 0 0.05  0 0 0 0 0.04  0 0 0 0.55 0'/></filter><rect width='220' height='220' filter='url(%23g)'/></svg>");
+
+  --stripe:repeating-linear-gradient(135deg,var(--yellow) 0 13px,var(--ink) 13px 26px);
+  --cols:56px minmax(172px,1.5fr) 100px 76px 56px 56px minmax(150px,1.4fr) 76px 98px 58px minmax(98px,1fr) minmax(98px,1fr) 68px;
+}
+*{box-sizing:border-box;margin:0;padding:0;border-radius:0}
+html{-webkit-text-size-adjust:100%}
+body{
+  font-family:"IBM Plex Mono",ui-monospace,monospace;
+  font-size:16px;line-height:1.35;color:var(--ink);
+  background-color:var(--kraft);
+  background-image:
+    radial-gradient(118% 62% at 50% 4%, rgba(247,198,107,.95) 0%, rgba(247,198,107,.35) 34%, rgba(247,198,107,0) 62%),
+    linear-gradient(180deg,#EFDCBB 0%,#D9BC8C 26%,#C9A571 54%,#AE834F 82%,#7C6B55 100%);
+  min-height:100%;
+  padding:0 0 clamp(216px,24vh,252px);
+  overflow-x:hidden;
+}
+/* cold shadow at the page edges — multiplied, so the ground is never a flat fill */
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:1;mix-blend-mode:multiply;
+  background:linear-gradient(90deg,rgba(42,51,64,.92) 0%,rgba(42,51,64,.30) 11%,rgba(42,51,64,0) 26%,rgba(42,51,64,0) 74%,rgba(42,51,64,.30) 89%,rgba(42,51,64,.92) 100%);
+}
+/* 2–3% grain over the kraft */
+body::after{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:2;opacity:.34;
+  background-image:var(--grain);background-size:220px 220px;mix-blend-mode:multiply;
+}
+.page{position:relative;z-index:3;max-width:1452px;margin:0 auto;padding:0 clamp(12px,2vw,26px)}
+
+h1,h2,h3,.stencil,.lane b,.primary,.badge b{
+  font-family:"Archivo Black","Saira Condensed",system-ui,sans-serif;
+  text-transform:uppercase;letter-spacing:.012em;font-weight:400;
+}
+.sub{font-family:"Saira Condensed",system-ui,sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:.09em}
+.mono{font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-lining-nums;font-feature-settings:"tnum" 1}
+.fig{font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-lining-nums;font-feature-settings:"tnum" 1;font-weight:600}
+
+/* ── compartments: the hairline IS the grid ───────────────────────────────── */
+.box{background:var(--ink);display:grid;gap:1px;border:2px solid var(--ink);box-shadow:5px 5px 0 rgba(16,16,16,.34)}
+.cellbg{background:var(--wash)}
+.rule{height:2px;background:var(--ink);margin:0}
+.stripe{height:14px;background:var(--stripe)}
+.tag{display:inline-block;background:var(--ink);color:var(--wash);font-size:15px;font-weight:600;padding:3px 8px;letter-spacing:.06em}
+.tag.red{background:var(--red);color:#FFF4F0}
+.tag.hollow{background:transparent;color:var(--ink);border:2px solid var(--ink)}
+
+/* ── corner badge ─────────────────────────────────────────────────────────── */
+.badge{
+  position:fixed;top:0;right:0;z-index:40;background:var(--ink);color:var(--wash);
+  border-left:2px solid var(--red);border-bottom:2px solid var(--red);
+  padding:9px 14px 10px;max-width:70vw
+}
+.badge b{display:block;font-size:17px;color:var(--yellow);line-height:1.1}
+.badge span{display:block;font-size:15px;letter-spacing:.05em;color:#D8C9B0}
+
+/* ── masthead ─────────────────────────────────────────────────────────────── */
+.mast{padding:26px 0 0}
+.mast .crossline{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.mast h1{font-size:clamp(34px,5.6vw,74px);line-height:.88;color:var(--ink)}
+.mast h1 em{font-style:normal;color:var(--red)}
+.mast .strap{margin-top:10px;display:flex;flex-wrap:wrap;gap:10px 18px;font-size:15px;font-weight:600;letter-spacing:.05em}
+.mast .strap span{border-bottom:2px solid var(--ink);padding-bottom:2px}
+.lamp{position:absolute;inset:0 0 auto;height:1px}
+
+/* ── feature rail ─────────────────────────────────────────────────────────── */
+.rail{margin:18px 0 0}
+.rail-head{display:flex;flex-wrap:wrap;gap:10px;align-items:baseline;justify-content:space-between;margin-bottom:8px}
+.rail-head h2{font-size:19px}
+.rail-grid{background:var(--ink);display:grid;grid-template-columns:repeat(6,1fr);gap:1px;border:2px solid var(--ink)}
+.rail-i{
+  background:var(--flap);border:0;text-align:left;cursor:pointer;color:var(--ink);
+  min-height:92px;padding:11px 12px 12px;display:flex;flex-direction:column;gap:6px;font:inherit
+}
+.rail-i:hover,.rail-i:focus-visible{background:var(--sodium);outline:0}
+.rail-i[aria-pressed="true"]{background:var(--yellow);box-shadow:inset 0 -6px 0 var(--red)}
+.rail-i .mk{display:flex;align-items:center;gap:8px}
+.rail-i svg{width:22px;height:22px;flex:0 0 22px;display:block}
+.rail-i .lbl{font-family:"Archivo Black",sans-serif;text-transform:uppercase;font-size:16px;letter-spacing:.01em;line-height:1.05}
+.rail-i .ln{font-size:15px;line-height:1.25;color:var(--ink-2)}
+
+/* ── query / marketplace strip ────────────────────────────────────────────── */
+.query{margin:20px 0 0;background:var(--ink);display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:1px;border:2px solid var(--ink)}
+.query .q,.query .mkts{background:var(--wash);padding:14px 16px 16px}
+.query .mkts{background:var(--flap)}
+.q .k,.mkts .k{font-size:15px;font-weight:700;letter-spacing:.1em;display:block;margin-bottom:8px}
+.q .qtext{font-size:clamp(17px,2vw,24px);font-weight:600;border-bottom:3px solid var(--red);padding-bottom:7px;display:block;word-break:break-word}
+.q .qmeta{margin-top:10px;font-size:15px;display:flex;flex-wrap:wrap;gap:8px 14px}
+.mkts ul{list-style:none;display:flex;flex-wrap:wrap;gap:6px}
+.mkts li{font-size:15px;font-weight:600;border:2px solid var(--ink);padding:4px 7px;background:var(--wash);letter-spacing:.03em}
+.mkts li[data-state="hit"]{background:var(--ink);color:var(--sodium)}
+.mkts li b{font-weight:700}
+
+/* ── lane selector (the registry control stand-in) ────────────────────────── */
+.lanes{margin:20px 0 0}
+.lanes-head{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:baseline;justify-content:space-between;margin-bottom:8px}
+.lanes-head h2{font-size:19px}
+.lane-grid{background:var(--ink);display:grid;grid-template-columns:repeat(3,1fr);gap:1px;border:2px solid var(--ink)}
+.lane{
+  background:var(--flap);border:0;cursor:pointer;color:var(--ink);font:inherit;text-align:left;
+  min-height:76px;padding:10px 13px 12px;display:flex;flex-direction:column;gap:3px;position:relative
+}
+.lane b{font-size:clamp(17px,2.1vw,25px);line-height:1}
+.lane i{font-style:normal;font-size:15px;letter-spacing:.03em}
+.lane:hover,.lane:focus-visible{background:var(--sodium);outline:0}
+.lane[aria-pressed="true"]{background:var(--ink);color:var(--wash)}
+.lane[aria-pressed="true"] b{color:var(--yellow)}
+.lane[aria-pressed="true"]::after{content:"";position:absolute;left:0;right:0;bottom:0;height:7px;background:var(--red)}
+
+/* ── the board ────────────────────────────────────────────────────────────── */
+.boardwrap{margin:22px 0 0;position:relative}
+.boardwrap::before{ /* hot sodium pool behind the board */
+  content:"";position:absolute;left:-6%;right:-6%;top:-42px;bottom:-30px;z-index:0;pointer-events:none;
+  background:radial-gradient(60% 52% at 50% 14%,rgba(247,198,107,.92) 0%,rgba(242,194,48,.30) 44%,rgba(247,198,107,0) 74%);
+  mix-blend-mode:screen
+}
+.board-head{position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;margin-bottom:9px}
+.board-head h2{font-size:clamp(20px,2.4vw,27px)}
+.board-head .marks{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.board{position:relative;z-index:1;background:var(--ink);display:grid;gap:1px;border:3px solid var(--ink);box-shadow:7px 7px 0 rgba(16,16,16,.4)}
+.thead,.row{display:grid;grid-template-columns:var(--cols);gap:1px;background:var(--ink)}
+.thead{background:var(--ink)}
+.thead .c{background:var(--ink);color:var(--sodium);font-size:15px;font-weight:700;letter-spacing:.06em;padding:9px 8px;align-self:stretch}
+.row{position:relative}
+.c{background:var(--flap);padding:9px 8px;font-size:16px;min-height:46px;display:flex;align-items:center;gap:7px;overflow:hidden}
+.row:nth-child(even) .c{background:var(--flap-dk)}
+.row[data-win="1"] .c{background:var(--wash);box-shadow:inset 0 0 0 2px rgba(230,25,25,.22)}
+.c-rank{justify-content:center;background:var(--ink)!important;color:var(--sodium);font-size:21px;font-weight:700}
+.row[data-win="1"] .c-rank{background:var(--red)!important;color:#FFF3EF}
+.c-vendor{align-items:flex-start;flex-direction:row;padding-top:8px}
+.c-vendor .vtext{display:flex;flex-direction:column;gap:2px;min-width:0}
+.c-vendor .vname{font-size:16px;font-weight:600;line-height:1.14;word-break:break-word}
+.c-vendor .vref{font-size:15px;color:var(--ink-2);letter-spacing:.05em}
+.c-landed{font-size:19px;font-weight:700;background:var(--wash)!important;box-shadow:inset 3px 0 0 var(--red)}
+.c-idx{justify-content:flex-end;font-weight:700}
+.c-rel .bar{display:inline-block;width:26px;height:10px;border:2px solid var(--ink);position:relative;flex:0 0 26px}
+.c-rel .bar span{position:absolute;inset:0 auto 0 0;background:var(--ink)}
+.c-rate[data-good="1"]{box-shadow:inset 0 -4px 0 var(--ink)}
+.note{grid-column:1/-1;background:var(--kraft-dk);font-size:15px;font-weight:600;letter-spacing:.03em;padding:8px 10px 9px;border-left:8px solid var(--red);display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.note.moq{border-left-color:var(--ink);background:var(--kraft-lo)}
+.foot{grid-column:1/-1;background:var(--ink);color:#D8C9B0;font-size:15px;padding:9px 10px;display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:space-between}
+.foot b{color:var(--yellow);font-weight:700}
+
+/* ── split-flap glyphs ────────────────────────────────────────────────────── */
+.flaps{display:inline-flex;flex-wrap:wrap;perspective:420px;gap:1px}
+.flap{
+  display:inline-block;position:relative;min-width:.62em;text-align:center;
+  background:linear-gradient(180deg,var(--flap) 0 49.5%,var(--ink) 49.5% 50.5%,var(--flap-dk) 50.5% 100%);
+  color:var(--ink);padding:1px 1px 2px;transform-origin:50% 50%;backface-visibility:hidden
+}
+.c-rank .flap,.thead .flap{background:linear-gradient(180deg,#2B2B2B 0 49.5%,#000 49.5% 50.5%,#161616 50.5% 100%);color:var(--sodium)}
+.row[data-win="1"] .c-rank .flap{background:linear-gradient(180deg,#F03A3A 0 49.5%,#5E0000 49.5% 50.5%,#C21212 50.5% 100%);color:#FFF3EF}
+.c-landed .flap{background:linear-gradient(180deg,#F1DCB7 0 49.5%,var(--ink) 49.5% 50.5%,#DCC296 50.5% 100%)}
+.flap.sp{background:none;min-width:.34em}
+.flap.f{animation:drop 86ms linear 1}
+@keyframes drop{from{transform:rotateX(-88deg)}to{transform:rotateX(0)}}
+.cellflip{animation:cellflip 120ms steps(2,end) 1}
+@keyframes cellflip{from{transform:rotateX(-70deg)}to{transform:rotateX(0)}}
+
+/* ── the rubber stamp ─────────────────────────────────────────────────────── */
+.stamp{
+  position:absolute;z-index:6;right:96px;top:-13px;pointer-events:none;
+  font-family:"Archivo Black",sans-serif;text-transform:uppercase;font-size:21px;letter-spacing:.03em;
+  color:var(--red);border:4px solid var(--red);padding:5px 11px 6px;transform:rotate(-7.5deg);
+  background:rgba(232,211,176,.14);
+  -webkit-mask-image:var(--speckle);mask-image:var(--speckle);
+  -webkit-mask-size:160px 160px;mask-size:160px 160px;
+  animation:land 190ms steps(3,end) 1 both
+}
+.stamp i{display:block;font-family:"IBM Plex Mono",monospace;font-size:15px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.stamp.green{color:var(--green);border-color:var(--green)}
+@keyframes land{0%{transform:rotate(-16deg) scale(2.1);opacity:0}60%{transform:rotate(-6deg) scale(1.08);opacity:1}100%{transform:rotate(-7.5deg) scale(1);opacity:1}}
+
+/* ── lower deck: landed cost + actions ────────────────────────────────────── */
+.deck{margin:22px 0 0;display:grid;grid-template-columns:minmax(0,1.42fr) minmax(0,1fr);gap:18px;align-items:start}
+.calc{background:var(--ink);display:grid;gap:1px;border:3px solid var(--ink);box-shadow:5px 5px 0 rgba(16,16,16,.34)}
+.calc-head{background:var(--ink);color:var(--sodium);padding:10px 12px;display:flex;flex-wrap:wrap;gap:8px 12px;justify-content:space-between;align-items:baseline}
+.calc-head h2{font-size:19px;color:var(--yellow)}
+.calc-head .who{font-size:15px;font-weight:600;color:#E3D2B6}
+.calc-body{background:var(--ink);display:grid;grid-template-columns:repeat(4,1fr);gap:1px}
+.field{background:var(--flap);padding:10px 11px 12px;display:flex;flex-direction:column;gap:7px;min-height:98px}
+.field .k{font-size:15px;font-weight:700;letter-spacing:.07em}
+.field .v{font-size:clamp(20px,2.4vw,27px);font-weight:700;letter-spacing:.01em}
+.field.out{background:var(--wash);box-shadow:inset 0 -7px 0 var(--red)}
+.field.out .v{font-size:clamp(24px,3.1vw,34px)}
+.ctrlrow{display:flex;flex-wrap:wrap;gap:1px;background:var(--ink)}
+.ctrl{flex:1 1 auto;min-width:72px;min-height:44px;border:0;background:var(--flap-dk);color:var(--ink);font:inherit;font-size:15px;font-weight:700;letter-spacing:.05em;cursor:pointer;padding:9px 6px}
+.ctrl:hover,.ctrl:focus-visible{background:var(--sodium);outline:0}
+.ctrl[aria-pressed="true"]{background:var(--ink);color:var(--yellow)}
+.calc-foot{background:var(--kraft-lo);font-size:15px;padding:9px 12px;display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:space-between}
+.od{display:inline-block;height:1.12em;line-height:1.12em;overflow:hidden;vertical-align:bottom}
+.od i{display:block;transition:transform 440ms steps(11,end)}
+.od b{display:block;height:1.12em;line-height:1.12em;font-weight:inherit}
+
+.acts{display:grid;gap:14px}
+.primary{
+  display:block;width:100%;min-height:68px;border:3px solid var(--ink);background:var(--red);color:#FFF4F0;
+  font-size:clamp(20px,2.4vw,27px);cursor:pointer;padding:13px 16px;letter-spacing:.02em;
+  box-shadow:7px 7px 0 var(--ink);font-family:"Archivo Black",sans-serif;text-transform:uppercase
+}
+.primary:active{transform:translate(4px,4px);box-shadow:3px 3px 0 var(--ink)}
+.primary small{display:block;font-family:"IBM Plex Mono",monospace;font-size:15px;font-weight:600;letter-spacing:.05em;text-transform:none;margin-top:5px;color:#FFE0DA}
+.second{
+  display:block;width:100%;min-height:56px;border:3px solid var(--ink);background:var(--flap);color:var(--ink);
+  font:inherit;font-size:17px;font-weight:700;letter-spacing:.05em;cursor:pointer;padding:12px 14px;text-transform:uppercase
+}
+.second:hover,.second:focus-visible{background:var(--yellow);outline:0}
+.slip{background:var(--ink);display:grid;gap:1px;border:3px solid var(--ink)}
+.slip .r{background:var(--flap);padding:9px 11px;font-size:15px;display:flex;justify-content:space-between;gap:10px;min-height:44px;align-items:center}
+.slip .r b{font-weight:700}
+.slip .hd{background:var(--ink);color:var(--sodium);font-weight:700;letter-spacing:.07em}
+
+/* ── crosshairs / registration ────────────────────────────────────────────── */
+.reg{display:flex;align-items:center;gap:7px;font-size:15px;font-weight:600;letter-spacing:.07em}
+.reg svg{width:16px;height:16px;display:block}
+
+/* ── docked harness ───────────────────────────────────────────────────────── */
+.harness{
+  position:fixed;left:0;right:0;bottom:0;z-index:30;
+  background:var(--ink);border-top:3px solid var(--red);
+  display:grid;grid-template-rows:14px auto
+}
+.harness .stripe{height:14px}
+.h-in{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,420px);gap:1px;background:var(--ink)}
+.h-log{background:#17170F;padding:10px 14px 12px;min-height:118px}
+.h-log .hd{display:flex;flex-wrap:wrap;gap:7px 12px;align-items:center;justify-content:space-between;margin-bottom:6px}
+.h-log .hd b{font-family:"Archivo Black",sans-serif;text-transform:uppercase;font-size:16px;color:var(--yellow);letter-spacing:.02em}
+.h-log .hd span{font-size:15px;color:#C9BBA1}
+.h-lines{display:grid;gap:3px;max-height:118px;overflow-y:auto}
+.h-lines p{font-size:16px;line-height:1.3;color:#E6D8BE;word-break:break-word}
+.h-lines p.me{color:var(--sodium);font-weight:600}
+.h-lines p.me::before{content:"> ";color:var(--red)}
+.h-lines p.sys{color:#9FD18C}
+.h-lines p.sys::before{content:"· ";color:var(--green)}
+.h-lines p.act{color:var(--yellow);font-weight:600}
+.h-lines p.act::before{content:"» ";color:var(--red)}
+.h-ask{background:#201C14;padding:10px 12px 12px;display:grid;gap:8px;align-content:start}
+.h-ask label{font-size:15px;font-weight:700;letter-spacing:.07em;color:var(--sodium)}
+.h-row{display:flex;gap:1px;background:var(--ink)}
+.h-ask input{
+  flex:1 1 auto;min-width:0;min-height:48px;border:2px solid var(--sodium);background:var(--wash);
+  color:var(--ink);font:inherit;font-size:16px;padding:10px 11px
+}
+.h-ask input::placeholder{color:#6B5B40}
+.h-ask input:focus{outline:0;border-color:var(--red);background:#F3E3C6}
+.h-send{min-height:48px;min-width:92px;border:2px solid var(--red);background:var(--red);color:#FFF4F0;font:inherit;font-weight:700;font-size:16px;letter-spacing:.06em;cursor:pointer;padding:0 14px}
+.h-send:hover,.h-send:focus-visible{background:var(--yellow);color:var(--ink);outline:0}
+.h-chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:44px;border:2px solid #6B5B40;background:#2A2419;color:#E6D8BE;font:inherit;font-size:15px;font-weight:600;letter-spacing:.03em;cursor:pointer;padding:8px 10px}
+.chip:hover,.chip:focus-visible{background:var(--sodium);color:var(--ink);border-color:var(--ink);outline:0}
+
+/* ── phone ────────────────────────────────────────────────────────────────── */
+@media (max-width:1240px){
+  .rail-grid{grid-template-columns:repeat(3,1fr)}
+  .query{grid-template-columns:1fr}
+  .deck{grid-template-columns:1fr}
+  .calc-body{grid-template-columns:repeat(2,1fr)}
+  .thead{display:none}
+  .board{gap:14px;background:transparent;border:0;box-shadow:none}
+  .row{grid-template-columns:1fr 1fr;border:3px solid var(--ink);box-shadow:5px 5px 0 rgba(16,16,16,.34)}
+  .c{min-height:44px;justify-content:space-between;font-size:16px}
+  .c::before{content:attr(data-l);font-size:15px;font-weight:700;letter-spacing:.06em;color:var(--ink-2);flex:0 0 auto;padding-right:8px}
+  .thead .c::before{content:none}
+  .c-rank,.c-vendor,.c-fabric,.c-rate,.c-landed{grid-column:1/-1}
+  .c-rank{justify-content:flex-start;gap:10px;font-size:19px}
+  .c-rank::before{color:var(--sodium)}
+  .c-vendor::before{display:none}
+  .c-landed{justify-content:space-between}
+  .c-idx{justify-content:space-between}
+  .stamp{position:static;grid-column:1/-1;justify-self:start;margin:0;transform:rotate(-4deg)}
+  @keyframes land{0%{transform:rotate(-13deg) scale(1.9);opacity:0}60%{transform:rotate(-2deg) scale(1.06);opacity:1}100%{transform:rotate(-4deg) scale(1);opacity:1}}
+  .h-in{grid-template-columns:1fr}
+  .h-log{min-height:0}
+  .h-lines{max-height:86px}
+}
+@media (max-width:700px){
+  .rail-grid{grid-template-columns:1fr}
+  .lane-grid{grid-template-columns:1fr}
+  .row{grid-template-columns:1fr}
+  .calc-body{grid-template-columns:1fr 1fr}
+  .mast{padding-top:58px}
+  .badge{max-width:100%;left:0}
+  .badge b{font-size:16px}
+}
+@media (max-width:430px){
+  .calc-body{grid-template-columns:1fr}
+  .field .v{font-size:23px}
+}
+@media (prefers-reduced-motion:reduce){
+  .flap.f,.cellflip,.stamp{animation:none}
+  .od i{transition:none}
+}
+</style>
+</head>
+<body>
+
+<!-- 1-bit halftone supplier thumbnails, drawn, never an image file -->
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <defs>
+    <pattern id="ht" width="3" height="3" patternUnits="userSpaceOnUse">
+      <rect width="3" height="3" fill="#D8BE94"/><circle cx="1.5" cy="1.5" r="1.08" fill="#101010"/>
+    </pattern>
+    <pattern id="ht2" width="4" height="4" patternUnits="userSpaceOnUse">
+      <rect width="4" height="4" fill="#D8BE94"/><circle cx="2" cy="2" r=".95" fill="#101010"/>
+    </pattern>
+  </defs>
+  <symbol id="art-hoodie" viewBox="0 0 34 38">
+    <rect width="34" height="38" fill="url(#ht2)"/>
+    <path d="M11 6h12l7 5-3 6-3-2v20H10V15l-3 2-3-6z" fill="url(#ht)" stroke="#101010" stroke-width="1.6"/>
+    <path d="M13 6c1.6 3 6.4 3 8 0" fill="none" stroke="#101010" stroke-width="1.6"/>
+    <path d="M17 11v9" stroke="#101010" stroke-width="1.4"/>
+  </symbol>
+  <symbol id="art-jogger" viewBox="0 0 34 38">
+    <rect width="34" height="38" fill="url(#ht2)"/>
+    <path d="M9 5h16l1 9-2 20h-6l-1-14-1 14H10L8 14z" fill="url(#ht)" stroke="#101010" stroke-width="1.6"/>
+    <path d="M9 10h16" stroke="#101010" stroke-width="1.4"/>
+  </symbol>
+  <symbol id="art-poncho" viewBox="0 0 34 38">
+    <rect width="34" height="38" fill="url(#ht2)"/>
+    <path d="M17 5 4 31h26z" fill="url(#ht)" stroke="#101010" stroke-width="1.6"/>
+    <path d="M12 18h10M9 25h16" stroke="#101010" stroke-width="1.4"/>
+  </symbol>
+  <symbol id="art-set" viewBox="0 0 34 38">
+    <rect width="34" height="38" fill="url(#ht2)"/>
+    <path d="M6 5h10v14H6z" fill="url(#ht)" stroke="#101010" stroke-width="1.6"/>
+    <path d="M18 5h10v14H18z" fill="url(#ht)" stroke="#101010" stroke-width="1.6"/>
+    <path d="M6 23h22v11H6z" fill="url(#ht)" stroke="#101010" stroke-width="1.6"/>
+  </symbol>
+</svg>
+
+<div class="badge"><b>Direction 1 · As asked</b><span>brutalist-skill · split-flap board</span></div>
+
+<main class="page">
+
+  <!-- ══ MASTHEAD ═════════════════════════════════════════════════════════ -->
+  <header class="mast">
+    <div class="crossline">
+      <span class="tag red">DESK 07 · BILL OF LADING</span>
+      <span class="tag">REV 04</span>
+      <span class="tag hollow">UNIT: PC</span>
+      <span class="reg" aria-hidden="true">
+        <svg viewBox="0 0 16 16"><path d="M8 0v16M0 8h16" stroke="#101010" stroke-width="1.6"/><circle cx="8" cy="8" r="4.2" fill="none" stroke="#101010" stroke-width="1.6"/></svg>
+        REG 02-A
+      </span>
+    </div>
+    <h1>Sourcing<br>Manifest <em>/</em> Hoodie</h1>
+    <div class="strap sub">
+      <span>FACTORY-DIRECT · CLOTHING</span>
+      <span>FOB SHENZHEN · YIWU · QUANZHOU</span>
+      <span>BUYER: RESALE · 29.99 SHELF</span>
+      <span>SHEET 1 OF 1</span>
+    </div>
+  </header>
+
+  <div class="stripe" style="margin-top:16px" aria-hidden="true"></div>
+
+  <!-- ══ FEATURE RAIL ═════════════════════════════════════════════════════ -->
+  <section class="rail" data-rail="manifest" aria-label="What this page does">
+    <div class="rail-head">
+      <h2>What this desk does</h2>
+      <span class="tag hollow">SIX JOBS · TWO CLICKS MAX</span>
+    </div>
+    <div class="rail-grid">
+      <button class="rail-i" type="button" data-rail-go="query" aria-pressed="true">
+        <span class="mk"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.4" fill="none" stroke="#101010" stroke-width="2.2"/><path d="M15 15l6 6" stroke="#101010" stroke-width="2.6"/></svg><span class="lbl">Find vendors</span></span>
+        <span class="ln">Sweeps all five marketplaces for one written spec.</span>
+      </button>
+      <button class="rail-i" type="button" data-rail-go="board">
+        <span class="mk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h8v16H3zM13 4h8v16h-8z" fill="none" stroke="#101010" stroke-width="2.2"/><path d="M3 9h8M13 9h8" stroke="#101010" stroke-width="2"/></svg><span class="lbl">Compare side by side</span></span>
+        <span class="ln">Two to four suppliers, identical columns, no guessing.</span>
+      </button>
+      <button class="rail-i" type="button" data-rail-go="calc">
+        <span class="mk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h16v18H4z" fill="none" stroke="#101010" stroke-width="2.2"/><path d="M7 7h10M7 11h4M7 15h4M15 11v6M12 14h6" stroke="#101010" stroke-width="2"/></svg><span class="lbl">Landed cost</span></span>
+        <span class="ln">Unit + freight + duty, worked out per piece.</span>
+      </button>
+      <button class="rail-i" type="button" data-rail-go="samples">
+        <span class="mk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z" fill="none" stroke="#101010" stroke-width="2.2"/><path d="M3 7.5 12 12l9-4.5M12 12v9" stroke="#101010" stroke-width="2"/></svg><span class="lbl">Samples</span></span>
+        <span class="ln">What you ordered, what arrived, what it cost.</span>
+      </button>
+      <button class="rail-i" type="button" data-rail-go="harness">
+        <span class="mk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v12H9l-6 5z" fill="none" stroke="#101010" stroke-width="2.2"/><path d="M7 9h10M7 12h6" stroke="#101010" stroke-width="2"/></svg><span class="lbl">Messages</span></span>
+        <span class="ln">Quotes and negotiation, one thread per supplier.</span>
+      </button>
+      <button class="rail-i" type="button" data-rail-go="board">
+        <span class="mk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.8 6.3.8-4.6 4.3 1.2 6.1L12 17l-5.6 3 1.2-6.1L3 9.6l6.3-.8z" fill="none" stroke="#101010" stroke-width="2.1"/></svg><span class="lbl">My ratings</span></span>
+        <span class="ln">Your own 1–10 and would-you-order-again flag.</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- ══ QUERY + MARKETPLACES ═════════════════════════════════════════════ -->
+  <section class="query" id="query" aria-label="Current sourcing query">
+    <div class="q">
+      <span class="k sub">Sourcing query · entered by Jarvis</span>
+      <span class="qtext mono">380gsm boxy hoodie, blank, MOQ under 50</span>
+      <div class="qmeta mono">
+        <span><b>CEILING</b> MOQ 50</span><span><b>GSM FLOOR</b> 300</span>
+        <span><b>FREIGHT</b> <span id="q-freight">SEA</span></span><span><b>DUTY</b> <span id="q-duty">12.5%</span></span>
+        <span><b>SHELF</b> $29.99</span>
+      </div>
+    </div>
+    <div class="mkts">
+      <span class="k sub">Searching · 5 marketplaces</span>
+      <ul id="mkts">
+        <li data-state="hit">ALIBABA <b>· 14</b></li>
+        <li data-state="hit">1688 <b>· 11</b></li>
+        <li data-state="hit">ALIEXPRESS <b>· 5</b></li>
+        <li data-state="hit">MADE-IN-CHINA <b>· 3</b></li>
+        <li data-state="hit">GLOBAL SOURCES <b>· 1</b></li>
+      </ul>
+      <div class="qmeta mono" style="margin-top:10px"><span><b>34 HITS</b></span><span>9 UNDER MOQ 50</span><span>4 FAILED GSM FLOOR</span><span>7 ON BOARD</span></div>
+    </div>
+  </section>
+
+  <!-- ══ LANE SELECTOR (registry control stand-in) ════════════════════════ -->
+  <section class="lanes" aria-label="Ranking lane">
+    <div class="lanes-head">
+      <h2>Rank this board by</h2>
+      <span class="tag hollow" data-component="magicui/animated-tabs — split-flap lane selector">data-component · magicui/animated-tabs</span>
+    </div>
+    <div class="lane-grid" role="group" aria-label="Choose a ranking lane">
+      <button class="lane" type="button" data-lane="cheap" aria-pressed="false"><b>Cheapest</b><i>Lowest landed cost per piece · quality not promised</i></button>
+      <button class="lane" type="button" data-lane="quality" aria-pressed="false"><b>Best quality</b><i>Reliability, GSM and your own rating first</i></button>
+      <button class="lane" type="button" data-lane="value" aria-pressed="true"><b>Best value</b><i>GSM per dollar landed, inside your MOQ ceiling</i></button>
+    </div>
+  </section>
+
+  <!-- ══ THE BOARD ════════════════════════════════════════════════════════ -->
+  <section class="boardwrap" id="board" data-standout="split-flap manifest board — every cell flips character by character and the rubber stamp lands on the lane winner">
+    <div class="board-head">
+      <h2>Manifest · <span id="lane-title" class="mono">BEST VALUE</span></h2>
+      <div class="marks">
+        <span class="tag red">SAMPLE DATA · ILLUSTRATIVE ROWS, NOT LIVE QUOTES</span>
+        <span class="tag">7 LINES</span>
+        <span class="reg" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M8 0v16M0 8h16" stroke="#101010" stroke-width="1.6"/></svg>REG 07-C</span>
+      </div>
+    </div>
+
+    <div class="board" id="manifest">
+      <div class="thead" aria-hidden="true">
+        <div class="c c-rank">#</div><div class="c">VENDOR</div><div class="c">MARKET</div><div class="c">UNIT</div>
+        <div class="c">MOQ</div><div class="c">GSM</div><div class="c">FABRIC</div><div class="c">SHIP/PC</div>
+        <div class="c">LANDED/PC</div><div class="c">REL</div><div class="c">MY RATING</div><div class="c">MARGIN</div>
+        <div class="c c-idx" id="idx-head">VALUE IDX</div>
+      </div>
+      <!-- rows are written by the board engine below -->
+    </div>
+  </section>
+
+  <!-- ══ LANDED COST + ACTIONS ════════════════════════════════════════════ -->
+  <section class="deck">
+    <div class="calc" id="calc" aria-label="Landed cost worked out">
+      <div class="calc-head">
+        <h2>Landed cost · per piece</h2>
+        <span class="who mono">ON: <b id="calc-who">DONGGUAN HONGTU APPAREL</b> · REF 02</span>
+      </div>
+      <div class="calc-body">
+        <div class="field"><span class="k sub">Unit price</span><span class="v fig" id="f-unit">$8.40</span></div>
+        <div class="field"><span class="k sub">Order qty</span><span class="v fig" id="f-qty">50</span></div>
+        <div class="field"><span class="k sub">Freight · <span id="f-mode">SEA</span></span><span class="v fig" id="f-ship">$2.10</span></div>
+        <div class="field"><span class="k sub">Duty</span><span class="v fig" id="f-duty">12.5%</span></div>
+        <div class="field out"><span class="k sub">→ Cost per piece</span><span class="v fig" id="f-landed">$11.57</span></div>
+        <div class="field"><span class="k sub">Suggested retail</span><span class="v fig" id="f-retail">$29.99</span></div>
+        <div class="field out"><span class="k sub">→ Margin</span><span class="v fig" id="f-margin">61%</span></div>
+        <div class="field"><span class="k sub">Profit · whole order</span><span class="v fig" id="f-profit">$921</span></div>
+      </div>
+      <div class="ctrlrow" role="group" aria-label="Freight mode">
+        <button class="ctrl" type="button" data-mode="SEA" aria-pressed="true">FREIGHT: SEA</button>
+        <button class="ctrl" type="button" data-mode="AIR" aria-pressed="false">FREIGHT: AIR</button>
+        <button class="ctrl" type="button" data-mode="EXPRESS" aria-pressed="false">FREIGHT: EXPRESS</button>
+      </div>
+      <div class="ctrlrow" role="group" aria-label="Quantity and duty">
+        <button class="ctrl" type="button" data-qty="-50">QTY −50</button>
+        <button class="ctrl" type="button" data-qty="50">QTY +50</button>
+        <button class="ctrl" type="button" data-duty="0" aria-pressed="false">DUTY 0%</button>
+        <button class="ctrl" type="button" data-duty="12.5" aria-pressed="true">DUTY 12.5%</button>
+        <button class="ctrl" type="button" data-duty="16.5" aria-pressed="false">DUTY 16.5%</button>
+      </div>
+      <div class="calc-foot mono">
+        <span>LANDED = UNIT + (SHIP/PC × MODE) + DUTY ON UNIT</span>
+        <span>FIGURES ROLL ON EVERY CHANGE · SAMPLE DATA</span>
+      </div>
+    </div>
+
+    <div class="acts">
+      <button class="primary" type="button" data-primary id="sweep">
+        Run sourcing sweep
+        <small>ALIBABA · 1688 · ALIEXPRESS · MADE-IN-CHINA · GLOBAL SOURCES</small>
+      </button>
+      <button class="second" type="button" id="samples-btn">Request samples · 3 vendors</button>
+      <div class="slip" id="samples">
+        <div class="r hd"><span>SAMPLE TRACKING</span><span>REV 04</span></div>
+        <div class="r"><span>Dongguan Hongtu · 2 pc</span><b>IN TRANSIT · 4 DAYS</b></div>
+        <div class="r"><span>Hangzhou Luoqi · 1 pc</span><b>ARRIVED · RATED 9/10</b></div>
+        <div class="r"><span>Shantou Ruixin · 2 pc</span><b>ARRIVED · RATED 3/10</b></div>
+        <div class="r"><span>Quanzhou Jinjiang · 1 pc</span><b>QUOTED · NOT ORDERED</b></div>
+        <div class="r hd"><span>SPEND ON SAMPLES</span><span>$84.60</span></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="stripe" style="margin:22px 0 0" aria-hidden="true"></div>
+  <p class="mono" style="padding:12px 0 6px;font-size:15px">
+    SHEET END · 7 LINES · SAMPLE DATA, ILLUSTRATIVE ONLY · DIRECTION 1 OF 3 · PRESS A LANE TO REFLIP THE BOARD
+  </p>
+</main>
+
+<!-- ══ DOCKED, PERSISTENT JARVIS HARNESS ═══════════════════════════════════ -->
+<section class="harness" id="harness" data-harness aria-label="Jarvis sourcing harness">
+  <div class="stripe" aria-hidden="true"></div>
+  <div class="h-in">
+    <div class="h-log">
+      <div class="hd">
+        <b>Jarvis · sourcing harness</b>
+        <span class="mono">DOCKED · OPERATING THE BOARD · <span id="h-state">IDLE</span></span>
+      </div>
+      <div class="h-lines mono" id="h-lines" aria-live="polite"></div>
+    </div>
+    <div class="h-ask">
+      <label for="h-input">Tell Jarvis what to source</label>
+      <div class="h-row">
+        <input id="h-input" type="text" autocomplete="off" placeholder="e.g. 400gsm heavy hoodie, MOQ under 30, sea freight">
+        <button class="h-send" type="button" id="h-send">SEND</button>
+      </div>
+      <div class="h-chips">
+        <button class="chip" type="button" data-say="rank by cheapest landed cost">Rank by cheapest</button>
+        <button class="chip" type="button" data-say="rank by best quality">Rank by quality</button>
+        <button class="chip" type="button" data-say="save the winner to my vendor database">Save winner to DB</button>
+        <button class="chip" type="button" id="sound-btn" aria-pressed="false">Flap sound · OFF</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+(function(){
+"use strict";
+
+/* ── the 7 SAMPLE rows, verbatim ───────────────────────────────────────────── */
+var ROWS = [
+ {ref:1, v:"Nanchang Yiyang Garment", m:"1688",           u:6.80,  moq:100, gsm:340, fab:"80/20 cotton-poly fleece",    ship:1.95, land:9.12,  rel:71, rate:"—",             mar:"70% @ $29.99", art:"art-hoodie"},
+ {ref:2, v:"Dongguan Hongtu Apparel", m:"ALIBABA",        u:8.40,  moq:50,  gsm:400, fab:"100% cotton french terry",    ship:2.10, land:11.02, rel:88, rate:"8/10 · reorder", mar:"63% @ $29.99", art:"art-hoodie"},
+ {ref:3, v:"Quanzhou Jinjiang Knit",  m:"ALIBABA",        u:7.25,  moq:30,  gsm:380, fab:"95/5 cotton-spandex",         ship:2.40, land:10.11, rel:64, rate:"5/10 · no",      mar:"66% @ $29.99", art:"art-set"},
+ {ref:4, v:"Yiwu Chenxi Trading",     m:"ALIEXPRESS",     u:9.90,  moq:5,   gsm:320, fab:"60/40 cotton-poly",           ship:3.10, land:13.42, rel:52, rate:"—",             mar:"55% @ $29.99", art:"art-jogger"},
+ {ref:5, v:"Hangzhou Luoqi Textile",  m:"MADE-IN-CHINA",  u:7.95,  moq:200, gsm:450, fab:"100% cotton heavy fleece",    ship:1.70, land:10.04, rel:93, rate:"9/10 · reorder", mar:"67% @ $29.99", art:"art-poncho"},
+ {ref:6, v:"Guangzhou Weiyi Fashion", m:"GLOBAL SOURCES", u:11.20, moq:100, gsm:420, fab:"70/30 cotton-poly brushed",   ship:2.05, land:14.09, rel:79, rate:"7/10 · maybe",   mar:"53% @ $29.99", art:"art-set"},
+ {ref:7, v:"Shantou Ruixin Knitwear", m:"1688",           u:5.95,  moq:300, gsm:280, fab:"100% poly fleece",            ship:1.60, land:8.01,  rel:58, rate:"3/10 · no",      mar:"73% @ $29.99", art:"art-jogger"}
+];
+var MOQ_CEILING = 50;
+
+/* value index: GSM per landed dollar, scaled by reliability and your own
+   rating, penalised when the MOQ breaks your ceiling. Row 2 wins, honestly. */
+function valueIdx(r){
+  var rating = parseFloat(r.rate) || 5;
+  var v = (r.gsm / r.land) * (r.rel/100) * (r.moq <= MOQ_CEILING ? 1 : 0.70) * (1 + (rating-5)/20);
+  return v;
+}
+var LANES = {
+  cheap:   {title:"CHEAPEST",     idxHead:"LANDED IDX", stamp:"CHEAPEST",     green:false,
+            sort:function(a,b){return a.land-b.land;}, idx:function(r){return "$"+r.land.toFixed(2);}},
+  quality: {title:"BEST QUALITY", idxHead:"QUALITY IDX", stamp:"BEST QUALITY", green:false,
+            sort:function(a,b){return (b.rel*1000+b.gsm)-(a.rel*1000+a.gsm);}, idx:function(r){return r.rel+"/100";}},
+  value:   {title:"BEST VALUE",   idxHead:"VALUE IDX",  stamp:"BEST VALUE",   green:true,
+            sort:function(a,b){return valueIdx(b)-valueIdx(a);}, idx:function(r){return valueIdx(r).toFixed(1);}}
+};
+var NOTES = {
+  7:{cls:"",     text:"QUALITY CAVEAT · 280 GSM · 100% POLY FLEECE — THIN HAND, PILLS AFTER 3 WASHES, NO BRUSHED BACK. CHEAPEST IS HONESTLY NOT BEST."},
+  5:{cls:"moq",  text:"MOQ 200 — OVER YOUR CEILING OF 50. BEST FABRIC ON THE BOARD, BUT IT IS A 200-PIECE COMMITMENT."},
+  4:{cls:"moq",  text:"MOQ 5 — TRADER, NOT A FACTORY. FINE FOR A TEST PIECE, THIN MARGIN AT SCALE."}
+};
+
+var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+var board = document.getElementById("manifest");
+var lane = "value";
+
+/* ── split-flap engine ─────────────────────────────────────────────────────── */
+var GLY = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ$.%/·—@".split("");
+var timers = [];
+function clearTimers(){ timers.forEach(clearTimeout); timers = []; }
+function later(fn, ms){ timers.push(setTimeout(fn, ms)); }
+
+var clickN = 0;
+function snap(el){
+  el.classList.remove("f");
+  void el.offsetWidth;
+  el.classList.add("f");
+  if ((clickN++ % 7) === 0) tick();
+}
+function flapText(cell, text, baseDelay){
+  cell.textContent = "";
+  var wrap = document.createElement("span");
+  wrap.className = "flaps";
+  cell.appendChild(wrap);
+  var chars = String(text).split("");
+  chars.forEach(function(ch, i){
+    var s = document.createElement("span");
+    s.className = "flap" + (ch === " " ? " sp" : "");
+    s.textContent = ch === " " ? "\u00A0" : ch;
+    wrap.appendChild(s);
+    if (reduce || ch === " ") return;
+    var steps = 2 + (i % 3);
+    var d = baseDelay + i * 24;
+    for (var k = 0; k < steps; k++){
+      (function(kk){
+        later(function(){ s.textContent = GLY[(Math.random()*GLY.length)|0]; snap(s); }, d + kk*58);
+      })(k);
+    }
+    later(function(){ s.textContent = ch; snap(s); }, d + steps*58);
+  });
+}
+function dropCell(cell, html, baseDelay){
+  if (reduce){ cell.innerHTML = html; return; }
+  later(function(){
+    cell.innerHTML = html;
+    cell.classList.remove("cellflip"); void cell.offsetWidth; cell.classList.add("cellflip");
+  }, baseDelay);
+}
+
+/* ── dry mechanical snap (off by default, labelled toggle) ─────────────────── */
+var soundOn = false, ac = null;
+function tick(){
+  if (!soundOn) return;
+  try{
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    var t = ac.currentTime;
+    var o = ac.createOscillator(), g = ac.createGain(), f = ac.createBiquadFilter();
+    f.type = "bandpass"; f.frequency.value = 2100; f.Q.value = 1.4;
+    o.type = "square"; o.frequency.setValueAtTime(220, t);
+    g.gain.setValueAtTime(0.055, t);
+    g.gain.exponentialRampToValueAtTime(0.0007, t + 0.035);
+    o.connect(f); f.connect(g); g.connect(ac.destination);
+    o.start(t); o.stop(t + 0.04);
+  }catch(e){ soundOn = false; }
+}
+
+/* ── build the board ───────────────────────────────────────────────────────── */
+function relBar(rel){
+  return '<span class="bar" aria-hidden="true"><span style="width:'+rel+'%"></span></span><span class="fig">'+rel+'</span>';
+}
+function rowEl(r){
+  var el = document.createElement("div");
+  el.className = "row";
+  el.setAttribute("data-ref", r.ref);
+  el.innerHTML =
+    '<div class="c c-rank" data-l="RANK"></div>'+
+    '<div class="c c-vendor" data-l="VENDOR"><svg width="30" height="34" viewBox="0 0 34 38" aria-hidden="true" style="flex:0 0 30px;display:block"><use href="#'+r.art+'"></use></svg>'+
+      '<span class="vtext"><span class="vname"></span><span class="vref">REF 0'+r.ref+' · '+(r.moq<=MOQ_CEILING?'MOQ OK':'OVER MOQ')+'</span></span></div>'+
+    '<div class="c c-market" data-l="MARKET"></div>'+
+    '<div class="c c-unit fig" data-l="UNIT"></div>'+
+    '<div class="c c-moq fig" data-l="MOQ"></div>'+
+    '<div class="c c-gsm fig" data-l="GSM"></div>'+
+    '<div class="c c-fabric" data-l="FABRIC"></div>'+
+    '<div class="c c-ship fig" data-l="SHIP/PC"></div>'+
+    '<div class="c c-landed fig" data-l="LANDED/PC"></div>'+
+    '<div class="c c-rel fig" data-l="REL"></div>'+
+    '<div class="c c-rate" data-l="MY RATING"></div>'+
+    '<div class="c c-margin fig" data-l="MARGIN"></div>'+
+    '<div class="c c-idx fig" data-l="IDX"></div>';
+  return el;
+}
+
+function render(laneId, animate){
+  clearTimers();
+  var L = LANES[laneId];
+  var order = ROWS.slice().sort(L.sort);
+  var winnerRef = laneId === "cheap" ? 7 : laneId === "quality" ? 5 : 2;
+
+  /* keep the header, replace the rows */
+  Array.prototype.slice.call(board.querySelectorAll(".row")).forEach(function(n){ n.remove(); });
+
+  order.forEach(function(r, i){
+    var el = rowEl(r);
+    if (r.ref === winnerRef) el.setAttribute("data-win","1");
+    board.appendChild(el);
+
+    var base = animate ? (i * 70) : 0;
+    var q = function(s){ return el.querySelector(s); };
+
+    flapText(q(".c-rank"), String(i+1), base);
+    flapText(q(".vname"), r.v.toUpperCase(), base + 60);
+    flapText(q(".c-market"), r.m, base + 120);
+    flapText(q(".c-unit"), "$"+r.u.toFixed(2), base + 170);
+    flapText(q(".c-moq"), String(r.moq), base + 200);
+    flapText(q(".c-gsm"), String(r.gsm), base + 230);
+    dropCell(q(".c-fabric"), r.fab.toUpperCase(), base + 260);
+    flapText(q(".c-ship"), "$"+r.ship.toFixed(2), base + 290);
+    flapText(q(".c-landed"), "$"+r.land.toFixed(2), base + 330);
+    dropCell(q(".c-rel"), relBar(r.rel), base + 370);
+    dropCell(q(".c-rate"), r.rate.toUpperCase(), base + 400);
+    if (/reorder/.test(r.rate)) q(".c-rate").setAttribute("data-good","1");
+    flapText(q(".c-margin"), r.mar.replace(" @ ", " @"), base + 430);
+    flapText(q(".c-idx"), L.idx(r), base + 470);
+
+    if (NOTES[r.ref]){
+      var n = document.createElement("div");
+      n.className = "note " + NOTES[r.ref].cls;
+      n.innerHTML = '<span class="tag red">NOTE</span><span>'+NOTES[r.ref].text+'</span>';
+      later(function(){ el.appendChild(n); }, base + 520);
+    }
+
+    if (r.ref === winnerRef){
+      later(function(){
+        var st = document.createElement("div");
+        st.className = "stamp" + (L.green ? " green" : "");
+        var second = (r.moq > MOQ_CEILING) ? "OVER MOQ "+r.moq : "INSIDE MOQ "+MOQ_CEILING;
+        st.innerHTML = L.stamp + '<i>' + second + ' · REF 0'+r.ref+'</i>';
+        el.appendChild(st);
+        tick();
+      }, base + 760);
+    }
+  });
+
+  /* board footer line */
+  var foot = document.createElement("div");
+  foot.className = "row";
+  foot.innerHTML = '<div class="foot"><span>LANE <b>'+L.title+'</b> · WINNER <b>REF 0'+winnerRef+'</b> · STAMPED ONCE</span>'+
+    '<span>MOQ CEILING <b>50</b> · GSM FLOOR <b>300</b> · SHELF <b>$29.99</b></span>'+
+    '<span>SAMPLE DATA · <b>NOT LIVE QUOTES</b></span></div>';
+  board.appendChild(foot);
+
+  flapText(document.getElementById("idx-head"), L.idxHead, 0);
+  flapText(document.getElementById("lane-title"), L.title, 0);
+
+  /* the calculator follows the lane winner */
+  var w = ROWS.filter(function(r){ return r.ref === winnerRef; })[0];
+  setCalcVendor(w);
+}
+
+/* ── odometer figures ──────────────────────────────────────────────────────── */
+function odo(el, text){
+  el.textContent = "";
+  var di = 0;
+  String(text).split("").forEach(function(ch){
+    if (/[0-9]/.test(ch)){
+      var d = document.createElement("span"); d.className = "od";
+      var i = document.createElement("i");
+      i.style.transitionDelay = (di * 45) + "ms"; di++;
+      for (var n = 0; n < 11; n++){ var b = document.createElement("b"); b.textContent = (n % 10); i.appendChild(b); }
+      d.appendChild(i); el.appendChild(d);
+      (function(i2, v){
+        if (reduce){ i2.style.transition = "none"; i2.style.transform = "translateY(-"+v+"em)"; return; }
+        requestAnimationFrame(function(){ requestAnimationFrame(function(){
+          i2.style.transform = "translateY(-"+(v*1.12)+"em)";
+        });});
+      })(i, parseInt(ch,10));
+    } else {
+      var s = document.createElement("span"); s.textContent = ch; el.appendChild(s);
+    }
+  });
+}
+
+/* ── landed cost ───────────────────────────────────────────────────────────── */
+var calc = { row: ROWS[1], qty: 50, mode: "SEA", duty: 12.5 };
+var MODE = { SEA:1, AIR:2.6, EXPRESS:4.1 };
+function setCalcVendor(r){
+  calc.row = r;
+  calc.qty = Math.max(50, r.moq);
+  document.getElementById("calc-who").textContent = r.v.toUpperCase();
+  document.querySelector(".calc-head .who").innerHTML = 'ON: <b id="calc-who">'+r.v.toUpperCase()+'</b> · REF 0'+r.ref;
+  paintCalc();
+}
+function paintCalc(){
+  var r = calc.row;
+  var ship = r.ship * MODE[calc.mode];
+  var landed = r.u + ship + (r.u * calc.duty/100);
+  var retail = 29.99;
+  var margin = Math.round(((retail - landed) / retail) * 100);
+  var profit = Math.round((retail - landed) * calc.qty);
+  odo(document.getElementById("f-unit"),   "$" + r.u.toFixed(2));
+  odo(document.getElementById("f-qty"),    String(calc.qty));
+  odo(document.getElementById("f-ship"),   "$" + ship.toFixed(2));
+  odo(document.getElementById("f-duty"),   calc.duty.toFixed(1) + "%");
+  odo(document.getElementById("f-landed"), "$" + landed.toFixed(2));
+  odo(document.getElementById("f-retail"), "$29.99");
+  odo(document.getElementById("f-margin"), margin + "%");
+  odo(document.getElementById("f-profit"), "$" + profit);
+  document.getElementById("f-mode").textContent = calc.mode;
+  document.getElementById("q-freight").textContent = calc.mode;
+  document.getElementById("q-duty").textContent = calc.duty.toFixed(1) + "%";
+}
+
+/* ── the harness ───────────────────────────────────────────────────────────── */
+var lines = document.getElementById("h-lines");
+var hState = document.getElementById("h-state");
+var typing = [];
+function clearTyping(){ typing.forEach(clearTimeout); typing = []; }
+function say(kind, text, delay, done){
+  typing.push(setTimeout(function(){
+    var p = document.createElement("p");
+    p.className = kind;
+    lines.appendChild(p);
+    lines.scrollTop = lines.scrollHeight;
+    if (reduce){ p.textContent = text; if (done) done(); return; }
+    var i = 0;
+    (function step(){
+      p.textContent = text.slice(0, ++i);
+      lines.scrollTop = lines.scrollHeight;
+      if (i < text.length) typing.push(setTimeout(step, 11));
+      else if (done) done();
+    })();
+  }, delay));
+}
+function transcript(laneId, query){
+  clearTyping();
+  lines.innerHTML = "";
+  var L = LANES[laneId];
+  var winnerRef = laneId === "cheap" ? 7 : laneId === "quality" ? 5 : 2;
+  var w = ROWS.filter(function(r){ return r.ref === winnerRef; })[0];
+  hState.textContent = "WORKING";
+  say("me",  query, 0);
+  say("sys", "SEARCHING ALIBABA · 1688 · ALIEXPRESS · MADE-IN-CHINA · GLOBAL SOURCES", 700);
+  say("sys", "34 HITS · 9 UNDER MOQ 50 · 4 FAILED GSM FLOOR 300", 1900);
+  say("act", "SAVED 3 TO VENDOR DB · RANKED BY " + L.title, 2900);
+  say("act", "BOARD REFLIPPED · STAMP → ROW " + winnerRef + " (" + w.v.toUpperCase() + ") · LANDED $" + w.land.toFixed(2) + "/PC", 3800, function(){
+    hState.textContent = "READY";
+  });
+}
+
+/* ── wiring ────────────────────────────────────────────────────────────────── */
+function setLane(id, query){
+  lane = id;
+  Array.prototype.slice.call(document.querySelectorAll(".lane")).forEach(function(b){
+    b.setAttribute("aria-pressed", b.getAttribute("data-lane") === id ? "true" : "false");
+  });
+  render(id, true);
+  transcript(id, query || ("rank the board by " + LANES[id].title.toLowerCase()));
+}
+Array.prototype.slice.call(document.querySelectorAll(".lane")).forEach(function(b){
+  b.addEventListener("click", function(){ setLane(b.getAttribute("data-lane")); });
+});
+Array.prototype.slice.call(document.querySelectorAll("[data-mode]")).forEach(function(b){
+  b.addEventListener("click", function(){
+    calc.mode = b.getAttribute("data-mode");
+    Array.prototype.slice.call(document.querySelectorAll("[data-mode]")).forEach(function(o){
+      o.setAttribute("aria-pressed", o === b ? "true" : "false");
+    });
+    paintCalc();
+    say("act", "FREIGHT → " + calc.mode + " · LANDED COST RECALCULATED", 0);
+  });
+});
+Array.prototype.slice.call(document.querySelectorAll("[data-duty]")).forEach(function(b){
+  b.addEventListener("click", function(){
+    calc.duty = parseFloat(b.getAttribute("data-duty"));
+    Array.prototype.slice.call(document.querySelectorAll("[data-duty]")).forEach(function(o){
+      o.setAttribute("aria-pressed", o === b ? "true" : "false");
+    });
+    paintCalc();
+    say("act", "DUTY → " + calc.duty.toFixed(1) + "% · LANDED COST RECALCULATED", 0);
+  });
+});
+Array.prototype.slice.call(document.querySelectorAll("[data-qty]")).forEach(function(b){
+  b.addEventListener("click", function(){
+    var step = parseInt(b.getAttribute("data-qty"), 10);
+    calc.qty = Math.max(calc.row.moq, calc.qty + step);
+    paintCalc();
+    say("act", "ORDER QTY → " + calc.qty + " PC (MOQ " + calc.row.moq + ")", 0);
+  });
+});
+document.getElementById("sweep").addEventListener("click", function(){
+  setLane(lane, "run the sweep again, 380gsm boxy hoodie, blank, MOQ under 50");
+});
+document.getElementById("samples-btn").addEventListener("click", function(){
+  say("me",  "request samples from the top 3 on the board", 0);
+  say("act", "SAMPLE REQUESTS DRAFTED · 3 SUPPLIERS · ASKING FOR 380-400 GSM SWATCH + 1 PC EACH", 700);
+  say("sys", "WAITING ON YOUR OK BEFORE ANY MESSAGE IS SENT", 2000);
+  document.getElementById("samples").scrollIntoView({behavior: reduce ? "auto" : "smooth", block:"center"});
+});
+Array.prototype.slice.call(document.querySelectorAll("[data-rail-go]")).forEach(function(b){
+  b.addEventListener("click", function(){
+    Array.prototype.slice.call(document.querySelectorAll("[data-rail-go]")).forEach(function(o){
+      o.setAttribute("aria-pressed", o === b ? "true" : "false");
+    });
+    var id = b.getAttribute("data-rail-go");
+    var t = document.getElementById(id);
+    if (t) t.scrollIntoView({behavior: reduce ? "auto" : "smooth", block: id === "harness" ? "end" : "start"});
+    say("act", "RAIL → " + b.querySelector(".lbl").textContent.toUpperCase(), 0);
+    if (id === "query" || id === "harness") document.getElementById("h-input").focus();
+  });
+});
+Array.prototype.slice.call(document.querySelectorAll("[data-say]")).forEach(function(b){
+  b.addEventListener("click", function(){ ask(b.getAttribute("data-say")); });
+});
+var soundBtn = document.getElementById("sound-btn");
+soundBtn.addEventListener("click", function(){
+  soundOn = !soundOn;
+  soundBtn.setAttribute("aria-pressed", soundOn ? "true" : "false");
+  soundBtn.textContent = "Flap sound · " + (soundOn ? "ON" : "OFF");
+  if (soundOn) tick();
+});
+
+function ask(text){
+  var t = (text || "").trim();
+  if (!t) return;
+  var low = t.toLowerCase();
+  if (/cheap|lowest|under \$|budget/.test(low))      { setLane("cheap", t);   return; }
+  if (/quality|gsm|heavy|reliab|best made/.test(low)){ setLane("quality", t); return; }
+  if (/value|worth|balance|best deal/.test(low))     { setLane("value", t);   return; }
+  if (/save|database|db|vendor/.test(low)){
+    var winnerRef = lane === "cheap" ? 7 : lane === "quality" ? 5 : 2;
+    var w = ROWS.filter(function(r){ return r.ref === winnerRef; })[0];
+    say("me",  t, 0);
+    say("act", "SAVED " + w.v.toUpperCase() + " TO VENDOR DB · REF 0" + w.ref + " · LANDED $" + w.land.toFixed(2) + "/PC", 650);
+    say("sys", "VENDOR DB NOW 7 SUPPLIERS · 4 SAMPLED · 2 WOULD REORDER", 1700);
+    return;
+  }
+  say("me",  t, 0);
+  say("sys", "SEARCHING ALIBABA · 1688 · ALIEXPRESS · MADE-IN-CHINA · GLOBAL SOURCES", 650);
+  say("act", "BOARD REFLIPPED ON THE CURRENT LANE · " + LANES[lane].title, 1900, function(){ render(lane, true); });
+}
+document.getElementById("h-send").addEventListener("click", function(){
+  var i = document.getElementById("h-input");
+  ask(i.value || i.placeholder.replace(/^e\.g\. /, ""));
+  i.value = "";
+});
+document.getElementById("h-input").addEventListener("keydown", function(e){
+  if (e.key === "Enter"){ e.preventDefault(); document.getElementById("h-send").click(); }
+});
+
+/* ── first flip ────────────────────────────────────────────────────────────── */
+render("value", true);
+transcript("value", "find me 400gsm hoodies under $9 with MOQ 30");
+})();
+</script>
+</body>
+</html>

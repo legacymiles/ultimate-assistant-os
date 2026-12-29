@@ -1,0 +1,8 @@
+{
+  "project": "Wholesale Vendor Sourcing — style board",
+  "screens": [
+    { "id": "dir-1-as-asked", "file": "screens/dir-1-as-asked.html", "title": "01 · As asked — split-flap manifest board (brutalist)" },
+    { "id": "dir-2-polished", "file": "screens/dir-2-polished.html", "title": "02 · Polished — buyer's index with a loupe (taste)" },
+    { "id": "dir-3-bold", "file": "screens/dir-3-bold.html", "title": "03 · Bold — night war room, the harness is the page (cinematic)" }
+  ]
+}

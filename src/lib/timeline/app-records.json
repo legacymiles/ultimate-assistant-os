@@ -7199,6 +7199,111 @@
   }
  },
  {
+  "slug": "vendor-sourcing",
+  "title": "Wholesale Vendor Sourcing",
+  "route": "/apps/vendor-sourcing",
+  "category": "Apps",
+  "reviewed": "2026-12-27",
+  "seeded": null,
+  "whatItDoes": "The buyer's desk for a clothing resale business. Every factory-direct supplier found on Alibaba,\n1688, AliExpress, Made-in-China and Global Sources sits in one index with price, MOQ, GSM, fabric,\nshipping and reviews, ranked three ways — Cheapest, Best quality and Best value — and every row says\nwhat the low price costs you. It works out the real landed cost per piece and the margin left at the\nowner's retail price, scores how far each supplier has earned their trust, labels a trading company\nas a middleman instead of hiding it, and tracks samples and real orders. The chat docked at the\nbottom runs the same eleven tools the buttons do, so one sentence saves a supplier, prices it and\nre-ranks the board.",
+  "features": [
+   "The chat fills the database, not a chatbot (owner, 2026-12-27: *\"u just make the website i will add vendors my self with the jarvis chat harness agent on the website\"*). The dock is `JarvisChatPane purpose=\"sourcing\"` — the ONE harness, lane registered in `src/lib/jarvis-chat/purposes.ts` — with `onJob` running every turn against this account's desk through `/api/vendor-sourcing/chat`. Eleven tools in `src/lib/vendor-sourcing/agent.ts`: `save_vendor`, `save_product`, `rate_product`, `log_sample`, `log_purchase`, `log_message`, `set_costing`, `show`, `compare`, `remove`, `draft_negotiation`. Each one really writes and reports the real figures back.",
+   "One door into the database. Every button on the page calls the same `applyTool` the chat calls (`useDesk.run`), so pressing Rate 8/10 and typing \"rate it 8\" write the identical row. There is one set of rules and one set of tests.",
+   "Landed cost per piece: unit + freight + duty + fees + the fixed per-order cost spread over the run. The quantity is lifted to the vendor's MOQ (you cannot buy 10 from a vendor who sells 100) and `underMoq` says so rather than pretending. Freight is the vendor's quote when there is one, otherwise estimated from the piece weight at sea / air / express rates — and marked as an estimate.",
+   "Three lanes, one set of numbers. The lane changes the ORDER ONLY; every row keeps all eleven figures, which is the point of three lanes over one sort. Lane winners are stamped before sorting, so a stamp survives a re-sort.",
+   "The cheapest row names its catch. `quality()` returns `caveats` — \"280 GSM is thin for hoodies — 400 is the mark\", \"Mostly synthetic — it will pill\", \"Sold by a trading company — the real factory price is lower\" — and the row prints it, so Cheapest never reads as Best.",
+   "The owner's own rating outranks the stars. A 1-10 they gave something they held is weighted 75/25 against every marketplace signal, and \"would not order again\" is a caveat at the top of the row.",
+   "Reliability that your own orders fill. Years active, trade assurance, response rate and reviews open the score; arrived orders, judged samples and reorder flags are what actually raise it, and a refused reorder drops it hard. `proven` is true only once the owner has really bought or rated.",
+   "Factory vs middleman is labelled, never hidden — a trading company reselling the same hoodie carries a \"Middleman\" badge and a caveat.",
+   "Price history: a changed price is appended, never overwritten, so \"a better deal\" can be proved against what it used to cost.",
+   "The dossier opens in place. A row expands into six panes — the loupe, what it really costs, can you trust them, your verdict (ten 44px buttons + would/would-not reorder), samples, and what to do with it — never a modal, because a modal hides the row you were comparing against.",
+   "The loupe is the standout (`data-standout=\"buyer-loupe\"`, `@magicui/lens`): the fabric is drawn from its own composition and GSM — more natural fibre gives a slubbier warmer weave, synthetic gets the flat sheen — and the glass magnifies it 8× with the GSM and composition under it. The two numbers you cannot judge from a photo.",
+   "Side by side: two to four products pinned, fourteen rows of what decides it, the winner of each row highlighted.",
+   "Sample ladder: requested → paid → shipped → arrived → judged, each step stamping its own date, so a supplier already tested is never tested twice by accident.",
+   "Supplier threads: what you sent and what they answered, per vendor. Nothing is ever sent for the owner — they send it on the marketplace and log what was said.",
+   "Negotiation written from real numbers: `negotiationScript` quotes the best competing offer already on the desk by name and figure, which is what actually moves a price, and asks for the right thing per goal (price, MOQ, samples, terms).",
+   "It works with no AI key at all. `offlineRead` parses the sentences the owner will type most — \"add Nanchang Yiyang on 1688\", \"Hangzhou Luoqi, $7.95, moq 200, 450gsm, 100% cotton\", \"show me the cheapest hoodies under $10\", \"rate the boxy hoodie 8, would order again\" — and saves them on the spot. An \"Add by hand\" section does the same through forms.",
+   "Every supplier link reaches the Websites library. A shop page the owner pasted is the most deliberately saved address they have, so `src/lib/vendor-sourcing/websites.ts` hands each vendor and product link to `/api/websites` as a `supplier` source, with the marketplace named under it. A supplier nobody linked never becomes an empty row.",
+   "The clerk keeps your words. A product you describe as \"380gsm boxy hoodie\" is saved under that name, not a label built from its category and weight. Only when you give nothing but numbers does it fall back to \"Hoodies 380gsm\".",
+   "The board and its controls never disagree. When the clerk narrows the view — save a poncho and the board shows ponchos — the Kind and Marketplace controls follow. A board silently filtered under a control reading \"Everything\" is the failure this prevents.",
+   "A failure says what happened in plain words, and never a status code. `deskError` carries the HTTP status to the error log and `ownerWords` puts the sentence on screen, on a `role=\"alert\"` banner with Try again and Dismiss. Try again really re-reads and recovers.",
+   "The phone gets the board, not the chat. The dock opens on a laptop and starts shut on a phone (69px, 8% of the screen) behind a 44px \"Open the clerk\" button, because open it took 339px of 812 and pushed the whole index below the fold.",
+   "Look: the Polished direction, picked by the owner on 2026-12-27 from three coded style boards (`docs/project/vendor-sourcing/design/`). A buyer's loupe over a contact sheet of fabric: bleached linen in daylight travelling 176° of hue from warm linen to cool indigo shadow, ink-indigo text, ONE cobalt accent, Instrument Serif for names and figures against Inter with tabular numerals for every column. One token file (`vendor-sourcing.css`) dresses every section, panel, form, empty and error state."
+  ],
+  "mustKeep": [
+   "A sentence typed into the dock really writes a row and the board updates without a reload.",
+   "A button and a sentence write the identical row — both go through `applyTool`.",
+   "The lane buttons re-rank and the stamps move; every row still shows all eleven figures in every lane.",
+   "The quantity never drops below the vendor's MOQ, and `underMoq` is visible when the owner's planned quantity is lower.",
+   "A supplier saved twice updates the first row and never duplicates, whatever the spelling of \"Co., Ltd\".",
+   "A changed price appends to `priceHistory` instead of overwriting it.",
+   "Deleting a supplier takes their products, samples, orders, messages and compare pins with them, and says it cannot be undone BEFORE the press.",
+   "With no AI key, the plain sentences still save and the dock says so rather than failing silently.",
+   "Nothing loads or saves without a signed-in account; the `server_docs` table is never exposed to the browser.",
+   "Every failure reaches the error log (`reportCaught` / `reportServer`), says in plain words what broke, and leaves a button.",
+   "Every money figure on the page is the real one. The landed-cost readout is a `@magicui/number-ticker`, whose animation is driven by an IntersectionObserver — and an observer does not fire in a hidden tab, a background render or a print. Measured 2026-12-27: every figure read $0. The component now writes the figure anyway if it has not animated within 1.2s, so a price can never be silently wrong.",
+   "The standout is in the server-rendered HTML and has a size floor, so there is no window in which the page's signature moment is missing.",
+   "Motion is an entrance, not a scroll effect, and every animation only ever runs forwards INTO view — nothing on this page can leave content invisible if an animation or an observer does not run.",
+   "The page's ground carries real colour: 8 of 8 background samples at C >= 0.02 in oklch, 0.048 chroma spread, 176° of hue span. A near-white page technically covered in gradients is the failure this measures."
+  ],
+  "requested": [
+   "Subset the two fonts. 456 KB for Instrument Serif and Inter is what a measured mobile LCP of 3068 ms and a CLS of 0.061 are paying for, on a page with no images at all. One variable weight per family, the display serif subset to the characters the headings actually use, and `font-display: optional` with a metric-matched fallback.",
+   "The loupe should answer a finger. Its copy says \"move your pointer across it to magnify the weave 8x\" on a 390px phone. Switch the words on `pointer: coarse` to \"press and drag\", and make the magnifier follow touch — it is the page's signature moment and it is currently mouse-only.",
+   "Deal radar: ping when a vendor the owner rated 8+ gets undercut by a new quote. The price history it needs is already recorded.",
+   "MOQ budget solver: type a budget, see which vendors and quantities are reachable today.",
+   "Reading a pasted listing screenshot end to end. The chat route already accepts images and asks the model to read price, MOQ, fabric and GSM off them; it has not been measured against real Alibaba screenshots.",
+   "Live marketplace search. Deliberately not built — the owner said they would add vendors themselves."
+  ],
+  "code": {
+   "pages": [
+    {
+     "path": "/apps/vendor-sourcing",
+     "access": "owner"
+    }
+   ],
+   "folders": [
+    "src/app/api/vendor-sourcing/",
+    "src/components/vendor-sourcing/",
+    "src/lib/vendor-sourcing/"
+   ],
+   "api": [
+    {
+     "path": "/api/vendor-sourcing",
+     "methods": [
+      "GET",
+      "POST"
+     ],
+     "access": "owner",
+     "file": "src/app/api/vendor-sourcing/route.ts"
+    },
+    {
+     "path": "/api/vendor-sourcing/chat",
+     "methods": [
+      "POST"
+     ],
+     "access": "owner",
+     "file": "src/app/api/vendor-sourcing/chat/route.ts"
+    }
+   ],
+   "signIn": [],
+   "tables": [],
+   "buckets": [],
+   "rpcs": [],
+   "savedKeys": [],
+   "serverDocs": [
+    "src/lib/vendor-sourcing/server/store.ts"
+   ],
+   "env": [],
+   "ai": [
+    "src/lib/vendor-sourcing/server/brain.ts"
+   ],
+   "callers": [],
+   "tests": [
+    "src/lib/vendor-sourcing/engine.test.ts"
+   ]
+  }
+ },
+ {
   "slug": "3d-assets",
   "title": "3D Assets",
   "route": "/apps/3d-assets",

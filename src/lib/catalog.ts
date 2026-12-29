@@ -690,6 +690,25 @@ export const PROJECTS: CatalogProject[] = [
     hue: [190, 150],
   },
   {
+    slug: "vendor-sourcing",
+    title: "Wholesale Vendor Sourcing",
+    tag: "Factory-direct clothing suppliers, priced landed",
+    category: "Apps",
+    overview:
+      "The buyer's desk for a clothing resale business. Every factory-direct supplier you find on Alibaba, 1688, AliExpress, Made-in-China " +
+      "and Global Sources sits in one index with price, MOQ, GSM, fabric, shipping and reviews, ranked three ways - Cheapest, Best quality " +
+      "and Best value - and every row says what the low price costs you. It works out the real landed cost per piece (freight, duty, fees " +
+      "and the fixed order costs spread over the run) and the margin left at your retail price, scores how far each supplier has earned your " +
+      "trust, labels a trading company as a middleman instead of hiding it, and tracks samples from requested to judged alongside what you " +
+      "actually bought. Your own 1-10 rating outranks every marketplace star. The chat docked at the bottom runs the same eleven tools the " +
+      "buttons do, so one sentence - \"Hangzhou Luoqi on Alibaba, 450gsm cotton fleece, $7.95, MOQ 200\" - saves the supplier, prices it and " +
+      "re-ranks the board; with no AI key it still reads the plain sentences itself.",
+    status: "live",
+    appUrl: "/apps/vendor-sourcing",
+    iconStyle: "waves",
+    hue: [224, 38],
+  },
+  {
     slug: "3d-assets",
     title: "3D Assets",
     tag: "Real 3D machines, three at a time, on a drafting table",
@@ -1336,6 +1355,8 @@ export function getProject(slug: string): CatalogProject | null {
 const UNPREVIEWABLE = new Set([
   // The owner's own 3D library; it polls and holds their uploads.
   "3d-assets",
+  // Their supplier prices, sample verdicts and what they paid - trade secrets.
+  "vendor-sourcing",
   // The owner's home: framing it would show their devices and poll them.
   "jarvis-remote",
   // The owner's live task board; it polls the queue every few seconds.
