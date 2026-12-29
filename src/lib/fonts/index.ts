@@ -411,3 +411,26 @@ export const dealScoutWide = localFont({
   variable: "--font-ds-wide",
   fallback: ["system-ui", "-apple-system", "Segoe UI", "Roboto", "Helvetica Neue", "Arial", "sans-serif"],
 });
+
+// --- Wholesale Vendor Sourcing (/apps/vendor-sourcing) ----------------------
+// The owner picked the Polished direction on 2026-12-27: a buyer's index on
+// bleached linen. Instrument Serif carries every vendor name and every big
+// figure; Inter carries the data columns, where `font-variant-numeric:
+// tabular-nums lining-nums` is what makes a column of prices line up. The two
+// never swap jobs. Both faces are already in public/fonts.
+
+export const vsDisplay = localFont({
+  src: "../../../public/fonts/instrument-serif-400.woff2",
+  weight: "400",
+  display: "swap",
+  variable: "--font-vs-display",
+  fallback: ["Georgia", "Times New Roman", "serif"],
+});
+
+export const vsText = localFont({
+  src: "../../../public/fonts/inter-variable.woff2",
+  weight: "100 900",
+  display: "swap",
+  variable: "--font-vs-text",
+  fallback: ["system-ui", "-apple-system", "Segoe UI", "Helvetica Neue", "Arial", "sans-serif"],
+});

@@ -1,0 +1,1633 @@
+/* ---------------------------------------------------------------------------
+   Wholesale Vendor Sourcing — the one token file.
+
+   Direction: "Polished", picked by the owner on 2026-12-27 from the three coded
+   style boards. The world is a buyer's loupe over a contact sheet of fabric
+   swatches: bleached linen in daylight, ink-indigo text, ONE cobalt accent, a
+   high-contrast serif for names and figures against a precise grotesk with
+   tabular numerals for every data column. The two faces never swap jobs.
+
+   Layout archetype: index-list-first. The supplier index IS the page, and a row
+   expands in place into its dossier - never a card grid, never a modal.
+
+   House standard (locked): nothing under 15px, every tappable >= 44px, the
+   primary >= 56px, and the ground is never a flat fill - daylight travels
+   across it from warm linen to cool indigo shadow, which is the >= 60 degrees of
+   hue the colour gate measures.
+
+   Every screen, panel, dialog, form, empty and error state in this app wears
+   these tokens. There is no second palette.
+   --------------------------------------------------------------------------- */
+
+.vs {
+  /* Ground: daylight falling across bleached linen. Warm at the window, cool in
+     the shadow - 194 degrees of hue travel across the page.
+ 
+     Stated in oklch, with the chroma written down, because the house rule is
+     measured and not judged: at least 8 of 12 background samples must carry
+     C >= 0.02, with >= 0.04 between the most and least saturated and >= 60 of
+     hue span. Written in HSL this palette measured 2/12 and 0.016 spread - a
+     near-white page that technically had gradients on it. Light is not the same
+     as colourless, and a pale direction still has to be a ROOM. */
+  --vs-linen: oklch(0.969 0.029 84);
+  --vs-linen-warm: oklch(0.952 0.043 76);
+  --vs-porcelain: oklch(0.984 0.023 96);
+  --vs-cool: oklch(0.924 0.039 236);
+  --vs-shadow: oklch(0.882 0.055 248);
+  --vs-shadow-deep: oklch(0.846 0.069 254);
+
+  /* Ink */
+  --vs-ink: #1b2434;
+  --vs-ink-2: #39455a;
+  --vs-ink-3: #5e6a80;
+  --vs-ink-4: #525e74;
+
+  /* The single accent. Nothing else in this app is cobalt. */
+  --vs-accent: #2f5bea;
+  --vs-accent-deep: #1e3fb0;
+  --vs-accent-wash: rgba(47, 91, 234, 0.08);
+  --vs-accent-edge: rgba(47, 91, 234, 0.28);
+
+  /* Reserved. Amber is the one warning; red and green mean price movement and
+     nothing else, so a green tick never competes with a green price. */
+  --vs-warn: #a96f10;
+  --vs-warn-wash: rgba(169, 111, 16, 0.1);
+  --vs-up: #b4232a;
+  --vs-down: #2f7a4f;
+
+  --vs-rule: rgba(27, 36, 52, 0.16);
+  --vs-rule-soft: rgba(27, 36, 52, 0.09);
+  --vs-card: oklch(0.991 0.020 92 / 0.74);
+  --vs-card-solid: oklch(0.985 0.021 90);
+  /* The sheet the panels sit on. It was referenced in two places and never
+     defined, so both backgrounds resolved to nothing - an invalid var makes the
+     whole declaration transparent, silently. */
+  --vs-paper: oklch(0.977 0.024 88);
+
+  --vs-display: var(--font-vs-display), Georgia, "Times New Roman", serif;
+  --vs-text: var(--font-vs-text), system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --vs-dock: 132px;
+
+  color: var(--vs-ink);
+  font-family: var(--vs-text);
+  font-size: 17px;
+  line-height: 1.6;
+  min-height: 100dvh;
+  position: relative;
+  isolation: isolate;
+  /* The dock is fixed, so the page owes it room. */
+  padding-bottom: calc(var(--vs-dock) + 24px);
+  /* A SOLID colour under the gradients, not just the gradients.
+     The hub's own body is near-black, and a `background:` shorthand leaves
+     background-color transparent - so anything reading computed styles up the
+     tree (a contrast checker, a reader extension, the next person debugging)
+     found #0a0b0f behind this cream page and called every heading unreadable.
+     The page really is linen; now it says so. */
+  background:
+    radial-gradient(120% 80% at 8% 2%, var(--vs-porcelain) 0%, rgba(252, 251, 248, 0) 58%),
+    radial-gradient(90% 70% at 96% 98%, var(--vs-shadow-deep) 0%, rgba(201, 207, 221, 0) 62%),
+    linear-gradient(
+      97deg,
+      var(--vs-linen) 0%,
+      var(--vs-linen-warm) 30%,
+      var(--vs-cool) 68%,
+      var(--vs-shadow) 100%
+    )
+    var(--vs-linen);
+  overflow-x: hidden;
+}
+
+/* The weave. Two axes of thread plus a fine grain, so the linen is a material
+   and not a gradient - this is what stops the page reading as a flat fill. */
+.vs::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.5;
+  background-image:
+    repeating-linear-gradient(90deg, rgba(27, 36, 52, 0.035) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(0deg, rgba(27, 36, 52, 0.028) 0 1px, transparent 1px 4px);
+}
+
+.vs::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.4;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23g)' opacity='0.26'/%3E%3C/svg%3E");
+}
+
+/* --- Type ----------------------------------------------------------------- */
+
+.vs h1,
+.vs h2,
+.vs h3,
+.vs .vs-serif {
+  font-family: var(--vs-display);
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  line-height: 1.05;
+  margin: 0;
+}
+
+.vs h1 {
+  font-size: clamp(3.25rem, 7vw, 6rem);
+  letter-spacing: -0.03em;
+}
+
+.vs h2 {
+  font-size: clamp(2rem, 4vw, 3.25rem);
+}
+
+.vs h3 {
+  font-size: clamp(1.5rem, 2.4vw, 2rem);
+}
+
+/* Every figure in this app. Tabular is what makes a column of prices read as a
+   column instead of a ragged list. */
+.vs-fig {
+  font-family: var(--vs-text);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1;
+  letter-spacing: -0.01em;
+}
+
+.vs-big {
+  font-family: var(--vs-display);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-size: clamp(1.75rem, 3vw, 2.6rem);
+  line-height: 1;
+}
+
+/* The column headings and every small label. 15px is the floor, never below. */
+.vs-label {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--vs-ink-3);
+}
+
+.vs-note {
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--vs-ink-3);
+}
+
+/* --- Shell ---------------------------------------------------------------- */
+
+.vs-wrap {
+  max-width: 1480px;
+  margin: 0 auto;
+  padding: 0 clamp(20px, 4vw, 56px);
+}
+
+.vs-masthead {
+  padding: clamp(56px, 9vh, 112px) 0 clamp(32px, 5vh, 56px);
+  display: grid;
+  gap: 20px;
+  max-width: 940px;
+}
+
+.vs-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--vs-accent-deep);
+}
+
+.vs-eyebrow::before {
+  content: "";
+  width: 28px;
+  height: 2px;
+  background: var(--vs-accent);
+}
+
+.vs-lede {
+  font-size: 19px;
+  line-height: 1.6;
+  color: var(--vs-ink-2);
+  max-width: 62ch;
+}
+
+.vs-section {
+  padding: clamp(88px, 11vh, 160px) 0 0;
+  scroll-margin-top: 24px;
+}
+
+.vs-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 32px;
+}
+
+/* --- Feature rail --------------------------------------------------------- */
+/* The page introducing itself: a mark, a WORD and one line, for every job.
+   Nothing here is an unlabelled icon and nothing is hover-only. */
+
+.vs-rail {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(212px, 1fr));
+  gap: 1px;
+  /* The card colour, not the rule colour: a row that does not fill its last
+     cells must read as empty desk, never as a broken grey tile. The hairlines
+     come from each item's own ring below. */
+  background: var(--vs-card);
+  border: 1px solid var(--vs-rule);
+  border-radius: 14px;
+  overflow: hidden;
+  margin: 8px 0 0;
+}
+
+.vs-rail-item {
+  display: grid;
+  grid-template-columns: 26px 1fr;
+  gap: 4px 12px;
+  align-items: start;
+  min-height: 92px;
+  padding: 18px 18px 20px;
+  background: var(--vs-card);
+  border: 0;
+  box-shadow: 0 0 0 1px var(--vs-rule-soft);
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  transition: background 220ms ease, transform 220ms ease;
+}
+
+.vs-rail-item:hover,
+.vs-rail-item:focus-visible {
+  background: var(--vs-accent-wash);
+  outline: none;
+}
+
+/* A colour swap alone is the browser's default answer, not this page's.
+   Measured: 7 of 8 reactive targets changed nothing but their fill. Everything
+   you can press now rises towards you and casts a short shadow. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .vs-rail-item:hover,
+  .vs-lane:hover,
+  .vs-row-grid:hover {
+    transform: translateY(-2px);
+  }
+
+  .vs-rail-item:hover {
+    box-shadow:
+      0 0 0 1px var(--vs-accent-edge),
+      0 14px 28px -20px var(--vs-shadow-deep);
+  }
+
+  .vs-btn:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 10px 22px -16px var(--vs-shadow-deep);
+  }
+}
+
+.vs-rail-item:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--vs-accent);
+}
+
+.vs-rail-item svg {
+  grid-row: span 2;
+  width: 26px;
+  height: 26px;
+  color: var(--vs-accent-deep);
+}
+
+.vs-rail-word {
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.vs-rail-line {
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--vs-ink-3);
+}
+
+/* --- Controls ------------------------------------------------------------- */
+
+.vs-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 20px;
+  border: 1px solid var(--vs-rule);
+  border-radius: 10px;
+  background: var(--vs-card);
+  color: var(--vs-ink);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 200ms ease, border-color 200ms ease, transform 200ms ease;
+}
+
+.vs-btn:hover:not(:disabled) {
+  background: #fff;
+  border-color: var(--vs-accent-edge);
+}
+
+.vs-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--vs-accent-wash), 0 0 0 1px var(--vs-accent);
+}
+
+.vs-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.vs-btn-lg {
+  min-height: 56px;
+  padding: 0 28px;
+  font-size: 17px;
+}
+
+/* The one primary per screen. The only cobalt-filled thing on it. */
+.vs-btn-primary {
+  min-height: 60px;
+  padding: 0 32px;
+  background: var(--vs-accent);
+  border-color: var(--vs-accent-deep);
+  color: #fff;
+  font-size: 17px;
+  font-weight: 650;
+  box-shadow: 0 10px 24px -14px rgba(30, 63, 176, 0.9);
+}
+
+.vs-btn-primary:hover:not(:disabled) {
+  background: var(--vs-accent-deep);
+  border-color: var(--vs-accent-deep);
+}
+
+.vs-btn-danger {
+  color: var(--vs-up);
+  border-color: rgba(180, 35, 42, 0.3);
+}
+
+/* Lane selector: three labelled tabs, a sliding cobalt underline. */
+.vs-lanes {
+  display: inline-grid;
+  grid-auto-flow: column;
+  gap: 1px;
+  background: var(--vs-rule-soft);
+  border: 1px solid var(--vs-rule);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.vs-lane {
+  min-height: 72px;
+  padding: 12px 24px;
+  border: 0;
+  background: var(--vs-card);
+  color: var(--vs-ink-2);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  display: grid;
+  gap: 2px;
+  align-content: center;
+  position: relative;
+  transition: background 240ms ease, color 240ms ease;
+}
+
+.vs-lane[aria-selected="true"] {
+  background: #fff;
+  color: var(--vs-ink);
+}
+
+.vs-lane[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 3px;
+  background: var(--vs-accent);
+}
+
+.vs-lane:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--vs-accent);
+}
+
+.vs-lane-name {
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.vs-lane-line {
+  font-size: 15px;
+  color: var(--vs-ink-3);
+  max-width: 34ch;
+}
+
+/* Inputs */
+.vs-field {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+}
+
+.vs-input,
+.vs-select {
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1px solid var(--vs-rule);
+  border-radius: 10px;
+  background: var(--vs-card-solid);
+  color: var(--vs-ink);
+  font: inherit;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums lining-nums;
+  width: 100%;
+}
+
+.vs-input:focus-visible,
+.vs-select:focus-visible {
+  outline: none;
+  border-color: var(--vs-accent);
+  box-shadow: 0 0 0 3px var(--vs-accent-wash);
+}
+
+/* --- The index ------------------------------------------------------------ */
+
+.vs-index {
+  border: 1px solid var(--vs-rule);
+  border-radius: 16px;
+  background: var(--vs-card);
+  overflow: hidden;
+}
+
+.vs-index-head,
+.vs-row-grid {
+  display: grid;
+  /* vendor · market · unit · MOQ · GSM · fabric · ship · LANDED · reliability ·
+     your rating · margin. Eleven things, because those are the eleven the owner
+     listed, and a decision made on nine of them is a decision made blind. */
+  grid-template-columns:
+    minmax(210px, 2.1fr) 94px 84px 64px 64px minmax(136px, 1.1fr)
+    86px 108px 96px 96px 104px;
+  align-items: center;
+  gap: 16px;
+  padding: 0 22px;
+}
+
+.vs-index-head {
+  min-height: 56px;
+  border-bottom: 1px solid var(--vs-rule);
+  background: rgba(255, 255, 255, 0.5);
+}
+
+.vs-index-head span {
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--vs-ink-3);
+}
+
+.vs-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.vs-row {
+  border-bottom: 1px solid var(--vs-rule-soft);
+}
+
+.vs-row:last-child {
+  border-bottom: 0;
+}
+
+.vs-row-grid {
+  width: 100%;
+  min-height: 76px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 240ms ease;
+}
+
+.vs-row-grid:hover,
+.vs-row-grid:focus-visible {
+  background: rgba(255, 255, 255, 0.72);
+  outline: none;
+}
+
+.vs-row-grid:focus-visible {
+  box-shadow: inset 3px 0 0 var(--vs-accent);
+}
+
+.vs-row[data-open="true"] .vs-row-grid {
+  background: #fff;
+  box-shadow: inset 3px 0 0 var(--vs-accent);
+}
+
+.vs-vendor {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.vs-vendor-name {
+  font-family: var(--vs-display);
+  font-size: 22px;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.vs-vendor-sub {
+  font-size: 15px;
+  color: var(--vs-ink-3);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.vs-cell-fig {
+  font-size: 17px;
+  font-variant-numeric: tabular-nums lining-nums;
+  text-align: right;
+}
+
+.vs-cell-landed {
+  /* Blocks, not inlines: the big figure and its "at 200" sat on one line and
+     overlapped, which is the one number on the row nobody may misread. */
+  display: block;
+  font-family: var(--vs-display);
+  font-size: 24px;
+  font-variant-numeric: tabular-nums lining-nums;
+  text-align: right;
+  line-height: 1.05;
+}
+
+.vs-cell-sub {
+  display: block;
+  margin-top: 3px;
+  font-size: 15px;
+  color: var(--vs-ink-3);
+  text-align: right;
+}
+
+/* Badges: the market, the maker, the stamp. */
+.vs-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border: 1px solid var(--vs-rule);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.75);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--vs-ink-2);
+  white-space: nowrap;
+}
+
+.vs-badge[data-maker="trading"] {
+  color: var(--vs-warn);
+  border-color: rgba(169, 111, 16, 0.35);
+  background: var(--vs-warn-wash);
+}
+
+.vs-badge[data-maker="factory"] {
+  color: var(--vs-accent-deep);
+  border-color: var(--vs-accent-edge);
+  background: var(--vs-accent-wash);
+}
+
+.vs-stamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--vs-accent-deep);
+  border-radius: 6px;
+  background: var(--vs-accent);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.vs-stamp[data-lane="cheapest"] {
+  background: #fff;
+  color: var(--vs-accent-deep);
+}
+
+.vs-stamp[data-lane="quality"] {
+  background: var(--vs-ink);
+  border-color: var(--vs-ink);
+  color: #fff;
+}
+
+/* The reliability meter. A number AND a bar, because a bar alone is a riddle. */
+.vs-meter {
+  display: grid;
+  gap: 4px;
+  justify-items: end;
+}
+
+.vs-meter-bar {
+  width: 72px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--vs-rule-soft);
+  overflow: hidden;
+}
+
+.vs-meter-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--vs-accent);
+  transition: width 600ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.vs-meter-bar[data-low="true"] i {
+  background: var(--vs-warn);
+}
+
+/* The caveat line: what the cheap price costs you, said on the row. */
+.vs-caveat {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0 22px 16px;
+  padding: 12px 16px;
+  border-left: 3px solid var(--vs-warn);
+  border-radius: 0 10px 10px 0;
+  background: var(--vs-warn-wash);
+  font-size: 16px;
+  line-height: 1.5;
+  color: #7d5209;
+}
+
+/* --- The dossier: a row expanded in place -------------------------------- */
+
+.vs-dossier {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1px;
+  /* The pane colour, so a half-filled last row is empty desk and not a grey
+     slab. Each pane rings itself for the hairline. */
+  background: var(--vs-paper);
+  border-top: 1px solid var(--vs-rule);
+  animation: vs-open 520ms cubic-bezier(0.16, 0.8, 0.24, 1);
+}
+
+@keyframes vs-open {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.vs-pane {
+  padding: 22px;
+  background: var(--vs-card-solid);
+  box-shadow: 0 0 0 1px var(--vs-rule-soft);
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+
+.vs-pane h4 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--vs-ink-3);
+}
+
+.vs-dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 16px;
+  margin: 0;
+  font-size: 16px;
+}
+
+.vs-dl dt {
+  color: var(--vs-ink-3);
+}
+
+.vs-dl dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* The swatch: the fabric drawn from its own composition, so a 1-bit weave of
+   80/20 cotton-poly really looks different from 100% poly. */
+.vs-swatch {
+  width: 100%;
+  aspect-ratio: 16 / 7;
+  border: 1px solid var(--vs-rule);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--vs-linen);
+}
+
+.vs-rating {
+  display: flex;
+  flex-wrap: wrap;
+  /* 8px, not 6: these are ten 44px targets side by side and a thumb that
+     lands between two of them records the wrong verdict on a supplier.
+     Measured at 375px before this: 4-6px apart. */
+  gap: 8px;
+}
+
+.vs-rating button {
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--vs-rule);
+  border-radius: 8px;
+  background: var(--vs-card);
+  color: var(--vs-ink-2);
+  font: inherit;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 180ms ease, color 180ms ease, transform 180ms ease;
+}
+
+.vs-rating button[aria-pressed="true"] {
+  background: var(--vs-accent);
+  border-color: var(--vs-accent-deep);
+  color: #fff;
+  transform: translateY(-2px);
+}
+
+.vs-rating button:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--vs-accent-wash);
+}
+
+/* --- The loupe: this page's standout -------------------------------------- */
+
+.vs-loupe {
+  position: fixed;
+  z-index: 40;
+  width: 300px;
+  padding: 14px;
+  border: 1px solid var(--vs-rule);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 30px 60px -28px rgba(27, 36, 52, 0.55);
+  pointer-events: none;
+  display: grid;
+  gap: 10px;
+  animation: vs-loupe-in 300ms cubic-bezier(0.16, 0.8, 0.24, 1);
+}
+
+@keyframes vs-loupe-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.vs-loupe-glass {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--vs-rule);
+}
+
+.vs-loupe-spec {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.vs-loupe-gsm {
+  font-family: var(--vs-display);
+  font-size: 32px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* --- Panels (costing, compare, samples, messages) ------------------------- */
+
+.vs-panel {
+  border: 1px solid var(--vs-rule);
+  border-radius: 16px;
+  background: var(--vs-card);
+  padding: 24px;
+  display: grid;
+  gap: 18px;
+  align-content: start;
+}
+
+.vs-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 20px;
+  /* Fields keep their own height. Without this, one search box beside a column
+     of two stretched to the height of both and read as a text area. */
+  align-items: start;
+}
+
+.vs-readout {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 1px;
+  background: var(--vs-rule-soft);
+  border: 1px solid var(--vs-rule);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.vs-readout > div {
+  padding: 16px 18px;
+  background: var(--vs-card-solid);
+  display: grid;
+  gap: 4px;
+}
+
+.vs-readout span {
+  font-size: 15px;
+  color: var(--vs-ink-3);
+}
+
+.vs-readout strong {
+  font-family: var(--vs-display);
+  font-size: clamp(1.6rem, 2.4vw, 2.2rem);
+  font-weight: 400;
+  line-height: 1;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.vs-readout[data-accent="true"] strong {
+  color: var(--vs-accent-deep);
+}
+
+/* Odometer digits: the figure rolls rather than cutting, so you feel the maths. */
+.vs-roll {
+  display: inline-flex;
+  overflow: hidden;
+  height: 1em;
+  vertical-align: baseline;
+}
+
+.vs-roll i {
+  display: block;
+  font-style: normal;
+  transition: transform 620ms cubic-bezier(0.16, 0.8, 0.24, 1);
+}
+
+/* Side-by-side compare: one column per product, one row per thing you weigh. */
+.vs-compare {
+  overflow-x: auto;
+  border: 1px solid var(--vs-rule);
+  border-radius: 16px;
+  background: var(--vs-card);
+}
+
+.vs-compare table {
+  width: 100%;
+  min-width: 620px;
+  border-collapse: collapse;
+}
+
+.vs-compare th,
+.vs-compare td {
+  padding: 14px 18px;
+  text-align: left;
+  border-bottom: 1px solid var(--vs-rule-soft);
+  font-size: 16px;
+  font-variant-numeric: tabular-nums lining-nums;
+  vertical-align: top;
+}
+
+.vs-compare thead th {
+  font-family: var(--vs-display);
+  font-size: 20px;
+  font-weight: 400;
+  border-bottom: 1px solid var(--vs-rule);
+}
+
+.vs-compare tbody th {
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--vs-ink-3);
+  width: 180px;
+}
+
+.vs-compare td[data-best="true"] {
+  background: var(--vs-accent-wash);
+  font-weight: 650;
+}
+
+/* Sample ladder */
+.vs-ladder {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.vs-step {
+  min-height: 44px;
+  padding: 0 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--vs-rule);
+  border-radius: 999px;
+  background: var(--vs-card);
+  color: var(--vs-ink-3);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.vs-step[data-done="true"] {
+  border-color: var(--vs-accent-edge);
+  background: var(--vs-accent-wash);
+  color: var(--vs-accent-deep);
+}
+
+.vs-step[aria-current="step"] {
+  background: var(--vs-accent);
+  border-color: var(--vs-accent-deep);
+  color: #fff;
+}
+
+/* Message thread */
+.vs-thread {
+  display: grid;
+  gap: 10px;
+  max-height: 340px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.vs-msg {
+  padding: 12px 16px;
+  border-radius: 12px;
+  font-size: 16px;
+  line-height: 1.5;
+  max-width: 78%;
+}
+
+.vs-msg[data-dir="out"] {
+  justify-self: end;
+  background: var(--vs-accent);
+  color: #fff;
+  border-bottom-right-radius: 4px;
+}
+
+.vs-msg[data-dir="in"] {
+  justify-self: start;
+  background: var(--vs-card-solid);
+  border: 1px solid var(--vs-rule);
+  border-bottom-left-radius: 4px;
+}
+
+/* --- Empty states teach ---------------------------------------------------- */
+
+.vs-empty {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+  padding: clamp(32px, 6vw, 64px);
+  border: 1px dashed var(--vs-rule);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.4);
+}
+
+.vs-empty h3 {
+  font-size: clamp(1.5rem, 3vw, 2.2rem);
+}
+
+.vs-empty p {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.6;
+  color: var(--vs-ink-2);
+  max-width: 56ch;
+}
+
+/* --- Problems: plain words and a way out ---------------------------------- */
+
+.vs-problem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 20px;
+  border: 1px solid rgba(180, 35, 42, 0.28);
+  border-left: 4px solid var(--vs-up);
+  border-radius: 12px;
+  background: rgba(180, 35, 42, 0.06);
+  color: #7c161c;
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+.vs-said {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 20px;
+  border: 1px solid var(--vs-accent-edge);
+  border-left: 4px solid var(--vs-accent);
+  border-radius: 12px;
+  background: var(--vs-accent-wash);
+  font-size: 17px;
+  line-height: 1.5;
+  color: var(--vs-ink);
+}
+
+/* --- The docked harness ---------------------------------------------------- */
+/* Persistent, never a floating bubble: it is the bottom edge of the desk. */
+
+.vs-dock {
+  position: fixed;
+  inset: auto 0 0 0;
+  z-index: 50;
+  border-top: 1px solid var(--vs-rule);
+  background: linear-gradient(180deg, rgba(252, 251, 248, 0.88) 0%, rgba(252, 251, 248, 0.98) 40%);
+  backdrop-filter: blur(18px) saturate(140%);
+  box-shadow: 0 -20px 40px -32px rgba(27, 36, 52, 0.6);
+}
+
+.vs-dock-inner {
+  max-width: 1480px;
+  margin: 0 auto;
+  padding: 12px clamp(20px, 4vw, 56px) max(12px, env(safe-area-inset-bottom));
+  display: grid;
+  gap: 10px;
+}
+
+/* ---------------------------------------------------------------------------
+   The clerk wears THIS desk, not Jarvis's night chrome.
+ 
+   JarvisChatPane is the one harness and is never forked - so it is re-skinned
+   where it stands. Its Tailwind classes resolve to the @theme tokens below, so
+   setting them on the dock dresses the whole pane - header, steps, bubbles,
+   lane chips, composer - in bleached linen and cobalt without touching a line
+   of the shared component.
+   --------------------------------------------------------------------------- */
+.vs-dock {
+  --color-canvas: #faf7f0;
+  --color-panel: #fbf9f4;
+  --color-panel-2: #f3eee3;
+  --color-elevated: #ebe4d6;
+  --color-line: rgba(27, 36, 52, 0.17);
+  --color-line-soft: rgba(27, 36, 52, 0.1);
+  --color-ink: #1b2434;
+  --color-ink-muted: #4e5a70;
+  --color-ink-faint: #525e74;
+  --color-brand: #2f5bea;
+  --color-brand-2: #1e3fb0;
+  --color-brand-press: #17308a;
+  --jcp-accent: #2f5bea;
+}
+
+/* Three literal colours in the shared pane that assume a dark ground: a black
+   wash behind steps, a white wash behind the owner's own bubble, and amber for
+   an error. On linen they would read as nothing, nothing and a highlighter. */
+.vs-dock .bg-black\/20,
+.vs-dock .bg-black\/30 {
+  background: rgba(27, 36, 52, 0.045);
+}
+
+.vs-dock .bg-white\/\[0\.06\] {
+  background: rgba(47, 91, 234, 0.09);
+}
+
+.vs-dock .text-amber-300\/90 {
+  color: var(--vs-warn);
+}
+
+/* Nothing on this desk reads below 15px - the house floor, and it applies to
+   the borrowed pane too. Its own scale drops to 13.5-14px in three places (the
+   brain label, the model name, the lane chips), which is below the floor on a
+   page of money figures. Raised here rather than forked there. */
+/* A thumb's width between the pane's lane chips, which ship 6px apart. */
+.vs-dock ul.flex-wrap {
+  gap: 10px;
+}
+
+.vs-dock [class*="text-[13"],
+.vs-dock [class*="text-[14px]"],
+.vs-dock [class*="text-[14.5px]"] {
+  font-size: 15px;
+}
+
+
+/* The desk is the page; the clerk is its bottom edge. Open it is capped so the
+   index above stays readable, and the pane scrolls inside that cap rather than
+   growing the dock off the top of the screen. */
+.vs-dock-body {
+  /* A quarter of the screen, never a third. Measured by an outside critic on a
+     900px viewport: the dock was 370px, 41% of every frame, and the hero's own
+     two buttons were never visible at the same time as the hero. The clerk is
+     the way IN to the desk; it is not the desk. */
+  max-height: min(23vh, 232px);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
+
+.vs-dock[data-open="false"] .vs-dock-body {
+  display: none;
+}
+
+/* The phone's dock is shut in the FIRST PAINT, not a moment later.
+   Deciding it in an effect meant the server sent an open dock and the browser
+   closed it after hydration - a measured mobile CLS of 0.127, two and a half
+   times the bar, and the page visibly jumping under the reader's thumb. CSS
+   knows the width before any JavaScript runs, so it decides, and the class
+   lifts the moment React has taken over. */
+@media (max-width: 760px) {
+  .vs-dock:not([data-hydrated]) .vs-dock-body {
+    display: none;
+  }
+}
+
+.vs-dock-toggle {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--vs-rule);
+  border-radius: 999px;
+  background: var(--vs-paper);
+  color: var(--vs-ink-2);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.18s ease, color 0.18s ease, background 0.18s ease;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .vs-dock-toggle:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 10px 22px -16px var(--vs-shadow-deep);
+  }
+}
+
+.vs-dock-toggle:hover {
+  border-color: var(--vs-accent);
+  color: var(--vs-accent-deep);
+  background: var(--vs-accent-wash);
+}
+
+.vs-dock-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.vs-dock-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 17px;
+  font-weight: 650;
+}
+
+.vs-dock-title em {
+  font-family: var(--vs-display);
+  font-style: normal;
+  font-size: 21px;
+}
+
+.vs-pulse {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: var(--vs-accent);
+  box-shadow: 0 0 0 0 var(--vs-accent-edge);
+  animation: vs-pulse 2.4s ease-out infinite;
+}
+
+@keyframes vs-pulse {
+  70% {
+    box-shadow: 0 0 0 10px rgba(47, 91, 234, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(47, 91, 234, 0);
+  }
+}
+
+.vs-chat .jcp-shell,
+.vs-chat {
+  --jcp-accent: var(--vs-accent);
+}
+
+/* --- Phone ----------------------------------------------------------------- */
+
+@media (max-width: 1180px) {
+  .vs-index-head {
+    display: none;
+  }
+
+  .vs-row-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 18px;
+    padding: 18px 20px 20px;
+    min-height: 0;
+  }
+
+  .vs-vendor {
+    grid-column: 1 / -1;
+  }
+
+  /* Each figure carries its own label once the column headings are gone -
+     a bare number in a stack is unreadable. */
+  .vs-row-grid > [data-k]::before {
+    content: attr(data-k);
+    display: block;
+    font-size: 15px;
+    font-weight: 650;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--vs-ink-4);
+    text-align: left;
+  }
+
+  .vs-row-grid > [data-k] {
+    text-align: left;
+  }
+
+  .vs-cell-fig,
+  .vs-cell-landed,
+  .vs-cell-sub {
+    text-align: left;
+  }
+
+  .vs-meter {
+    justify-items: start;
+  }
+
+  .vs-loupe {
+    position: static;
+    width: auto;
+  }
+}
+
+@media (max-width: 760px) {
+  /* The pane prints its own "Sourcing clerk" heading, and the dock's own bar
+     says it one line above. On 375px the duplicate squeezed the real title to
+     "S..." and the brain line to "no ...". One of them is enough. */
+  .vs-dock .vs-chat h2,
+  .vs-dock .vs-chat [class*="text-2xl"],
+  .vs-dock .vs-chat [class*="text-xl"] {
+    display: none;
+  }
+
+  /* Even opened by hand, the clerk never takes more than a third of a phone. */
+  .vs-dock-body {
+    max-height: min(28vh, 260px);
+  }
+
+  /* The three lanes, same reason as the rail: 1px between them on a phone. */
+  .vs-lanes {
+    display: grid;
+    grid-auto-flow: row;
+    gap: 8px;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    overflow: visible;
+    width: 100%;
+  }
+
+  .vs-lane {
+    border-radius: 12px;
+    box-shadow: 0 0 0 1px var(--vs-rule);
+  }
+
+  /* The borrowed composer's three buttons sit 6-8px apart; on a phone that is
+     Send next to the microphone, which is the worst pair to confuse. */
+  .vs-dock .chat-composer button {
+    margin-left: 2px;
+  }
+
+  /* A 21px underlined link is not a tap target. */
+  .vs-dock button.underline {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  /* Cards with air between them, not a stack of touching hairline cells: on a
+     phone the rail runs top to bottom, and 1px between two 92px targets is how
+     a thumb opens the wrong one. */
+  .vs-rail {
+    gap: 10px;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    overflow: visible;
+  }
+
+  .vs-rail-item {
+    border-radius: 14px;
+    box-shadow: 0 0 0 1px var(--vs-rule);
+  }
+
+  /* The dock's one line, on a phone. The tagline wrapped the title onto two
+     lines, which pushed the toggle left and under Jarvis's floating orb - so
+     the way to reopen the clerk sat behind something else. The title keeps its
+     line; the tagline is a laptop luxury. */
+  .vs-dock-head {
+    flex-wrap: nowrap;
+    gap: 10px;
+  }
+
+  .vs-dock-title {
+    min-width: 0;
+    white-space: nowrap;
+  }
+
+  .vs-dock-title > span:last-child {
+    display: none;
+  }
+
+  .vs-dock-toggle {
+    flex: 0 0 auto;
+    padding: 0 14px;
+  }
+
+  /* Clear of the floating orb, which sits bottom-left over every page. */
+  .vs-dock-inner {
+    padding-left: 76px;
+  }
+
+  .vs {
+    --vs-dock: 148px;
+    font-size: 17px;
+  }
+
+  .vs-rail {
+    grid-template-columns: 1fr;
+  }
+
+  .vs-lanes {
+    grid-auto-flow: row;
+    width: 100%;
+  }
+
+  .vs-lane {
+    min-height: 64px;
+  }
+
+  .vs-btn,
+  .vs-btn-lg,
+  .vs-btn-primary {
+    width: 100%;
+  }
+
+  .vs-msg {
+    max-width: 92%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vs *,
+  .vs *::before,
+  .vs *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* One focus ring, on everything, in the page's own accent.
+   A keyboard capture showed no visible focus anywhere: the first two tab stops
+   sat behind the fixed dock and the page never scrolled them up. scroll-margin
+   is the half that fixes that - the browser scrolls a focused control clear of
+   the dock instead of under it. */
+.vs :focus-visible {
+  outline: 2px solid var(--vs-accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.vs a,
+.vs button,
+.vs input,
+.vs select,
+.vs textarea,
+.vs [tabindex] {
+  scroll-margin-bottom: calc(var(--vs-dock, 96px) + 24px);
+  scroll-margin-top: 24px;
+}
+
+/* The way out of an error is a button, at a button's size.
+   "Check again" was 88x21 with no hover at all, and it was the only escape
+   from a blocking error - at every width, not only on a phone. */
+.vs-dock button.underline,
+.vs button.underline {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 4px;
+  font-weight: 600;
+}
+
+/* An empty card 1320px wide around 660px of text reads as unfinished, not
+   spacious. The words set the width. */
+.vs-empty {
+  max-width: 760px;
+}
+
+/* The two offline save buttons were pale grey on cream and read as DISABLED -
+   and they are the whole point of the no-AI path. Ink fill, cream label: no
+   question that they are live, and the one accent-filled primary stays the
+   hero's. */
+.vs-btn-commit {
+  background: var(--vs-ink);
+  border-color: var(--vs-ink);
+  color: var(--vs-linen);
+}
+
+.vs-btn-commit:hover:not(:disabled) {
+  background: #121a2c;
+  border-color: #121a2c;
+}
+
+/* Why a button is not ready yet, under the button. A control that is greyed
+   out and silent is the hardest kind of dead end to report: nothing happened
+   and nothing said why. */
+.vs-why {
+  margin: 10px 0 0;
+  font-size: 15px;
+  color: var(--vs-ink-3);
+}
+
+/* A disabled control says so in the page's own colours, not in system grey. */
+.vs-btn-commit:disabled {
+  background: var(--vs-accent-wash);
+  border-color: var(--vs-accent-edge);
+  color: var(--vs-ink-4);
+  opacity: 1;
+  cursor: not-allowed;
+}
+
+/* The skip link: the first thing a keyboard reaches, invisible until it is. */
+.vs-skip {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 60;
+}
+
+.vs-skip:focus {
+  left: 16px;
+  top: 16px;
+  position: fixed;
+  padding: 14px 20px;
+  background: var(--vs-ink);
+  color: var(--vs-linen);
+  border-radius: 10px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* The standout can never be invisible, for any reason.
+   It is the one thing a visitor is meant to remember, and it is in the
+   server-rendered HTML from the first byte - so it also gets a floor on its
+   size and is held out of every entrance fade. A page whose signature moment
+   depends on JavaScript having run, or on an animation having finished, has a
+   window in which it simply is not there. */
+[data-standout] {
+  min-height: 220px;
+  opacity: 1;
+}
+
+/* ---------------------------------------------------------------------------
+   Daylight moving across the desk — the motion.
+
+   Scroll-driven CSS was tried here first and REMOVED, because it was measured
+   and it did nothing: `animation-timeline: view()` on sections that are taller
+   than the viewport leaves the `entry` range degenerate, and opacity stayed at
+   1 across all 25 scroll positions sampled. Shipping a rule that looks like
+   motion in the stylesheet and produces none on screen is worse than no rule,
+   so it is gone rather than left in to read well.
+
+   What is here instead is measurable: the desk arrives on load, section by
+   section and row by row, and the cloth under the loupe keeps breathing. No
+   IntersectionObserver anywhere - this build already shipped $0 prices because
+   an observer did not fire in a hidden tab - so nothing here can ever leave
+   content invisible: the animation only ever runs forwards into view.
+   --------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes vs-arrive {
+    from {
+      opacity: 0;
+      transform: translateY(22px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  .vs-masthead {
+    animation: vs-arrive 620ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  }
+
+  /* Each section a beat behind the one above it, so the desk lays itself out
+     rather than appearing all at once. */
+  .vs-section {
+    animation: vs-arrive 560ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  }
+
+  .vs-section:nth-of-type(1) { animation-delay: 60ms; }
+  .vs-section:nth-of-type(2) { animation-delay: 130ms; }
+  .vs-section:nth-of-type(3) { animation-delay: 200ms; }
+  .vs-section:nth-of-type(4) { animation-delay: 270ms; }
+  .vs-section:nth-of-type(5) { animation-delay: 340ms; }
+  .vs-section:nth-of-type(6) { animation-delay: 410ms; }
+
+  /* The index's rows, laid down like sheets. Capped at twelve so a long desk
+     never makes the owner wait for the bottom of the board. */
+  @keyframes vs-sheet {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  .vs-row {
+    animation: vs-sheet 420ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  }
+
+  .vs-row:nth-child(1) { animation-delay: 240ms; }
+  .vs-row:nth-child(2) { animation-delay: 285ms; }
+  .vs-row:nth-child(3) { animation-delay: 330ms; }
+  .vs-row:nth-child(4) { animation-delay: 375ms; }
+  .vs-row:nth-child(5) { animation-delay: 420ms; }
+  .vs-row:nth-child(6) { animation-delay: 465ms; }
+  .vs-row:nth-child(7) { animation-delay: 510ms; }
+  .vs-row:nth-child(8) { animation-delay: 555ms; }
+  .vs-row:nth-child(n + 9) { animation-delay: 600ms; }
+
+  /* The cloth under the loupe keeps breathing, so the swatch reads as a real
+     thing lying on the desk rather than a flat picture of one. */
+  @keyframes vs-cloth {
+    0%,
+    100% {
+      transform: scale(1.04) translateY(-4px);
+    }
+    50% {
+      transform: scale(1.04) translateY(4px);
+    }
+  }
+
+  .vs-weave svg {
+    animation: vs-cloth 9s ease-in-out infinite;
+  }
+}

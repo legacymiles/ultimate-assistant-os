@@ -40,6 +40,9 @@ import { signedIn } from "@/lib/queue247/server/auth";
 import { queueDb } from "@/lib/queue247/server/db";
 import { readIndex, readProject } from "@/lib/client-review/store";
 import { clientSiteSourcesFrom } from "@/lib/websites/clientSites";
+import { readDesk } from "@/lib/vendor-sourcing/server/store";
+import { sourcingWebsites } from "@/lib/vendor-sourcing/websites";
+import { browserUid } from "@/lib/new-jarvis/server/requestsAuth";
 import type { WebsiteEnrichment } from "@/lib/websites/types";
 import {
   ENRICH_SYSTEM,
@@ -163,6 +166,15 @@ async function serverSources(): Promise<{
     }
   } catch {
     notes.push("AI Rankings could not be read, so its models are missing from the library.");
+  }
+
+  // The sourcing desk's suppliers. The owner typed every one of these in so
+  // they could go back and reorder, which is exactly what this library is for.
+  try {
+    const uid = await browserUid();
+    if (uid) saved.push(...sourcingWebsites(await readDesk(uid)));
+  } catch {
+    notes.push("The sourcing desk could not be read, so its suppliers are missing from the library.");
   }
 
   // Outside apps connected to the 24/7 Queue. Signed out (a local preview) means

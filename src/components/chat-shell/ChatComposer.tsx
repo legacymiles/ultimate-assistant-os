@@ -433,6 +433,11 @@ export function ChatComposer({
               type="file"
               accept={accept}
               multiple
+              // A visually hidden input is still an input: without a name, axe
+              // reports it as a critical "form elements must have labels", and
+              // a screen reader reaches an unexplained control. The visible
+              // button beside it is the label sighted people get.
+              aria-label="Attach a picture or a file"
               className="sr-only"
               onChange={(e) => {
                 take(e.target.files);

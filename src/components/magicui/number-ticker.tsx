@@ -67,6 +67,25 @@ export function NumberTicker({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `write` is stable in effect
   }, [springValue, decimalPlaces, still, value, startValue, direction]);
 
+  // The safety net, because a ticker that never ticks shows a WRONG NUMBER.
+  //
+  // useInView is driven by an IntersectionObserver, and an observer does not
+  // fire in a hidden tab, a background page, a print or an offscreen render.
+  // When that happens nothing ever writes the figure, so the span keeps the
+  // start value it was born with - and on a price, a balance or a landed cost
+  // that is a confidently wrong number, not a missing animation. Measured on
+  // the sourcing desk: every figure in the landed-cost readout read $0.
+  //
+  // So: if the figure has not been animated into place shortly after mounting,
+  // it is written anyway. Costs nothing whenever the animation does run.
+  useEffect(() => {
+    if (still || isInView) return;
+    const target = direction === "down" ? startValue : value;
+    const timer = setTimeout(() => write(target), 1200);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `write` is stable in effect
+  }, [isInView, still, value, startValue, direction, decimalPlaces]);
+
   return (
     <span ref={ref} className={twMerge("inline-block tracking-wider tabular-nums", className)} {...props}>
       {startValue}
