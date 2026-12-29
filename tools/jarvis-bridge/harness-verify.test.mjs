@@ -240,6 +240,9 @@ describe("a restart", () => {
     expect(resumeAction({ verify: { state: "failed" } })).toBe("prompt");
     expect(resumeAction({ verify: { state: "idle" } })).toBe("prompt");
     expect(resumeAction({})).toBe("prompt");
+    // Ready and waiting for the owner: no model is needed to go on waiting.
+    expect(resumeAction({ awaiting: true, lastTurnEnded: true, verify: { state: "passed" } })).toBe("wait");
+    expect(resumeAction({ awaiting: true, lastTurnEnded: false })).toBe("prompt");
   });
 });
 

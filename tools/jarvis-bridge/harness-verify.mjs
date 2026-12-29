@@ -402,5 +402,9 @@ export function isPublicAddress(url) {
  */
 export function resumeAction(job) {
   const state = job?.verify?.state;
-  return state === "checking" || state === "repairing" ? "verify" : "prompt";
+  if (state === "checking" || state === "repairing") return "verify";
+  // Finished, and the owner has not said yes or no. Asking a model to say so
+  // again needs one to be free: on 29 Dec 2026 none was, and a build that was
+  // ready lost its Put it live button to "every free model is at its limit".
+  return job?.awaiting && job?.lastTurnEnded ? "wait" : "prompt";
 }

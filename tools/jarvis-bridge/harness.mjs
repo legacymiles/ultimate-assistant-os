@@ -700,7 +700,13 @@ export async function startThread({
         emit({ kind: "gate_done", gateId: old.gateId, allow: false, how: "restart" });
       }
     }
-    if (resumeAction(resume) === "verify") {
+    const action = resumeAction(resume);
+    if (action === "wait") {
+      emit({ kind: "note", text: "Jarvis restarted. This change is still here, waiting for you to look at it." });
+      emit({ kind: "status", status: "idle" });
+      // The model session is new, so the owner's next message brings the job.
+      s.briefFirst = resumePrompt(resume);
+    } else if (action === "verify") {
       // It had finished its turn and was being checked when the helper went
       // down — or was part-way through fixing what a check found. Either way
       // the folder is checked now: sending the brief again would start work
@@ -745,7 +751,9 @@ export function sayToThread({ id, text }) {
   refuseIfPublishing(s);
   // More to change: what was said about the last publish is about other files.
   if (s.publish) setPublish(s, null);
-  hand(s, "owner", t);
+  const brief = s.briefFirst;
+  s.briefFirst = "";
+  hand(s, "owner", brief ? `${brief}\n\nThe owner has looked at it, and says:\n${t}` : t);
   // The brief is in the agent's hands now, so this build is worth resuming if
   // the helper dies later. Before this it was only a folder.
   if (s.jobId) {
