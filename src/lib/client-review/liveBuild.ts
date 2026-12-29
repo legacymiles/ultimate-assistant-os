@@ -13,7 +13,7 @@
 // ---------------------------------------------------------------------------
 
 import { resultLinks, type BuildPhase } from "@/lib/app-builder/build";
-import type { ThreadView, ToolRow } from "@/lib/new-jarvis/harness/types";
+import type { PublishSummary, ThreadView, ToolRow } from "@/lib/new-jarvis/harness/types";
 import { buildLinks } from "./autoBuild";
 
 export type FeedItem =
@@ -163,7 +163,20 @@ export type Finish =
   | { kind: "review"; what: string }
   | { kind: "failed"; why: string };
 
-export function finishOf(phase: BuildPhase, view: ThreadView): Finish {
+/**
+ * `shipped` is the PC helper putting it live (Ship it). It outranks the
+ * builder's own words: the builder stopped on `READY:` and never hears that the
+ * change went out. A ship that failed or was held falls through, so the change
+ * is back in front of the owner with the button still there.
+ */
+export function finishOf(phase: BuildPhase, view: ThreadView, shipped?: PublishSummary | null): Finish {
+  if (shipped?.state === "working") return { kind: "running" };
+  if (shipped?.state === "live" || shipped?.state === "merged") {
+    const pr = shipped.pr ? { pr: shipped.pr } : {};
+    return shipped.url
+      ? { kind: "publish", url: shipped.url, ...pr }
+      : { kind: "no-preview", why: shipped.why || "It is live, but this website has no address saved to show it at.", ...pr };
+  }
   if (phase === "failed" || phase === "lost" || phase === "stopped") {
     const err = [...view.turns].reverse().find((t) => t.error)?.error;
     return {

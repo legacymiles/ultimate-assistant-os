@@ -96,7 +96,7 @@ export function useLiveBuild({
   const threadId = active && row?.state === "building" ? row.threadId : undefined;
   const build = useBuild(threadId, true);
   const watching = Boolean(threadId);
-  const finish: Finish = watching ? finishOf(build.phase, build.view) : { kind: "running" };
+  const finish: Finish = watching ? finishOf(build.phase, build.view, build.summary?.publish) : { kind: "running" };
   const standing = standingOf(active ? row : null);
   /** The pull request the build ended on — kept on the version, so Undo can revert it. */
   const finishPr = finish.kind === "publish" ? finish.pr : undefined;
@@ -179,6 +179,8 @@ export function BuildFeed({
   const items = watching ? feedItems(build.view) : [];
   const gate = build.gate;
   const repeat = gate ? askedBefore(build.view, gate) : false;
+  // Ship it was pressed: the PC helper is committing, merging and deploying.
+  const goingLive = watching && build.summary?.publish?.state === "working" ? build.summary.publish : null;
   const turn = build.view.turns.at(-1);
   const latestTool = turn?.tools.at(-1) ?? null;
   // While it works, one line. The wall of tools only appears when the turn is
@@ -220,7 +222,9 @@ export function BuildFeed({
   const offline = build.offline;
   const resuming = build.phase === "resuming";
   const state =
-    publish === "working"
+    goingLive
+      ? goingLive.step || "Going live"
+      : publish === "working"
       ? `Putting ${number} on the page…`
       : finish.kind === "publish"
         ? `${number} is built`
@@ -417,7 +421,8 @@ export function BuildFeed({
       {build.error && !offline && <p className="cr-feed-error">{build.error}</p>}
       {typeof publish === "object" && finish.kind !== "publish" && <p className="cr-feed-error">{publish.error}</p>}
 
-      {owner && row?.projectId && finish.kind !== "publish" && (
+      {/* A change halfway onto the live site is not something Stop can take back. */}
+      {owner && row?.projectId && finish.kind !== "publish" && !goingLive && (
         <div className="cr-feed-stop">
           {/*
             Asking "are you sure?" only protects work in progress. With nothing

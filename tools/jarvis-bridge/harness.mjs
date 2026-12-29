@@ -415,7 +415,7 @@ export async function startThread({
     // Pressing again carries on: every step looks at what is already done.
     publish:
       stored?.publish?.state === "working"
-        ? { ...stored.publish, state: "failed", step: "", why: "Jarvis restarted while this was going live. Press Put it live again and it carries on." }
+        ? { ...stored.publish, state: "failed", step: "", why: "Jarvis restarted while this was going live. Press the button again and it carries on." }
         : stored?.publish ?? null,
     adapter: null,
     // Set when a limit says "resets at …": the build is paused, not done.

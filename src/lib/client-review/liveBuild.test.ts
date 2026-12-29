@@ -199,4 +199,25 @@ describe("a quick edit waiting for the owner to look", () => {
     ]);
     expect(finishOf("done", v)).toMatchObject({ kind: "publish", url: "https://bighomieai.com/apps/personas-studio" });
   });
+
+  // Ship it is the PC helper's job; the builder's last word stays READY.
+  const ready = view([turn({ text: "READY: purple" })]);
+  const ship = { state: "working" as const, step: "Sending it to GitHub", why: "", pr: "", url: "https://bighomieai.com/apps/x" };
+
+  it("is running while the helper puts it live", () => {
+    expect(finishOf("done", ready, ship)).toEqual({ kind: "running" });
+  });
+
+  it("goes on the version once the helper says it is live, with its pull request for Undo", () => {
+    const pr = "https://github.com/o/r/pull/41";
+    expect(finishOf("done", ready, { ...ship, state: "live", pr })).toEqual({ kind: "publish", url: ship.url, pr });
+    expect(finishOf("done", ready, { ...ship, state: "merged", pr })).toEqual({ kind: "publish", url: ship.url, pr });
+    expect(finishOf("done", ready, { ...ship, state: "live", url: "" }).kind).toBe("no-preview");
+  });
+
+  it("comes back to the owner when it was held or did not go live", () => {
+    for (const state of ["held", "failed"] as const) {
+      expect(finishOf("done", ready, { ...ship, state, why: "because" })).toEqual({ kind: "review", what: "purple" });
+    }
+  });
 });

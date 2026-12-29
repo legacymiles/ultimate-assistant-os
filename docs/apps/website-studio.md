@@ -2,7 +2,7 @@
 
 Route: `/apps/website-studio` · Category: Websites · Live
 
-Record reviewed: 2026-12-17 — every chat on the page moved onto the hub's one shared composer.
+Record reviewed: 2026-12-29 — Ship it is done by the PC helper, not by the builder.
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -118,8 +118,10 @@ click away on the tab bar above it. A hub app has no client and opens as it alwa
 - **Look before it is committed** (owner, 15 Nov 2026) — a quick edit stops with nothing committed
   and says `READY: <what changed>`. The PC serves that build's own folder (`harness/preview`, from
   port 3290) and the canvas shows the change running there at once, tagged "not live yet", with a
-  **Ready for you to look** card in the chat: **Ship it** says `<ship>` into the same thread (commit,
-  pull request, merge, live in about 3 minutes), **Throw it away** stops it with nothing committed,
+  **Ready for you to look** card in the chat: **Ship it** hands that folder to the PC helper
+  (`harness/publish`, the same step as Put it live in Jarvis's chat: commit, pull request, merge, then
+  wait until the site has updated, about five minutes; the builder itself cannot commit). The card
+  shows each step, says why when it stops, and offers Try again or Ship it anyway. **Throw it away** stops it with nothing committed,
   and anything typed instead is more to change — it adjusts and shows it again. While any build
   runs, the chat box talks to the agent doing it ("stop", "don't commit", "make it darker"). A PC
   restart brings a waiting edit back to the same `READY:` point, never on to shipping
@@ -407,7 +409,7 @@ it became a confirmation instead of the question nobody answered.
   Builder, and `?classic=1` always does. The edit-mockup board link the `website-edit-mockups` skill
   hands out (`?section=redesign&v=edit…`) never redirects. All three old apps are in `MERGED_INTO`
   (pointing here), which takes their tiles away — it must not take their routes away.
-- Nothing from a quick edit is committed until the owner presses Ship it (or types `<ship>`).
+- Nothing from a quick edit is committed until the owner presses Ship it (or types "ship it"), and the PC helper does it, never the builder.
 - A quick edit never stops to ask: a build lane deleting its own scratch files inside its worktree
   and Claude's `Monitor` tool pass the PC helper's gate (`harness-gate.mjs`); a delete that could
   reach outside it — `..`, absolute paths, `node_modules` (a junction into the main checkout),

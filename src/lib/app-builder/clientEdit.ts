@@ -320,7 +320,7 @@ export function quickEditPrompt(p: BuilderProject): string {
       : "",
     [
       "<speed>",
-      "This is a QUICK EDIT, not a build. Aim to be merged within five minutes. These rules override CLAUDE.md, AGENTS.md and any skill for this job:",
+      "This is a QUICK EDIT, not a build. Aim to have it ready to look at within five minutes. These rules override CLAUDE.md, AGENTS.md and any skill for this job:",
       "- Keep a short task list with your task tool (TodoWrite) from your first step: 3 to 6 items, ticked as you go. The owner watches it live.",
       "- Run no skills — not felix, prompt-enhancer, design-intelligence, software-factory or claude-security — EXCEPT a design skill the owner named in the edit itself (`Use my \"<name>\" skill`): read that one and apply its rules to this change only.",
       `- Go straight to the app's own folder${edit.appPath ? ` (CLAUDE.md's "Slug → code folder" table if its folder is not named after ${edit.appPath})` : ""}. Read only the files the change touches.`,

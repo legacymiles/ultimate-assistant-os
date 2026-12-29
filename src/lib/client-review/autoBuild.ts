@@ -171,35 +171,24 @@ const WHERE_YOU_ARE = [
 ].join("\n");
 
 /**
- * A quick edit's brief: change it, typecheck, merge, done.
+ * A quick edit's brief: change it, typecheck, stop on `READY:`.
  *
- * It merges without waiting for CI or a preview. Main is not protected, CI's
- * full gate runs on main after the merge, and Vercel only promotes a build that
- * succeeds — so waiting bought nothing but the owner's time (seven of the
- * twenty-four minutes "make it blue" took). The `Preview:` line is the live
- * address, which is what the Studio puts on the page.
+ * The builder never ships it. Its sandbox cannot write .git, so a brief that
+ * asked it to commit and merge failed on every press of Ship it. The owner's
+ * press goes to the PC helper instead (`shipChange` below).
  */
 function quickHarnessBrief(p: BuilderProject): string {
-  const app = p.edit?.appPath ?? "";
-  const live = app ? `${HUB_ORIGIN}${app}` : "";
-  const subject = `${p.edit?.siteName ?? "Site"}: <what changed, in plain words>`;
   return [
     quickEditPrompt(p),
     WHERE_YOU_ARE,
     [
       "<how_to_finish_here>",
-      "This session has no Jarvis connector and no queue: everything you have to say goes in your messages. You have full access for every step — never stop to ask. The owner looks at your change BEFORE it is committed, so work in two steps:",
-      "STEP 1 — THE CHANGE. Make it and run the typecheck. Do NOT commit, push or open a pull request. End your message with exactly one line, nothing after it:",
+      "This session has no Jarvis connector and no queue: everything you have to say goes in your messages. Never stop to ask. The owner looks at your change BEFORE it is committed, and Jarvis on this PC does the committing:",
+      "Make the change and run the typecheck. NEVER commit, push, open a pull request or merge, now or later, whatever the rules above say: when the owner presses Ship it, Jarvis does all of that from this folder. End your message with exactly one line, nothing after it:",
       "READY: <what changed, in plain words, one line>",
       "The owner now sees your change running on a preview on this PC.",
-      "Any next message from the owner that does not contain `<ship>` is more to change: make it, typecheck, and end with a new `READY:` line. If they say stop, don't commit, or throw it away, commit nothing and say so.",
-      "STEP 2 — SHIP IT, only when the owner's message contains `<ship>`:",
-      `1. Commit with the subject "${subject}" and push your branch.`,
-      `2. \`gh pr create --base main --title "<the same subject>" --body "<one line per edit>"\`, then straight away \`gh pr merge <number> --squash --delete-branch\`. Do not wait for checks or a preview. If the merge conflicts, fetch origin/main, merge it, resolve, push, and merge.`,
-      "3. End your final message with exactly two lines, each on its own line and nothing after them:",
-      "PR: <the pull request url>",
-      `Preview: ${live || "<the live url of the page you changed>"}`,
-      "If the typecheck fails and you cannot fix it, do not commit: say what failed and end with `Preview: none`.",
+      "Any next message from the owner is more to change: make it, typecheck, and end with a new `READY:` line. If they say stop or throw it away, change nothing more and say so.",
+      "If the typecheck fails and you cannot fix it, say what failed and end with `Preview: none` instead of a `READY:` line.",
       "</how_to_finish_here>",
     ].join("\n"),
   ].join("\n\n");
@@ -376,9 +365,24 @@ export async function startUndoBuild(review: ClientProject, plan: UndoPlan): Pro
   return { threadId };
 }
 
+/** Typed in the chat, this is the same press as the button. */
+export const isShipWord = (text: string) => /^\s*(<ship>[\s\S]*|ship it[.!]?)\s*$/i.test(text);
+
 /**
- * The owner looked at the change on the preview and pressed Ship it. Said into
- * the same thread, so the agent that made the change is the one that ships it.
+ * The owner looked at the change on the preview and pressed Ship it.
+ *
+ * The PC helper commits, merges and waits for the site to update
+ * (`tools/jarvis-bridge/harness-publish.mjs`), the same step as Put it live in
+ * the Jarvis chat. It answers at once; the thread's `publish` carries the rest.
+ * `sure` is the second yes, after it stopped to say something first.
  */
-export const SHIP_SAY =
-  "<ship>The owner looked at your change on the preview and says ship it. Do STEP 2 now: commit, push, open the pull request and merge it straight away, then end with the two lines `PR:` and `Preview:`.</ship>";
+export async function shipChange(o: { threadId: string; name: string; what: string; url: string; sure?: boolean }): Promise<void> {
+  try {
+    await call("harness/publish", { id: o.threadId, title: o.name, what: o.what, url: o.url, sure: o.sure === true });
+  } catch (e) {
+    if (e instanceof BridgeError && e.status === 404) {
+      throw new Error("Your PC no longer has this build, or Jarvis on it needs a restart. Restart Jarvis on your PC and press Ship it again.");
+    }
+    throw e;
+  }
+}

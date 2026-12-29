@@ -1,8 +1,46 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { clientEditProject } from "@/lib/app-builder/clientEdit";
-import { buildLinks, CannotBuildHere, harnessBrief } from "./autoBuild";
+import { BridgeError } from "@/lib/new-jarvis/bridge";
+import { buildLinks, CannotBuildHere, harnessBrief, isShipWord, shipChange } from "./autoBuild";
 import { addRequest, approveBatch, createProject, sendToJarvis } from "./logic";
 import type { ClientProject } from "./types";
+
+const call = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/new-jarvis/bridge", async (real) => ({ ...(await real<typeof import("@/lib/new-jarvis/bridge")>()), call }));
+
+describe("Ship it", () => {
+  beforeEach(() => {
+    call.mockReset();
+  });
+  const change = { threadId: "t1", name: "Baby No Scroll", what: "a bigger button", url: "https://bighomieai.com/apps/baby-no-scroll" };
+
+  it("goes to the PC helper and never to the builder, whose sandbox cannot commit", async () => {
+    call.mockResolvedValue({ ok: true });
+    await shipChange(change);
+    expect(call.mock.calls).toEqual([
+      ["harness/publish", { id: "t1", title: "Baby No Scroll", what: "a bigger button", url: change.url, sure: false }],
+    ]);
+  });
+
+  it("says what to do when the helper is too old, and passes its own reasons on", async () => {
+    call.mockRejectedValue(new BridgeError("no such route", 404));
+    await expect(shipChange(change)).rejects.toThrow("Restart Jarvis on your PC");
+    call.mockRejectedValue(new BridgeError("The builder is still working on it.", 409));
+    await expect(shipChange(change)).rejects.toMatchObject({ status: 409, message: "The builder is still working on it." });
+  });
+
+  it("knows a typed ship it from a request that mentions shipping", () => {
+    expect(["Ship it", "ship it!", "<ship>", "<ship>go</ship>"].every(isShipWord)).toBe(true);
+    expect(["ship it with a blue button", "add free shipping", "don't ship it"].some(isShipWord)).toBe(false);
+  });
+
+  it("tells a quick edit's builder never to commit", () => {
+    const brief = harnessBrief(approved(), "quick");
+    expect(brief).toContain("NEVER commit");
+    expect(brief).toContain("READY:");
+    expect(brief).not.toMatch(/gh pr (create|merge)|STEP 2/);
+  });
+});
 
 describe("reading the build's last words", () => {
   it("finds the pull request and the preview", () => {

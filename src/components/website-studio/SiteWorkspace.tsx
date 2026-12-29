@@ -29,7 +29,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { admin, portal, ApiError } from "@/lib/client-review/client";
 import { frameAddress } from "@/lib/client-review/frame";
 import { approveAndStart, connectToPc, undoTo } from "@/lib/client-review/buildHere";
-import { SHIP_SAY } from "@/lib/client-review/autoBuild";
+import { HUB_ORIGIN } from "@/lib/client-review/apps";
+import { isShipWord, shipChange } from "@/lib/client-review/autoBuild";
+import { reportCaught } from "@/lib/site-errors/client";
 import { blockerAdvice, type Blocker } from "@/lib/client-review/liveBuild";
 import type { EditPick } from "@/lib/mockup/edit";
 import type { ClientProject, PortalView } from "@/lib/client-review/types";
@@ -456,6 +458,35 @@ export function SiteWorkspace({ token, owner, onBack, onChanged, startTab }: Pro
     }
   }, [ideas, askVersionId, token]);
 
+  // ----- Ship it: the PC helper puts the change live ---------------------------------
+  const [shipping, setShipping] = useState(false);
+  const [shipError, setShipError] = useState("");
+  const shipIt = useCallback(
+    async (sure = false) => {
+      const id = live.row?.threadId;
+      if (!id) return;
+      setShipping(true);
+      setShipError("");
+      try {
+        await shipChange({
+          threadId: id,
+          name: view?.name ?? "",
+          what: live.finish.kind === "review" ? live.finish.what : "",
+          url: project?.appPath ? `${HUB_ORIGIN}${project.appPath}` : liveUrl,
+          sure,
+        });
+        setNote("");
+        live.build.refresh();
+      } catch (e) {
+        reportCaught(e, "website-studio/ship");
+        setShipError(e instanceof Error ? e.message : "Your PC didn't answer.");
+      } finally {
+        setShipping(false);
+      }
+    },
+    [live.row?.threadId, live.finish, live.build, view?.name, project?.appPath, liveUrl],
+  );
+
   const send = useCallback(async () => {
     const body = text.trim();
     if (!body || sending || !view) return;
@@ -465,6 +496,12 @@ export function SiteWorkspace({ token, owner, onBack, onChanged, startTab }: Pro
     // While a build runs, the owner is talking to the agent doing it: "stop",
     // "don't commit", "make it darker" go straight into that thread.
     if (owner && building && live.watching) {
+      if (live.finish.kind === "review" && isShipWord(body)) {
+        setText("");
+        setSending(false);
+        await shipIt();
+        return;
+      }
       try {
         await live.build.say(body);
         setText("");
@@ -521,7 +558,7 @@ export function SiteWorkspace({ token, owner, onBack, onChanged, startTab }: Pro
     } finally {
       setSending(false);
     }
-  }, [text, sending, view, token, owner, liveUrl, building, askVersionId, startBuild, loadIdeas, live.watching, live.build, live.finish.kind, tab, lookPassOpen, redoMockups]);
+  }, [text, sending, view, token, owner, liveUrl, building, askVersionId, startBuild, loadIdeas, live.watching, live.build, live.finish.kind, tab, lookPassOpen, redoMockups, shipIt]);
 
   /** Anything that runs a build from a press: one place for busy and the note. */
   const run = useCallback(
@@ -655,11 +692,11 @@ export function SiteWorkspace({ token, owner, onBack, onChanged, startTab }: Pro
   // A quick edit stops on `READY:` with nothing committed. The PC serves that
   // worktree (`harness/preview`, a dev server of the build's own folder) and
   // the canvas shows it beside the chat at once — seconds after the change is
-  // made, instead of minutes after a deploy. Ship it says <ship> into the same
-  // thread; anything typed instead is more to change.
+  // made, instead of minutes after a deploy. Ship it hands the folder to the PC
+  // helper, which commits, merges and waits for the site; anything typed
+  // instead is more to change.
   const reviewing = owner && building && live.finish.kind === "review";
   const [preview, setPreview] = useState<{ threadId: string; url: string; error?: string } | null>(null);
-  const [shipping, setShipping] = useState(false);
   const appPath = project?.appPath ?? "";
   useEffect(() => {
     if (!reviewing || !threadId || preview?.threadId === threadId) return;
@@ -690,18 +727,19 @@ export function SiteWorkspace({ token, owner, onBack, onChanged, startTab }: Pro
     setPreview(null);
   }, [building, preview]);
 
-  const shipIt = useCallback(async () => {
-    setShipping(true);
-    try {
-      await live.build.say(SHIP_SAY);
-      setNote("Shipping — commit, merge, and live in about 3 minutes. The preview stays up until then.");
-    } finally {
-      setShipping(false);
-    }
-  }, [live.build]);
+  // The helper stops the preview to publish, so its frame goes with it.
+  const shipped = live.build.summary?.publish ?? null;
+  const goingLive = shipped?.state === "working";
+  useEffect(() => {
+    if (goingLive) setPreview(null);
+  }, [goingLive]);
+  // Merged, but nothing proved the site updated: said, not swallowed.
+  useEffect(() => {
+    if (shipped?.state === "merged" && shipped.why) setNote(shipped.why);
+  }, [shipped?.state, shipped?.why]);
 
   const throwAway = useCallback(async () => {
-    if (!window.confirm("Throw this change away? Nothing was committed, so the live site stays as it is.")) return;
+    if (!window.confirm("Throw this change away? Your live site stays as it is.")) return;
     if (preview) await call("harness/preview/stop", { id: preview.threadId }).catch(() => {});
     setPreview(null);
     await live.stop();
@@ -871,22 +909,33 @@ export function SiteWorkspace({ token, owner, onBack, onChanged, startTab }: Pro
             {owner && <JarvisChatDock purpose="website" accent="#7bd88f" queueFolder="app:website-studio" />}
             {owner && reviewing && (
               <section className="ws-review" aria-labelledby="ws-review-h">
-                <h3 id="ws-review-h">Ready for you to look</h3>
+                <h3 id="ws-review-h">
+                  {!shipped ? "Ready for you to look" : shipped.state === "held" ? "One thing before it goes live" : "It didn't go live"}
+                </h3>
                 {live.finish.kind === "review" && live.finish.what && <p>{live.finish.what}</p>}
+                {shipped?.why && <p role="alert">{shipped.why}</p>}
+                {shipError && <p role="alert">{shipError}</p>}
                 <p className="ws-hint">
                   {preview?.error
                     ? `The preview didn't start: ${preview.error}`
                     : preview?.url
-                      ? "That's the change running on your PC, beside this chat. Nothing is committed yet."
+                      ? "That's the change running on your PC, beside this chat. It isn't on your live site."
                       : "Starting a preview of the change on your PC…"}
                 </p>
                 <div className="ws-review-acts">
-                  <button className="ws-btn small" disabled={shipping} onClick={() => void shipIt()}>
-                    {shipping ? "Shipping…" : "Ship it"}
+                  <button className="ws-btn small" disabled={shipping} onClick={() => void shipIt(shipped?.state === "held")}>
+                    {shipping ? "Shipping…" : shipped?.state === "held" ? "Ship it anyway" : shipped ? "Try again" : "Ship it"}
                   </button>
-                  <button className="ws-btn ghost small" disabled={live.stopping} onClick={() => void throwAway()}>
-                    {live.stopping ? "Throwing away…" : "Throw it away"}
-                  </button>
+                  {/* Once it has a pull request, part of it is on GitHub: throwing it away here would not be true. */}
+                  {shipped?.pr ? (
+                    <a className="ws-btn ghost small" href={shipped.pr} target="_blank" rel="noreferrer">
+                      See it on GitHub
+                    </a>
+                  ) : (
+                    <button className="ws-btn ghost small" disabled={live.stopping} onClick={() => void throwAway()}>
+                      {live.stopping ? "Throwing away…" : "Throw it away"}
+                    </button>
+                  )}
                 </div>
                 <p className="ws-hint">Or type what else to change below — it adjusts the same change and shows you again.</p>
               </section>
