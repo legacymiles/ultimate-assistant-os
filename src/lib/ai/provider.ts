@@ -26,7 +26,7 @@
 // an offline path, and a missing key must degrade visibly rather than 500.
 // ---------------------------------------------------------------------------
 
-import { DEFAULT_FALLBACKS, canRead, freeReaders, mediaIn, thinksByDefault, wantsStrictJson } from "./models";
+import { DEFAULT_FALLBACKS, canRead, freeReaders, learnReasoningRequired, mediaIn, requiredReasoning, thinksByDefault, wantsStrictJson } from "./models";
 import { freeFallback, planRoute, readRequest, type RoutePlan, type TaskHint } from "./router";
 import { cachedSettings, loadSettings, recordError, recordOk, type ProviderId } from "./settings";
 import { recordCall, usageOf, type RawUsage } from "./spend";
@@ -353,6 +353,22 @@ export async function aiFetch(init: RequestInit = {}): Promise<Response> {
         }
         if (res instanceof Response && res.status === 429) forgive(model);
       }
+      // A model nobody had written down as one that must think. The refusal is
+      // about OUR field and not the request, so it is asked again without it and
+      // the refusal is dropped: left in the list it would read as "a bad request"
+      // and block the free rescue below.
+      if (
+        res instanceof Response &&
+        res.status === 400 &&
+        thinkingOff(call.body) &&
+        !requiredReasoning(model) &&
+        REASONING_IS_MANDATORY.test(attempts.at(-1)?.message ?? "")
+      ) {
+        learnReasoningRequired(model);
+        attempts.pop();
+        held = null;
+        res = await viaProviders((ep) => bodyFor(model, ep.provider));
+      }
       if (res instanceof Response && (res.ok || res.status === 413)) return finished(res, model);
       last = res;
     }
@@ -449,6 +465,7 @@ const pause = (ms: number) => (ms > 0 ? new Promise<void>((ok) => setTimeout(ok,
 
 function sendable(body: Record<string, unknown>, model: string, provider: ProviderId): string {
   const out: Record<string, unknown> = { ...body, model };
+  mustThink(out, model);
   if (provider === "openrouter") out.usage = { include: true };
   if (body.stream === true) out.stream_options = { include_usage: true, ...(body.stream_options as object) };
   return JSON.stringify(out);
@@ -747,11 +764,58 @@ async function planCall(raw: BodyInit | null | undefined): Promise<PlannedCall |
  * Only when the caller CAPPED the reply, since an uncapped call has the room,
  * and only when they expressed no opinion of their own — a surface that asked
  * for reasoning gets it.
+ *
+ * This is the wish for the whole chain. A model that refuses to stop thinking
+ * gets `mustThink` instead, applied per model as the body is sent.
  */
 function quietThinking(body: Record<string, unknown>): void {
-  const capped = Number(body.max_tokens ?? body.max_completion_tokens ?? 0) > 0;
-  if (!capped || "reasoning" in body || "reasoning_effort" in body) return;
+  if (!isCapped(body) || hasThinkingOpinion(body)) return;
   body.reasoning = { enabled: false };
+}
+
+const isCapped = (body: Record<string, unknown>) => Number(body.max_tokens ?? body.max_completion_tokens ?? 0) > 0;
+const hasThinkingOpinion = (body: Record<string, unknown>) => "reasoning" in body || "reasoning_effort" in body;
+
+/** Does this body ask for no thinking at all, in any of the ways a caller can write it? */
+function thinkingOff(body: Record<string, unknown>): boolean {
+  const reasoning = body.reasoning as { enabled?: boolean; effort?: string } | null | undefined;
+  return reasoning?.enabled === false || reasoning?.effort === "none" || body.reasoning_effort === "none";
+}
+
+/** OpenRouter's wording when a model will not have its thinking switched off. */
+const REASONING_IS_MANDATORY = /reasoning is mandatory/i;
+
+/**
+ * Tokens added to a cap for a model that has to think.
+ *
+ * Its thinking comes out of the same `max_tokens` as the answer, and callers
+ * size that number for the answer alone (300 to 6,000 in this hub). Without the
+ * extra room the 400 would simply turn into an empty reply. It is a ceiling, not
+ * a spend: a model that thinks for 200 tokens uses 200.
+ */
+export const THINKING_ROOM = 4000;
+
+/**
+ * The body for a model that cannot stop thinking: the lightest effort it takes,
+ * and room to do it in.
+ *
+ * Applied per MODEL rather than to the shared body, because the rest of the
+ * chain still wants thinking off. It also covers the callers that write
+ * `reasoning: {enabled: false}` themselves, and a capped call that reached the
+ * model through a declared chain or the owner's pick. A caller that asked FOR
+ * thinking keeps exactly what it asked for.
+ */
+function mustThink(out: Record<string, unknown>, model: string): void {
+  const required = requiredReasoning(model);
+  if (!required) return;
+  const unsaid = Boolean(required.effort) && isCapped(out) && !hasThinkingOpinion(out);
+  if (!thinkingOff(out) && !unsaid) return;
+  delete out.reasoning;
+  delete out.reasoning_effort;
+  if (required.effort) out.reasoning = { effort: required.effort };
+  for (const cap of ["max_tokens", "max_completion_tokens"]) {
+    if (Number(out[cap]) > 0) out[cap] = Number(out[cap]) + THINKING_ROOM;
+  }
 }
 
 /**

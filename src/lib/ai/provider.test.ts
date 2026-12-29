@@ -553,7 +553,7 @@ describe("aiFetch model choice", () => {
         return Response.json({ model: body.model });
       }),
     );
-    const { aiFetch, DEFAULT_MODEL } = await fresh();
+    const { aiFetch, DEFAULT_MODEL, THINKING_ROOM } = await fresh();
     const image = JSON.parse(withImage(DEFAULT_MODEL)) as Record<string, unknown>;
 
     await aiFetch({ body: JSON.stringify({ ...image, max_tokens: 1800 }) });
@@ -573,10 +573,11 @@ describe("aiFetch model choice", () => {
     // no pinned reader, so the guard never ran — while the model the ROUTER
     // sends plain text to is INTELLECT-4 (free), a reasoning model. A capped
     // turn there is an empty reply for the same reason as a capped turn with a
-    // photo in it, so the guard now follows the chain, not just the pin.
+    // photo in it, so the guard now follows the chain, not just the pin. It
+    // cannot be switched off there, so it gets the lightest effort and room.
     sent.length = 0;
     await aiFetch({ body: JSON.stringify({ model: DEFAULT_MODEL, max_tokens: 1800, messages: [{ role: "user", content: "hi" }] }) });
-    expect(sent[0].reasoning).toEqual({ enabled: false });
+    expect(sent[0]).toMatchObject({ model: "prime-intellect/intellect-4:free", reasoning: { effort: "low" }, max_tokens: 1800 + THINKING_ROOM });
 
     // A chain with no thinker in it keeps its own behaviour: the guard reads the
     // models the router chose, not "capped, so switch it off everywhere".
@@ -760,6 +761,128 @@ describe("a model that lives at one provider", () => {
     sent.length = 0;
     await aiFetch({ body: JSON.stringify({ model: "orca/orcacyber-k3.1-pro", max_tokens: 1600, reasoning: { effort: "high" }, messages: hi }) });
     expect(sent[0].reasoning).toEqual({ effort: "high" });
+  });
+});
+
+// Measured 29 Dec 2026: OpenRouter answers INTELLECT-4 (free) with 400 "Reasoning
+// is mandatory for this endpoint and cannot be disabled." when a call carries
+// `reasoning: {enabled: false}` or `effort: "none"`, and accepts `effort: "low"`.
+// Every capped text call in the hub carried the first one.
+describe("a model that cannot stop thinking", () => {
+  const FREE_TEXT = "prime-intellect/intellect-4:free";
+  const hi = [{ role: "user", content: "hi" }];
+  let sent: Record<string, unknown>[] = [];
+  /** Models that refuse the field, exactly as OpenRouter words it. */
+  let mandatory: string[] = [];
+
+  beforeEach(() => {
+    doc = null;
+    sent = [];
+    mandatory = [FREE_TEXT];
+    vi.stubEnv("OPENROUTER_API_KEY", "or-key");
+    vi.stubEnv("ORCAROUTER_API_KEY", "");
+    vi.stubEnv("AI_GATEWAY_API_KEY", "");
+    vi.stubEnv("VERCEL_OIDC_TOKEN", "");
+    vi.stubEnv("AI_MODEL", "");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init: RequestInit) => {
+        const body = JSON.parse(String(init.body)) as Record<string, unknown>;
+        sent.push(body);
+        const r = body.reasoning as { enabled?: boolean; effort?: string } | undefined;
+        const off = r?.enabled === false || r?.effort === "none" || body.reasoning_effort === "none";
+        if (off && mandatory.includes(String(body.model))) {
+          return Response.json({ error: { message: "Reasoning is mandatory for this endpoint and cannot be disabled.", code: 400 } }, { status: 400 });
+        }
+        return Response.json({ model: body.model });
+      }),
+    );
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  it("answers a capped text call on the free rung, first time", async () => {
+    const { aiFetch, DEFAULT_MODEL, THINKING_ROOM } = await fresh();
+    const res = await aiFetch({ body: JSON.stringify({ model: DEFAULT_MODEL, max_tokens: 300, messages: hi }) });
+    expect(await res.json()).toEqual({ model: FREE_TEXT });
+    expect(sent).toHaveLength(1);
+    expect(sent[0].max_tokens).toBe(300 + THINKING_ROOM);
+  });
+
+  // The director's route, the style reader and vendor sourcing all write it by hand.
+  it.each([{ reasoning: { enabled: false } }, { reasoning: { effort: "none" } }, { reasoning_effort: "none" }])(
+    "replaces a caller's own %j",
+    async (off) => {
+      const { aiFetch, DEFAULT_MODEL, THINKING_ROOM } = await fresh();
+      const res = await aiFetch({ body: JSON.stringify({ model: DEFAULT_MODEL, max_tokens: 1400, ...off, messages: hi }) });
+      expect(await res.json()).toEqual({ model: FREE_TEXT });
+      expect(sent).toHaveLength(1);
+      expect(sent[0]).toMatchObject({ reasoning: { effort: "low" }, max_tokens: 1400 + THINKING_ROOM });
+      // OpenRouter refuses a body that carries both spellings.
+      expect(sent[0]).not.toHaveProperty("reasoning_effort");
+    },
+  );
+
+  it("covers a declared chain and a model named by hand", async () => {
+    const { aiFetch, DEFAULT_MODEL } = await fresh();
+    await aiFetch({ body: JSON.stringify({ model: DEFAULT_MODEL, max_tokens: 500, messages: hi, task: { models: [FREE_TEXT] } }) });
+    await aiFetch({ body: JSON.stringify({ model: FREE_TEXT, max_tokens: 500, messages: hi }) });
+    expect(sent.map((b) => b.reasoning)).toEqual([{ effort: "low" }, { effort: "low" }]);
+  });
+
+  it("leaves a caller that asked for thinking, and an uncapped call, alone", async () => {
+    const { aiFetch } = await fresh();
+    await aiFetch({ body: JSON.stringify({ model: FREE_TEXT, max_tokens: 500, reasoning: { effort: "high" }, messages: hi }) });
+    await aiFetch({ body: JSON.stringify({ model: FREE_TEXT, messages: hi }) });
+    expect(sent[0]).toMatchObject({ reasoning: { effort: "high" }, max_tokens: 500 });
+    expect(sent[1]).not.toHaveProperty("reasoning");
+    expect(sent[1]).not.toHaveProperty("max_tokens");
+  });
+
+  it("keeps thinking off, and the caller's own cap, for the next model in the chain", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init: RequestInit) => {
+        const body = JSON.parse(String(init.body)) as Record<string, unknown>;
+        sent.push(body);
+        return body.model === FREE_TEXT ? Response.json({ error: { message: "busy" } }, { status: 429 }) : Response.json({ model: body.model });
+      }),
+    );
+    const { aiFetch, DEFAULT_MODEL } = await fresh();
+    await aiFetch({ body: JSON.stringify({ model: DEFAULT_MODEL, max_tokens: 300, messages: hi }) });
+    expect(sent[1].model).not.toBe(FREE_TEXT);
+    expect(sent[1]).toMatchObject({ reasoning: { enabled: false }, max_tokens: 300 });
+  });
+
+  // The next model to become mandatory should cost one refused request, not the rung.
+  it("learns a model it was not told about, from one refusal", async () => {
+    mandatory = ["acme/thinker"];
+    const { aiFetch, THINKING_ROOM } = await fresh();
+    const body = JSON.stringify({ model: "acme/thinker", max_tokens: 200, reasoning: { enabled: false }, messages: hi });
+    const res = await aiFetch({ body });
+    expect(await res.json()).toEqual({ model: "acme/thinker" });
+    expect(sent).toHaveLength(2);
+    expect(sent[1]).not.toHaveProperty("reasoning");
+    expect(sent[1].max_tokens).toBe(200 + THINKING_ROOM);
+    // Remembered: the second call does not pay for the lesson again.
+    await aiFetch({ body });
+    expect(sent).toHaveLength(3);
+  });
+
+  it("does not ask again about any other 400", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init: RequestInit) => {
+        sent.push(JSON.parse(String(init.body)));
+        return Response.json({ error: { message: "messages is malformed" } }, { status: 400 });
+      }),
+    );
+    const { aiFetch } = await fresh();
+    const res = await aiFetch({ body: JSON.stringify({ model: "acme/thinker", max_tokens: 200, reasoning: { enabled: false }, messages: hi }) });
+    expect(res.status).toBe(400);
+    expect(sent).toHaveLength(1);
   });
 });
 

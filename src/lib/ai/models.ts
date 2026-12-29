@@ -164,13 +164,8 @@ export async function canRead(model: string, need: Set<string>): Promise<boolean
  * them by name, caps every turn at 1,600 tokens, and so would have shown the
  * owner an empty reply every time they picked one.
  *
- * INTELLECT-4 (free) is here as a precaution rather than a measurement: it is
- * the ladder's free REASONING rung (router.ts "free-harder") and OpenRouter
- * lists include_reasoning, reasoning and reasoning_effort on it, but its shared
- * free pool answered 429 to all five calls on 26 Dec 2026, so nobody has seen
- * what a capped reply looks like. Switching reasoning off on a capped call
- * costs nothing if it turns out not to think; leaving it on costs the whole
- * answer if it does.
+ * INTELLECT-4 (free) thinks too, but it cannot be told not to: see
+ * REASONING_REQUIRED below, which is what a capped call to it gets instead.
  */
 const THINKS_BY_DEFAULT = new Set([
   VISION_MODEL,
@@ -186,6 +181,38 @@ const THINKS_BY_DEFAULT = new Set([
 /** True when this model thinks unless told not to, so a cap has to make room. */
 export function thinksByDefault(model: string): boolean {
   return THINKS_BY_DEFAULT.has(model);
+}
+
+/**
+ * Models that REFUSE to have their thinking switched off, and the lightest
+ * effort each one takes.
+ *
+ * Measured 29 Dec 2026: INTELLECT-4 with `reasoning: {enabled: false}` (and with
+ * `effort: "none"`) is `400 "Reasoning is mandatory for this endpoint and cannot
+ * be disabled."` So the guard that keeps a capped reply from coming back empty
+ * was refusing the free text rung outright, on every capped text call in the
+ * hub, and the call moved on to the next model. Its default effort is "max".
+ *
+ * `npm run check:router` compares this with OpenRouter's own `reasoning.mandatory`
+ * for every model on the ladder. A model that is not here is learned the first
+ * time it says so (learnReasoningRequired).
+ */
+const REASONING_REQUIRED: Record<string, string> = {
+  "prime-intellect/intellect-4:free": "low",
+};
+
+/** Learned from a refusal, per instance. Its efforts are unknown, so none is named. */
+const learnedRequired = new Set<string>();
+
+/** Null when the model's thinking can be switched off; otherwise the lightest it takes. */
+export function requiredReasoning(model: string): { effort?: string } | null {
+  if (Object.hasOwn(REASONING_REQUIRED, model)) return { effort: REASONING_REQUIRED[model] };
+  return learnedRequired.has(model) ? {} : null;
+}
+
+/** Remember a model that answered "Reasoning is mandatory". */
+export function learnReasoningRequired(model: string): void {
+  learnedRequired.add(model);
 }
 
 /**

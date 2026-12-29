@@ -2,7 +2,9 @@
 
 Route: `/apps/jarvis` · Category: AI · Live
 
-Record reviewed: 2026-12-28 — **Jarvis builds by himself now, knows every app, and has no face.**
+Record reviewed: 2026-12-29 — **The free text model answers short calls again, and Claude Code
+can read the error log.** See the Features entry of the same date.
+Before that, 2026-12-28 — **Jarvis builds by himself now, knows every app, and has no face.**
 His own builder replaces Claude Code as the default; the chat carries the app map and the owner's
 rules, opens the three mockups over the conversation and builds the pick; the profile panel and
 every face in the chats are gone.
@@ -124,6 +126,20 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
 
 ## Features
 
+- **The free text model answers capped calls, and every connector tool answers (Dec 29 2026)**:
+  short text calls stay on the free model instead of being refused and moved on, and Claude Code
+  can read the site's error log and download failures through the connector.
+  - INTELLECT-4 (free) refuses any call that switches its thinking off (a 400, "Reasoning is
+    mandatory"). Every call with a token cap carried that switch, so the free text rung was
+    skipped each time. The provider now decides per model
+    (`provider.ts` `mustThink`, list in `models.ts` `REASONING_REQUIRED`): such a model gets its
+    lightest effort and 4,000 extra tokens to think in, the rest of the chain still gets thinking
+    off and the caller's own cap. It covers routes that write the switch themselves too.
+  - A model nobody listed is learned from its first refusal and asked again, once.
+    `npm run check:router` fails when OpenRouter's own "must think" flag and the list disagree.
+  - `site_errors` and `download_failures` were listed by the connector and answered "No tool named
+    site_errors." Their code sat behind the `queue_` names. Both answer now, and
+    `api/jarvis/memory/mcp/route.test.ts` calls every listed tool and fails if one has no handler.
 - **Jarvis knows what each app is, and a follow-up keeps the app (Dec 28 2026)**: the first live
   answer called Baby No Scroll "a baby-safe video player". `app-map.json` now carries `about`, a
   sentence or two from each record, and `appsMeant` finds the app in earlier messages when the
@@ -1728,6 +1744,9 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
 
 ## Must keep working
 
+- **A capped text call is answered by the free text model** when its pool has room, never refused
+  over the thinking switch and never empty.
+- **Every tool the connector lists reaches a handler**; `site_errors` stays owner-only.
 - **Builds never need Claude Code** — with Claude signed out, a build still starts on Jarvis's own
   builder; a free model being busy moves to the next one and never to a paid one.
 - **Keys never reach a model** — the builder refuses key files and blanks key values.
@@ -2419,6 +2438,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 
 ### Tests
 
+- `src/app/api/jarvis/memory/mcp/route.test.ts`
 - `src/components/new-jarvis/blocks.render.test.ts`
 - `src/lib/armory/catalog.test.ts`
 - `src/lib/bills/chat.test.ts`

@@ -21,6 +21,7 @@
 import { readFileSync } from "node:fs";
 
 const SOURCE = "src/lib/ai/router.ts";
+const MODELS = "src/lib/ai/models.ts";
 const PRICE_TOLERANCE = 0.5; // 50% drift before it is worth a person's attention.
 
 /** The ROUTER_MODELS array, read out of the TypeScript without compiling it. */
@@ -73,6 +74,9 @@ if (!res.ok) {
 }
 const live = new Map((await res.json()).data.map((m) => [m.id, m]));
 
+/** The body of REASONING_REQUIRED, read as text for the same reason as the table. */
+const required = readFileSync(MODELS, "utf8").match(/const REASONING_REQUIRED[^=]*= \{([^}]*)\}/)?.[1] ?? "";
+
 const problems = [];
 const notes = [];
 
@@ -102,6 +106,15 @@ for (const model of table) {
     problems.push(`${model.id} context shrank to ${context.toLocaleString()} from the ${model.context.toLocaleString()} in the table.`);
   } else if (context > model.context) {
     notes.push(`${model.id} context grew to ${context.toLocaleString()}; the table still says ${model.context.toLocaleString()}.`);
+  }
+
+  // A model that must think answers 400 to `reasoning: {enabled: false}`, which
+  // is what every capped call carries. models.ts has to know which ones those are.
+  const mustThink = actual.reasoning?.mandatory === true;
+  if (mustThink !== required.includes(`"${model.id}":`)) {
+    problems.push(
+      `${model.id} ${mustThink ? "cannot have its thinking switched off, and REASONING_REQUIRED does not list it: capped calls to it are refused" : "no longer has to think, but REASONING_REQUIRED still lists it"}. Fix ${MODELS}.`,
+    );
   }
 
   if (model.price) {
