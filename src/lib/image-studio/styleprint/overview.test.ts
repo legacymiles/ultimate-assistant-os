@@ -153,6 +153,15 @@ describe("the styleprint is a prompt, not a report", () => {
     expect(cleanOverview({ ...ELECTRIC, recipe: TRYPO_PROMPT })!.overview.prompt).toContain("Trypophobia");
   });
 
+  it("takes the prompt under any of the three names a model has used for it", () => {
+    // Measured 28 Dec 2026: told to nest them under "overview", both free
+    // brains wrote keywords and styleprint at the top level instead. The key
+    // name is the model's choice; losing the person's prompt over it is not.
+    for (const key of ["styleprint", "prompt", "recipe"] as const) {
+      expect(cleanOverview({ ...ELECTRIC, [key]: TRYPO_PROMPT })!.overview.prompt).toContain("Trypophobia");
+    }
+  });
+
   it("leaves an older style exactly the shape it was saved with", () => {
     const out = cleanOverview(ELECTRIC)!;
     expect(out.overview.keywords).toBeUndefined();

@@ -56,8 +56,18 @@ export function SpecTable({
           </div>
           <div className="spec-text">
             <p className="muted">
-              {blank.map((f) => f.label).join(", ")} — {blank.length === 1 ? "this field is" : "these fields are"} empty, so the image model is left to decide. Tell the Style
-              Director what you want there, or type it in.
+              {blank.map((f) => f.label).join(", ")} —{" "}
+              {spec.overview?.prompt ? (
+                <>
+                  {blank.length === 1 ? "this one is" : "these are"} not part of what makes this look itself, so the prompt above does the work instead. Add one
+                  here only if it really is part of the style.
+                </>
+              ) : (
+                <>
+                  {blank.length === 1 ? "this field is" : "these fields are"} empty, so the image model is left to decide. Tell the Style Director what you want
+                  there, or type it in.
+                </>
+              )}
             </p>
           </div>
         </div>

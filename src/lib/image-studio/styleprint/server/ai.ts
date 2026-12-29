@@ -309,7 +309,7 @@ export async function analyse(images: string[], hint = "", brain = ""): Promise<
     ...images.slice(0, 4).map((url) => ({ type: "image_url" as const, image_url: { url } })),
   ];
   try {
-    let text = await ask(ANALYSE_SYSTEM, user, 3000, 0.55, brain || MODEL(), READ_MS);
+    let text = await ask(ANALYSE_SYSTEM, user, 3600, 0.55, brain || MODEL(), READ_MS);
     let parsed = parseJsonLoose(text) as Record<string, unknown> | null;
     // The first live read of a surfer-in-lightning picture returned the
     // ELECTRIC NATURE benchmark word for word. Ask once more, saying so; a
@@ -329,7 +329,7 @@ export async function analyse(images: string[], hint = "", brain = ""): Promise<
         },
       ];
       try {
-        const retry = await ask(ANALYSE_SYSTEM, again, 3000, 0.75, brain || MODEL(), READ_MS);
+        const retry = await ask(ANALYSE_SYSTEM, again, 3600, 0.75, brain || MODEL(), READ_MS);
         const reparsed = parseJsonLoose(retry) as Record<string, unknown> | null;
         if (reparsed && typeof reparsed.description === "string") {
           text = retry;
@@ -412,7 +412,7 @@ The facets are:
 ${FACET_BRIEF}
 
 Answer with JSON only:
-{"reply":"one to three sentences, in a creative director's voice, saying what you kept, what you changed and why",
+{"reply":"ONE OR TWO SHORT SENTENCES ONLY, in a creative director's voice, saying what you kept and what you changed. The styleprint carries the detail — do not repeat it here, and never describe the facets one by one. A long reply costs the room the styleprint and the facets need, and they are what the person came for",
  "name":"ONLY if they asked to rename it, or the style has no name yet and you are writing its first overview — otherwise leave this out",
  "overview":{"subtitle":"…","description":"…","traits":["…"],"keywords":["the artistic terms this look really is"],"styleprint":"the reusable creative prompt, complete sentences, usable on any subject"},
  "facets":{"<only the facets you changed>":"the new text"},
@@ -484,14 +484,16 @@ export async function direct(
     ? [{ type: "text", text: said }, ...images.slice(0, 2).map((url) => ({ type: "image_url" as const, image_url: { url } }))]
     : said;
   try {
-    const text = await ask(DIRECT_SYSTEM, user, 2800, 0.5, brain || MODEL(), images.length ? READ_MS : TALK_MS);
+    const text = await ask(DIRECT_SYSTEM, user, 4200, 0.5, brain || MODEL(), images.length ? READ_MS : TALK_MS);
     const parsed = parseJsonLoose(text) as Record<string, unknown> | null;
     const incoming = (parsed?.facets ?? {}) as Record<string, unknown>;
     // An answer nobody could read is not "nothing changed" — it is a failure,
     // and saying the wrong one of those sent me chasing a working model for an
     // hour. Log the head of it, and tell the person the truth below.
     const hasFacets = Boolean(parsed && typeof parsed.facets === "object" && parsed.facets !== null);
-    const hasOverview = Boolean(parsed && typeof parsed.overview === "object" && parsed.overview !== null);
+    const hasOverview = Boolean(
+      parsed && ((typeof parsed.overview === "object" && parsed.overview !== null) || parsed.keywords || parsed.styleprint),
+    );
     // A reply that only sends an overview is a real answer: rewording the
     // style's description is an edit, with no facet touched.
     const unreadable = !parsed || (!hasFacets && !hasOverview && typeof parsed.reply !== "string");
@@ -506,7 +508,21 @@ export async function direct(
     // The overview is replaced whole when one is sent — it is one piece of
     // writing, and half of an old paragraph glued to half of a new one reads
     // as neither. Sent nothing: the old one stays.
-    const sentOverview = parsed?.overview && typeof parsed.overview === "object" ? parsed.overview : null;
+    // Read the keywords and the styleprint from EITHER place. Measured on
+    // 28 Dec 2026: told to put them inside "overview", both free brains wrote
+    // them at the top level instead and the page lost the one thing the person
+    // came for, silently. A contract is advice; this is the rule.
+    const sentOverviewRaw = parsed?.overview && typeof parsed.overview === "object" ? (parsed.overview as Record<string, unknown>) : null;
+    const strayKeywords = parsed?.keywords;
+    const strayPrompt = parsed?.styleprint ?? parsed?.prompt ?? parsed?.recipe;
+    const sentOverview =
+      sentOverviewRaw || strayKeywords || strayPrompt
+        ? {
+            ...(sentOverviewRaw ?? { subtitle: "", description: "", traits: [] }),
+            ...(sentOverviewRaw?.keywords === undefined && strayKeywords !== undefined ? { keywords: strayKeywords } : {}),
+            ...(sentOverviewRaw?.styleprint === undefined && strayPrompt !== undefined ? { styleprint: strayPrompt } : {}),
+          }
+        : null;
     const { spec: next } = cleanSpec({
       facets: merged,
       positive: Array.isArray(parsed?.positive) ? parsed.positive : current.spec.positive,
@@ -527,6 +543,14 @@ export async function direct(
         history: current.history,
         changed: [],
         warning: "The Director's answer could not be read.",
+        // Logged, not just shown: on 28 Dec 2026 this banner appeared twice on
+        // the live site and said nothing about WHY, so the cause (a free brain
+        // running past the token ceiling and truncating its JSON mid-answer)
+        // took a reproduction to find. The first 400 characters say which.
+        ...(((): Record<string, never> => {
+          console.warn("[styleprint] director answer unreadable:", JSON.stringify(text).slice(0, 400));
+          return {};
+        })()),
       };
     }
     return {
