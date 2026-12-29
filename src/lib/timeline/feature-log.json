@@ -1,5 +1,14 @@
 [
  {
+  "id": "d8e46d7c:money-deals",
+  "date": "2026-12-28",
+  "slug": "money-deals",
+  "title": "Deal Scout's zip scan keeps only real deal sources and asks them one site at a time when the search comes back thin",
+  "detail": "On the live site the search engine ignored grouped site: filters and answered 44105 with zip-code maps and city guides. Rows from sites not on the source list are now dropped, and a thin first pass is followed by single-site queries to the national and state sources first.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "ea07bdc3:money-deals",
   "date": "2026-12-28",
   "slug": "money-deals",
