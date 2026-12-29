@@ -1,5 +1,50 @@
 [
  {
+  "id": "01725e77:jarvis",
+  "date": "2026-12-29",
+  "slug": "jarvis",
+  "title": "The line-up — say it in any chat and the cast stands up",
+  "detail": "Say \"use Brandy my persona and this video, make a video of her as the lady dancing\" in the main chat, the Video Studio chat, Content Creator Studio or the app itself, and the casting sheet comes up over it with Brandy already in a chair. One pure rule reads the sentence (casting.ts → intent.ts), so ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "01725e77:personas-studio",
+  "date": "2026-12-29",
+  "slug": "personas-studio",
+  "title": "The line-up — say it in any chat and the cast stands up",
+  "detail": "Say \"use Brandy my persona and this video, make a video of her as the lady dancing\" in the main chat, the Video Studio chat, Content Creator Studio or the app itself, and the casting sheet comes up over it with Brandy already in a chair. One pure rule reads the sentence (casting.ts → intent.ts), so ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "01725e77:video-hub",
+  "date": "2026-12-29",
+  "slug": "video-hub",
+  "title": "The line-up — say it in any chat and the cast stands up",
+  "detail": "Say \"use Brandy my persona and this video, make a video of her as the lady dancing\" in the main chat, the Video Studio chat, Content Creator Studio or the app itself, and the casting sheet comes up over it with Brandy already in a chair. One pure rule reads the sentence (casting.ts → intent.ts), so ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "01725e77:jarvis-chat",
+  "date": "2026-12-29",
+  "slug": "jarvis-chat",
+  "title": "The line-up — say it in any chat and the cast stands up",
+  "detail": "Say \"use Brandy my persona and this video, make a video of her as the lady dancing\" in the main chat, the Video Studio chat, Content Creator Studio or the app itself, and the casting sheet comes up over it with Brandy already in a chair. One pure rule reads the sentence (casting.ts → intent.ts), so ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "01725e77:projects-timeline",
+  "date": "2026-12-29",
+  "slug": "projects-timeline",
+  "title": "The line-up — say it in any chat and the cast stands up",
+  "detail": "Say \"use Brandy my persona and this video, make a video of her as the lady dancing\" in the main chat, the Video Studio chat, Content Creator Studio or the app itself, and the casting sheet comes up over it with Brandy already in a chair. One pure rule reads the sentence (casting.ts → intent.ts), so ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "a9a53d74:jarvis",
   "date": "2026-12-29",
   "slug": "jarvis",
@@ -18,20 +63,20 @@
   "source": "git"
  },
  {
-  "id": "7ff262a5:jarvis",
-  "date": "2026-12-29",
-  "slug": "jarvis",
-  "title": "A build that passed its checks offers Put it live, even after an old error",
-  "detail": "And a free-model limit is said in one plain sentence instead of a page of codes.",
-  "group": "supporting",
-  "source": "git"
- },
- {
   "id": "6f602708:projects-timeline",
   "date": "2026-12-29",
   "slug": "projects-timeline",
   "title": "The PC helper finds ffmpeg by itself, so the live site can cut your videos again",
   "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7ff262a5:jarvis",
+  "date": "2026-12-29",
+  "slug": "jarvis",
+  "title": "A build that passed its checks offers Put it live, even after an old error",
+  "detail": "And a free-model limit is said in one plain sentence instead of a page of codes.",
   "group": "supporting",
   "source": "git"
  },
@@ -131,6 +176,51 @@
   "slug": "projects-timeline",
   "title": "Builds stop asking about their own edits, \"Ready for you\" means checked, and Stop stops the PC",
   "detail": "- The builder's patch tool is judged on every file it names, so a build edits its own copy without a card and unattended runs refuse anything outside it. - A chat build is checked before the owner is asked to look; the checks put tsconfig.json back. - A plain look change opens the mockups by rule, a",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "f7868f4b:jarvis",
+  "date": "2026-12-29",
+  "slug": "jarvis",
+  "title": "The line-up — say it in any chat and the cast stands up",
+  "detail": "Say \"use Brandy my persona and this video, make a video of her as the lady dancing\" in the main chat, the Video Studio chat, Content Creator Studio or the app itself, and the casting sheet comes up over it with Brandy already in a chair. One pure rule reads the sentence (casting.ts → intent.ts), so ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "f7868f4b:personas-studio",
+  "date": "2026-12-29",
+  "slug": "personas-studio",
+  "title": "The line-up — say it in any chat and the cast stands up",
+  "detail": "Say \"use Brandy my persona and this video, make a video of her as the lady dancing\" in the main chat, the Video Studio chat, Content Creator Studio or the app itself, and the casting sheet comes up over it with Brandy already in a chair. One pure rule reads the sentence (casting.ts → intent.ts), so ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "f7868f4b:video-hub",
+  "date": "2026-12-29",
+  "slug": "video-hub",
+  "title": "The line-up — say it in any chat and the cast stands up",
+  "detail": "Say \"use Brandy my persona and this video, make a video of her as the lady dancing\" in the main chat, the Video Studio chat, Content Creator Studio or the app itself, and the casting sheet comes up over it with Brandy already in a chair. One pure rule reads the sentence (casting.ts → intent.ts), so ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "f7868f4b:jarvis-chat",
+  "date": "2026-12-29",
+  "slug": "jarvis-chat",
+  "title": "The line-up — say it in any chat and the cast stands up",
+  "detail": "Say \"use Brandy my persona and this video, make a video of her as the lady dancing\" in the main chat, the Video Studio chat, Content Creator Studio or the app itself, and the casting sheet comes up over it with Brandy already in a chair. One pure rule reads the sentence (casting.ts → intent.ts), so ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "f7868f4b:projects-timeline",
+  "date": "2026-12-29",
+  "slug": "projects-timeline",
+  "title": "The line-up — say it in any chat and the cast stands up",
+  "detail": "Say \"use Brandy my persona and this video, make a video of her as the lady dancing\" in the main chat, the Video Studio chat, Content Creator Studio or the app itself, and the casting sheet comes up over it with Brandy already in a chair. One pure rule reads the sentence (casting.ts → intent.ts), so ",
   "group": "supporting",
   "source": "git"
  },
