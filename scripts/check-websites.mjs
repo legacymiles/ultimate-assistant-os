@@ -55,6 +55,7 @@ const NOT = "not-a-website";
 
 const REGISTRY = {
   "jarvis-remote/types.ts": { kind: NOT, why: "a picture of a device, kept as a data: URL" },
+  "new-jarvis/harness/types.ts": { kind: NOT, why: "The page a finished build went live on: one of the apps, already listed." },
   "vendor-sourcing/types.ts": {
     kind: SOURCE,
     why: "A supplier's shop page and a product listing: the owner found the factory, pasted the link, and goes back to it to reorder. Read by /api/websites via vendor-sourcing/websites.ts.",
