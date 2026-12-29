@@ -4,14 +4,14 @@ Route: `/apps/jarvis` · Category: AI · Live
 
 Record reviewed: 2026-12-29 — **The free text model answers short calls again, and Claude Code
 can read the error log.** See the Features entry of the same date.
+Before that, 2026-12-29 — **The Forms chat answers you in the side column, and a
+card can be corrected in words.** See the Features entry of the same date.
 Before that, 2026-12-28 — **Jarvis builds by himself now, knows every app, and has no face.**
 His own builder replaces Claude Code as the default; the chat carries the app map and the owner's
 rules, opens the three mockups over the conversation and builds the pick; the profile panel and
 every face in the chats are gone.
 Before that, 2026-12-27 — **Forms chat reads the basic asks itself, and "my" and the
 owner's own first name are the same profile.** See the Features entry of the same date.
-Before that, 2026-12-29 — **The Forms chat answers you in the side column, and a
-card can be corrected in words.** See the Features entry of the same date.
 Before that, 2026-12-26 — **INTELLECT-4 (free) leads every plain text call now, and three
 things that assumed it would not.** The rung itself (`free-text`) landed earlier the same day.
 What it changed underneath: a capped turn on a model the ROUTER chose never got the
