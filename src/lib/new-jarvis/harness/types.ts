@@ -135,6 +135,15 @@ export interface VerifySummary {
 }
 
 /** The thread summary the bridge returns beside every poll. */
+export interface PublishSummary {
+  /** `held`: it stopped to say something first, and a second yes lets it through. */
+  state: "working" | "live" | "merged" | "held" | "failed";
+  step: string;
+  why: string;
+  pr: string;
+  url: string;
+}
+
 export interface ThreadSummary {
   id: string;
   harness: HarnessId;
@@ -176,6 +185,8 @@ export interface ThreadSummary {
   retryAt?: string;
   /** Null or missing: this thread is not checked (an ordinary chat thread). */
   verify?: VerifySummary | null;
+  /** Putting it live, done by the PC helper. Null until the owner presses it. */
+  publish?: PublishSummary | null;
   worktree: { path: string; branch: string; base: string; repo: string; notes: string[] };
   landed: { committed: boolean; merged: boolean; sha: string; why: string; at: number } | null;
 }

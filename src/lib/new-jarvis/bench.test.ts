@@ -27,7 +27,21 @@ describe("benchState", () => {
     expect(benchState("asking", { kind: "running" }, true).kind).toBe("asking");
   });
   it("calls a finished change ready, not live", () => {
-    expect(benchState("done", { kind: "review", what: "Bigger button" }, false)).toEqual({ kind: "ready", word: "Ready for you", what: "Bigger button" });
+    expect(benchState("done", { kind: "review", what: "Bigger button" }, false)).toEqual({ kind: "ready", word: "Ready for you", what: "Bigger button", checked: true });
+  });
+  it("knows a change nobody has checked", () => {
+    const review = { kind: "review", what: "x" } as const;
+    expect(benchState("done", review, false, { verify: { state: "idle" } })).toMatchObject({ checked: false });
+    expect(benchState("done", review, false, { verify: { state: "passed" } })).toMatchObject({ checked: true });
+  });
+  it("follows it onto the live site, and never says live when it is not", () => {
+    const at = (state: "working" | "live" | "merged" | "held" | "failed") =>
+      benchState("done", { kind: "review", what: "x" }, false, { publish: { state, step: "Saving 3 files", why: "w", pr: "", url: "https://a.test/x" } });
+    expect(at("working")).toMatchObject({ kind: "publishing", step: "Saving 3 files" });
+    expect(at("live")).toMatchObject({ kind: "live", word: "Live", url: "https://a.test/x" });
+    expect(at("merged")).toMatchObject({ word: "Merged", why: "w" });
+    expect(at("held")).toMatchObject({ kind: "unpublished", held: true });
+    expect(at("failed")).toMatchObject({ kind: "unpublished", held: false, why: "w" });
   });
   it("says why it stopped", () => {
     expect(benchState("failed", { kind: "failed", why: "No model answered." }, false)).toMatchObject({ kind: "ended", why: "No model answered." });

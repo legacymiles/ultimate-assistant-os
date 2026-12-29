@@ -18,7 +18,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { APP_MAP, resolveApp } from "@/lib/new-jarvis/brain/map";
-import { SHIP_SAY, benchState, benchSteps, type BenchBuild } from "@/lib/new-jarvis/bench";
+import { benchState, benchSteps, type BenchBuild } from "@/lib/new-jarvis/bench";
 import { BridgeError, call } from "@/lib/new-jarvis/bridge";
 import { useBuild } from "@/lib/app-builder/useBuild";
 import { finishOf } from "@/lib/client-review/liveBuild";
@@ -57,7 +57,7 @@ export function ChatBench({
 }) {
   const build = useBuild(from?.threadId, paired);
   const app = useMemo(() => (from?.app ? resolveApp(from.app, APP_MAP) : null), [from?.app]);
-  const state = benchState(build.phase, finishOf(build.phase, build.view), Boolean(build.gate));
+  const state = benchState(build.phase, finishOf(build.phase, build.view), Boolean(build.gate), build.summary ?? undefined);
   // A thread the PC no longer has (an old chat) is not worth a panel.
   const watching = Boolean(from && build.summary);
   const shown = Boolean(board) || watching;
@@ -99,6 +99,27 @@ export function ChatBench({
   }, [state.kind, threadId, preview?.id, build.summary]);
   useEffect(() => setSure(false), [threadId, state.kind]);
 
+  const [refused, setRefused] = useState("");
+  useEffect(() => setRefused(""), [threadId, state.kind]);
+  const putLive = async (second = false) => {
+    setSure(false);
+    setRefused("");
+    try {
+      await call("harness/publish", {
+        id: threadId,
+        title: app?.title ?? "",
+        what: state.kind === "ready" ? state.what : "",
+        url: route ? `${window.location.origin}${route}` : "",
+        sure: second,
+      });
+      setPreview(null);
+      build.refresh();
+    } catch (e) {
+      reportCaught(e, "jarvis/bench-publish");
+      setRefused(e instanceof BridgeError && e.status === 404 ? "Jarvis on your PC needs a restart before it can put things live." : e instanceof Error ? e.message : "Your PC didn’t answer.");
+    }
+  };
+
   if (!shown) return null;
 
   if (board) {
@@ -117,8 +138,8 @@ export function ChatBench({
 
   const name = app?.title ?? build.summary?.title ?? "Your build";
   const steps = benchSteps(build.view);
-  const live = state.kind === "building";
-  const page = state.kind === "live" ? state.url : preview?.id === threadId ? preview.url : "";
+  const live = state.kind === "building" || state.kind === "publishing";
+  const page = state.kind === "live" ? state.url : state.kind !== "publishing" && preview?.id === threadId ? preview.url : "";
 
   return (
     <section className="njb" aria-label={`Building ${name}`} data-state={state.kind} data-standout="bench">
@@ -164,10 +185,15 @@ export function ChatBench({
         {state.kind === "ready" && !sure && (
           <>
             {state.what && <h3>{state.what}</h3>}
+            {!state.checked && <p>This one hasn’t been checked yet. Your PC checks it, then you can put it live.</p>}
             {preview?.loading && <p>Starting the page. The first time takes a minute or two.</p>}
             {preview?.error && <p>The page didn’t open: {preview.error}</p>}
             <div className="njb__acts">
-              <button type="button" className="njc-btn njc-btn--go" onClick={() => setSure(true)}>Put it live</button>
+              {state.checked ? (
+                <button type="button" className="njc-btn njc-btn--go" onClick={() => setSure(true)}>Put it live</button>
+              ) : (
+                <button type="button" className="njc-btn njc-btn--go" onClick={() => void build.checkAgain()}>Check it</button>
+              )}
               {!page && !preview?.loading && (
                 <button type="button" className="njc-btn" onClick={() => void showPage()}>{preview?.error ? "Try again" : "Show me the page"}</button>
               )}
@@ -184,10 +210,7 @@ export function ChatBench({
               <button
                 type="button"
                 className="njc-btn njc-btn--go"
-                onClick={() => {
-                  setSure(false);
-                  void build.say(SHIP_SAY);
-                }}
+                onClick={() => void putLive()}
               >
                 Yes, put it live
               </button>
@@ -195,11 +218,30 @@ export function ChatBench({
             </div>
           </>
         )}
-        {state.kind === "live" && (
-          <div className="njb__acts">
-            <a className="njc-btn njc-btn--go" href={state.url} target="_blank" rel="noreferrer">Open the page</a>
-            <button type="button" className="njc-btn" onClick={onChange}>Change something</button>
+        {state.kind === "publishing" && (
+          <div aria-live="polite">
+            <h3>{state.step}</h3>
+            <p>Your PC is doing this. You can close this page.</p>
           </div>
+        )}
+        {state.kind === "unpublished" && (
+          <>
+            <h3>{state.held ? "One thing before it goes live" : "It didn’t go live"}</h3>
+            <p>{state.why}</p>
+            <div className="njb__acts">
+              <button type="button" className="njc-btn njc-btn--go" onClick={() => void putLive(state.held)}>{state.held ? "Put it live anyway" : "Try again"}</button>
+              <button type="button" className="njc-btn" onClick={onChange}>Change something</button>
+            </div>
+          </>
+        )}
+        {state.kind === "live" && (
+          <>
+            {state.why && <p>{state.why}</p>}
+            <div className="njb__acts">
+              {state.url && <a className="njc-btn njc-btn--go" href={state.url} target="_blank" rel="noreferrer">Open the page</a>}
+              <button type="button" className="njc-btn" onClick={onChange}>Change something</button>
+            </div>
+          </>
         )}
         {state.kind === "ended" && (
           <>
@@ -210,7 +252,7 @@ export function ChatBench({
             </div>
           </>
         )}
-        {build.error && <p role="alert">{build.error}</p>}
+        {(refused || build.error) && <p role="alert">{refused || build.error}</p>}
       </footer>
     </section>
   );

@@ -35,7 +35,7 @@ export function buildBrief(task: string, app: AppPlace | null): string {
       "- Run the app's tests and the typecheck, and look at the changed page in a browser. Update the app's record in the same commit.",
       "- Finish by listing each thing asked for and what proves it is done. Name anything you did not finish or could not check.",
       "- Leave it on your own branch in this folder. Do not push, merge or deploy yet: they look at it first. When it is finished, make the very last line `READY: <what changed, in one plain sentence>`.",
-      "- A message that starts with <ship> is their yes. Only then commit, push, open the pull request and merge it, and end with two lines: `PR: <address>` and `Preview: <address>`.",
+      "- Never commit, push, open a pull request or merge, even when they say it is good. They press Put it live beside the chat, and the PC helper does all of that.",
     ].join("\n"),
   ]
     .filter(Boolean)

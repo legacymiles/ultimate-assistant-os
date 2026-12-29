@@ -343,6 +343,7 @@ const ROUTES = {
   "POST /harness/status": (b) => harness.threadStatus(b),
   "POST /harness/diff": (b) => harness.threadDiff(b),
   "POST /harness/land": (b) => harness.landThread(b),
+  "POST /harness/publish": (b) => harness.publishThread(b),
   "POST /harness/discard": (b) => harness.discardThread(b),
   "POST /harness/preview": (b) => harness.previewThread(b),
   "POST /harness/preview/stop": (b) => harness.previewStopThread(b),

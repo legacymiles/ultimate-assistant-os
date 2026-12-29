@@ -9,12 +9,8 @@
 
 import type { BuildPhase } from "@/lib/app-builder/build";
 import { feedItems, type Finish } from "@/lib/client-review/liveBuild";
-import type { ThreadView } from "./harness/types";
+import type { PublishSummary, ThreadView, VerifySummary } from "./harness/types";
 import type { Block } from "./types";
-
-/** Their yes, said into the thread that made the change. brain/rules.ts tells the builder what it means. */
-export const SHIP_SAY =
-  "<ship>I looked at the change and I want it live. Commit, push, open the pull request and merge it, then end with the two lines `PR:` and `Preview:`.";
 
 export interface BenchBuild {
   threadId: string;
@@ -77,19 +73,41 @@ export function benchSteps(view: ThreadView): BenchStep[] {
 export type BenchState =
   | { kind: "building"; word: string }
   | { kind: "asking"; word: string }
-  /** Finished in its own folder. Nothing has left the PC. */
-  | { kind: "ready"; word: string; what: string }
+  /** Finished in its own folder. Nothing has left the PC. `checked` is the PC's own verdict. */
+  | { kind: "ready"; word: string; what: string; checked: boolean }
+  /** The PC helper is putting it on the live site. */
+  | { kind: "publishing"; word: string; step: string }
+  /** It did not go live, and why. `held`: a second yes lets it through. */
+  | { kind: "unpublished"; word: string; why: string; held: boolean }
   /** It has an address other people can open. */
-  | { kind: "live"; word: string; url: string }
+  | { kind: "live"; word: string; url: string; why?: string }
   | { kind: "ended"; word: string; why: string };
 
-export function benchState(phase: BuildPhase, finish: Finish, asking: boolean): BenchState {
+export function benchState(
+  phase: BuildPhase,
+  finish: Finish,
+  asking: boolean,
+  { publish, verify }: { publish?: PublishSummary | null; verify?: Pick<VerifySummary, "state"> | null } = {},
+): BenchState {
+  if (publish) {
+    switch (publish.state) {
+      case "working":
+        return { kind: "publishing", word: "Going live", step: publish.step };
+      case "live":
+        return { kind: "live", word: "Live", url: publish.url };
+      case "merged":
+        return { kind: "live", word: "Merged", url: publish.url, why: publish.why };
+      default:
+        return { kind: "unpublished", word: "Not live yet", why: publish.why, held: publish.state === "held" };
+    }
+  }
   if (asking) return { kind: "asking", word: "Waiting on you" };
   if (phase === "reconnecting") return { kind: "building", word: "Reconnecting to your PC" };
   if (phase === "paused") return { kind: "building", word: "Paused, starts again by itself" };
   switch (finish.kind) {
     case "review":
-      return { kind: "ready", word: "Ready for you", what: finish.what };
+      // No verdict at all means the PC does not check this build (its off switch).
+      return { kind: "ready", word: "Ready for you", what: finish.what, checked: !verify || verify.state === "passed" || verify.state === "accepted" };
     case "publish":
       return { kind: "live", word: "Built", url: finish.url };
     case "failed":
