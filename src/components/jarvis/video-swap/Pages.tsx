@@ -9,8 +9,10 @@ import { WorkflowMaker } from "../workflow-maker/WorkflowMaker";
 
 export function VideoSwapPage() {
   const router = useRouter();
+  // min-h, not h: the line-up is one scrolling page now, the same one the sheet
+  // shows over a chat, so a fixed-height box would cut it off at the fold.
   return (
-    <div className="h-dvh">
+    <div className="min-h-dvh">
       <VideoSwap onClose={() => router.push("/apps/jarvis#studio")} />
     </div>
   );

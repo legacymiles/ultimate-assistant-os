@@ -1,0 +1,39 @@
+/* The line-up, lifted out of src/components/jarvis/video-swap/casting.css.
+   The owner picked this skin; these mockups only ask HOW it scales from a
+   popup to the app's whole screen. Palette, type, imagery and motion carry
+   over unchanged — ground, layout, hero and signature are what differ. */
+:root {
+  --room: #17161a;
+  --cyc: #f1ece3;
+  --cyc-lit: #fbf8f2;
+  --cyc-fall: #ded7ca;
+  --well: #e3dccf;
+  --rule: #cdc5b5;
+  --rule-2: #a89f8c;
+  --ink: #1b1915;
+  --ink-2: #5c574c;
+  --ink-3: #8d8778;
+  --cast: #2f6b46;      /* ONLY a complete pair */
+  --wait: #b5563a;      /* ONLY a role still empty */
+  --key: radial-gradient(120% 100% at 18% 8%, var(--cyc-lit) 0%, var(--cyc) 46%, var(--cyc-fall) 100%);
+  --bench: linear-gradient(180deg, #f7f4ee 0%, #efeae0 58%, #e6e0d3 100%);
+  --lift: 0 1px 0 rgba(255,255,255,.7) inset, 0 30px 70px -34px rgba(40,32,20,.65);
+  --ease: cubic-bezier(.22,1,.36,1);
+  --r-face: 14px;
+  --col: 158px;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--cyc);
+  color: var(--ink);
+  font-family: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+.mono {
+  font-family: "Martian Mono", ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.02em;
+}
+.lbl { font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

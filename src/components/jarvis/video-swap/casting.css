@@ -182,6 +182,9 @@
 /* --- the clip ------------------------------------------------------------ */
 
 .cs-plate {
+  /* The pins that say who is who stand on this, so it has to be the thing they
+     are positioned against. Static, it put them a thousand pixels away. */
+  position: relative;
   aspect-ratio: 220 / 132;
   background: #0f0d10;
   border-radius: 10px;
@@ -189,7 +192,11 @@
   display: grid;
   place-items: center;
 }
-.cs-plate img, .cs-plate video { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* contain, never cover: the pins that say who is who are drawn at the frame's
+   own coordinates, and a tap is mapped back into them. Cropping the picture
+   puts both out by however much was cut off, and hides anyone standing at the
+   edge of the shot. The bars it leaves read as a film frame anyway. */
+.cs-plate img, .cs-plate video { width: 100%; height: 100%; object-fit: contain; display: block; }
 .cs-plate p { margin: 0; padding: 10px; font-size: 11px; color: #8e8a84; text-align: center; }
 
 .cs-meta { font-size: 9.5px; color: var(--ink-2); margin: 8px 0 6px; line-height: 1.7; }
@@ -663,3 +670,307 @@
 .cs-warn button:hover {
   color: #1f4d31;
 }
+
+/* ===========================================================================
+   The app's own page.
+   ---------------------------------------------------------------------------
+   The owner, 2026-12-29: "i just wanted the pop up from the chat and the app to
+   look the same … if u want to redesign just make sure both are the same."
+
+   So this is NOT a second skin. The page renders the same <Casting> markup as
+   the sheet, under the same rules above; everything here only answers "what
+   does the sheet do when it is the whole screen instead of a card over a chat"
+   — it fills the width, it loses the scrim and the lift, and it gains the three
+   things a full screen has room for: marking on the frame, the stages written
+   out, and earlier swaps.
+   ========================================================================= */
+
+.cs-page {
+  /* dvh, not %: there is no height chain to inherit from, and the bone ground
+     has to reach the bottom of the screen however short the page is. */
+  min-height: 100dvh;
+  background: var(--key);
+  background-attachment: fixed;
+  /* The hub's body is near-black, so without this the browser paints a dark
+     scrollbar down the side of a bone page. */
+  color-scheme: light;
+}
+.cs-page > .cs-sheet {
+  width: min(1240px, 100%);
+  margin: 0 auto;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  padding: 30px 34px 48px;
+}
+@media (max-width: 640px) {
+  .cs-page > .cs-sheet { padding: 18px 14px 40px; }
+}
+
+/* Going back out of the page, where a sheet would have its ✕. */
+.cs-x-page {
+  position: fixed;
+  top: 14px;
+  left: 14px;
+  z-index: 20;
+}
+
+/* --- marking, which now lives in BOTH shells ------------------------------
+   It used to be the app's alone, so the sheet could only say "Mark them on the
+   frame" and send the owner to another screen — a sentence could not finish a
+   cast. The frame is in both, so the mark is in both. */
+
+/* Marking: the frame takes the width, shows ALL of itself, and the taps are
+   mapped into the picture, which only lines up while nothing is cropped. */
+.cs-head.is-marking {
+  grid-template-columns: minmax(0, 1fr);
+}
+.cs-head.is-marking .cs-clip {
+  max-width: 760px;
+  margin: 0 auto;
+}
+.cs-plate.is-marking {
+  cursor: crosshair;
+  outline: 2px solid var(--wait);
+  outline-offset: 2px;
+}
+.cs-plate.is-marking img,
+.cs-plate.is-marking video {
+  object-fit: contain;
+}
+.cs-plate .cs-pin {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 650;
+  color: #fff;
+  background: var(--wait);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85), 0 2px 8px rgba(40, 32, 20, 0.5);
+  transition: background 0.2s var(--ease), transform 0.2s var(--ease);
+}
+.cs-plate .cs-pin.ok { background: var(--cast); }
+.cs-tapme {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  transform: translateX(-50%);
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  color: #fff;
+  background: rgba(27, 25, 21, 0.82);
+  white-space: nowrap;
+}
+.cs-mark {
+  margin-top: 8px;
+  padding: 7px 12px;
+  width: 100%;
+  border: 1px solid var(--rule-2);
+  border-radius: 10px;
+  background: var(--cyc-lit);
+  color: var(--ink-2);
+  font-size: 12px;
+  cursor: pointer;
+  transition: background 0.18s var(--ease), color 0.18s var(--ease), border-color 0.18s var(--ease);
+}
+.cs-mark:hover { border-color: var(--ink-3); }
+.cs-mark.on {
+  background: var(--wait);
+  border-color: var(--wait);
+  color: #fff;
+}
+
+/* --- the five stages, written out where there is room -------------------- */
+
+.cs-stages {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 1px;
+  margin: 22px 0 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--rule);
+  counter-reset: stage;
+}
+.cs-stages li {
+  padding: 11px 12px;
+  background: var(--cyc-lit);
+  display: grid;
+  gap: 3px;
+  align-content: start;
+}
+.cs-stages li.off { background: var(--well); opacity: 0.62; }
+.cs-stages b {
+  counter-increment: stage;
+  font-size: 12.5px;
+  font-weight: 560;
+  color: var(--ink);
+}
+.cs-stages b::before {
+  content: counter(stage) " ";
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.cs-stages span { font-size: 10.5px; color: var(--ink-3); }
+@media (max-width: 760px) {
+  .cs-stages { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* --- the render view's top line, and earlier swaps ----------------------- */
+
+.cs-jobtop {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--rule);
+  padding-bottom: 16px;
+  margin-bottom: 20px;
+}
+.cs-jobtop h1 { margin: 0; font-size: 19px; font-weight: 560; letter-spacing: -0.01em; }
+.cs-jobtop .cs-alt { margin: 0; }
+.cs-jobtop > :last-child { margin-left: auto; }
+
+.cs-swaps { position: relative; }
+.cs-swaps summary {
+  list-style: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 12px;
+  border: 1px solid var(--rule-2);
+  border-radius: 999px;
+  font-size: 12px;
+  color: var(--ink-2);
+  background: var(--cyc-lit);
+}
+.cs-swaps summary::-webkit-details-marker { display: none; }
+.cs-swaps summary b { color: var(--ink-3); font-weight: 500; }
+.cs-swaps .cs-menu { right: 0; left: auto; }
+
+/* --- the render view, in the line-up's own clothes ------------------------
+   The half of the app that is seen the moment a video lands. Leaving it dark
+   would have made "both the same" true only until something finished. */
+
+.cs-job {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+}
+@media (max-width: 900px) {
+  .cs-job { grid-template-columns: minmax(0, 1fr); }
+}
+.cs-jpanel {
+  background: var(--cyc-lit);
+  border: 1px solid var(--rule);
+  border-radius: 16px;
+  padding: 16px;
+}
+.cs-jpanel h3 { margin: 0; font-size: 14px; font-weight: 560; letter-spacing: -0.01em; }
+.cs-jempty { display: grid; place-items: center; gap: 12px; padding: 72px 0; text-align: center; color: var(--ink-2); }
+
+.cs-jscreen,
+.cs-jskel,
+.cs-compare {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--well);
+  border: 1px solid var(--rule);
+}
+.cs-jskel {
+  background: linear-gradient(100deg, var(--well) 30%, var(--cyc-lit) 50%, var(--well) 70%) 0 0 / 300% 100%;
+  animation: cs-shim 1.5s linear infinite;
+}
+@keyframes cs-shim { to { background-position: -300% 0; } }
+.cs-jscreen video,
+.cs-compare video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cs-jhint {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  color: #fff;
+  background: rgba(27, 25, 21, 0.78);
+}
+
+.cs-compare { cursor: ew-resize; touch-action: none; }
+.cs-compare__after { position: absolute; inset: 0; }
+.cs-compare__label {
+  position: absolute;
+  top: 10px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #fff;
+  background: rgba(27, 25, 21, 0.7);
+}
+.cs-compare__line { position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; box-shadow: 0 0 10px rgba(0, 0, 0, 0.45); }
+.cs-compare__knob {
+  position: absolute;
+  top: 50%;
+  width: 36px;
+  height: 36px;
+  margin: -18px 0 0 -18px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--ink);
+  background: var(--cyc-lit);
+  box-shadow: 0 2px 10px rgba(40, 32, 20, 0.45);
+}
+
+.cs-track { display: grid; gap: 14px; margin: 20px 0 0; padding: 0; list-style: none; }
+.cs-track li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 10px; align-items: start; }
+.cs-track p { margin: 0; }
+.cs-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--rule-2);
+  background: var(--cyc-lit);
+  color: transparent;
+}
+.cs-track li.is-done .cs-dot { background: var(--cast); border-color: var(--cast); color: #fff; }
+.cs-track li.is-now .cs-dot { border-color: var(--wait); box-shadow: 0 0 0 3px rgba(181, 86, 58, 0.18); }
+
+/* The way in. Without it the app's own page had none: it said "drop one in the
+   chat below", which hides the job's first step behind an attach button. */
+.cs-drophere {
+  display: grid;
+  gap: 4px;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 14px;
+  text-align: center;
+  cursor: pointer;
+  border: 1px dashed rgba(241, 236, 227, 0.3);
+  border-radius: 10px;
+  transition: border-color 0.2s var(--ease), background 0.2s var(--ease);
+}
+.cs-drophere:hover,
+.cs-drophere:focus-within {
+  border-color: rgba(241, 236, 227, 0.6);
+  background: rgba(241, 236, 227, 0.05);
+}
+.cs-drophere b { font-size: 13px; font-weight: 560; color: #f1ece3; }
+.cs-drophere em { font-size: 10.5px; font-style: normal; color: #8e8a84; line-height: 1.5; }

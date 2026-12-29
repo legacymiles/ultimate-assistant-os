@@ -501,8 +501,10 @@ export function StudioTab({
   };
 
   if (swapSeed) {
+    // The line-up scrolls as one page (the same one the sheet shows over a
+    // chat), so it needs a scrolling box, not a fixed-height column.
     return (
-      <div className="flex h-full flex-col">
+      <div className="h-full min-h-0 overflow-y-auto">
         <VideoSwap seed={swapSeed} onClose={() => setSwapSeed(null)} />
       </div>
     );

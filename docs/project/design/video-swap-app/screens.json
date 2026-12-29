@@ -1,0 +1,24 @@
+{
+  "title": "Custom Video Swap — the app's own screen in the line-up's clothes",
+  "note": "You picked the line-up for the popup. These are three ways it scales up to the app's whole screen, which has powers the popup doesn't: marking a face on the frame, trimming, earlier swaps and the render view. Same skin in all three — bone cyclorama, graphite, one green that only means a complete pair, one terracotta that only means an empty role. What differs is the LAYOUT. Pick one, or say 'A but the dock like C'.",
+  "screens": [
+    {
+      "id": "swap-app-setup-a",
+      "file": "a-bench.html",
+      "label": "A · The cutting bench",
+      "reading": "The reel along the top, the line-up standing under it, the pipeline docked at the foot. Circle a face on the frame and they walk down into the row — marking and casting are one gesture."
+    },
+    {
+      "id": "swap-app-setup-b",
+      "file": "b-callsheet.html",
+      "label": "B · The call sheet",
+      "reading": "One dense ruled index you scan top to bottom. A row opens to the two faces large and side by side. Every empty role lines up in one terracotta column, so the gaps are a stripe you can't miss."
+    },
+    {
+      "id": "swap-app-setup-c",
+      "file": "c-lighttable.html",
+      "label": "C · The light table",
+      "reading": "A bench you pan instead of a page you scroll. The pairs are taped strips of film laid on glass, with poster-scale type anchoring it. The boldest of the three."
+    }
+  ]
+}

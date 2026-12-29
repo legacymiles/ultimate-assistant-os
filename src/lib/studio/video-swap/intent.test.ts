@@ -1,15 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  MAX_CAST,
-  canMake,
-  isCast,
-  overRenderLimit,
-  readCast,
-  roleName,
-  routeWorkflow,
-  seedFromSentence,
-  swapIntent,
-} from "./intent";
+import { canMake, castSays, castState, isCast, MAX_CAST, nameFromFile, overRenderLimit, readCast, roleName, routeWorkflow, seedFromSentence, seedIsEmpty, swapIntent, type CastSlot } from "./intent";
 
 const PERSONAS = [
   { id: "p1", name: "Brandy", username: "brandyonline", avatar: "data:image/png;base64,AAA" },
@@ -209,5 +199,70 @@ describe("what the popup may do next", () => {
     });
     expect(s.cast.length).toBe(4);
     expect(overRenderLimit(s.cast)).toBe(true);
+  });
+});
+
+describe("what a chair is still waiting for", () => {
+  const slot = (p: Partial<CastSlot>): CastSlot => ({
+    id: "p1",
+    x: 0.3,
+    y: 0.5,
+    crop: "",
+    image: "",
+    note: "",
+    name: "Lead dancer",
+    asName: "",
+    personaId: "",
+    nameWasMadeUp: true,
+    ...p,
+  });
+
+  it("says it wants a NAME when the face is already there", () => {
+    // The bug this replaces: a chair with a photo in it still read "waiting
+    // for a face", so the one step left was the one step unsaid.
+    const s = slot({ image: "data:image/png;base64,xx" });
+    expect(castState(s)).toBe("needs-name");
+    expect(castSays(s)).toBe("name them and they're cast");
+  });
+
+  it("says it wants a face when only the name is there", () => {
+    expect(castSays(slot({ asName: "Brandy" }))).toBe("waiting for a face");
+  });
+
+  it("is cast only with both halves, and says when it came from a persona", () => {
+    expect(castSays(slot({ asName: "Brandy", image: "data:x" }))).toBe("cast");
+    expect(castSays(slot({ asName: "Brandy", personaId: "pp1" }))).toBe("cast · your persona");
+    expect(castState(slot({}))).toBe("empty");
+  });
+
+  it("agrees with isCast, which decides whether Make it turns on", () => {
+    for (const s of [slot({}), slot({ image: "x" }), slot({ asName: "B" }), slot({ asName: "B", image: "x" })]) {
+      expect(castState(s) === "cast").toBe(isCast(s));
+    }
+  });
+
+  it("names a dropped photo from its file name", () => {
+    expect(nameFromFile("brandy-smile.png")).toBe("Brandy Smile");
+    expect(nameFromFile("kiara.jpg")).toBe("Kiara");
+    expect(nameFromFile("my_new_character_face.png")).toBe("My New Character");
+  });
+
+  it("refuses a camera's own name, so the chair asks instead of lying", () => {
+    for (const n of ["IMG_4821.jpg", "DSC00012.JPG", "PXL_20261229_131500.jpg", "screenshot 2026.png", "20261229.png", ".png"]) {
+      expect(nameFromFile(n)).toBe("");
+    }
+  });
+});
+
+describe("an opening that carries no job", () => {
+  it("is empty when the app was merely opened, so saved work is not wiped", () => {
+    // The bug: the app page's seed is a blank draft, and loading it over the
+    // hook's saved state lost everything the owner had marked on reload.
+    expect(seedIsEmpty(seedFromSentence({ text: "", personas: [] }))).toBe(true);
+  });
+
+  it("is NOT empty when a sentence put someone in a chair", () => {
+    const seed = seedFromSentence({ text: "make a video of Brandy as the lady dancing", personas: [] });
+    expect(seedIsEmpty(seed)).toBe(false);
   });
 });
