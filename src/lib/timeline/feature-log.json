@@ -1,5 +1,50 @@
 [
  {
+  "id": "ac821d8e:money-deals",
+  "date": "2026-12-28",
+  "slug": "money-deals",
+  "title": "Deal Scout's property Read it always opens the property deal sheet, and the scan drops company pages and articles",
+  "detail": "Found on the live site at phone size: reading a RealAuction company page from the Property scan jumped to the Flip deals sheet because the reader called it a thing for sale. Property rows are now always properties, and Contact us / software / archive / research pages are filtered out of the scan.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7ecf152e:money-deals",
+  "date": "2026-12-28",
+  "slug": "money-deals",
+  "title": "Deal Scout's zip scan keeps only real deal sources and asks them one site at a time when the search comes back thin",
+  "detail": "On the live site the search engine ignored grouped site: filters and answered 44105 with zip-code maps and city guides. Rows from sites not on the source list are now dropped, and a thin first pass is followed by single-site queries to the national and state sources first.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "3966c6e2:profiles",
+  "date": "2026-12-28",
+  "slug": "profiles",
+  "title": "Put it back exactly as it was; the rename reader moves into Forms",
+  "detail": "The owner asked for the Forms chat and I changed the Profiles app instead. src/components/profiles and src/lib/profiles are now byte-identical to before that work, and the reader the Forms chat needs lives in the Forms folder.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "3966c6e2:jarvis",
+  "date": "2026-12-28",
+  "slug": "jarvis",
+  "title": "Put it back exactly as it was; the rename reader moves into Forms",
+  "detail": "The owner asked for the Forms chat and I changed the Profiles app instead. src/components/profiles and src/lib/profiles are now byte-identical to before that work, and the reader the Forms chat needs lives in the Forms folder.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "3966c6e2:projects-timeline",
+  "date": "2026-12-28",
+  "slug": "projects-timeline",
+  "title": "Put it back exactly as it was; the rename reader moves into Forms",
+  "detail": "The owner asked for the Forms chat and I changed the Profiles app instead. src/components/profiles and src/lib/profiles are now byte-identical to before that work, and the reader the Forms chat needs lives in the Forms folder.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "d8e46d7c:money-deals",
   "date": "2026-12-28",
   "slug": "money-deals",
