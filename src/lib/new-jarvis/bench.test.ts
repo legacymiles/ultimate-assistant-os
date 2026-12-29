@@ -45,6 +45,9 @@ describe("benchState", () => {
   });
   it("says why it stopped", () => {
     expect(benchState("failed", { kind: "failed", why: "No model answered." }, false)).toMatchObject({ kind: "ended", why: "No model answered." });
+    const busy = { kind: "failed", why: "turn failed: 429: Every free model is at its rate limit" } as const;
+    expect(benchState("done", busy, false, { verify: { state: "passed" } })).toMatchObject({ kind: "ready", checked: true });
+    expect(benchState("unfinished", busy, false, { verify: { state: "idle" } })).toMatchObject({ kind: "ended", why: expect.stringContaining("free AI models") });
   });
   it("does not call a lost connection a stopped build", () => {
     expect(benchState("reconnecting", { kind: "running" }, false).kind).toBe("building");

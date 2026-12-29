@@ -83,6 +83,13 @@ export type BenchState =
   | { kind: "live"; word: string; url: string; why?: string }
   | { kind: "ended"; word: string; why: string };
 
+/** A router's own refusal is a page of model names and codes. This is what it means. */
+export function plainWhy(why: string): string {
+  return /every free model|free-models-per-day/i.test(why)
+    ? "The free AI models have hit their limit for now, so the builder stopped. The work so far is kept. Press Carry on later."
+    : why;
+}
+
 export function benchState(
   phase: BuildPhase,
   finish: Finish,
@@ -104,6 +111,12 @@ export function benchState(
   if (asking) return { kind: "asking", word: "Waiting on you" };
   if (phase === "reconnecting") return { kind: "building", word: "Reconnecting to your PC" };
   if (phase === "paused") return { kind: "building", word: "Paused, starts again by itself" };
+  // The PC checked the work and it passed. An error left by an earlier turn (a
+  // model that was busy when the helper restarted) does not take that away.
+  const passed = verify?.state === "passed" || verify?.state === "accepted";
+  if (phase === "done" && passed && (finish.kind === "failed" || finish.kind === "no-preview")) {
+    return { kind: "ready", word: "Ready for you", what: "", checked: true };
+  }
   switch (finish.kind) {
     case "review":
       // No verdict at all means the PC does not check this build (its off switch).
@@ -111,7 +124,7 @@ export function benchState(
     case "publish":
       return { kind: "live", word: "Built", url: finish.url };
     case "failed":
-      return { kind: "ended", word: "Stopped", why: finish.why };
+      return { kind: "ended", word: "Stopped", why: plainWhy(finish.why) };
     case "no-preview":
       return { kind: "ended", word: "Finished", why: finish.why };
     default:
