@@ -1,5 +1,32 @@
 [
  {
+  "id": "1b6f5097:game-studio",
+  "date": "2026-12-29",
+  "slug": "game-studio",
+  "title": "Browse 4,697 PS4 and PS5 titles in the new Catalog tab",
+  "detail": "The catalog from MyLuxy/overdrive's catalog.js, made browsable and put in Game Studio beside Projects, Unreal builds and Unfinished games.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "1b6f5097:jarvis",
+  "date": "2026-12-29",
+  "slug": "jarvis",
+  "title": "Browse 4,697 PS4 and PS5 titles in the new Catalog tab",
+  "detail": "The catalog from MyLuxy/overdrive's catalog.js, made browsable and put in Game Studio beside Projects, Unreal builds and Unfinished games.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "1b6f5097:projects-timeline",
+  "date": "2026-12-29",
+  "slug": "projects-timeline",
+  "title": "Browse 4,697 PS4 and PS5 titles in the new Catalog tab",
+  "detail": "The catalog from MyLuxy/overdrive's catalog.js, made browsable and put in Game Studio beside Projects, Unreal builds and Unfinished games.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "b2f0e483:projects-timeline",
   "date": "2026-12-29",
   "slug": "projects-timeline",
