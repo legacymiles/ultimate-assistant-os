@@ -1,5 +1,68 @@
 [
  {
+  "id": "c2dd1344:vendor-sourcing",
+  "date": "2026-12-28",
+  "slug": "vendor-sourcing",
+  "title": "A buyer's desk that ranks suppliers on landed cost, with a clerk that writes the database",
+  "detail": "A new app at /apps/vendor-sourcing for sourcing clothing factory-direct on Alibaba, 1688, AliExpress, Made-in-China and Global Sources.",
+  "group": "core",
+  "source": "git"
+ },
+ {
+  "id": "c2dd1344:websites",
+  "date": "2026-12-28",
+  "slug": "websites",
+  "title": "A buyer's desk that ranks suppliers on landed cost, with a clerk that writes the database",
+  "detail": "A new app at /apps/vendor-sourcing for sourcing clothing factory-direct on Alibaba, 1688, AliExpress, Made-in-China and Global Sources.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "c2dd1344:chat-shell",
+  "date": "2026-12-28",
+  "slug": "chat-shell",
+  "title": "A buyer's desk that ranks suppliers on landed cost, with a clerk that writes the database",
+  "detail": "A new app at /apps/vendor-sourcing for sourcing clothing factory-direct on Alibaba, 1688, AliExpress, Made-in-China and Global Sources.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "c2dd1344:magicui",
+  "date": "2026-12-28",
+  "slug": "magicui",
+  "title": "A buyer's desk that ranks suppliers on landed cost, with a clerk that writes the database",
+  "detail": "A new app at /apps/vendor-sourcing for sourcing clothing factory-direct on Alibaba, 1688, AliExpress, Made-in-China and Global Sources.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "c2dd1344:fonts",
+  "date": "2026-12-28",
+  "slug": "fonts",
+  "title": "A buyer's desk that ranks suppliers on landed cost, with a clerk that writes the database",
+  "detail": "A new app at /apps/vendor-sourcing for sourcing clothing factory-direct on Alibaba, 1688, AliExpress, Made-in-China and Global Sources.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "c2dd1344:jarvis-chat",
+  "date": "2026-12-28",
+  "slug": "jarvis-chat",
+  "title": "A buyer's desk that ranks suppliers on landed cost, with a clerk that writes the database",
+  "detail": "A new app at /apps/vendor-sourcing for sourcing clothing factory-direct on Alibaba, 1688, AliExpress, Made-in-China and Global Sources.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "c2dd1344:projects-timeline",
+  "date": "2026-12-28",
+  "slug": "projects-timeline",
+  "title": "A buyer's desk that ranks suppliers on landed cost, with a clerk that writes the database",
+  "detail": "A new app at /apps/vendor-sourcing for sourcing clothing factory-direct on Alibaba, 1688, AliExpress, Made-in-China and Global Sources.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "3edbd0cf:image-studio",
   "date": "2026-12-28",
   "slug": "image-studio",
