@@ -53,11 +53,11 @@ export function ShotList({
         <table className="w-full border-collapse text-left">
           <thead className="sticky top-0 z-10 bg-panel">
             <tr className="text-[9px] uppercase tracking-[0.08em] text-ink-faint">
-              <Th className="w-10 text-right">#</Th>
-              <Th className="w-12" />
-              <Th className="w-20">In</Th>
-              <Th className="w-14 text-right">Runs</Th>
-              <Th className="w-20">Audio</Th>
+              <Th className="hidden w-10 text-right sm:table-cell">#</Th>
+              <Th className="w-[76px] sm:w-16" />
+              <Th className="hidden w-20 sm:table-cell">In</Th>
+              <Th className="hidden w-14 text-right sm:table-cell">Runs</Th>
+              <Th className="hidden w-20 sm:table-cell">Audio</Th>
               <Th>Prompt</Th>
               <Th className="hidden w-[28%] xl:table-cell">Look</Th>
               <Th className="w-20 text-right">Render</Th>
@@ -70,7 +70,7 @@ export function ShotList({
               const live = playheadSec >= p.startSec && playheadSec < p.startSec + p.durationSec;
               const look = deckSummary(mergedCinema(reel, p.block));
               const own = overrideCount(p.block);
-              const poster = posterOf(p.block);
+              const poster = posterOf(p.block, reel.clips);
               return (
                 <tr
                   key={p.block.id}
@@ -80,12 +80,12 @@ export function ShotList({
                     (on ? "bg-panel-2" : "hover:bg-panel-2/60")
                   }
                 >
-                  <Td className="text-right tabular-nums text-ink-faint">
+                  <Td className="hidden text-right tabular-nums text-ink-faint sm:table-cell">
                     {String(p.index + 1).padStart(2, "0")}
                   </Td>
                   <Td>
                     <span
-                      className="flex h-7 w-10 items-center justify-center overflow-hidden rounded border border-line-soft"
+                      className="flex h-10 w-14 items-center sm:h-7 sm:w-10 justify-center overflow-hidden rounded border border-line-soft"
                       style={{ background: poster ? undefined : skin.fill }}
                     >
                       {poster ? (
@@ -96,13 +96,13 @@ export function ShotList({
                       )}
                     </span>
                   </Td>
-                  <Td className="tabular-nums">
+                  <Td className="hidden tabular-nums sm:table-cell">
                     <span className={live ? "text-accent" : "text-ink-muted"}>
                       {timecode(p.startSec, true)}
                     </span>
                   </Td>
-                  <Td className="text-right tabular-nums text-ink-muted">{secs(p.durationSec)}</Td>
-                  <Td>
+                  <Td className="hidden text-right tabular-nums text-ink-muted sm:table-cell">{secs(p.durationSec)}</Td>
+                  <Td className="hidden sm:table-cell">
                     {p.lipSynced ? (
                       <span
                         className="inline-flex items-center gap-1 text-[11px] font-medium"
@@ -118,12 +118,13 @@ export function ShotList({
                   <Td>
                     <span
                       className={
-                        "line-clamp-1 text-[12px] " +
+                        "line-clamp-2 text-[12px] sm:line-clamp-1 " +
                         (p.block.prompt.trim() ? "text-ink" : "text-ink-faint")
                       }
                     >
                       {p.block.prompt.trim() || "Not written yet"}
                     </span>
+                    <span className={`mt-0.5 block text-[11px] tabular-nums sm:hidden ${live ? "text-accent" : "text-ink-faint"}`}>{timecode(p.startSec, true)} · {secs(p.durationSec)}{p.lipSynced ? " · lip sync" : ""}</span>
                   </Td>
                   <Td className="hidden xl:table-cell">
                     <span className="line-clamp-1 text-[11px] text-ink-muted">

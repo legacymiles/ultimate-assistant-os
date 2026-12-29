@@ -95,7 +95,7 @@ export function TuneChat({ spec, presets, bpm, onSpec }: Props) {
       <div className="mvc-tlines">
         {lines.length === 0 && (
           <p className="mvc-thint">
-            Tell it in your own words — &ldquo;too choppy&rdquo;, &ldquo;more of the first one&rdquo;, &ldquo;70% Velvet Noir&rdquo; — and the preview above re-cuts. Every version you try is kept.
+            Tell it in your own words — &ldquo;too choppy&rdquo;, &ldquo;more of the first one&rdquo;, &ldquo;add smoke&rdquo; — and the preview above re-cuts. Every version you try is kept.
           </p>
         )}
         {lines.map((l) => (

@@ -44,6 +44,10 @@ export interface FootageClip {
   step?: number;
   /** Portrait clips are framed into a landscape film by cropping, which is worth knowing. */
   portrait?: boolean;
+  /** What is in the picture over a window, when the PC has watched the clip (vfx/look.ts). */
+  role?: (fromSec: number, lenSec: number) => "performance" | "action" | "establishing" | "detail" | "atmosphere" | null;
+  /** How well a window suits the style being cut (vfx/casting.ts). 0 = no opinion. */
+  fit?: (fromSec: number, lenSec: number) => number;
 }
 
 /** Where a slot's picture comes from. */
@@ -52,6 +56,14 @@ export interface FootageSource {
   clipId: string;
   /** Seconds into the clip where the slot's take starts. */
   fromSec: number;
+}
+
+/** What the visual plan asks of the footage (treatment/footage.ts). */
+export interface FootageStory {
+  /** How much a clip belongs at this moment of the song. */
+  wanted: (clipId: string, atSec: number, lenSec: number) => number;
+  /** Where one scene ends and the next begins: a take never runs across one. */
+  ends: number[];
 }
 
 export interface FootagePlan {
@@ -98,6 +110,19 @@ function targetMotion(s: StructureSection): number {
   return clamp(s.arousal, 0.25, 0.85);
 }
 
+/**
+ * What belongs where, once the PC has really watched the footage: the place
+ * opens the film, faces carry the hook, texture sits where the song is quiet.
+ * A nudge, not a rule: movement and variety still decide.
+ */
+function roleFit(role: ReturnType<NonNullable<FootageClip["role"]>>, s: StructureSection, opening: boolean): number {
+  if (!role) return 0;
+  if (opening) return role === "establishing" ? 0.7 : role === "atmosphere" ? 0.3 : 0;
+  if (HOT.includes(s.label)) return role === "performance" || role === "action" ? 0.35 : -0.25;
+  if (CALM.includes(s.label)) return role === "performance" || role === "action" ? 0 : 0.15;
+  return role === "performance" ? 0.15 : 0;
+}
+
 /** Motion values spread to 0–1 across ALL the clips, so "the busiest" means busiest of what we have. */
 function normalise(clips: FootageClip[]): FootageClip[] {
   const all = clips.flatMap((c) => c.motion);
@@ -112,7 +137,7 @@ function normalise(clips: FootageClip[]): FootageClip[] {
  * Lay the clips across the song. Each slot is one take — a window of one clip —
  * placed where the song needs that much movement.
  */
-export function planFootage(map: MusicMap, preset: DirectorPreset, clipsIn: FootageClip[], variation = 0): FootagePlan {
+export function planFootage(map: MusicMap, preset: DirectorPreset, clipsIn: FootageClip[], variation = 0, story?: FootageStory): FootagePlan {
   // Each style (and each "try again") lays the footage out its own way: a
   // small seeded nudge on every candidate, so three takes of the same song are
   // three edits of the footage, not one edit wearing three grades.
@@ -137,14 +162,22 @@ export function planFootage(map: MusicMap, preset: DirectorPreset, clipsIn: Foot
   let lastClip = "";
   let t = 0;
   const dur = map.durationSec;
+  // Plenty of clips and a short song: the takes get shorter so every clip gets
+  // its turn, down to the shortest take the style can live with. A slow style
+  // would rather leave a clip out than rush.
+  const strength = preset.vfxStyle?.strength;
+  const share = Math.max(strength === "subtle" ? 3.6 : strength === "medium" ? 2.8 : 2.2, dur / clips.length);
 
   for (const s of map.sections) {
-    const want = targetMotion(s);
+    // A quiet style stays quiet on the hook: its loudest shot is still a calm one.
+    const want = targetMotion(s) * (preset.vfxStyle?.strength === "subtle" ? 0.45 : preset.vfxStyle?.strength === "medium" ? 0.65 : 1);
     while (t < s.endSec - 0.01 && t < dur - 0.01) {
       const left = Math.min(s.endSec, dur) - t;
-      let len = Math.min(takeLength(map, preset, s, longest), left);
+      let len = Math.min(takeLength(map, preset, s, longest), share, left);
       // Never leave a sliver of the section behind.
       if (left - len < MIN_TAKE_SEC) len = left;
+      const sceneEnd = story?.ends.find((e) => e > t + 0.05);
+      if (sceneEnd !== undefined && sceneEnd < t + len + MIN_TAKE_SEC && sceneEnd - t >= MIN_TAKE_SEC && s.endSec - sceneEnd > -0.01) len = sceneEnd - t;
 
       // Score every clip's best window for this moment.
       let best: { clip: FootageClip; from: number; len: number; score: number } | null = null;
@@ -168,10 +201,12 @@ export function planFootage(map: MusicMap, preset: DirectorPreset, clipsIn: Foot
           score -= overlap * 1.2; // a moment already shown
           score -= (used[c.id] / Math.max(1, dur)) * 1.5; // spread the clips
           if (c.id === lastClip) score -= 2; // never the same clip twice running
-          if (unseen.has(c.id)) score += 0.5; // everything appears once first
+          if (unseen.has(c.id)) score += 0.5; // everything appears once before anything repeats, unless it really fights the style
           if (l < len) score -= ((len - l) / len) * 0.4; // a short clip makes a short take
           score -= from * 0.0005; // a tiny bias to the start, so ties are stable
-          score += jitter();
+          score += roleFit(c.role?.(from, l) ?? null, s, t < 0.01) + (c.fit?.(from, l) ?? 0);
+          if (story) score += story.wanted(c.id, t, l);
+          score += jitter() * (story ? 0.5 : 1);
           if (!best || score > best.score) best = { clip: c, from, len: l, score };
         }
       }

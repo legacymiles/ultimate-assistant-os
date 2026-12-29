@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { BUILT_IN_PRESETS } from "../presets/library";
+import { BUILT_IN_PRESETS, builtInById } from "../presets/library";
 import { RENDERING_STYLES } from "../taxonomy";
 import { LOOKS, barSeconds, cutLine, cutTicks, cutsPerMinute, lookFor, secondsPerCut, shuffleStyles } from "./styles";
 
-const byId = (id: string) => BUILT_IN_PRESETS.find((p) => p.id === id)!;
+const byId = (id: string) => builtInById(id)!;
 
 describe("a bar, in seconds", () => {
   it("is tempo, not a guess", () => {
@@ -103,7 +103,7 @@ describe("the looks", () => {
 });
 
 describe("surprise me", () => {
-  const current = { presetId: "larger-than-life", look: "cinematic-realism" as const };
+  const current = { presetId: "riot-frame", look: "cinematic-realism" as const };
 
   it("never hands back what is already set — that would read as a dead button", () => {
     // Every position of the random dial, not one sample: a surprise that
@@ -131,8 +131,8 @@ describe("surprise me", () => {
   });
 
   it("keeps the only cut there is rather than returning nothing", () => {
-    const one = [{ id: "larger-than-life" }];
-    expect(shuffleStyles(one, current, () => 0).presetId).toBe("larger-than-life");
+    const one = [{ id: "riot-frame" }];
+    expect(shuffleStyles(one, current, () => 0).presetId).toBe("riot-frame");
   });
 
   it("reaches every other cut and every other look across the dial", () => {

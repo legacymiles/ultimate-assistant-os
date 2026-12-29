@@ -16,7 +16,7 @@
 
 import type { MusicMap, StructureLabel } from "../audio/music-map";
 import type { SlotPlan } from "../direction/director";
-import type { CoverageSlot, Edl } from "../direction/edl";
+import type { CoverageSlot, Edl, EdlEvent } from "../direction/edl";
 import { followPrompts, planSegments, type DirectionBlock, type Segment } from "../direction/vfxBlocks";
 import { lookPrompt } from "../filmSetup";
 import type { PlacedPrompt, Reel, SegmentRender } from "../types";
@@ -151,14 +151,20 @@ export function sliceEdl(edl: Edl, fromSec: number, toSec: number): { edl: Edl; 
   const first = edl.events.find((e) => e.atSec + e.durSec > fromSec + 1e-6) ?? edl.events[0];
   const t0 = Math.min(first.atSec, fromSec);
   const t1 = Math.min(edl.durationSec, Math.max(toSec, t0 + 1));
+  const inside = (e: EdlEvent) => e.atSec >= t0 - 1e-6 && e.atSec < t1 - 0.02;
+  // An effect that shows another shot names it by its place in the cut, which moves.
+  const lead = Math.max(0, edl.events.findIndex(inside));
+  const count = edl.events.filter(inside).length;
   const events = edl.events
-    .filter((e) => e.atSec >= t0 - 1e-6 && e.atSec < t1 - 0.02)
+    .filter(inside)
     .map((e, i) => {
       const end = Math.min(e.atSec + e.durSec, t1);
       const ev = { ...e, atSec: r3(e.atSec - t0), durSec: r3(end - e.atSec) };
       if (i === 0) delete ev.transitionIn;
       if (ev.transitionIn && ev.transitionIn.durSec > ev.durSec * 0.8) delete ev.transitionIn;
       ev.fx = e.fx.filter((f) => (f.fromSec ?? 0) < ev.durSec);
+      if (e.vfx) ev.vfx = e.vfx.filter((v) => v.fromSec < ev.durSec - 0.05).map((v) => ({ ...v, toSec: Math.min(v.toSec, ev.durSec), ...(v.with !== undefined ? { with: v.with - lead } : {}) })).filter((v) => v.with === undefined || (v.with >= 0 && v.with < count));
+      if (!ev.transitionIn) delete ev.vfxIn;
       if (ev.freezeSec && ev.freezeSec > ev.durSec) delete ev.freezeSec;
       return ev;
     });

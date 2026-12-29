@@ -6,6 +6,7 @@
 import { describe, expect, it } from "vitest";
 import { TECHNIQUES } from "../../src/lib/seedance/fx/catalog.ts";
 import {
+  barrelZoom,
   eventFilters,
   FLASH,
   flashBudget,
@@ -13,6 +14,7 @@ import {
   finishGraph,
   joinGraph,
   joinPlan,
+  startSooner,
   strobePulses,
   SUPPORTED,
   timeline,
@@ -214,6 +216,19 @@ describe("event graphs", () => {
     expect(out.inputs[0].needSec).toBeCloseTo(61 / 24);
   });
 
+  it("a lens bend is made first and its black rim cropped after, never the other way round", () => {
+    for (const id of ["fisheye", "lens-distortion"]) {
+      const g = eventFilters(ev("b", 0, 2, { fx: [{ id, intensity: 0.7 }] }), ctx).graph;
+      const bend = g.indexOf("lenscorrection");
+      expect(bend).toBeGreaterThan(-1);
+      expect(g.indexOf("perspective", bend)).toBeGreaterThan(bend);
+    }
+    for (const [k1, k2] of [[0.14, 0], [0.52, 0.12]]) {
+      const s = 1 / barrelZoom(k1, k2);
+      expect(s * (1 + k1 * s * s + k2 * s ** 4)).toBeLessThanOrEqual(1);
+    }
+  });
+
   it("a stutter loops its slice and then plays on from where the slice ended", () => {
     const out = eventFilters(ev("s", 0, 2, { stutter: { sliceSec: 0.125, repeats: 3 } }), ctx);
     expect(wellFormed(out.graph)).toEqual(["out"]);
@@ -227,6 +242,14 @@ describe("event graphs", () => {
     expect(wellFormed(out.graph)).toEqual(["out"]);
     expect(out.graph).toContain("tpad=stop_mode=clone:stop=18");
     expect(out.timing).toMatchObject({ movingFrames: 36, freezeFrames: 18, frames: 54 });
+  });
+
+  it("a take cut from a longer video starts sooner instead of freezing; a generated take never moves", () => {
+    expect(startSooner(0.7, 0, 2.6)).toBe(0.7);
+    expect(startSooner(0.7, 0.4, 0.3)).toBe(0.7);
+    expect(startSooner(0.7, 0, 0.5)).toBe(0);
+    expect(startSooner(0.7, 3, 0)).toBe(0);
+    expect(startSooner(-0.2, 0, 2)).toBe(0);
   });
 
   it("plain playback extends into the handle instead of freezing", () => {

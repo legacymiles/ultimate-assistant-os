@@ -100,6 +100,14 @@ describe("words", () => {
 });
 
 describe("structure", () => {
+  it("calls the jump to the top a drop, even when a chopped voice was heard as words", () => {
+    const parts = [raw("a", 0, 7, { energy: 0.62, vocals: 0.3 }), raw("b", 7, 12, { energy: 1, vocals: 0.7 }), raw("c", 12, 17, { energy: 0.69 })];
+    expect(labelStructure(parts, 1)[1].label).toBe("drop");
+    // A sung verse that is merely a bit louder is still a verse, and a song with a hook keeps its own shape.
+    expect(labelStructure([raw("a", 0, 7, { energy: 0.8 }), raw("b", 7, 23, { energy: 0.95, vocals: 0.7 }), raw("c", 23, 30, { energy: 0.5 })], 1)[1].label).toBe("verse");
+    expect(labelStructure([raw("a", 0, 7, { energy: 0.5 }), raw("b", 7, 23, { energy: 0.95, vocals: 0.7 }), raw("c", 23, 39, { energy: 1, vocals: 0.7, hook: true }), raw("d", 39, 45, { energy: 0.4 })], 1)[1].label).not.toBe("drop");
+  });
+
   const raw = (id: string, startSec: number, endSec: number, extra: Partial<Parameters<typeof labelStructure>[0][number]> = {}) => ({
     id,
     startSec,

@@ -7,62 +7,59 @@ import { labelSections, type AudioTimeline, type TimelineSection } from "./timel
 import { buildMusicMap } from "./music-map";
 
 // ---------------------------------------------------------------------------
-// The engine against a REAL song, checked against an independent stem-based
-// analysis of the same file (the song-analyzer skill's song-map.json).
+// The engine against a REAL finished track: the owner's test song (their choice,
+// 2026-12-28), an instrumental dance remix with two quiet dips and five drops.
 //
-// Lives on the owner's PC only — the song is in the music-video workspace, not
-// the repo — so it skips itself anywhere the file or ffmpeg is missing. On this
-// machine it is the guard that caught a grid drifting 265 ms off the downbeats
-// and a structure that merged intro, verse and pre-chorus into one section.
+// Lives on the owner's PC only. The song is their file, not the repo's, so this
+// skips itself anywhere the file or ffmpeg is missing. There is no outside
+// analysis of this track, so the grid is held to the drums the recording really
+// has, and the quiet stretches to the loudness of the samples themselves.
 // ---------------------------------------------------------------------------
 
-const DIR = "C:/dev/music-video-studio/demo-real/song";
-const SONG = `${DIR}/paper-city.mp3`;
-const REF = `${DIR}/song-map.json`;
+const SONG = "C:/dev/music-video-studio/test-footage/songs/weekend-jai-wolf-remix.mp3";
 const ffmpeg = spawnSync(process.env.FFMPEG_PATH || "ffmpeg", ["-version"]).status === 0;
-const ready = existsSync(SONG) && existsSync(REF) && ffmpeg;
 
-describe.skipIf(!ready)("Paper City, against the stem-based reference", () => {
-  it("finds the bars and the structure", () => {
+describe.skipIf(!existsSync(SONG) || !ffmpeg)("a real dance track", () => {
+  it("finds the beat, the drops and the quiet dips", () => {
     const RATE = 22050;
     const r = spawnSync(process.env.FFMPEG_PATH || "ffmpeg", ["-v", "error", "-i", SONG, "-ac", "1", "-ar", String(RATE), "-f", "f32le", "-"], { maxBuffer: 1 << 30 });
     const buf = r.stdout as Buffer;
     const samples = new Float32Array(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
-    const ref = JSON.parse(readFileSync(REF, "utf8"));
-    const lines = (ref.lyrics as { start: number; end: number; text: string }[]).map((l) => ({ startSec: l.start, endSec: l.end, text: l.text }));
+    const rms = (a: number, b: number) => {
+      const w = samples.subarray(Math.floor(a * RATE), Math.floor(b * RATE));
+      return Math.sqrt(w.reduce((n, x) => n + x * x, 0) / Math.max(1, w.length));
+    };
 
-    const audio: LoadedAudio = { name: "Paper City", durationSec: samples.length / RATE, sampleRate: RATE, samples, peaks: [], stereoWidth: 0 };
+    const audio: LoadedAudio = { name: "Test song", durationSec: samples.length / RATE, sampleRate: RATE, samples, peaks: [], stereoWidth: 0 };
     const f = analyzeRange(audio, 0, audio.durationSec);
     const env = onsetEnvelope(samples, RATE);
     const grid = beatGrid(env, f.bpm, { durationSec: audio.durationSec });
     const raw = sections(env, grid, { durationSec: audio.durationSec });
     const timeline: AudioTimeline = {
-      name: "Paper City", durationSec: audio.durationSec, bpm: f.bpm, bpmConfidence: f.bpmConfidence, key: f.key, keyConfidence: f.keyConfidence,
+      name: "Test song", durationSec: audio.durationSec, bpm: f.bpm, bpmConfidence: f.bpmConfidence, key: f.key, keyConfidence: f.keyConfidence,
       brightness: f.brightness, percussion: f.percussionLabel, dynamics: f.dynamics, density: f.density, analyzer: f.analyzer, grid,
-      sections: raw.map((s, i): TimelineSection => ({ ...s, id: `sec-${i + 1}`, provisional: labelSections(raw, lines)[i], lines: [] })),
-      hits: hits(env), lines, lyricSource: "pasted",
+      sections: raw.map((s, i): TimelineSection => ({ ...s, id: `sec-${i + 1}`, provisional: labelSections(raw, [])[i], lines: [] })),
+      hits: hits(env), lines: [], lyricSource: "pasted",
     };
     const map = buildMusicMap({ timeline, samples, sampleRate: RATE });
 
-    // Bar lines on the reference downbeats, never more than 60 ms off.
-    const downbeats: number[] = ref.downbeats;
-    for (const b of map.bars) {
-      const off = Math.min(...downbeats.map((d) => Math.abs(d - b)));
-      expect(off, `bar at ${b}`).toBeLessThan(0.06);
-    }
+    // 140 BPM, and the bars stay on it for the whole four minutes: no drift.
+    expect(map.bpm).toBeCloseTo(140, 0);
+    const bar = 240 / map.bpm;
+    map.bars.forEach((b, i) => expect(Math.abs(b - (map.bars[0] + i * bar)), `bar ${i + 1}`).toBeLessThan(0.06));
 
-    // Every reference section boundary found within 150 ms (the last outro
-    // split is a fade, not a change, and is allowed to be missed).
-    const starts = map.sections.map((s) => s.startSec);
-    for (const s of (ref.sections as { start: number; name: string }[]).slice(0, -1)) {
-      expect(Math.min(...starts.map((t) => Math.abs(t - s.start))), s.name).toBeLessThan(0.15);
-    }
-    const labels = map.sections.map((s) => s.label);
-    expect(labels[0]).toBe("intro");
-    expect(labels).toContain("verse");
-    expect(labels).toContain("pre-chorus");
-    expect(labels.filter((l) => l === "chorus")).toHaveLength(2);
-    expect(labels).toContain("breakdown");
-    expect(labels[labels.length - 1]).toBe("outro");
+    // Every section starts on a bar line, apart from the first.
+    for (const s of map.sections.slice(1)) expect(Math.min(...map.bars.map((b) => Math.abs(b - s.startSec))), s.label).toBeLessThan(0.09);
+
+    // The dips it calls silent really are: a tenth of the song's own loudness or less.
+    const whole = rms(0, audio.durationSec);
+    expect(map.silences.length).toBeGreaterThanOrEqual(3);
+    for (const q of map.silences) expect(rms(q.startSec, q.endSec), `quiet at ${q.startSec}`).toBeLessThan(whole * 0.1);
+
+    // Drops are found, they are louder than the song's builds, and it ends on an outro.
+    const loud = (label: string) => { const l = map.sections.filter((s) => s.label === label); return l.reduce((n, s) => n + rms(s.startSec, s.endSec), 0) / l.length; };
+    expect(map.sections.filter((s) => s.label === "drop").length).toBeGreaterThanOrEqual(4);
+    expect(loud("drop")).toBeGreaterThan(loud("build"));
+    expect(map.sections.at(-1)!.label).toBe("outro");
   }, 60_000);
 });

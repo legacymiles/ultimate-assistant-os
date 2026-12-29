@@ -34,9 +34,9 @@ const refs: CreateRef[] = [
 
 describe("choosing a director from words", () => {
   it("by name, then by genre, else nothing", () => {
-    expect(presetFromText("make it velvet noir please")?.id).toBe("velvet-noir");
-    expect(presetFromText("a gritty drill track")?.id).toBe("raw-kinetic");
-    expect(presetFromText("it's a country song about my dad")?.id).toBe("cinematic-story");
+    expect(presetFromText("make it velvet suspension please")?.id).toBe("velvet-suspension");
+    expect(presetFromText("a gritty drill track")?.id).toBe("streetframe-collage");
+    expect(presetFromText("it's a country song about my dad")?.id).toBe("golden-hour-road");
     expect(presetFromText("walking home after the city sleeps")).toBeNull();
   });
 });
@@ -55,7 +55,7 @@ describe("follow-ups", () => {
     expect(parseIntent("no surprises this time").surprise).toBe(0);
     expect(parseIntent("try another take").variation).toBe(true);
     expect(parseIntent("make it vertical for reels").aspect).toBe("9:16");
-    expect(parseIntent("use Live Wire instead").preset?.id).toBe("live-wire");
+    expect(parseIntent("use Iced Out Illusions instead").preset?.id).toBe("iced-out-illusions");
   });
 
   it("keeps the mix at 100 whatever is asked", () => {
@@ -78,10 +78,23 @@ describe("the reply and the score", () => {
     expect(r.meta).toContain(preset.name);
   });
 
+  it("never promises a filmed picture when it is cutting their own videos", () => {
+    for (const p of BUILT_IN_PRESETS) {
+      const own = direct({ map: POP.map, preset: p, title: "Test", aspectRatio: "16:9", lines: POP.lines, vision: "a horse", surprise: 0.9 });
+      const r = replyFor(own, POP.map, p, refs, 4);
+      const said = r.plan.map((x) => x.text).join(" ");
+      expect(said, p.id).toContain("your 4 videos");
+      expect(said, p.id).not.toMatch(/surprise|B-roll|your photo|on camera/);
+      for (const s of own.slots) for (const image of [s.surprise?.image, s.broll?.shot]) if (image) expect(said.toLowerCase(), p.id).not.toContain(image.toLowerCase());
+      expect(r.meta, p.id).not.toMatch(/\d+ shots/);
+    }
+    expect(replyFor(d, POP.map, preset, refs, 1).plan[0].text).toContain("uses your video,");
+  });
+
   it("names what a follow-up changed", () => {
     const after = direct({ map: POP.map, preset: BUILT_IN_PRESETS[2], title: "Test", aspectRatio: "9:16", lines: POP.lines, surprise: 0 });
     const line = changedLine(d, after, preset.name, BUILT_IN_PRESETS[2].name)!;
-    expect(line).toContain("Velvet Noir");
+    expect(line).toContain("Chrome Havoc");
     expect(line).toContain("9:16");
   });
 

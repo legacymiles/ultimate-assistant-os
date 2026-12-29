@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { StoryState } from "./treatment/story";
 import {
   applyHandoff,
   buildHandoff,
@@ -46,7 +47,7 @@ function shot(over: Partial<ScoreShot> = {}): ScoreShot {
 function score(over: Partial<Score> = {}): Score {
   return {
     ...blankScore(null),
-    name: "Paper City",
+    name: "Night Drive",
     logline: "one night, one block, one argument with the weather",
     aspectRatio: "9:16",
     shots: [shot(), shot({ id: "sh2", atSec: 6, action: "the window fogs" })],
@@ -88,8 +89,8 @@ describe("buildHandoff", () => {
   });
 
   it("carries the song's name and length but never a file", () => {
-    const h = buildHandoff({ song: { name: "paper-city.mp3", durationSec: 204 }, now: NOW });
-    expect(h.song).toEqual({ name: "paper-city.mp3", durationSec: 204 });
+    const h = buildHandoff({ song: { name: "night-drive.mp3", durationSec: 204 }, now: NOW });
+    expect(h.song).toEqual({ name: "night-drive.mp3", durationSec: 204 });
     expect(JSON.stringify(h)).not.toContain("File");
   });
 
@@ -126,14 +127,14 @@ describe("handoffSummary", () => {
       handoff({
         look: "cinematic-realism",
         cut: "raw-kinetic",
-        song: { name: "Paper City", durationSec: 204 },
+        song: { name: "Night Drive", durationSec: 204 },
         score: score(),
       }),
       BUILT_IN_PRESETS,
     );
     expect(line.startsWith("2 shots")).toBe(true);
     expect(line).toContain("Raw Kinetic");
-    expect(line).toContain("Paper City");
+    expect(line).toContain("Night Drive");
   });
 
   it("counts one shot in the singular", () => {
@@ -200,8 +201,8 @@ describe("applyHandoff", () => {
   });
 
   it("brings the song's name and length, and no way to play it", () => {
-    const r = applyHandoff(blankReel(), handoff({ song: { name: "paper-city.mp3", durationSec: 204 } }));
-    expect(r.song?.name).toBe("paper-city.mp3");
+    const r = applyHandoff(blankReel(), handoff({ song: { name: "night-drive.mp3", durationSec: 204 } }));
+    expect(r.song?.name).toBe("night-drive.mp3");
     expect(r.song?.durationSec).toBe(204);
     expect(r.song?.url).toBeUndefined();
     expect(r.song?.peaks).toBeUndefined();
@@ -227,7 +228,7 @@ describe("applyHandoff", () => {
 
   it("takes the board's name, logline and shape", () => {
     const r = applyHandoff(blankReel(), handoff({ aspect: "16:9", score: score() }));
-    expect(r.name).toBe("Paper City");
+    expect(r.name).toBe("Night Drive");
     expect(r.direction).toBe("one night, one block, one argument with the weather");
     expect(r.aspectRatio).toBe("9:16");
   });
@@ -291,5 +292,23 @@ describe("handoffWarning", () => {
 
   it("names the shape it would switch to", () => {
     expect(handoffWarning(handoff({ aspect: "9:16", idea: "" }), blankReel())).toContain("9:16");
+  });
+});
+
+describe("a story going to the Director", () => {
+  const clip = { id: "c1", name: "a.mp4", durationSec: 5, width: 1920, height: 1080 };
+  const story = { card: { title: "Night Drive", chapters: [{ id: "0.0-10.0", type: "storyline", text: "They drive.", clips: ["c1"], startSec: 0, durSec: 10, pacing: "pulse", intensity: 0.5, picked: false }] } } as unknown as StoryState;
+  it("takes their videos and the story, and waits for it to be accepted", () => {
+    const h = buildHandoff({ story, clips: [clip], score: score(), now: NOW });
+    expect(h.score).toBeUndefined();
+    const r = applyHandoff(blankReel(), h);
+    expect([r.story, r.clips?.length, r.laid]).toEqual([story, 1, undefined]);
+    expect(isUntouched(r)).toBe(false);
+    expect(handoffSummary(h, [])).toContain('your story "Night Drive"');
+  });
+  it("without videos arrives already on the timeline, paced", () => {
+    const r = applyHandoff(blankReel(), buildHandoff({ story, score: score(), now: NOW }));
+    expect(r.laid).toBeTruthy();
+    expect(r.directions?.[0].pacing).toBe("pulse");
   });
 });

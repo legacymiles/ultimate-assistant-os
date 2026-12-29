@@ -36,9 +36,9 @@
   padding-bottom: 150px;
 }
 
-.mvc *:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; border-radius: 8px; }
+.mvc *:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
 .mvc-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-.mvc-skip { position: absolute; left: 16px; top: -60px; z-index: 50; background: var(--amber); color: #000; padding: 8px 14px; border-radius: 8px; }
+.mvc-skip { position: absolute; left: 16px; top: -60px; z-index: 50; background: var(--amber); color: #000; padding: 12px 14px; border-radius: 8px; }
 .mvc-skip:focus { top: 12px; }
 
 /* ----- stage ---------------------------------------------------------------- */
@@ -49,13 +49,14 @@ video.mvc-hero-media { object-fit: contain; }
   position: absolute; inset: 0; pointer-events: none;
   background: linear-gradient(180deg, rgba(0,0,0,.55) 0, transparent 20%, transparent 52%, #000 100%);
 }
-.mvc-top { position: relative; z-index: 3; display: flex; align-items: center; gap: 18px; padding: 22px 36px; font-size: 14px; }
+.mvc-top { position: relative; z-index: 3; display: flex; align-items: center; gap: 18px; padding: 22px 36px; font-size: 15px; }
 .mvc-top b { font-weight: 600; letter-spacing: -0.01em; }
 .mvc-sp { flex: 1; }
-.mvc-back { color: var(--muted); text-decoration: none; transition: color .2s; }
+.mvc-back { display: inline-flex; align-items: center; min-height: 44px; color: var(--muted); text-decoration: none; transition: color .2s; }
 .mvc-back:hover { color: var(--ink); }
 .mvc-dm {
-  color: #1a1206; background: var(--ribbon); border-radius: 999px; padding: 9px 18px; font-weight: 600; text-decoration: none;
+  display: inline-flex; align-items: center; min-height: 44px;
+  color: var(--ink); border: 1.5px solid var(--amber); border-radius: 999px; padding: 0 18px; font-weight: 600; text-decoration: none;
   transition: transform .35s var(--ease), box-shadow .35s var(--ease);
 }
 .mvc-dm:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(255,77,157,.35); }
@@ -78,26 +79,26 @@ video.mvc-hero-media { object-fit: contain; }
 .mvc-you p { margin: 0; max-width: 520px; color: var(--muted); text-align: right; font-size: 15px; }
 .mvc-att { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 .mvc-att img { height: 52px; border-radius: 8px; display: block; object-fit: cover; }
-.mvc-chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font-size: 13px; color: var(--muted); }
+.mvc-chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font-size: 15px; color: var(--muted); }
 .mvc-chip.is-bad { color: #ff8b73; border-color: #5a2a20; }
 .mvc-jarvis { display: flex; gap: 14px; margin-top: 22px; }
 .mvc-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--amber); margin-top: 11px; flex: none; box-shadow: 0 0 18px var(--amber); }
 .mvc-say { font-size: 18px; line-height: 1.5; color: var(--ink); margin: 0; }
 .mvc-plan { list-style: none; margin: 12px 0 0; padding: 0; }
 .mvc-plan li { display: grid; grid-template-columns: 96px 1fr; gap: 14px; padding: 9px 0; border-top: 1px solid #191714; font-size: 15.5px; color: var(--muted); }
-.mvc-plan b { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--amber); font-weight: 600; padding-top: 4px; }
+.mvc-plan b { font-size: 15px; letter-spacing: .14em; text-transform: uppercase; color: var(--amber); font-weight: 600; padding-top: 4px; }
 .mvc-plan.is-live li { opacity: 0; transform: translateY(6px); animation: mvc-in .6s var(--ease) forwards; }
 @keyframes mvc-in { to { opacity: 1; transform: none; } }
-.mvc-changed { margin: 0 0 6px; font-size: 13px; color: var(--amber); }
+.mvc-changed { margin: 0 0 6px; font-size: 15px; color: var(--amber); }
 .mvc-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 16px; }
 .mvc-go, .mvc-ghost { font: inherit; font-weight: 600; font-size: 15px; border-radius: 999px; padding: 11px 22px; cursor: pointer; transition: transform .35s var(--ease), background .25s, color .25s; }
 .mvc-go { background: var(--ink); color: #000; border: 0; }
 .mvc-go:hover:not(:disabled) { background: var(--amber); transform: translateY(-2px); }
 .mvc-ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
-.mvc-ghost:hover:not(:disabled) { border-color: var(--ink); transform: translateY(-2px); }
+.mvc-ghost:hover:not(:disabled) { border-color: var(--ink); background: var(--ink); color: #000; transform: translateY(-2px); }
 .mvc-go:disabled, .mvc-ghost:disabled { opacity: .45; cursor: progress; }
-.mvc-meta { font-size: 13px; color: var(--faint); }
-.mvc-work { margin-top: 22px; font-size: 14px; color: var(--muted); }
+.mvc-meta { font-size: 15px; color: var(--faint); }
+.mvc-work { margin-top: 22px; font-size: 15px; color: var(--muted); }
 .mvc-work i { display: block; height: 2px; margin-top: 8px; background: var(--amber); transform-origin: left; transition: transform .6s var(--ease); }
 
 /* ----- composer --------------------------------------------------------------- */
@@ -117,7 +118,7 @@ video.mvc-hero-media { object-fit: contain; }
 .mvc-tray { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 4px 8px; }
 .mvc-ref { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 10px; padding: 3px 4px 3px 3px; }
 .mvc-ref img { width: 38px; height: 38px; border-radius: 7px; object-fit: cover; display: block; }
-.mvc-ref button { font: inherit; font-size: 12px; background: none; border: 0; color: var(--ink); cursor: pointer; padding: 4px 6px; border-radius: 6px; }
+.mvc-ref button { font: inherit; font-size: 15px; background: none; border: 0; color: var(--ink); cursor: pointer; padding: 4px 6px; border-radius: 6px; }
 .mvc-ref button:hover { background: #1a1815; }
 .mvc-ref .mvc-x { color: var(--faint); font-size: 16px; line-height: 1; }
 .mvc-line { display: flex; align-items: center; gap: 6px; border-bottom: 1px solid #3a3731; padding: 6px 0 10px; }
@@ -130,7 +131,7 @@ video.mvc-hero-media { object-fit: contain; }
 .mvc-comp:focus-within .mvc-line { border-color: var(--amber); }
 .mvc-ic { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; background: none; border: 0; color: var(--muted); cursor: pointer; transition: color .2s, background .2s; }
 .mvc-ic:hover, .mvc-ic[aria-expanded="true"] { color: var(--ink); background: #15130f; }
-.mvc-pill { font: inherit; font-size: 13px; color: var(--muted); background: none; border: 1px solid var(--line); border-radius: 999px; padding: 7px 13px; cursor: pointer; white-space: nowrap; transition: color .2s, border-color .2s; }
+.mvc-pill { font: inherit; font-size: 15px; color: var(--muted); background: none; border: 1px solid var(--line); border-radius: 999px; padding: 7px 13px; cursor: pointer; white-space: nowrap; transition: color .2s, border-color .2s; }
 .mvc-pill:hover, .mvc-pill[aria-expanded="true"] { color: var(--ink); border-color: var(--muted); }
 .mvc-send { width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--amber); color: #000; display: grid; place-items: center; cursor: pointer; transition: transform .35s var(--ease), opacity .2s; }
 .mvc-send:hover:not(:disabled) { transform: translateY(-2px) scale(1.04); }
@@ -150,15 +151,15 @@ video.mvc-hero-media { object-fit: contain; }
 .mvc-dirs button[aria-selected="true"] b { color: var(--amber); }
 .mvc-sw { grid-row: span 2; display: flex; height: 32px; border-radius: 6px; overflow: hidden; }
 .mvc-sw i { flex: 1; }
-.mvc-dirs b { font-weight: 600; font-size: 14px; }
-.mvc-dirs small { color: var(--faint); font-size: 12px; }
+.mvc-dirs b { font-weight: 600; font-size: 15px; }
+.mvc-dirs small { color: var(--faint); font-size: 15px; }
 .mvc-cov h2 { font-family: var(--font-h3-serif), Georgia, serif; font-weight: 400; font-size: 26px; margin: 0; }
-.mvc-cov p { margin: 2px 0 0; font-size: 12.5px; color: var(--faint); }
+.mvc-cov p { margin: 2px 0 0; font-size: 15px; color: var(--faint); }
 .mvc-seg { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; margin: 12px 0; }
-.mvc-seg button { flex: 1; font: inherit; font-size: 12.5px; padding: 7px; background: none; border: 0; color: var(--muted); cursor: pointer; }
+.mvc-seg button { flex: 1; font: inherit; font-size: 15px; padding: 7px; background: none; border: 0; color: var(--muted); cursor: pointer; }
 .mvc-seg button[aria-pressed="true"] { background: #1c1814; color: var(--ink); }
 .mvc-bar { display: flex; height: 6px; border-radius: 99px; overflow: hidden; margin-bottom: 6px; }
-.mvc-sl { display: grid; grid-template-columns: 150px 1fr 28px; gap: 10px; align-items: center; font-size: 12.5px; color: var(--muted); margin: 8px 0; }
+.mvc-sl { display: grid; grid-template-columns: 150px 1fr 28px; gap: 10px; align-items: center; font-size: 15px; color: var(--muted); margin: 8px 0; }
 .mvc-sl span { display: flex; align-items: center; gap: 8px; }
 .mvc-sl span i { width: 8px; height: 8px; border-radius: 2px; }
 .mvc-sl input { width: 100%; }
@@ -175,11 +176,19 @@ video.mvc-hero-media { object-fit: contain; }
 .mvc.is-start .mvc-comp::before { content: none; }
 .mvc.is-start .mvc-lede { margin: 16px auto 0; text-align: center; max-width: 620px; }
 
+/* The chat, folded to one line while the film has the screen. */
+.mvc-fold { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 48px; padding: 0 6px; background: none; border: 0; color: var(--muted); font: inherit; font-size: 15px; text-align: left; cursor: pointer; }
+.mvc-fold span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mvc-fold b { flex: none; color: var(--ink); font-weight: 600; border: 1px solid var(--line); border-radius: 999px; padding: 9px 16px; }
+.mvc-fold:hover b { border-color: var(--amber); }
+@media (max-width: 520px) { .mvc-fold span { display: none; } .mvc-fold b { width: 100%; text-align: center; } }
+.mvc-opts[hidden] { display: none; }
+
 /* ----- the four choices, on the chat ---------------------------------------------- */
-.mvc-opts { display: flex; gap: 10px; margin-bottom: 12px; overflow-x: auto; scrollbar-width: none; }
+.mvc-opts { display: flex; gap: 10px; margin: 12px 0; overflow-x: auto; scrollbar-width: none; }
 .mvc-opts::-webkit-scrollbar { display: none; }
 .mvc-opt {
-  flex: none; width: 104px; text-align: left; font: inherit; color: var(--ink); cursor: pointer;
+  flex: 1 0 136px; width: 136px; text-align: left; font: inherit; color: var(--ink); cursor: pointer;
   background: #0f0e0c; border: 1px solid var(--line); border-radius: 14px; padding: 9px;
   transition: border-color .2s, transform .35s var(--ease);
 }
@@ -193,10 +202,10 @@ video.mvc-hero-media { object-fit: contain; }
 .mvc-oth { display: block; height: 42px; border-radius: 9px; overflow: hidden; background: #1a1816; margin-bottom: 8px; }
 .mvc-oth img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .mvc-oth-song { display: grid; place-items: center; color: var(--faint); }
-.mvc-opt b { display: block; font-size: 13px; font-weight: 600; }
+.mvc-opt b { display: block; font-size: 15px; font-weight: 600; }
 /* #8f897e, not --faint: at 10.5px on the tile's own #0f0e0c, --faint measures
    4.4:1 and misses AA. This reads 5.5:1 and still sits under the label. */
-.mvc-opt s { display: block; text-decoration: none; color: #8f897e; font-size: 11.5px; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mvc-opt s { display: block; text-decoration: none; color: #8f897e; font-size: 15px; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ----- the big picker -------------------------------------------------------------- */
 .mvc-scrim {
@@ -221,7 +230,7 @@ video.mvc-hero-media { object-fit: contain; }
 .mvc-mt { font-family: var(--font-h3-serif), Georgia, serif; font-weight: 400; font-size: 28px; margin: 0; }
 .mvc-tabs { display: flex; gap: 7px; }
 .mvc-tabs button {
-  font: inherit; font-size: 13px; color: var(--muted); background: none; cursor: pointer;
+  font: inherit; font-size: 15px; color: var(--muted); background: none; cursor: pointer;
   border: 1px solid var(--line); border-radius: 999px; padding: 7px 15px; transition: color .2s, border-color .2s;
 }
 .mvc-tabs button:hover { color: var(--ink); }
@@ -234,14 +243,14 @@ video.mvc-hero-media { object-fit: contain; }
   padding: 2px 5px; border-radius: 4px; background: rgba(0,202,224,.16); color: var(--cyan); vertical-align: 1px;
 }
 .mvc-tnu.is-on::after { background: rgba(0,202,224,.22); }
-.mvc-mmeta { margin-left: auto; color: var(--faint); font-size: 12.5px; }
+.mvc-mmeta { margin-left: auto; color: var(--faint); font-size: 15px; }
 .mvc-mx { font: inherit; font-size: 17px; color: var(--faint); background: none; border: 0; cursor: pointer; padding: 4px 6px; border-radius: 8px; }
 .mvc-mx:hover { color: var(--ink); background: #1a1714; }
 /* --muted (#b3ad9f) on the modal's #0b0a09 measures about 9:1, so this stays AA
    at 12.5px, where --faint would not. Shaped like a tab, not a primary button:
    it offers a choice, it does not confirm one. */
 .mvc-surprise {
-  font: inherit; font-size: 12.5px; color: var(--muted); background: none; cursor: pointer;
+  font: inherit; font-size: 15px; color: var(--muted); background: none; cursor: pointer;
   border: 1px solid var(--line); border-radius: 999px; padding: 6px 13px;
   transition: color .2s, border-color .2s, background .2s;
 }
@@ -254,13 +263,13 @@ video.mvc-hero-media { object-fit: contain; }
 .mvc-big figure img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 28%; display: block; }
 .mvc-chz {
   position: absolute; top: 11px; left: 11px; background: rgba(0,0,0,.76); border: 1px solid var(--amber);
-  color: var(--amber); font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 999px;
+  color: var(--amber); font-size: 15px; font-weight: 600; padding: 3px 10px; border-radius: 999px;
 }
-.mvc-gen { color: var(--amber); font-size: 11px; letter-spacing: .09em; text-transform: uppercase; font-weight: 600; margin-top: 13px; }
+.mvc-gen { color: var(--amber); font-size: 15px; letter-spacing: .09em; text-transform: uppercase; font-weight: 600; margin-top: 13px; }
 .mvc-big h3 { font-family: var(--font-h3-serif), Georgia, serif; font-weight: 400; font-size: 30px; margin: 2px 0 0; }
-.mvc-big p { color: var(--muted); font-size: 14.5px; margin: 8px 0 0; max-width: 520px; }
+.mvc-big p { color: var(--muted); font-size: 15px; margin: 8px 0 0; max-width: 520px; }
 .mvc-rhythm { margin-top: 15px; border-top: 1px solid var(--line); padding-top: 12px; }
-.mvc-rl { display: flex; justify-content: space-between; color: var(--faint); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 8px; }
+.mvc-rl { display: flex; justify-content: space-between; color: var(--faint); font-size: 15px; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 8px; }
 .mvc-track { display: flex; gap: 4px; align-items: flex-end; height: 24px; }
 /* mvc-tick, not mvc-pop: the popover above already owns that name, and a second
    @keyframes with the same name silently replaces the first for EVERY user of
@@ -270,7 +279,7 @@ video.mvc-hero-media { object-fit: contain; }
 @keyframes mvc-tick { 0%, 90% { background: #2a2622; height: 6px; } 7% { background: var(--amber); height: 24px; } 30% { background: #54401f; height: 9px; } }
 .mvc-use-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .mvc-use, .mvc-auto {
-  font: inherit; font-weight: 600; font-size: 14px; border-radius: 999px; padding: 11px 22px; cursor: pointer;
+  font: inherit; font-weight: 600; font-size: 15px; border-radius: 999px; padding: 11px 22px; cursor: pointer;
   margin-top: 16px; transition: transform .35s var(--ease), background .2s, border-color .2s;
 }
 .mvc-use { background: var(--amber); color: #000; border: 0; }
@@ -286,8 +295,8 @@ video.mvc-hero-media { object-fit: contain; }
 }
 .mvc-list button:hover { border-color: var(--muted); }
 .mvc-list img { width: 74px; height: 50px; border-radius: 9px; object-fit: cover; display: block; flex: none; }
-.mvc-list b { display: block; font-size: 13.5px; font-weight: 600; }
-.mvc-list s { display: block; text-decoration: none; color: var(--muted); font-size: 11.6px; line-height: 1.35; }
+.mvc-list b { display: block; font-size: 15px; font-weight: 600; }
+.mvc-list s { display: block; text-decoration: none; color: var(--muted); font-size: 15px; line-height: 1.35; }
 .mvc-mini { display: flex; gap: 2px; align-items: flex-end; height: 8px; margin-top: 5px; width: 88px; }
 .mvc-mini i { flex: 1; height: 2px; background: #2b2724; border-radius: 1px; }
 .mvc-mini i.is-cut { background: var(--amber); height: 8px; }
@@ -300,13 +309,13 @@ video.mvc-hero-media { object-fit: contain; }
 .mvc-looks button:hover { border-color: var(--muted); }
 .mvc-looks button.is-on { border-color: var(--amber); }
 .mvc-looks img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; }
-.mvc-looks b { display: block; font-size: 12px; font-weight: 600; padding: 7px 8px 0; }
+.mvc-looks b { display: block; font-size: 15px; font-weight: 600; padding: 7px 8px 0; }
 
 /* ----- start from an idea --------------------------------------------------------- */
 .mvc-ideas { width: min(1180px, calc(100% - 32px)); margin: 64px auto 40px; }
 .mvc-ih { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
 .mvc-ih h2 { font-family: var(--font-h3-serif), Georgia, serif; font-weight: 400; font-size: 30px; margin: 0; }
-.mvc-ih span { color: var(--faint); font-size: 13.5px; }
+.mvc-ih span { color: var(--faint); font-size: 15px; }
 .mvc-vids { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
 .mvc-v {
   position: relative; display: block; width: 100%; text-align: left; font: inherit; color: var(--ink); cursor: pointer;
@@ -319,11 +328,11 @@ video.mvc-hero-media { object-fit: contain; }
 .mvc-v figure::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 40%, rgba(8,7,6,.9)); }
 .mvc-vtag {
   position: absolute; z-index: 2; top: 10px; left: 10px; background: rgba(245,165,36,.92); color: #000;
-  font-weight: 600; border-radius: 999px; font-size: 10.5px; padding: 3px 9px;
+  font-weight: 600; border-radius: 999px; font-size: 15px; padding: 3px 9px;
 }
 .mvc-vlbl { position: absolute; z-index: 2; left: 12px; right: 12px; bottom: 11px; }
-.mvc-vlbl b { display: block; font-size: 13.5px; font-weight: 600; }
-.mvc-vlbl s { display: block; text-decoration: none; color: var(--muted); font-size: 11.5px; }
+.mvc-vlbl b { display: block; font-size: 15px; font-weight: 600; }
+.mvc-vlbl s { display: block; text-decoration: none; color: var(--muted); font-size: 15px; }
 
 /* ----- phone ------------------------------------------------------------------- */
 @media (max-width: 900px) {
@@ -342,12 +351,14 @@ video.mvc-hero-media { object-fit: contain; }
   .mvc-mb { padding: 16px; }
   .mvc-looks { grid-template-columns: repeat(2, 1fr); }
   .mvc-ideas { margin-top: 40px; }
-  /* All four choices fit a 390px screen, so none is hidden off the edge. */
-  .mvc-opts { gap: 8px; }
-  .mvc-opt { width: 78px; padding: 7px; }
-  .mvc-oth { height: 34px; margin-bottom: 6px; }
-  .mvc-opt b { font-size: 12px; }
-  .mvc-opt s { font-size: 10.5px; }
+  /* Every choice is on screen, picture beside its words: none is hidden off the edge. */
+  .mvc-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .mvc-opt { width: auto; min-width: 0; padding: 8px; display: grid; grid-template-columns: 42px minmax(0, 1fr); column-gap: 9px; align-content: center; }
+  .mvc-oth { grid-row: 1 / 3; height: 42px; margin: 0; align-self: center; }
+  .mvc-opt b { line-height: 1.2; }
+  /* The genre is already in the line under the title. */
+  .mvc-vtag { display: none; }
+  .mvc-v figure { aspect-ratio: 1; }
   .mvc-say { font-size: 16.5px; }
   .mvc-plan li { grid-template-columns: 1fr; gap: 2px; }
   .mvc-line { flex-wrap: wrap; }
@@ -370,8 +381,8 @@ video.mvc-hero-media { object-fit: contain; }
 
 .mvc-mb.mvc-mix { display: block; }
 .mvc-mixhead { display: flex; align-items: baseline; gap: 12px; }
-.mvc-plab { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--faint); margin: 0 0 10px; }
-.mvc-rate { margin-left: auto; font-size: 12.5px; color: var(--muted); font-weight: 600; }
+.mvc-plab { font-size: 15px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--faint); margin: 0 0 10px; }
+.mvc-rate { margin-left: auto; font-size: 15px; color: var(--muted); font-weight: 600; }
 
 .mvc-pair { display: grid; grid-template-columns: 1fr 64px 1fr; gap: 12px; align-items: stretch; }
 .mvc-pair.is-single { grid-template-columns: 1fr 1fr; }
@@ -382,9 +393,9 @@ video.mvc-hero-media { object-fit: contain; }
 }
 .mvc-scbtn img { width: 100%; height: 112px; object-fit: cover; object-position: 50% 28%; border-radius: 10px; display: block; margin-bottom: 10px; }
 .mvc-scn b { display: block; font-size: 16px; font-weight: 600; letter-spacing: -.01em; }
-.mvc-scn s { display: block; text-decoration: none; margin-top: 5px; font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+.mvc-scn s { display: block; text-decoration: none; margin-top: 5px; font-size: 15px; color: var(--muted); line-height: 1.45; }
 .mvc-scswap {
-  position: absolute; top: 18px; right: 18px; font-size: 11px; font-weight: 600; color: var(--ink);
+  position: absolute; top: 18px; right: 18px; font-size: 15px; font-weight: 600; color: var(--ink);
   background: rgba(10,8,20,.72); border: 1px solid rgba(255,255,255,.2); border-radius: 999px; padding: 4px 10px;
   opacity: 0; transition: opacity .2s;
 }
@@ -393,7 +404,7 @@ video.mvc-hero-media { object-fit: contain; }
 .mvc-slot { display: grid; place-items: center; }
 .mvc-xx {
   width: 34px; height: 34px; border-radius: 999px; background: rgba(255,255,255,.06);
-  border: 1px solid rgba(255,255,255,.18); color: var(--muted); font: inherit; font-size: 14px; cursor: pointer;
+  border: 1px solid rgba(255,255,255,.18); color: var(--muted); font: inherit; font-size: 15px; cursor: pointer;
   transition: color .2s, border-color .2s, background .2s;
 }
 .mvc-xx:hover { color: #ff8b73; border-color: #5a2a20; background: rgba(255,80,60,.1); }
@@ -406,12 +417,12 @@ video.mvc-hero-media { object-fit: contain; }
 }
 .mvc-add:hover { border-color: var(--magenta); color: var(--ink); background: rgba(255,77,157,.06); }
 .mvc-add span { font-size: 26px; line-height: 1; color: var(--magenta); }
-.mvc-add b { font-size: 14px; font-weight: 600; }
-.mvc-add s { text-decoration: none; font-size: 12px; color: var(--faint); }
+.mvc-add b { font-size: 15px; font-weight: 600; }
+.mvc-add s { text-decoration: none; font-size: 15px; color: var(--faint); }
 
 /* ----- the blend slider ----- */
 .mvc-blend { margin-top: 18px; }
-.mvc-pctr { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; color: var(--muted); font-weight: 600; margin-bottom: 8px; }
+.mvc-pctr { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; color: var(--muted); font-weight: 600; margin-bottom: 8px; }
 .mvc-range { -webkit-appearance: none; appearance: none; width: 100%; height: 26px; background: none; cursor: pointer; display: block; }
 .mvc-range::-webkit-slider-runnable-track { height: 8px; border-radius: 999px; background: var(--ribbon); }
 .mvc-range::-moz-range-track { height: 8px; border-radius: 999px; background: var(--ribbon); }
@@ -423,16 +434,16 @@ video.mvc-hero-media { object-fit: contain; }
   width: 26px; height: 26px; border-radius: 999px; background: #fff; border: 0;
   box-shadow: 0 3px 12px rgba(0,0,0,.55), 0 0 0 4px rgba(255,255,255,.12);
 }
-.mvc-mixline { margin: 12px 2px 0; font-size: 13px; color: var(--muted); line-height: 1.5; }
+.mvc-mixline { margin: 12px 2px 0; font-size: 15px; color: var(--muted); line-height: 1.5; }
 
 /* ----- preview + history side by side ----- */
 .mvc-cols { display: grid; grid-template-columns: 1.25fr 1fr; gap: 16px; margin-top: 20px; align-items: start; }
 
 .mvc-pv { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: #06060c; }
-.mvc-pvh { display: flex; align-items: center; gap: 8px; padding: 10px 13px; border-bottom: 1px solid var(--line); font-size: 12.5px; color: var(--muted); }
+.mvc-pvh { display: flex; align-items: center; gap: 8px; padding: 10px 13px; border-bottom: 1px solid var(--line); font-size: 15px; color: var(--muted); }
 .mvc-pvdot { width: 7px; height: 7px; border-radius: 999px; background: var(--cyan); box-shadow: 0 0 9px var(--cyan); flex: none; }
 .mvc-pvsp { flex: 1; }
-.mvc-pvn { color: var(--faint); font-size: 11.5px; text-align: right; }
+.mvc-pvn { color: var(--faint); font-size: 15px; text-align: right; }
 .mvc-pvstage { position: relative; aspect-ratio: 16 / 9; background: #06060c; overflow: hidden; }
 .mvc-pvstage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 28%; opacity: 0; }
 .mvc-pvstage img.is-on { opacity: 1; }
@@ -458,7 +469,7 @@ video.mvc-hero-media { object-fit: contain; }
 .mvc-bar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--ribbon); border-radius: 999px; }
 .mvc-pvf { display: flex; gap: 9px; padding: 12px 13px; }
 .mvc-pvb {
-  flex: 1; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; padding: 10px; border-radius: 10px;
+  flex: 1; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; padding: 10px; border-radius: 10px;
   border: 1px solid rgba(255,255,255,.18); background: none; color: var(--muted); transition: color .2s, border-color .2s;
 }
 .mvc-pvb:hover:not(:disabled) { color: var(--ink); border-color: var(--muted); }
@@ -477,38 +488,38 @@ video.mvc-hero-media { object-fit: contain; }
 .mvc-hist button:disabled { cursor: default; }
 .mvc-hist button:hover:not(:disabled) { background: rgba(255,255,255,.04); }
 .mvc-hist img { width: 34px; height: 34px; border-radius: 8px; object-fit: cover; flex: none; display: block; }
-.mvc-hist b { display: block; font-size: 12.5px; font-weight: 600; line-height: 1.3; }
-.mvc-hist s { display: block; text-decoration: none; font-size: 11px; color: var(--faint); }
-.mvc-hist em { margin-left: auto; font-style: normal; font-size: 11.5px; color: var(--cyan); font-weight: 600; flex: none; }
+.mvc-hist b { display: block; font-size: 15px; font-weight: 600; line-height: 1.3; }
+.mvc-hist s { display: block; text-decoration: none; font-size: 15px; color: var(--faint); }
+.mvc-hist em { margin-left: auto; font-style: normal; font-size: 15px; color: var(--cyan); font-weight: 600; flex: none; }
 
-.mvc-foot { text-align: center; color: var(--faint); font-size: 12.5px; margin: 18px 0 0; }
+.mvc-foot { text-align: center; color: var(--faint); font-size: 15px; margin: 18px 0 0; }
 
 /* ----- choosing which style fills a slot ----- */
 .mvc-choose .mvc-chh { display: flex; align-items: baseline; gap: 12px; }
-.mvc-again { margin-left: auto; font: inherit; font-size: 12.5px; color: var(--muted); background: none; border: 1px solid var(--line); border-radius: 999px; padding: 6px 13px; cursor: pointer; }
+.mvc-again { margin-left: auto; font: inherit; font-size: 15px; color: var(--muted); background: none; border: 1px solid var(--line); border-radius: 999px; padding: 6px 13px; cursor: pointer; }
 .mvc-again:hover { color: var(--ink); border-color: var(--muted); }
 .mvc-list.mvc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 9px; max-height: 50vh; }
 .mvc-list button.is-on { border-color: var(--magenta); background: rgba(255,77,157,.07); }
-.mvc-peek { display: flex; align-items: center; gap: 12px; padding: 10px 22px 16px; font-size: 12px; color: var(--faint); }
+.mvc-peek { display: flex; align-items: center; gap: 12px; padding: 10px 22px 16px; font-size: 15px; color: var(--faint); }
 .mvc-peek .mvc-track { flex: 1; max-width: 260px; }
 
 /* ----- the chat on the confirmation page ----- */
 .mvc-tune { margin-top: 14px; border: 1px solid var(--line); border-radius: 14px; padding: 13px; background: rgba(255,255,255,.02); }
 .mvc-tlines { max-height: 190px; overflow: auto; display: flex; flex-direction: column; gap: 8px; }
-.mvc-thint { margin: 0; font-size: 12.5px; color: var(--faint); line-height: 1.5; }
-.mvc-tyou, .mvc-tjar { margin: 0; font-size: 13px; line-height: 1.5; border-radius: 10px; padding: 8px 11px; max-width: 92%; }
+.mvc-thint { margin: 0; font-size: 15px; color: var(--faint); line-height: 1.5; }
+.mvc-tyou, .mvc-tjar { margin: 0; font-size: 15px; line-height: 1.5; border-radius: 10px; padding: 8px 11px; max-width: 92%; }
 .mvc-tyou { align-self: flex-end; background: rgba(255,255,255,.07); color: var(--ink); }
 .mvc-tjar { align-self: flex-start; background: rgba(0,202,224,.08); border: 1px solid rgba(0,202,224,.2); color: var(--muted); }
 .mvc-tjar.is-wait { color: var(--faint); font-style: italic; }
 .mvc-tchips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .mvc-tchips button {
-  font: inherit; font-size: 12px; color: var(--muted); background: none; cursor: pointer;
+  font: inherit; font-size: 15px; color: var(--muted); background: none; cursor: pointer;
   border: 1px solid var(--line); border-radius: 999px; padding: 5px 11px; transition: color .2s, border-color .2s;
 }
 .mvc-tchips button:hover:not(:disabled) { color: var(--amber); border-color: rgba(232,163,61,.5); }
 .mvc-tform { display: flex; gap: 8px; margin-top: 10px; }
 .mvc-tform input {
-  flex: 1; font: inherit; font-size: 13.5px; color: var(--ink); background: rgba(255,255,255,.04);
+  flex: 1; font: inherit; font-size: 15px; color: var(--ink); background: rgba(255,255,255,.04);
   border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px;
 }
 .mvc-tform input::placeholder { color: var(--faint); }
@@ -527,28 +538,28 @@ video.mvc-hero-media { object-fit: contain; }
 .mvc-drop.is-over { border-color: var(--cyan); background: rgba(0,202,224,.07); }
 .mvc-drop svg { color: var(--cyan); }
 .mvc-drop b { font-size: 16px; font-weight: 600; color: var(--ink); }
-.mvc-drop s { text-decoration: none; font-size: 12.5px; color: var(--faint); max-width: 440px; line-height: 1.5; }
+.mvc-drop s { text-decoration: none; font-size: 15px; color: var(--faint); max-width: 440px; line-height: 1.5; }
 .mvc-dropb {
-  margin-top: 8px; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; padding: 10px 20px;
+  margin-top: 8px; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; padding: 10px 20px;
   border: 0; border-radius: 10px; background: var(--ribbon); color: #1a1206;
 }
 .mvc-dropb:disabled { opacity: .55; cursor: default; }
-.mvc-prog { display: flex; align-items: center; gap: 12px; margin-top: 14px; font-size: 12.5px; color: var(--muted); }
+.mvc-prog { display: flex; align-items: center; gap: 12px; margin-top: 14px; font-size: 15px; color: var(--muted); }
 .mvc-progbar { flex: 1; height: 6px; border-radius: 999px; background: rgba(255,255,255,.1); overflow: hidden; }
 .mvc-progbar i { display: block; height: 100%; background: var(--ribbon); transition: width .2s linear; }
-.mvc-bad { margin-top: 12px; font-size: 13px; color: #ff8b73; }
+.mvc-bad { margin-top: 12px; font-size: 15px; color: #ff8b73; }
 
 .mvc-rohead { display: flex; align-items: baseline; gap: 12px; }
 .mvc-rohead b { font-size: 15px; font-weight: 600; }
-.mvc-rosum { margin: 10px 0 16px; font-size: 13.5px; color: var(--muted); line-height: 1.6; }
+.mvc-rosum { margin: 10px 0 16px; font-size: 15px; color: var(--muted); line-height: 1.6; }
 .mvc-rogrid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .mvc-rocard { border: 1px solid var(--line); border-radius: 14px; padding: 13px; background: rgba(255,255,255,.02); }
-.mvc-rolab { font-size: 10.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--faint); }
+.mvc-rolab { font-size: 15px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--faint); }
 .mvc-rocard img { width: 100%; height: 120px; object-fit: cover; object-position: 50% 28%; border-radius: 10px; display: block; margin: 9px 0 10px; }
 .mvc-rocard h4 { margin: 0; font-size: 16px; font-weight: 600; }
-.mvc-roconf { display: block; text-decoration: none; font-size: 11.5px; color: var(--cyan); font-weight: 600; margin-top: 3px; }
+.mvc-roconf { display: block; text-decoration: none; font-size: 15px; color: var(--cyan); font-weight: 600; margin-top: 3px; }
 .mvc-roconf[data-level="A close call"] { color: var(--amber); }
-.mvc-rocard p { margin: 8px 0 0; font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+.mvc-rocard p { margin: 8px 0 0; font-size: 15px; color: var(--muted); line-height: 1.5; }
 .mvc-rofoot { display: flex; gap: 9px; margin-top: 16px; }
 
 @media (max-width: 900px) {

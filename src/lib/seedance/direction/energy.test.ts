@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BUILT_IN_PRESETS } from "../presets/library";
+import { BUILT_IN_PRESETS, builtInById } from "../presets/library";
 import { direct } from "./director";
 import { EDM, POP } from "./director.test.helpers";
 import { describeRecipe, momentsOf, recipeFor } from "./energy";
@@ -7,7 +7,7 @@ import { validateEdl } from "./edl";
 import { maxFlashesPerSecond } from "./qc";
 
 const run = (presetId: string, song = EDM, energy = true) => {
-  const preset = BUILT_IN_PRESETS.find((p) => p.id === presetId)!;
+  const preset = builtInById(presetId)!;
   return direct({ map: song.map, preset, title: "t", aspectRatio: "16:9", lines: song === POP ? song.lines : null, energy });
 };
 

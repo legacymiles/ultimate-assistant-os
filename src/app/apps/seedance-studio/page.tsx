@@ -1,10 +1,16 @@
-import { SeedanceStudio } from "@/components/seedance/SeedanceStudio";
-import { CinemaCreate } from "@/components/seedance/create/CinemaCreate";
+import { StudioDoor } from "@/components/seedance/StudioDoor";
 
 export const metadata = {
   title: "Music Video Studio · Ultimate Assistant OS",
   description:
-    "Drop a song and a few photos, say what it should feel like, and Jarvis directs, films and edits the music video. Director mode opens the full editor.",
+    "Drop a song and your videos, pick one of 30 VFX editing styles, and Jarvis cuts the music video. Director mode opens the full editor.",
+  alternates: { canonical: "/apps/seedance-studio" },
+  openGraph: {
+    title: "Music Video Studio",
+    description: "Your song, your videos, 30 VFX editing styles.",
+    images: [{ url: "/seedance/share.jpg", width: 1200, height: 630, alt: "Four of the VFX editing style posters side by side" }],
+  },
+  twitter: { card: "summary_large_image" as const },
 };
 
 /**
@@ -13,5 +19,5 @@ export const metadata = {
  */
 export default async function Page({ searchParams }: { searchParams: Promise<{ mode?: string }> }) {
   const { mode } = await searchParams;
-  return mode === "director" ? <SeedanceStudio /> : <CinemaCreate />;
+  return <StudioDoor director={mode === "director"} />;
 }

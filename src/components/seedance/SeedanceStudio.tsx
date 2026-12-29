@@ -19,6 +19,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { heldSong, keepSong } from "@/lib/seedance/create/songKeep";
 import { decodeSong, fileToMediaRef, renderBlock } from "@/lib/seedance/client";
 import { ASPECT_RATIOS, timecode } from "@/lib/seedance/constants";
 import {
@@ -33,6 +34,7 @@ import {
   placedAt,
   removeBlock,
   reorder,
+  promptsFromScore,
   resizeBlock,
   songSec,
   spanSec,
@@ -50,23 +52,31 @@ import {
   type CreateHandoff,
 } from "@/lib/seedance/handoff";
 import type { AspectRatio, Reel, UserClip, VideoPrompt } from "@/lib/seedance/types";
-import { analyzeSong, mapFor } from "@/lib/seedance/audio/analyze.client";
+import { analyzeSong, mapFor, withLines } from "@/lib/seedance/audio/analyze.client";
 import type { MusicMap } from "@/lib/seedance/audio/music-map";
 import { editFromClips, layOnShots, shotsFromClips } from "@/lib/seedance/create/yourVideos";
 import { reelSegments } from "@/lib/seedance/create/timeline";
-import { makeTimeline, TimelineError, type TimelineStage } from "@/lib/seedance/create/timeline.client";
+import { makeTimeline, planTimeline, TimelineError, type TimelineStage } from "@/lib/seedance/create/timeline.client";
 import { blankDirection, pacing as pacingOf, pacingForPrompt, type DirectionBlock, type PacingId } from "@/lib/seedance/direction/vfxBlocks";
 import { reportCaught } from "@/lib/site-errors/client";
 import type { RenderingStyleId } from "@/lib/seedance/taxonomy";
 import { cutHoldSec, reelSetup, setupFor } from "@/lib/seedance/filmSetup";
 import { BUILT_IN_PRESETS } from "@/lib/seedance/presets/library";
-import {
-  PRESET_STATE_KEY,
-  emptyPresetState,
-  publishedPresets,
-  type PresetState,
-} from "@/lib/seedance/presets/registry";
-import { loadLocal } from "@/lib/sync/appState";
+import { builtInById } from "@/lib/seedance/presets/library";
+import { transcribeSong } from "@/lib/seedance/audio/transcribe";
+import { looksOf, type FinishedEdit } from "@/lib/seedance/create/bridge";
+import { resolveMix, specOf } from "@/lib/seedance/create/mix";
+import type { VfxEdit } from "@/lib/seedance/create/vfxEdit";
+import { lookAt, type ClipLook } from "@/lib/seedance/vfx/look";
+import { hasSteadyBeat, songFeel, type SongFeel } from "@/lib/seedance/create/styleWall";
+import { h3Serif, isaBody } from "@/lib/fonts";
+import { useStyles } from "./fx/useStyles";
+import { StyleStage } from "./fx/StyleStage";
+import { StylePicker } from "./create/StylePicker";
+import { shuffleStyles } from "@/lib/seedance/create/styles";
+import { FilmLeader, leaderStage, type LeaderStage } from "./fx/FilmLeader";
+import { PeelResult } from "./fx/PeelResult";
+import { EffectLanes } from "./fx/EffectLanes";
 import { useRemotePull } from "@/lib/sync/useSync";
 import { Icon } from "../icons";
 import { FilmSetup, useSetupLine } from "./FilmSetup";
@@ -75,8 +85,12 @@ import { VIDEO_ACCEPT, YourVideos, useVideoUploads } from "./YourVideos";
 import { ShotList } from "./ShotList";
 import { Spine } from "./Spine";
 import { Stage } from "./Stage";
+import { PageRail } from "./PageRail";
 import { SeedanceChat } from "./SeedanceChat";
 import { ScoreSheet } from "./ScoreSheet";
+import { ExampleStory } from "./story/ExampleStory";
+import { DirectorStory } from "./story/DirectorStory";
+import { useDirectorStory, type SongHere } from "./story/useDirectorStory";
 import { placeShots, type Score } from "@/lib/seedance/score";
 import "./director.css";
 
@@ -136,14 +150,11 @@ export function SeedanceStudio() {
    */
   const [bpm, setBpm] = useState(120);
 
-  const [presetState, setPresetState] = useState<PresetState>(emptyPresetState);
-  useEffect(() => {
-    setPresetState(loadLocal<PresetState>(PRESET_STATE_KEY, emptyPresetState()));
-  }, []);
-  const presets = useMemo(() => {
-    const list = publishedPresets(presetState);
-    return list.length ? list : BUILT_IN_PRESETS;
-  }, [presetState]);
+  const library = useStyles();
+  const presets = library.presets;
+  /** The full style page, laid over the editor. */
+  const [browsing, setBrowsing] = useState(false);
+  const [feel, setFeel] = useState<(SongFeel & { name: string }) | null>(null);
 
   const reelRef = useRef(reel);
   useEffect(() => {
@@ -209,18 +220,34 @@ export function SeedanceStudio() {
     }));
 
   /** The song, measured (tempo, sections, drops) — once per file, in this browser. */
-  const mapRef = useRef<{ url: string; map: MusicMap } | null>(null);
-  const songMap = async (): Promise<MusicMap | null> => {
+  const mapRef = useRef<(SongHere & { url: string }) | null>(null);
+  const [songHere, setSongHere] = useState<SongHere | null>(null);
+  const readSong = async (): Promise<SongHere | null> => {
     const song = reelRef.current.song;
     if (!song?.url) return null;
-    if (mapRef.current?.url === song.url) return mapRef.current.map;
+    if (mapRef.current?.url === song.url) return mapRef.current;
     const blob = await (await fetch(song.url)).blob();
     const { timeline, audio } = await analyzeSong(new File([blob], song.name, { type: song.type || blob.type }));
     const map = mapFor(audio, timeline);
-    mapRef.current = { url: song.url, map };
-    return map;
+    const url = song.url;
+    // The words are heard in the background. Audio without any, or a reader that is down, costs the lyrics and nothing else.
+    const words = transcribeSong(audio, { hint: song.name.replace(/\.[^.]+$/, "") }).then((out) => {
+      if (!out.lines.length) return [];
+      if (mapRef.current?.url === url) {
+        const tl = withLines(timeline, out.lines, "heard", out.note);
+        mapRef.current = { ...mapRef.current, timeline: tl, map: mapFor(audio, tl), lines: out.lines };
+        setSongHere(mapRef.current);
+      }
+      return out.lines;
+    }).catch((e: unknown) => { reportCaught(e, "seedance-studio/director/words"); return []; });
+    mapRef.current = { url, map, timeline, lines: null, words };
+    setSongHere(mapRef.current);
+    setFeel({ ...songFeel(map, hasSteadyBeat(timeline.bpmConfidence)), name: song.name });
+    return mapRef.current;
   };
-  const presetOfReel = () => presets.find((x) => x.id === reelRef.current.cut) ?? presets[0];
+  const songMap = async (): Promise<MusicMap | null> => (await readSong())?.map ?? null;
+  // A mix, a retired style on an old reel and nothing picked yet all resolve here.
+  const presetOfReel = () => (reelRef.current.cut ? resolveMix(specOf(reelRef.current.cut), presets) : null) ?? builtInById("detonation-theory") ?? presets[0];
 
   /**
    * Your videos onto the timeline. An empty timeline is rebuilt from them —
@@ -228,6 +255,7 @@ export function SeedanceStudio() {
    * work on it keeps every shot, the ones without a video getting one.
    */
   const [laying, setLaying] = useState(false);
+  const [watched, setWatched] = useState("");
   const layVideos = async () => {
     const r = reelRef.current;
     const clips = r.clips ?? [];
@@ -237,8 +265,10 @@ export function SeedanceStudio() {
       const map = await songMap();
       const blank = r.prompts.every((b) => !b.prompt.trim() && !b.refs.length && !b.clip && !b.videoUrl);
       if (map && blank) {
-        const edit = editFromClips({ map, preset: presetOfReel(), title: r.name, aspectRatio: r.aspectRatio, clips });
-        const shots = edit ? shotsFromClips(edit, map.durationSec) : [];
+        // Two minutes at most: a video nobody has watched yet is a maybe, and the renderer checks every shot again.
+        const looks = await looksOf(clips.map((c) => c.id), (d, t) => setWatched(`Watching your videos: ${d} of ${t}`), 2);
+        const edit = editFromClips({ map, preset: presetOfReel(), title: r.name, aspectRatio: r.aspectRatio, clips, looks });
+        const shots = edit ? shotsFromClips(edit, map.durationSec, clips) : [];
         if (shots.length) {
           setReel((x) => ({ ...x, prompts: shots }));
           say(`Cut your ${clips.length} video${clips.length === 1 ? "" : "s"} into ${shots.length} shots on the beat. Open any shot to change it.`);
@@ -261,6 +291,7 @@ export function SeedanceStudio() {
       say(e instanceof Error ? e.message : "Couldn't cut your videos to the song.");
     } finally {
       setLaying(false);
+      setWatched("");
     }
   };
 
@@ -286,38 +317,75 @@ export function SeedanceStudio() {
     }));
 
   // ----- make the video, on the PC ---------------------------------------
-  const [making, setMaking] = useState<string | null>(null);
+  const [making, setMaking] = useState<{ say: string; stage: LeaderStage; progress: number } | null>(null);
   const [makeError, setMakeError] = useState<string | null>(null);
-  const [made, setMade] = useState<{ url: string; note: string } | null>(null);
-  const stageLabel = (st: TimelineStage) =>
-    st.stage === "checking"
-      ? "Checking your PC…"
+  const [made, setMade] = useState<{ edit: FinishedEdit; finish: VfxEdit; styleName: string; note: string } | null>(null);
+  // Making it, and what came out, are the thing to look at: bring them into view.
+  const madeRef = useRef<HTMLElement>(null);
+  const onAir = making ? "making" : made ? "made" : "";
+  useEffect(() => {
+    const el = madeRef.current;
+    // 65px clears the pinned top bar.
+    if (onAir && el) window.scrollBy({ top: el.getBoundingClientRect().top - 65, behavior: "smooth" });
+  }, [onAir]);
+  const [planned, setPlanned] = useState<VfxEdit | null>(null);
+  const [planning, setPlanning] = useState("");
+  const stageOf = (st: TimelineStage): { say: string; stage: LeaderStage; progress: number } =>
+    st.stage === "watching"
+      ? { say: `Watching your videos, ${st.done} of ${st.total}`, stage: "watching", progress: st.done / Math.max(1, st.total) }
       : st.stage === "generating"
-        ? `Making piece ${Math.min(st.total, st.done + 1)} of ${st.total} with H3${st.etaSeconds > 90 ? ` · about ${Math.round(st.etaSeconds / 60)} min left` : ""}`
+        ? { say: `Making piece ${Math.min(st.total, st.done + 1)} of ${st.total} with H3${st.etaSeconds > 90 ? `, about ${Math.round(st.etaSeconds / 60)} min left` : ""}`, stage: "choosing", progress: st.done / Math.max(1, st.total) }
         : st.stage === "cutting"
-          ? `Cutting it to the song · ${Math.round(st.progress * 100)}%`
-          : "Done";
-  const makeVideo = async () => {
+          ? { say: st.say ? st.say[0].toUpperCase() + st.say.slice(1) : "Cutting it to the audio", stage: leaderStage(st.step), progress: st.progress }
+          : { say: "Checking your PC", stage: "watching", progress: 0 };
+  /** Everything the cut is made from, as it stands on the timeline now. */
+  const jobOf = (r: Reel, map: MusicMap, song: Blob) => {
+    const { segments, directions: dirs } = reelSegments(r, layout(r), map);
+    const pins = layout(r).filter((p) => p.block.vfx).map((p) => ({ fromSec: p.startSec, toSec: p.startSec + p.durationSec, techniques: p.block.vfx! }));
+    // The art style is locked over every shot, and an agreed story keeps its quiet scenes quiet.
+    const film = r.look || r.story ? { look: directing.look, palette: directing.palette } : undefined;
+    return { map, preset: presetOfReel(), title: r.name, aspectRatio: r.aspectRatio, song, segments, directions: dirs, lips: r.lipsync, renders: r.renders ?? [], pins, film, lines: mapRef.current?.lines, ...(r.story && r.laid ? { told: r.story.plan, words: r.story.words } : {}) };
+  };
+  const showPlan = async () => {
     const r = reelRef.current;
+    if (!r.song?.url) return setMakeError("Add your song first: the effects are placed on its drops and quiet parts.");
+    setPlanning("Reading the song…");
     setMakeError(null);
+    try {
+      const map = await songMap();
+      if (!map) throw new Error("Couldn't read the song.");
+      setPlanned(await planTimeline(jobOf(r, map, new Blob()), (st) => setPlanning(st.stage === "watching" ? `Watching your videos: ${st.done} of ${st.total}` : "Placing the effects…")));
+    } catch (e) {
+      reportCaught(e, "seedance-studio/director/plan-effects");
+      setMakeError(e instanceof Error ? e.message : "The effects couldn't be placed.");
+    } finally {
+      setPlanning("");
+    }
+  };
+  const makeVideo = async () => {
+    setMakeError(null);
+    // A story nobody has laid out yet goes onto the timeline first: that is what they are asking for.
+    if (reelRef.current.story && !directing.laid && reelRef.current.song?.url && !(await directing.layOut())) return;
+    const r = reelRef.current;
     if (!r.song?.url) {
-      setMakeError("Add your song first — the whole video is cut to it.");
+      setMakeError("Add your song first: the whole video is cut to it.");
       return;
     }
-    setMaking("Listening to the song…");
+    setMaking({ say: "Listening to the song", stage: "watching", progress: 0 });
     try {
       const map = await songMap();
       if (!map) throw new Error("Couldn't read the song.");
       const song = await (await fetch(r.song.url)).blob();
-      const { segments, directions: dirs } = reelSegments(r, layout(r), map);
-      const done = await makeTimeline(
-        { map, preset: presetOfReel(), title: r.name, aspectRatio: r.aspectRatio, song, segments, directions: dirs, lips: r.lipsync, renders: r.renders ?? [] },
-        (st) => setMaking(stageLabel(st)),
-      );
+      const job = jobOf(r, map, song);
+      const { segments } = job;
+      const done = await makeTimeline(job, (st) => setMaking(stageOf(st)));
       setReel((x) => ({ ...x, renders: done.renders, lastEdit: { id: done.editId, at: new Date().toISOString() } }));
       const fromYours = segments.filter((x) => x.engine === "footage").length;
+      setPlanned(null);
       setMade({
-        url: done.url,
+        edit: done.edit,
+        finish: done.finish,
+        styleName: job.preset.name,
         note: [
           `${segments.length} pieces`,
           fromYours ? `${fromYours} from your videos` : "",
@@ -453,7 +521,7 @@ export function SeedanceStudio() {
       slot = fit.durationSec >= MIN_LIP_SEC ? fit : firstFreeSlot(r.lipsync, span, DEFAULT_LIP_SEC);
     }
     if (!slot) {
-      say("No room for another lip-sync range — trim one, or load a longer song.");
+      say("No room for another lip-sync range: trim one, or load a longer song.");
       return;
     }
     const range = blankLip(slot.startSec, slot.durationSec);
@@ -491,8 +559,19 @@ export function SeedanceStudio() {
         .filter((x) => x.startSec < durationSec)
         .map((x) => ({ ...x, durationSec: Math.min(x.durationSec, durationSec - x.startSec) })),
     }));
+    void keepSong(file, durationSec);
     if (!decoded) say("Loaded the song, but this browser could not decode it for a waveform.");
   };
+
+  // A project opened again, or brought over from Create, has its song's name but not its sound. It is usually still in this browser.
+  const silent = reel.song && !reel.song.url ? reel.song : null;
+  const looked = useRef("");
+  useEffect(() => {
+    if (!silent || looked.current === `${reel.id}${silent.name}`) return;
+    looked.current = `${reel.id}${silent.name}`;
+    void heldSong({ name: silent.name, sec: silent.durationSec }).then((f) => { if (f && reelRef.current.song && !reelRef.current.song.url) void onSongFile(f); });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [silent, reel.id]);
 
   /**
    * The director's plan, laid onto the timeline.
@@ -536,6 +615,19 @@ export function SeedanceStudio() {
     () => (score ? { ...score, lipsync: reel.lipsync } : null),
     [score, reel.lipsync],
   );
+
+  /** For work that has to read the result straight away, so it cannot wait for a render. */
+  const commit = useCallback((f: (r: Reel) => Reel) => { reelRef.current = f(reelRef.current); setReel(f); }, []);
+  const directing = useDirectorStory({
+    reel, commit, presets, preset: presetOfReel(), song: reel.song?.url ? songHere : null, readSong,
+    onScore: (s) => { if (s) { applyScore(s); reelRef.current = { ...reelRef.current, prompts: promptsFromScore(s), lipsync: s.lipsync.map((l) => ({ ...l })), aspectRatio: s.aspectRatio }; } else setScore(null); },
+  });
+  // The song is measured as soon as there is a story to lay on it.
+  useEffect(() => {
+    if (reel.story && reel.song?.url && !songHere) void readSong().catch((e: unknown) => { reportCaught(e, "seedance-studio/director/read-song"); say("That song couldn't be read. Try an MP3 or WAV."); });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reel.song?.url, !!reel.story]);
+  const [lookOpen, setLookOpen] = useState(false);
 
   const clearSong = () =>
     setReel((r) => {
@@ -608,6 +700,18 @@ export function SeedanceStudio() {
   }, [selectedId, placed, reel.lipsync, reel.directions]);
 
   /** The sheet's pacing and video controls, for whichever block is open. */
+  // What is in the shot being edited, so its effects can say whether they fit.
+  const [looks, setLooks] = useState<Map<string, ClipLook>>(new Map());
+  const openClip = target?.kind === "prompt" ? target.placed.block.clip?.clipId : undefined;
+  useEffect(() => {
+    if (!openClip || looks.has(openClip)) return;
+    let on = true;
+    void looksOf([openClip]).then((got) => on && got.size && setLooks((m) => new Map([...m, ...got])));
+    return () => {
+      on = false;
+    };
+  }, [openClip, looks]);
+
   const sheetExtras: SheetExtras = (() => {
     const shot = target?.kind === "prompt" ? target.placed : null;
     const block: DirectionBlock | null =
@@ -625,6 +729,7 @@ export function SeedanceStudio() {
       },
       onPatchPacing: (p) => block && patchDirection(block.id, p),
       onRemovePacing: () => block && deletePacing(block.id),
+      look: shot?.block.clip && looks.has(shot.block.clip.clipId) ? lookAt(looks.get(shot.block.clip.clipId)!, shot.block.clip.fromSec, shot.durationSec) : null,
       clips: reel.clips ?? [],
       onAddVideos: () => videoInputRef.current?.click(),
     };
@@ -663,6 +768,8 @@ export function SeedanceStudio() {
       if (e.defaultPrevented) return;
       const step = e.shiftKey ? 5 : 1;
 
+      // Space on a focused button presses that button, as everywhere else.
+      if (e.code === "Space" && el?.closest?.("button, a, summary, label")) return;
       if (e.code === "Space") {
         e.preventDefault();
         togglePlay();
@@ -720,10 +827,43 @@ export function SeedanceStudio() {
   const shotSetup = current ? setupFor(reel, current.block) : reelSetup(reel);
   const shotLine = useSetupLine(shotSetup, presets);
 
+  // The big obvious place a song goes: first while there is none, under the chat once it is in.
+  // With a story told, everything that started it folds into one line.
+  const tucked = !!reel.story && !deskOpen;
+  const empty = !reel.story && !reel.song && !reel.clips?.length;
+  const songSlot = (lead: boolean) => lead === !reel.song && !tucked && (
+    <button
+      type="button"
+      onClick={() => songInputRef.current?.click()}
+      className={`mvd-song${lead ? " is-lead" : ""} flex w-full items-center justify-center gap-4 px-5 py-5 text-left focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-accent`}
+    >
+      <span className="mvd-pulse" aria-hidden />
+      <span className="mvd-ghostwave" aria-hidden>
+        {GHOST_WAVE.map((h, i) => (
+          <i key={i} style={{ height: `${h}%` }} />
+        ))}
+      </span>
+      <span className="mvd-ic grid h-[46px] w-[46px] shrink-0 place-items-center rounded-2xl border border-accent/45 bg-accent/10 text-accent">
+        <Icon.Waveform width={21} height={21} />
+      </span>
+      <span className="min-w-0">
+        <b className="block text-[16.5px] font-semibold text-ink">
+          {reel.song ? reel.song.name : "Drop your song here"}
+        </b>
+        <small className="mt-0.5 block text-[12px] text-ink-faint">
+          {reel.song
+            ? `${timecode(songSec(reel))}${bpm ? ` · ${bpm} BPM` : ""}, click to swap it`
+            : "or click to choose a file. Measured on this machine, never uploaded"}
+        </small>
+      </span>
+    </button>
+  );
+
   return (
-    <div className="mvd flex h-dvh flex-col overflow-hidden">
+    <main className={`mvd flex min-h-dvh flex-col ${h3Serif.variable} ${isaBody.variable}${reel.story ? " has-story" : ""}`}>
+      <a href="#mvd-work" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-[var(--mvd-amber)] focus:px-4 focus:py-3 focus:font-semibold focus:text-[#1a1206]">Skip to your video</a>
       {/* Top rail */}
-      <header className="mvd-rail flex items-center gap-2 border-b border-line px-3 py-2">
+      <header className="mvd-rail sticky top-0 z-40 flex items-center gap-2 border-b border-line px-3 py-2">
         {/* Director mode is reached only from Create, so Back is Create. */}
         <Link
           href="/apps/seedance-studio" data-back
@@ -771,9 +911,9 @@ export function SeedanceStudio() {
         <button
           onClick={() => void makeVideo()}
           disabled={!!making || !reel.prompts.length}
-          // The label collapses to the icon on a phone, so the button has to
-          // carry its own name there.
+          // The label shortens to one word on a phone, so the full name lives here.
           aria-label={making ? "Making your video" : "Make my video on my PC"}
+          data-wait={reel.song?.url ? undefined : "1"}
           className="mvd-prime inline-flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold disabled:opacity-50"
         >
           {making ? (
@@ -781,12 +921,13 @@ export function SeedanceStudio() {
           ) : (
             <Icon.Sparkles width={13} height={13} />
           )}
+          <span className="sm:hidden">{making ? "Making…" : "Make"}</span>
           <span className="hidden sm:inline">{making ? "Making…" : "Make my video"}</span>
         </button>
       </header>
 
-      <div className="flex min-h-0 flex-1">
-        <div className="mx-auto flex min-w-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pb-10 pt-1">
+      <div id="mvd-work" tabIndex={-1} className="flex min-h-0 flex-1">
+        <div className="mx-auto flex min-w-0 flex-1 flex-col gap-4 px-4 pb-10 pt-1">
           {/* ---- the one job ------------------------------------------- */}
           <div className="mx-auto w-full max-w-[1240px]">
             {/* Create handed a plan over. Offered, never applied behind the
@@ -795,7 +936,7 @@ export function SeedanceStudio() {
               <div className="mvd-handoff mx-auto mt-6 flex w-full max-w-[760px] flex-wrap items-center gap-x-3 gap-y-2 rounded-[14px] px-4 py-3">
                 <span className="text-[13px] text-ink">
                   <b className="font-semibold">Create has a plan ready</b>{" "}
-                  <span className="text-ink-muted">— {handoffSummary(offer, presets)}</span>
+                  <span className="text-ink-muted">{handoffSummary(offer, presets)}</span>
                 </span>
                 <span className="ml-auto flex shrink-0 gap-2">
                   <button
@@ -832,7 +973,7 @@ export function SeedanceStudio() {
               <p className="mvd-handoff mx-auto mt-6 flex w-full max-w-[760px] items-center gap-3 rounded-[14px] px-4 py-2.5 text-[12.5px] text-ink-muted">
                 <span>
                   From Create: <b className="font-semibold text-ink">{handedOff}</b>
-                  {reel.song && !reel.song.url ? " — drop the song file in again to play it." : ""}
+                  {reel.song && !reel.song.url ? ". Drop the song file in again to play it." : ""}
                 </span>
                 <button
                   type="button"
@@ -845,18 +986,31 @@ export function SeedanceStudio() {
               </p>
             )}
 
-            <h1 className="mvd-h1 mt-8 mb-2">
+            {reel.story && (
+              <DirectorStory
+                d={directing} clips={reel.clips ?? []} preset={presetOfReel()} hasSong={!!reel.song?.url} making={!!making}
+                onLook={() => setLookOpen(true)} onStyle={() => setBrowsing(true)}
+                onSong={(f) => { if (f) { void onSongFile(f); setIncomingSong(f); } else songInputRef.current?.click(); }}
+                onVideos={(f) => void uploads.add(f)}
+                onScrub={scrub}
+                onShot={(sec) => { const p = placedAt(reelRef.current, sec + 0.05); if (p) setSelectedId(p.block.id); }}
+                onMake={() => void makeVideo()}
+              />
+            )}
+            {!reel.story && <h1 className="mvd-h1 mt-8 mb-2">
               What happens in <em>this</em> video?
-            </h1>
-            <p className="mx-auto mb-6 max-w-[548px] text-center text-[14.5px] text-ink-muted">
-              Say it once. The whole thing is cut to your song as one continuous storyline — then
+            </h1>}
+            <p hidden={!!reel.story} className="mx-auto mb-6 max-w-[548px] text-center text-[14.5px] text-ink-muted">
+              Say it once. The whole thing is cut to your song as one continuous storyline, then
               every moment below stays yours to change.
             </p>
 
             {/* The desk: the chat and the song slot are one object, because
                 they are one job. It collapses, so the film can own the screen
                 once the directing is done. */}
-            <section className="mvd-desk mx-auto w-full max-w-[760px]">
+            <div className={empty ? "mvd-open" : ""}>
+            <section className={`mvd-desk mx-auto w-full ${empty ? "" : "max-w-[760px]"}${reel.story ? " mt-6" : ""}`}>
+              {songSlot(true)}
               <details className="mvd-deskh" open={deskOpen}>
                 <summary
                   className="flex items-center gap-2.5 border-b border-line px-4 py-3.5"
@@ -865,8 +1019,8 @@ export function SeedanceStudio() {
                     setDeskOpen((o) => !o);
                   }}
                 >
-                  <b className="text-[13.5px] font-semibold text-ink">Direct this video</b>
-                  <small className="text-[11.5px] text-ink-faint">one take, then refine</small>
+                  <b className="text-[13.5px] font-semibold text-ink">{reel.story ? "Your song, videos and shot by shot chat" : "Say what happens"}</b>
+                  {!reel.story && <small className="text-[11.5px] text-ink-faint">one line is enough</small>}
                   <span className="mvd-folded ml-2 min-w-0 items-center gap-2">
                     <span className="truncate text-[11.5px] text-ink-muted">
                       {reel.song?.name ?? "no song yet"} · {reel.prompts.length} prompts
@@ -879,13 +1033,22 @@ export function SeedanceStudio() {
 
                 {/* The chat scrolls its own message list, so the one-click
                     button never slides out of sight. */}
-                <div className="flex max-h-[430px] min-h-[278px] flex-col px-4 pb-4 pt-3">
+                <div className="flex max-h-[760px] min-h-[278px] sm:max-h-[560px] flex-col px-4 pb-4 pt-3">
                   <SeedanceChat
                     bare
                     reel={reel}
                     incomingSong={incomingSong}
                     onTempo={setBpm}
                     onScore={applyScore}
+                    storyBusy={!!directing.busy}
+                    onNeedSong={reel.song ? undefined : () => songInputRef.current?.click()}
+                    onStory={(text, pics) => {
+                      setDeskOpen(false);
+                      window.scrollTo({ top: 0, behavior: "smooth" });
+                      const firstIsArtist = !reel.clips?.length;
+                      if (reel.story) void directing.send(text, pics.map((p) => ({ ...p, role: "place" as const })));
+                      else void directing.start(text, pics.map((p, i) => ({ ...p, role: i === 0 && firstIsArtist ? "artist" as const : "place" as const })));
+                    }}
                     onSong={onSongFile}
                     onVideos={(files: File[]) => void uploads.add(files)}
                     onAspect={(aspectRatio: AspectRatio) => patch({ aspectRatio })}
@@ -893,41 +1056,16 @@ export function SeedanceStudio() {
                 </div>
               </details>
 
-              {/* The big obvious place a song goes. */}
-              <button
-                type="button"
-                onClick={() => songInputRef.current?.click()}
-                className="mvd-song flex w-full items-center justify-center gap-4 px-5 py-5 text-left focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-accent"
-              >
-                <span className="mvd-pulse" aria-hidden />
-                <span className="mvd-ghostwave" aria-hidden>
-                  {GHOST_WAVE.map((h, i) => (
-                    <i key={i} style={{ height: `${h}%` }} />
-                  ))}
-                </span>
-                <span className="mvd-ic grid h-[46px] w-[46px] shrink-0 place-items-center rounded-2xl border border-accent/45 bg-accent/10 text-accent">
-                  <Icon.Waveform width={21} height={21} />
-                </span>
-                <span className="min-w-0">
-                  <b className="block text-[16.5px] font-semibold text-ink">
-                    {reel.song ? reel.song.name : "Drop your song here"}
-                  </b>
-                  <small className="mt-0.5 block text-[12px] text-ink-faint">
-                    {reel.song
-                      ? `${timecode(songSec(reel))}${bpm ? ` · ${bpm} BPM` : ""} — click to swap it`
-                      : "or click to choose a file — measured on this machine, never uploaded"}
-                  </small>
-                </span>
-              </button>
+              {songSlot(false)}
 
-              <div className="border-t border-line p-3">
+              {!tucked && <div className="border-t border-line p-3">
                 <YourVideos
                   clips={reel.clips ?? []}
                   uploads={uploads}
                   onRemove={removeClip}
                   action={{
                     label: laying
-                      ? "Cutting them to the song…"
+                      ? watched || "Cutting them to the song…"
                       : reel.prompts.every((b) => !b.prompt.trim() && !b.refs.length && !b.clip)
                         ? `Edit my ${reel.clips?.length ?? 0} video${reel.clips?.length === 1 ? "" : "s"} into this song →`
                         : "Put my videos on the shots that need one →",
@@ -935,19 +1073,27 @@ export function SeedanceStudio() {
                     disabled: laying,
                   }}
                 />
-              </div>
+              </div>}
             </section>
+            {empty && <ExampleStory />}
+            </div>
+            {/* It introduces an empty page, and steps aside once there is work on it. */}
+            {empty && <PageRail
+              page="director"
+              items={[
+                { icon: <Icon.Film />, name: "Direct every shot", line: "Say it once, then change any moment on the timeline." },
+                { icon: <Icon.Sparkles />, name: "Choose the effects", line: "Let Jarvis place them, or pick them shot by shot." },
+                { icon: <Icon.Mic />, name: "Lip sync the words", line: "Mark the stretch where the singer is on camera." },
+                { icon: <Icon.Clock />, name: "Set the pacing", line: "Slow build, fast hook: each stretch cuts its own way." },
+              ]}
+            />}
           </div>
 
           {/* ---- making it, and what came out --------------------------- */}
           {(making || makeError || made) && (
-            <section className="mvd-made mx-auto w-full max-w-[1240px] overflow-hidden rounded-[18px] border border-line bg-panel" aria-live="polite" aria-label="Your music video">
+            <section ref={madeRef} className="mvd-made mx-auto w-full max-w-[1240px] shrink-0 scroll-mt-4 overflow-hidden rounded-[18px] border border-line bg-panel" aria-live="polite" aria-label="Your music video">
               {making && (
-                <div className="flex items-center gap-3 px-4 py-3.5">
-                  <Icon.Refresh width={15} height={15} className="animate-spin text-accent" />
-                  <span className="text-[13.5px] text-ink">{making}</span>
-                  <span className="ml-auto text-[11.5px] text-ink-faint">free, on your PC</span>
-                </div>
+                <FilmLeader stage={making.stage} say={making.say} progress={making.progress} />
               )}
               {makeError && !making && (
                 <div className="flex flex-wrap items-center gap-3 px-4 py-3.5">
@@ -969,19 +1115,13 @@ export function SeedanceStudio() {
                 </div>
               )}
               {made && !making && (
-                <div className="grid gap-3 p-3 lg:grid-cols-[1fr_280px]">
-                  <video src={made.url} controls playsInline className="w-full rounded-xl bg-black" />
-                  <div className="space-y-2 text-[12.5px] text-ink-muted">
-                    <b className="block text-[15px] font-semibold text-ink">Your music video</b>
-                    <p>{made.note}</p>
-                    <a href={made.url} download className="flex min-h-[42px] items-center justify-center rounded-lg border border-line text-[12.5px] font-medium text-ink hover:bg-panel-2">
-                      Download
-                    </a>
-                    <button type="button" onClick={() => void makeVideo()} className="flex min-h-[42px] w-full items-center justify-center rounded-lg border border-line text-[12.5px] font-medium text-ink hover:bg-panel-2">
-                      Make it again with my changes
-                    </button>
-                    <p className="text-[11px] text-ink-faint">Pieces already made are kept — only what you changed is made again.</p>
-                  </div>
+                <div className="py-4">
+                  <PeelResult edit={made.edit} finish={made.finish} styleName={made.styleName}>
+                    <a className="fxs-go" href={made.edit.url} download={`${reel.name || "my video"} - ${made.styleName}.mp4`}>Save my video</a>
+                    <button type="button" className="fxs-ghost" onClick={() => void makeVideo()}>Make it again with my changes</button>
+                    <button type="button" className="fxs-ghost" onClick={() => setBrowsing(true)}>Try another style</button>
+                    <p className="w-full text-[14px] text-ink-muted">{made.note}. Pieces already made are kept: only what you changed is made again.</p>
+                  </PeelResult>
                 </div>
               )}
             </section>
@@ -1006,7 +1146,7 @@ export function SeedanceStudio() {
 
             <aside className="overflow-hidden rounded-[18px] border border-line bg-gradient-to-b from-panel to-panel-2">
               <div className="flex items-baseline gap-2 border-b border-line px-4 py-3.5">
-                <h2 className="text-[10.5px] font-bold uppercase tracking-[0.11em] text-ink-faint">
+                <h2 className="mvd-serif">
                   Style
                 </h2>
                 <div className="mvd-shape ml-auto flex shrink-0 overflow-hidden rounded-lg border border-line">
@@ -1025,8 +1165,11 @@ export function SeedanceStudio() {
                 </div>
               </div>
               <div className="px-4 pb-4">
+                <button type="button" onClick={() => setBrowsing(true)} className="mt-3 flex min-h-[48px] w-full items-center justify-center rounded-xl bg-[var(--mvd-amber)] px-4 text-[15px] font-bold text-[#1a1206]">
+                  Watch every VFX editing style
+                </button>
                 <FilmSetup
-                  own={reelSetup(reel)}
+                  own={{ ...reelSetup(reel), ...(reel.story ? { look: directing.look, cut: presetOfReel().id } : {}) }}
                   presets={presets}
                   bpm={bpm}
                   onLook={(look) => patch({ look: look ?? undefined })}
@@ -1039,14 +1182,16 @@ export function SeedanceStudio() {
                 <p className="sr-only">This reel: {reelLine}</p>
 
                 {/* The shortcuts live beside the film, where the hands are. */}
-                <dl className="mvd-keys mt-4 hidden border-t border-line pt-3.5 sm:block">
+                <details className="mt-4 hidden border-t border-line pt-1 sm:block">
+                <summary className="flex min-h-[44px] cursor-pointer items-center text-[15px] font-semibold text-ink-muted hover:text-ink">Keyboard shortcuts</summary>
+                <dl className="mvd-keys pt-2">
                   <div>
                     <dt>space</dt>
                     <dd>play or pause</dd>
                   </div>
                   <div>
                     <dt>← →</dt>
-                    <dd>scrub a second — shift for five</dd>
+                    <dd>scrub a second (shift for five)</dd>
                   </div>
                   <div>
                     <dt>, .</dt>
@@ -1061,6 +1206,7 @@ export function SeedanceStudio() {
                     <dd>nudge the lip-sync range you picked</dd>
                   </div>
                 </dl>
+                </details>
               </div>
             </aside>
           </div>
@@ -1087,6 +1233,19 @@ export function SeedanceStudio() {
             onClearSong={clearSong}
           />
 
+          <section className="rounded-[18px] border border-line bg-panel p-4" aria-label="Where the effects land">
+            <div className="flex flex-wrap items-center gap-3">
+              <h2 className="text-[17px] font-semibold text-ink">Where the effects land</h2>
+              <p className="order-last basis-full text-[14px] text-ink-muted sm:order-none sm:min-w-0 sm:flex-1 sm:basis-0">Placed on the drops, the quiet parts and what is really in each shot. Open a shot to choose its effects yourself.</p>
+              <button type="button" disabled={!!planning} onClick={() => void showPlan()} className="min-h-[44px] rounded-xl border border-line px-4 text-[14px] font-semibold text-ink hover:bg-panel-2 disabled:opacity-60">
+                {planning ? planning : planned || made ? "Place them again" : "Show me"}
+              </button>
+            </div>
+            {(planned ?? made?.finish) && (
+              <div className="mt-3"><EffectLanes edl={(planned ?? made!.finish).edl} broll={(planned ?? made!.finish).broll} clean={(planned ?? made!.finish).vfx?.clean} onSeek={scrub} /></div>
+            )}
+          </section>
+
           {liveScore && (
             <ScoreSheet
               score={liveScore}
@@ -1111,7 +1270,7 @@ export function SeedanceStudio() {
         </div>
 
         {target && (
-          <div className="fixed inset-0 z-50 bg-canvas lg:static lg:z-auto lg:w-[400px] lg:shrink-0 lg:bg-transparent">
+          <div className="fixed inset-0 z-50 bg-canvas lg:sticky lg:inset-auto lg:top-[53px] lg:z-auto lg:h-[calc(100dvh-53px)] lg:w-[400px] lg:shrink-0 lg:self-start lg:bg-transparent">
             <PromptSheet
               reel={reel}
               target={target}
@@ -1165,10 +1324,41 @@ export function SeedanceStudio() {
           e.target.value = "";
         }}
       />
+      {lookOpen && (
+        <div className={`mvc mvd-styles ${h3Serif.variable} ${isaBody.variable}`}>
+          <StylePicker
+            tab="look" onTab={(t) => { if (t !== "look") { setLookOpen(false); setBrowsing(true); } }} presets={presets} presetId={reel.cut ?? presetOfReel().id} look={reel.look ?? "auto"} bpm={bpm}
+            songLabel={reel.song?.name} history={[]} onTried={() => {}} onPickCut={(cut) => patch({ cut })} onPickLook={(look) => { patch({ look: look === "auto" ? undefined : look }); setLookOpen(false); }}
+            onSurprise={() => { const s = shuffleStyles(presets, { presetId: reel.cut ?? presetOfReel().id, look: directing.look }); patch({ cut: s.presetId, look: s.look }); setLookOpen(false); }} onClose={() => setLookOpen(false)}
+          />
+        </div>
+      )}
+      {browsing && (
+        <div className={`mvc mvd-styles ${h3Serif.variable} ${isaBody.variable}`} role="dialog" aria-modal="true" aria-label="VFX editing styles">
+          <div className="fxs-topbar"><button type="button" className="fxs-ghost" onClick={() => setBrowsing(false)}>← Back to Director</button></div>
+          <StyleStage
+            library={library}
+            song={feel}
+            selectedId={reel.cut ? specOf(reel.cut).a : ""}
+            own={async () => {
+              const r = reelRef.current;
+              if (!r.song?.url || !r.clips?.length) return null;
+              const map = await songMap();
+              return map ? { clips: r.clips, map, song: await (await fetch(r.song.url)).blob(), title: r.name } : null;
+            }}
+            onUse={(p) => {
+              patch({ cut: p.id });
+              setPlanned(null);
+              setBrowsing(false);
+              say(`${p.name} is on the whole video. Press Make my video to see it.`);
+            }}
+          />
+        </div>
+      )}
       {reel.song?.url && <audio ref={audioRef} src={reel.song.url} className="hidden" />}
       <span className="sr-only" aria-live="polite">
         {notice ?? `Playhead at ${timecode(playheadSec, true)}`}
       </span>
-    </div>
+    </main>
   );
 }

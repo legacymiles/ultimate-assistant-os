@@ -17,7 +17,7 @@ import { useRef } from "react";
 import { SINGS, blockSkin, secs } from "@/lib/seedance/constants";
 import { overrideCount, paletteOf, posterOf } from "@/lib/seedance/prompt";
 import { MAX_BLOCK_SEC, MAX_LIP_SEC, MIN_BLOCK_SEC, MIN_LIP_SEC } from "@/lib/seedance/reel";
-import type { LipRange, PlacedPrompt } from "@/lib/seedance/types";
+import type { LipRange, PlacedPrompt, UserClip } from "@/lib/seedance/types";
 import { MIN_DIRECTION_SEC, pacing, type DirectionBlock } from "@/lib/seedance/direction/vfxBlocks";
 import type { CinemaSelection } from "@/lib/studio/cinema";
 import { Icon } from "../icons";
@@ -71,6 +71,7 @@ function TrimHandle({
 
 export function VideoBlockView({
   placed,
+  clips,
   cinema,
   selected,
   pxPerSec,
@@ -83,6 +84,8 @@ export function VideoBlockView({
   onDelete,
 }: {
   placed: PlacedPrompt;
+  /** The person's own videos, for the frame a shot made from one wears. */
+  clips?: UserClip[];
   cinema: CinemaSelection;
   selected: boolean;
   pxPerSec: number;
@@ -98,7 +101,7 @@ export function VideoBlockView({
   const { block, startSec, durationSec, lipSynced, lipSec } = placed;
   const skin = blockSkin(lipSynced);
   const width = Math.max(22, durationSec * pxPerSec);
-  const poster = posterOf(block);
+  const poster = posterOf(block, clips);
   const palette = paletteOf(cinema);
   const overrides = overrideCount(block);
   const empty = !block.prompt.trim();
@@ -174,61 +177,63 @@ export function VideoBlockView({
             onDelete();
           }
         }}
-        aria-label={`Shot at ${secs(startSec)}, ${secs(durationSec)} long${
+        aria-label={`${width >= 40 ? `${secs(durationSec)} ` : ""}${block.prompt ? `${showPrompt ? "" : "Shot: "}${block.prompt}` : "Write this shot"}, at ${secs(startSec)}${
           lipSynced ? ", lip synced" : ""
-        }. ${block.prompt || "no prompt yet"}`}
+        }`}
         aria-pressed={selected}
-        className="absolute inset-0 z-10 cursor-grab touch-none text-left active:cursor-grabbing focus-visible:outline-none"
-      />
+        className="absolute inset-0 z-10 flex cursor-grab touch-none flex-col text-left active:cursor-grabbing focus-visible:outline-none"
+      >
 
-      <div className="pointer-events-none relative z-[5] flex min-w-0 items-center gap-1 px-2 pt-1.5">
-        {width >= 54 && (
+        <span className="pointer-events-none relative z-[5] flex min-w-0 items-center gap-1 px-2 pt-1.5">
+          {width >= 54 && (
+            <span
+              className="flex shrink-0 items-center gap-1 text-[9px] font-semibold uppercase tracking-[0.08em]"
+              style={{ color: skin.text }}
+            >
+              {lipSynced && <Icon.Mic width={9} height={9} />}
+              {roomy ? skin.label : null}
+            </span>
+          )}
+          {width >= 40 && <span className="ml-auto shrink-0 text-[9px] font-medium tabular-nums text-ink-muted">
+            {secs(durationSec)}
+          </span>}
+        </span>
+
+        {!showPrompt && width >= 34 && <span className="pointer-events-none relative z-[5] px-1 text-[11px] leading-tight text-ink-faint">Shot</span>}
+        {showPrompt && (
           <span
-            className="flex shrink-0 items-center gap-1 text-[9px] font-semibold uppercase tracking-[0.08em]"
-            style={{ color: skin.text }}
+            className={
+              "pointer-events-none relative z-[5] mt-0.5 line-clamp-2 px-2 text-[11px] leading-[1.25] " +
+              (empty ? "text-ink-faint" : "text-ink")
+            }
           >
-            {lipSynced && <Icon.Mic width={9} height={9} />}
-            {roomy ? skin.label : null}
+            {empty ? "Write this shot" : block.prompt}
           </span>
         )}
-        <span className="ml-auto shrink-0 text-[9px] font-medium tabular-nums text-ink-muted">
-          {secs(durationSec)}
-        </span>
-      </div>
 
-      {showPrompt && (
-        <p
-          className={
-            "pointer-events-none relative z-[5] mt-0.5 line-clamp-2 px-2 text-[11px] leading-[1.25] " +
-            (empty ? "text-ink-faint" : "text-ink")
-          }
-        >
-          {empty ? "Write this shot" : block.prompt}
-        </p>
-      )}
-
-      {roomy && (overrides > 0 || block.status !== "idle" || lipSec > 0) && (
-        <div className="pointer-events-none relative z-[5] mt-auto flex items-center gap-1 px-2 pb-1.5">
-          {lipSec > 0 && (
-            <span className="text-[9px] font-medium tabular-nums" style={{ color: SINGS.text }}>
-              {secs(lipSec)} sung
-            </span>
-          )}
-          {overrides > 0 && (
-            <span className="rounded bg-black/40 px-1 py-px text-[9px] font-medium tabular-nums text-ink-muted">
-              {overrides} own
-            </span>
-          )}
-          {block.status === "done" && (
-            <span className="ml-auto text-[9px] font-medium text-ink-muted">
-              {block.engine === "seedance" ? "rendered" : "stand-in"}
-            </span>
-          )}
-          {block.status === "error" && (
-            <span className="ml-auto text-[9px] font-medium text-red-400">failed</span>
-          )}
-        </div>
-      )}
+        {roomy && (overrides > 0 || block.status !== "idle" || lipSec > 0) && (
+          <span className="pointer-events-none relative z-[5] mt-auto flex items-center gap-1 px-2 pb-1.5">
+            {lipSec > 0 && (
+              <span className="text-[9px] font-medium tabular-nums" style={{ color: SINGS.text }}>
+                {secs(lipSec)} sung
+              </span>
+            )}
+            {overrides > 0 && (
+              <span className="rounded bg-black/40 px-1 py-px text-[9px] font-medium tabular-nums text-ink-muted">
+                {overrides} own
+              </span>
+            )}
+            {block.status === "done" && (
+              <span className="ml-auto text-[9px] font-medium text-ink-muted">
+                {block.engine === "seedance" ? "rendered" : "stand-in"}
+              </span>
+            )}
+            {block.status === "error" && (
+              <span className="ml-auto text-[9px] font-medium text-red-400">failed</span>
+            )}
+          </span>
+        )}
+      </button>
 
       {palette && (
         <span aria-hidden className="absolute inset-x-0 bottom-0 z-[6] flex h-[3px] overflow-hidden">
@@ -249,7 +254,7 @@ export function VideoBlockView({
         />
       )}
 
-      {width >= 64 && (
+      {width >= 72 && (
         <button
           type="button"
           onClick={(e) => {
@@ -258,7 +263,7 @@ export function VideoBlockView({
           }}
           aria-label="Add a prompt after this one"
           title="Add a prompt after this one"
-          className="sd-split absolute right-1 top-1 z-30 flex h-4 w-4 items-center justify-center rounded border border-line bg-canvas/85 text-ink-muted opacity-0 transition hover:border-accent hover:text-accent focus-visible:opacity-100"
+          className="sd-split absolute right-1 top-1 z-30 flex h-6 w-6 items-center justify-center rounded border border-line bg-canvas/85 text-ink-muted opacity-0 transition hover:border-accent hover:text-accent focus-visible:opacity-100"
         >
           <Icon.Plus width={10} height={10} />
         </button>

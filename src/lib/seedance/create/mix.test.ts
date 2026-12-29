@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { BUILT_IN_PRESETS } from "../presets/library";
+import { BUILT_IN_PRESETS, builtInById } from "../presets/library";
 import { publishedPresets, emptyPresetState } from "../presets/registry";
 import { cutsPerMinute } from "./styles";
 import { describeMix, idOf, isMixId, mixId, mixLabel, mixPresets, parseMixId, resolveMix, specOf } from "./mix";
 
-const byId = (id: string) => BUILT_IN_PRESETS.find((p) => p.id === id)!;
+const byId = (id: string) => builtInById(id)!;
 const LTL = byId("larger-than-life");
 const RAW = byId("raw-kinetic");
 

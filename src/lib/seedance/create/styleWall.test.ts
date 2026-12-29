@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { BUILT_IN_PRESETS } from "../presets/library";
+import { BUILT_IN_PRESETS, builtInById } from "../presets/library";
 import { DIRECTOR_STYLES } from "../presets/directors";
 import { cameraOf, energyOf, audioIntensity, fitFor, flowOf, hasSteadyBeat, matches, rankForSong, songFeel, tagsOf, worldOf } from "./styleWall";
 
-const byId = (id: string) => BUILT_IN_PRESETS.find((p) => p.id === id)!;
+const byId = (id: string) => builtInById(id)!;
 
 describe("the director library the wall shows", () => {
-  it("has at least 25 new director styles on top of the first eight", () => {
+  it("has the 30 VFX editing styles and every director style", () => {
     expect(DIRECTOR_STYLES.length).toBeGreaterThanOrEqual(25);
-    expect(BUILT_IN_PRESETS.length).toBe(8 + DIRECTOR_STYLES.length);
+    expect(BUILT_IN_PRESETS.length).toBe(30 + DIRECTOR_STYLES.length);
   });
 
   it("covers every kind the owner asked for: wild camera, smooth morphs, heavy VFX, painted looks", () => {
