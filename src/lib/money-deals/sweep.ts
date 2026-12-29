@@ -166,3 +166,35 @@ export function saleKindOf(text: string): SaleKind {
   if (/foreclos|trustee sale|auction\.com/.test(t)) return "foreclosure";
   return "other";
 }
+
+/**
+ * Rows from a site on the source list only. Some search engines ignore a
+ * "site:a OR site:b" group and answer with whatever ranks for the zip (zip-code
+ * maps, city guides); those rows are not deals, so they are dropped here.
+ */
+export function onListOnly(rows: SweepRow[]): SweepRow[] {
+  return rows.filter((r) => r.sourceId != null);
+}
+
+/**
+ * When the grouped queries came back thin, ask one site at a time — every
+ * engine honours a single `site:`. National and state-wide sources go first
+ * because they hold listings for any zip; sites already in the rows are skipped.
+ */
+export function followUpQueries(
+  sources: Source[],
+  terms: string,
+  rows: SweepRow[],
+  max = 8,
+): { q: string; hosts: string[] }[] {
+  const have = new Set(rows.map((r) => r.host));
+  const rank = (s: Source) => (s.scope === "national" ? 0 : s.scope === "state" ? 1 : 2);
+  const hosts: string[] = [];
+  for (const s of [...sources].filter((s) => !s.paused).sort((a, b) => rank(a) - rank(b))) {
+    const h = hostOf(s.url);
+    if (!h || have.has(h) || hosts.includes(h)) continue;
+    hosts.push(h);
+    if (hosts.length >= max) break;
+  }
+  return hosts.map((h) => ({ q: `${terms.trim()} site:${h}`, hosts: [h] }));
+}

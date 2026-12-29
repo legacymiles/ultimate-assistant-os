@@ -12,7 +12,7 @@ import {
   type SurplusLot,
 } from "@/lib/money-deals/feeds";
 import { cleanZip } from "@/lib/money-deals/sources";
-import { calendarQueries, saleKindOf, sweepQueries, toSweepRows } from "@/lib/money-deals/sweep";
+import { calendarQueries, followUpQueries, onListOnly, saleKindOf, sweepQueries, toSweepRows } from "@/lib/money-deals/sweep";
 import { reportServer } from "@/lib/site-errors/store";
 
 export const runtime = "nodejs";
@@ -195,7 +195,21 @@ export async function GET(req: Request) {
       if (!results.length && failed.length === settled.length && settled.length) {
         return NextResponse.json({ error: "The search service did not answer. Every source still opens from the list — or try again in a minute." }, { status: 502 });
       }
-      return NextResponse.json({ rows: toSweepRows(results, pool), searched: queries.flatMap((x) => x.hosts).length, partial: failed.length > 0 });
+      let rows = onListOnly(toSweepRows(results, pool));
+      let searched = queries.flatMap((x) => x.hosts).length;
+      let partial = failed.length > 0;
+      // Some engines ignore the grouped site: filter and answer with zip maps;
+      // when the first pass is thin, ask the strongest sources one site at a time.
+      if (rows.length < 12) {
+        const more = followUpQueries(pool, terms, rows, 8);
+        const again = await Promise.allSettled(more.map((x) => searchWeb(x.q, { app: "money-deals", limit: 6 })));
+        again.forEach((r) => r.status === "rejected" && void reportServer(r.reason, "money-deals/sweep-follow-up"));
+        const extra = again.flatMap((r) => (r.status === "fulfilled" ? r.value.results : []));
+        rows = onListOnly(toSweepRows([...results, ...extra], pool));
+        searched += more.length;
+        partial = partial || again.some((r) => r.status === "rejected");
+      }
+      return NextResponse.json({ rows, searched, partial });
     }
     const county = (u.searchParams.get("county") ?? "").trim();
     const state = (u.searchParams.get("state") ?? "").trim();
