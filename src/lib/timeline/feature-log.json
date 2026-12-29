@@ -1,5 +1,32 @@
 [
  {
+  "id": "4d0c7ebb:jarvis",
+  "date": "2026-12-29",
+  "slug": "jarvis",
+  "title": "Put it live really publishes, done by the PC helper",
+  "detail": "- The helper saves, merges with the newest site, opens and merges the pull request, and says live only once the site has updated. The builder is never given git. - Unchecked work offers Check it instead. Key files are refused; changes that reach past the page are named and asked about once more.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "4d0c7ebb:app-builder",
+  "date": "2026-12-29",
+  "slug": "app-builder",
+  "title": "Put it live really publishes, done by the PC helper",
+  "detail": "- The helper saves, merges with the newest site, opens and merges the pull request, and says live only once the site has updated. The builder is never given git. - Unchecked work offers Check it instead. Key files are refused; changes that reach past the page are named and asked about once more.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "4d0c7ebb:projects-timeline",
+  "date": "2026-12-29",
+  "slug": "projects-timeline",
+  "title": "Put it live really publishes, done by the PC helper",
+  "detail": "- The helper saves, merges with the newest site, opens and merges the pull request, and says live only once the site has updated. The builder is never given git. - Unchecked work offers Check it instead. Key files are refused; changes that reach past the page are named and asked about once more.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "f1a40c88:seedance-studio",
   "date": "2026-12-29",
   "slug": "seedance-studio",
