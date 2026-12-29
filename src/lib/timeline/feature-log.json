@@ -1,5 +1,23 @@
 [
  {
+  "id": "a9a53d74:jarvis",
+  "date": "2026-12-29",
+  "slug": "jarvis",
+  "title": "The free text model answers short calls again, and Claude Code can read the error log",
+  "detail": "INTELLECT-4 (free) refuses any call that switches its thinking off (400 \"Reasoning is mandatory\"). Every capped call carried that switch, so the free text rung was skipped. The provider now decides per model: one that must think gets its lightest effort and room to think in.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "a9a53d74:projects-timeline",
+  "date": "2026-12-29",
+  "slug": "projects-timeline",
+  "title": "The free text model answers short calls again, and Claude Code can read the error log",
+  "detail": "INTELLECT-4 (free) refuses any call that switches its thinking off (400 \"Reasoning is mandatory\"). Every capped call carried that switch, so the free text rung was skipped. The provider now decides per model: one that must think gets its lightest effort and room to think in.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "7ff262a5:jarvis",
   "date": "2026-12-29",
   "slug": "jarvis",
