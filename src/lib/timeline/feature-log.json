@@ -1,5 +1,14 @@
 [
  {
+  "id": "25ad237c:money-deals",
+  "date": "2026-12-28",
+  "slug": "money-deals",
+  "title": "Deal Scout's zip row wraps on a phone so Change zip is always on screen",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "ac821d8e:money-deals",
   "date": "2026-12-28",
   "slug": "money-deals",
