@@ -1,0 +1,118 @@
+{
+  "app": "Custom Video Swap — the casting popup, round 2 (faces side by side)",
+  "request": "I wanna say use Brandy my persona and use this video and make a video of her as the lady in this video dancing. Or I could call the workflow by name. This needs a pop up page for when users are prompting for these videos in a chat and the personas, characters images etc are being requested and added to the place holders. First frame of video shown as a preview. Placeholders with up to 4 main in the video — original vs new. It will show the names of the people u are adding or make up names users can change. || Round 2, owner: \"im not sure can u try again .. i want to see people who will be swapping side by side\" — round 1 never showed the person FROM THE CLIP as a face, only a name, so the pairs were never side by side.",
+  "personality": {
+    "for": "a creator who already shot the video and now wants different people in it",
+    "feeling": [
+      "face-to-face",
+      "even-handed",
+      "certain"
+    ],
+    "metaphor": "two headshots laid next to each other under the same softbox — you cannot judge a recast until both people are the same size in the same light",
+    "voice": "a casting director holding up two photographs: this one, or this one"
+  },
+  "lead": {
+    "skill": "cinematic-ui",
+    "why": "the comparison IS a film-grade problem — matched size, matched key light and a matched frame are exactly what makes two faces readable as the same role, and that is lighting and framing, not layout decoration"
+  },
+  "specialists": [
+    "webgl-trail-reveal",
+    "animate",
+    "promo-poster"
+  ],
+  "layout": "split-diptych",
+  "directions": [
+    {
+      "name": "D · Face to face",
+      "layout": "split-diptych",
+      "lead": "cinematic-ui"
+    },
+    {
+      "name": "E · The line-up",
+      "layout": "horizontal-gallery",
+      "lead": "taste-skill"
+    },
+    {
+      "name": "F · The wipe",
+      "layout": "morphing-object",
+      "lead": "interactive-web-studio"
+    }
+  ],
+  "references": [
+    {
+      "url": "https://www.awwwards.com/inspiration_search/film-tv/",
+      "took": "looked at the Film & TV nominees wall (SERIOUS.BUSINESS, Studio Freight, Lynksen, Magnetism): the winning film sites letterbox their media and set credits as a dense typographic slate beside it — took the matched-frame-plus-slate pairing, now applied per FACE rather than per page"
+    },
+    {
+      "url": "https://21st.dev/community/components/s/comparison",
+      "took": "the Comparisons category (31 components): every one of them makes the two things identical in size and frame and puts the only difference on a draggable seam — took the seam as the signature and the matched frame as the rule"
+    },
+    {
+      "url": "https://motion-primitives.com/docs/animated-group",
+      "took": "AnimatedGroup blur-slide with per-item variants — took it so the pairs arrive one after another, left face then right face, instead of the whole sheet appearing at once"
+    }
+  ],
+  "assets": [
+    {
+      "skill": "webgl-trail-reveal",
+      "makes": "the seam: drag across one portrait and the new person takes over the old inside a single face, so the comparison happens in one picture"
+    },
+    {
+      "skill": "promo-poster",
+      "makes": "the empty-chair plate for a role nobody has cast yet, so a waiting slot is a designed object and not a dashed box"
+    },
+    {
+      "skill": "animate",
+      "makes": "the shutter beat — both faces of a pair snap into the same frame together, never one after the other"
+    }
+  ],
+  "signature": "the two faces of a pair are always the same size in the same light, and the seam between them is draggable — push it right and the new person takes the whole frame",
+  "components": [
+    {
+      "name": "Persona picker — animated dropdown with layout morph",
+      "registry": "motion-primitives",
+      "job": "dropdown"
+    },
+    {
+      "name": "Call the workflow by name — command palette (gflow, custom video swap, video studio)",
+      "registry": "cmdk",
+      "job": "command"
+    },
+    {
+      "name": "The popup itself — Vaul drawer, sheet on a phone, centred on a laptop",
+      "registry": "vaul",
+      "job": "drawer"
+    },
+    {
+      "name": "The seam between two faces — comparison slider",
+      "registry": "21st",
+      "job": "media"
+    },
+    {
+      "name": "Pairs arrive one after another — AnimatedGroup blur-slide",
+      "registry": "motion-primitives",
+      "job": "list"
+    },
+    {
+      "name": "Render queue as a Status Island that morphs out of the Make it button",
+      "registry": "kokonut",
+      "job": "feedback"
+    },
+    {
+      "name": "Render estimate in minutes — NumberFlow",
+      "registry": "number-flow",
+      "job": "text"
+    }
+  ],
+  "axes": {
+    "ground": "a warm bone seamless cyclorama under one soft key from the left — every face, from the clip or from a persona, is lit by the same lamp so two people can actually be compared",
+    "palette": "bone paper and graphite, with one cast-green that appears only on a complete pair and a terracotta that only ever means this role is still empty",
+    "type": "Instrument Sans at gallery-label scale for every name, Martian Mono for every frame number, timecode and minute",
+    "layout": "two faces at identical size facing each other; the clip itself demoted to a strip above them",
+    "hero": "the pair meeting at the same size in the same light — that equality is the whole hero",
+    "signature": "the draggable seam that lets the new person take over the old inside one portrait",
+    "imagery": "a real crop from the owner's own clip beside the persona's real avatar — never an initial disc, never a grey box",
+    "motion": "a shutter beat: both halves of a pair land together on one click, the seam tracks the finger exactly, nothing drifts"
+  },
+  "dir": "docs/project/design/video-swap-popup"
+}

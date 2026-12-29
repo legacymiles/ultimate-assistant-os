@@ -2599,6 +2599,8 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `src/lib/studio/skills.test.ts`
 - `src/lib/studio/stitchWindows.test.ts`
 - `src/lib/studio/storyboard.test.ts`
+- `src/lib/studio/video-swap/casting.test.ts`
+- `src/lib/studio/video-swap/intent.test.ts`
 - `src/lib/studio/video-swap/plan.test.ts`
 - `src/lib/studio/workflow-maker/blueprint.test.ts`
 - `src/lib/studio/workflows.test.ts`

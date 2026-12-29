@@ -90,9 +90,15 @@ export function useVideoSwap() {
     saveLocal(KEY, saved);
   }, [saved]);
 
-  useEffect(() => () => {
-    if (urlRef.current) URL.revokeObjectURL(urlRef.current);
-  }, []);
+  // The clip's blob url is freed when a NEW clip replaces it (top of setClip)
+  // and never on unmount. Measured on 2026-12-29 with the trace of every
+  // createObjectURL/revokeObjectURL on the page: React's development
+  // double-mount runs an unmount cleanup 1 ms after the first mount, so a
+  // cleanup that revoked here killed the blob while the clip was still being
+  // read — every clip failed with "This browser can't open that clip. Try an
+  // MP4 (H.264)", which reads like a broken file and is not one. The browser
+  // frees the url with the document; what it holds until then is the same File
+  // this hook holds in state anyway.
 
   const draft = saved.draft;
   const meta = saved.meta;
@@ -260,6 +266,40 @@ export function useVideoSwap() {
     [setClip],
   );
 
+  /**
+   * Open on a draft already read out of a sentence — the casting sheet's start.
+   *
+   * startFromSeed cannot do this job: it builds the draft from the ATTACHMENTS
+   * (one person per picture), so a sentence that names people without attaching
+   * their photos ("make Brandy the lady dancing") would open an empty line-up.
+   * The sheet has already read who becomes whom (src/lib/studio/video-swap/
+   * intent.ts) and carries the ids its names are keyed to, so it hands the whole
+   * draft over rather than having it rebuilt and renumbered underneath it.
+   */
+  const loadDraft = useCallback(
+    async (next: SwapDraft, clipFile?: File | null) => {
+      // Filled out against a blank draft, exactly as a draft read back from
+      // this device is. A draft arrives here from a sentence somebody typed,
+      // and a missing `scene` crashed the whole page through checkSwap — the
+      // page the owner was on, not just the sheet.
+      const whole: SwapDraft = {
+        ...blankDraft(),
+        ...next,
+        scene: { ...blankDraft().scene, ...(next?.scene ?? {}) },
+        people: Array.isArray(next?.people) ? next.people : [],
+      };
+      setSaved((s) => ({
+        ...s,
+        view: "compose",
+        jobId: undefined,
+        draft: whole,
+        ...(clipFile ? { still: "", meta: null } : {}),
+      }));
+      if (clipFile) await setClip(clipFile);
+    },
+    [setClip],
+  );
+
   const problems = useMemo(() => checkSwap(draft, meta), [draft, meta]);
   const stages = useMemo(() => pipeline(draft, meta), [draft, meta]);
   const minutes = useMemo(() => totalMinutes(draft, meta), [draft, meta]);
@@ -361,6 +401,7 @@ export function useVideoSwap() {
     setPersonImage,
     setSceneImage,
     startFromSeed,
+    loadDraft,
     send,
     newSwap,
     openSwap: (id: string) => setSaved((s) => ({ ...s, view: "job", jobId: id })),

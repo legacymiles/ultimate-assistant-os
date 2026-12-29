@@ -18,13 +18,16 @@ import "./video-swap.css";
 import { useEffect, useRef } from "react";
 import { Icon } from "../../icons";
 import { useVideoSwap, type SwapSeed } from "@/lib/studio/video-swap/useVideoSwap";
-import { doesScene, doesSwap, isMarked } from "@/lib/studio/video-swap/plan";
+import { SWAP_FOLDER, doesScene, doesSwap, isMarked } from "@/lib/studio/video-swap/plan";
 import { vsFonts } from "./fonts";
 import { ClipStage } from "./ClipStage";
 import { CastPanel } from "./CastPanel";
 import { WorldPanel } from "./WorldPanel";
 import { PipelineDock } from "./PipelineDock";
 import { SwapJob } from "./SwapJob";
+import { CastingHost } from "./CastingHost";
+import { castingRead } from "@/lib/studio/video-swap/chatRead";
+import { JarvisChatDock } from "../../jarvis-chat/JarvisChatDock";
 
 export function VideoSwap({ seed, onClose }: { seed?: SwapSeed | null; onClose?: () => void }) {
   const swap = useVideoSwap();
@@ -123,6 +126,21 @@ export function VideoSwap({ seed, onClose }: { seed?: SwapSeed | null; onClose?:
           <PipelineDock swap={swap} />
         </>
       )}
+
+      {/* The one harness, on the app's own page too — so a change can be SAID
+          ("Brandy is the one on the left") instead of only dragged, and so the
+          model dropdown is here as well. Never a second chat loop: this is
+          JarvisChatPane's dock, lane "swap" (npm run check:chats). */}
+      <JarvisChatDock
+        purpose="swap"
+        queueFolder={SWAP_FOLDER}
+        accent="#2f6b46"
+        brainWhenAlone
+        read={castingRead}
+        label="Ask Jarvis — who becomes who"
+      />
+      {/* And the sheet itself, for a sentence typed right here. */}
+      <CastingHost queueFolder={SWAP_FOLDER} />
     </div>
   );
 }

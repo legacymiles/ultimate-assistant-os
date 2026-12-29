@@ -12,7 +12,16 @@ import { DEFAULT_PURPOSE, isOffLane, laneChips, purposeById, purposeNote, PURPOS
 describe("purposes", () => {
   it("names every page the owner asked for", () => {
     expect(PURPOSES.map((p) => p.id).sort()).toEqual(["assets", "bills", "build-lab", "content", "forms", "library", "main",
-      "motion", "music", "notes", "onboarding", "sourcing", "video", "website"]);
+      "motion", "music", "notes", "onboarding", "sourcing", "swap", "video", "website"]);
+  });
+
+  it("gives the casting lane the sheet's own jobs, and never takes a power away", () => {
+    const swap = purposeById("swap");
+    // Opening the sheet and drawing a face that is not a persona ARE the lane.
+    for (const tool of ["video_swap", "draw_image"]) expect(isOffLane(swap, tool)).toBe(false);
+    // Pushing to GitHub from the casting sheet is off-lane — never refused.
+    expect(isOffLane(swap, "github")).toBe(true);
+    expect(purposeNote(swap)).toContain("Never tell the owner something is not what this chat is for");
   });
 
   it("gives Forms the tools that fill one, and still holds everything else", () => {

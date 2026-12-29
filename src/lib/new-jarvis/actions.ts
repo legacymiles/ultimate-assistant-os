@@ -462,6 +462,12 @@ export function classify(op: BridgeOp): Verdict {
       // (features, the build) is the owner's own tap there.
       return free(`Open "${truncate(String(args.idea ?? "a new app"), 50)}" in App Builder.`);
 
+    case "hub/video_swap":
+      // Opens the casting sheet and nothing else. The render is the owner's own
+      // "Make it" on that sheet, which is where the minutes and the GPU are
+      // spent — gating the sheet would gate reading their own sentence back.
+      return free(`Open the casting sheet for "${truncate(String(args.said ?? "a video swap"), 50)}".`);
+
     case "hub/draw_image":
       // Draws on the owner's own machine, costs nothing, and makes a picture in
       // the answer that they can ignore. Nothing to approve.

@@ -1,0 +1,514 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Custom Video Swap — casting popup (As asked)</title>
+<meta name="mockup-label" content="The light table diptych">
+<meta name="mockup-reading" content="The shot and the cast slate face each other on a lightbox, and grease-pencil arcs across the gutter say who becomes who: inked when cast, marching dashes while waiting.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Oswald:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* tokens.css, inlined so this file stands alone */
+/* Custom Video Swap — the casting popup.
+   Ground: a backlit film light table. Cold white glass bench with the shot lying on it
+   as a lit slide; the room around it in shadow. NOT a dark app. The popup is the lit object.
+   Lead: cinematic-ui.  Palette: slide-film amber + grease-pencil red on lightbox white. */
+:root{
+  /* the room the popup floats in (the chat behind it, dimmed) */
+  --room:#15161a; --room-2:#1c1e23; --scrim:rgba(14,15,18,.72);
+  /* the light table itself */
+  --glass:#f6f5f1;          /* lightbox white, warm not blue */
+  --glass-2:#eceae4;        /* the frosted edge of the bench */
+  --glass-3:#e1ded6;        /* a recessed well / empty slot */
+  --rail:#d3cfc5;           /* hairline on glass */
+  --rail-2:#b9b4a7;
+  /* ink */
+  --ink:#16160f;            /* slate lettering */
+  --ink-2:#56544a;
+  --ink-3:#8b887c;
+  /* the two accents, each with ONE job */
+  --amber:#c8761a;          /* slide film: anything cast, anything ready */
+  --amber-soft:rgba(200,118,26,.13);
+  --pencil:#c6362b;         /* grease pencil: the swap arc, the still-empty role */
+  --pencil-soft:rgba(198,54,43,.1);
+  /* chrome, for the loupe and the slide rails only */
+  --chrome:linear-gradient(180deg,#fdfdfc 0%,#dcdad3 46%,#a8a49a 54%,#f0efeb 100%);
+  --lit:0 0 0 1px rgba(255,255,255,.7) inset, 0 28px 70px -30px rgba(0,0,0,.6);
+  --ease:cubic-bezier(.22,1,.36,1);
+  --r-sheet:20px; --r-slot:10px; --r-pill:999px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{
+  background:
+    radial-gradient(900px 500px at 50% -8%, rgba(255,255,255,.045), transparent 62%),
+    var(--room);
+  color:var(--ink);
+  font:15px/1.45 "Barlow Semi Condensed","Oswald",ui-sans-serif,system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+.mono{font-family:"DM Mono","IBM Plex Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.slate{font-family:"Oswald","Barlow Condensed",ui-sans-serif,sans-serif;text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+/* the chat behind the popup, so every direction shows the popup IN CONTEXT */
+.room-chat{position:fixed;inset:0;padding:22px;color:#8e8c86;font-size:13px;overflow:hidden}
+.room-chat .bub{max-width:min(560px,72vw);background:var(--room-2);border:1px solid rgba(255,255,255,.07);border-radius:16px;padding:12px 15px;margin:0 0 10px}
+.room-chat .bub.me{margin-left:auto;background:#24262c;color:#cfcdc6}
+.room-scrim{position:fixed;inset:0;background:var(--scrim);backdrop-filter:blur(3px)}
+
+</style>
+<style>
+html,body{height:auto;min-height:100%}
+body{font-family:"Oswald","Barlow Condensed",ui-sans-serif,sans-serif;font-weight:300;font-size:16px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+.room-chat{font-size:15px;color:#a5a299}
+.room-chat .bub{padding:10px 15px}
+.room-scrim{background:rgba(14,15,18,.5);backdrop-filter:blur(1px)}
+.stage{position:relative;z-index:2;padding:136px 24px 32px}
+
+/* the lit slide */
+.sheet{max-width:1344px;margin:0 auto;border-radius:var(--r-sheet);background:
+  radial-gradient(70% 60% at 50% 44%,#fffefb 0%,var(--glass) 55%,var(--glass-2) 100%);
+  box-shadow:var(--lit),0 0 90px -10px rgba(255,250,232,.2);border:8px solid var(--glass-2);overflow:hidden}
+
+header{display:flex;align-items:center;gap:22px;padding:14px 26px;border-bottom:1px solid var(--rail)}
+h1{margin:0;font-size:34px;line-height:1;font-weight:700;text-transform:uppercase;letter-spacing:.035em}
+.recog{display:flex;align-items:center;gap:7px;margin-top:6px;font-size:13px;color:var(--ink-2)}
+.recog i{width:8px;height:8px;border-radius:50%;background:var(--amber)}
+.cmd-wrap{margin-left:auto;position:relative}
+.cmd{display:flex;align-items:center;gap:12px;min-height:46px;padding:6px 14px 6px 8px;background:#fffefb;border:1px solid var(--rail-2);border-radius:var(--r-slot);box-shadow:0 2px 0 var(--rail);transition:transform .2s var(--ease),box-shadow .2s var(--ease)}
+.cmd:hover{transform:translateY(-1px);box-shadow:0 4px 0 var(--rail)}
+kbd{font:500 13px "DM Mono",monospace;background:var(--ink);color:var(--glass);border-radius:6px;padding:7px 9px}
+.cmd small{display:block;text-align:left;font-size:11px;color:var(--ink-3);line-height:1.2}
+.cmd span{font-size:15px;text-align:left;line-height:1.3}
+.cmd b{font-weight:500;border-bottom:2px solid var(--amber)}
+.menu{display:none;position:absolute;right:0;top:54px;width:300px;background:#fffefb;border:1px solid var(--rail-2);border-radius:var(--r-slot);box-shadow:0 24px 50px -20px rgba(0,0,0,.45);z-index:20;padding:6px}
+.menu.open{display:block}
+.menu button{display:flex;justify-content:space-between;width:100%;border:0;background:none;padding:10px 12px;border-radius:6px;text-align:left}
+.menu button:hover{background:var(--amber-soft)}
+.close{width:46px;height:46px;border-radius:50%;border:1px solid var(--rail-2);background:none;font-size:18px;transition:.2s var(--ease)}
+.close:hover{background:var(--ink);color:var(--glass);transform:rotate(90deg)}
+
+/* diptych */
+.dip{position:relative;display:grid;grid-template-columns:minmax(0,.92fr) 86px minmax(0,1.3fr);padding:18px 26px 22px}
+.gutter{position:relative}
+.gutter::before{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:1px solid var(--rail);box-shadow:2px 0 0 #fff}
+#arcs{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:6;overflow:visible}
+#arcs path{fill:none;stroke:var(--pencil);stroke-linecap:round;stroke-linejoin:round}
+#arcs .solid{stroke-width:4.5}
+#arcs .solid2{stroke-width:1.5;opacity:.6}
+#arcs .wait{stroke-width:3;stroke-dasharray:11 10;animation:ants 1.1s linear infinite;filter:drop-shadow(0 0 2px rgba(255,255,255,.9))}
+#arcs .halo{stroke:rgba(255,253,246,.75);stroke-width:8}
+#arcs path.hot{stroke-width:6}
+@keyframes ants{to{stroke-dashoffset:-42}}
+
+.label{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0 0 8px;text-transform:uppercase;letter-spacing:.08em;font-size:14px;font-weight:500}
+.label .mono{font-size:11px;color:var(--ink-3);text-transform:none;letter-spacing:0;font-weight:400}
+
+/* the shot */
+.slide{background:#0c0b0a;padding:16px 10px;border-radius:6px;position:relative;box-shadow:0 18px 32px -20px rgba(0,0,0,.55)}
+.edge{position:absolute;left:14px;right:14px;display:flex;justify-content:space-between;font:400 9px "DM Mono",monospace;color:var(--amber);letter-spacing:.14em;line-height:16px}
+.edge.t{top:0}.edge.b{bottom:0}
+.frame{position:relative;aspect-ratio:5/3;container-type:inline-size}
+.frame>svg{display:block;width:100%;height:100%}
+.mk{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;display:grid;place-items:center;background:var(--glass);border:3px solid var(--pencil);color:var(--ink);font:500 16px "DM Mono",monospace;z-index:4;box-shadow:0 3px 10px rgba(0,0,0,.6);transition:transform .2s var(--ease)}
+.mk.cast{background:var(--amber);border-color:#fff;color:#fff}
+.mk.hot,.mk:hover{transform:scale(1.25)}
+
+.loupe{position:absolute;left:37%;top:57%;width:23%;aspect-ratio:1;z-index:5;cursor:grab;touch-action:none}
+.loupe:active{cursor:grabbing}
+.drift{position:absolute;inset:0;animation:drift 11s ease-in-out infinite}
+.ring{position:absolute;inset:0;border-radius:50%;background:var(--chrome);padding:8%;box-shadow:0 18px 26px -8px rgba(0,0,0,.7),0 0 0 1px #6d6a62}
+.ring::after{content:"";position:absolute;inset:6.5%;border-radius:50%;border:2px solid rgba(50,48,42,.55)}
+.lens{position:relative;width:100%;height:100%;border-radius:50%;overflow:hidden}
+.lens svg{width:100%;height:100%;display:block}
+.lens::after{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(ellipse 55% 32% at 36% 22%,rgba(255,255,255,.38),transparent 70%);box-shadow:inset 0 0 18px 6px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,255,255,.3)}
+.stem{position:absolute;left:80%;top:80%;width:36%;height:12%;background:var(--chrome);transform:rotate(45deg);transform-origin:left center;border-radius:8px;box-shadow:0 8px 12px -4px rgba(0,0,0,.7)}
+@keyframes drift{0%,100%{transform:translate(0,0)}33%{transform:translate(-7px,5px)}66%{transform:translate(5px,9px)}}
+
+.file{display:flex;flex-wrap:wrap;gap:6px 18px;margin:10px 2px;font:400 12.5px "DM Mono",monospace;color:var(--ink-2)}
+.file b{font-weight:500;color:var(--ink)}
+.strip{display:flex;gap:4px;background:#0c0b0a;padding:7px;border-radius:6px}
+.strip button{flex:1;min-width:0;padding:0;border:2px solid transparent;border-radius:3px;background:none;position:relative;aspect-ratio:5/3.4;overflow:hidden;opacity:.72;transition:transform .2s var(--ease),opacity .2s}
+.strip button:hover{opacity:1;transform:translateY(-4px)}
+.strip button[aria-pressed=true]{border-color:var(--amber);opacity:1}
+.strip svg{width:100%;height:100%;display:block}
+.strip em{position:absolute;left:3px;bottom:1px;font:400 9px "DM Mono",monospace;color:#fff;font-style:normal;text-shadow:0 1px 2px #000}
+.hint{font-size:13px;color:var(--ink-3);margin:7px 2px 0}
+
+/* cast slate */
+.heads{display:grid;grid-template-columns:30px minmax(0,1fr) 22px minmax(0,1.3fr);gap:10px;font-size:11px;text-transform:uppercase;letter-spacing:.16em;color:var(--ink-3);padding-bottom:5px;border-bottom:2px solid var(--ink)}
+.row{display:grid;grid-template-columns:30px minmax(0,1fr) 22px minmax(0,1.3fr);gap:10px;align-items:center;min-height:82px;border-bottom:1px solid var(--rail);position:relative;transition:background .2s}
+.row:hover{background:linear-gradient(90deg,transparent,var(--amber-soft))}
+.num{font:500 22px "DM Mono",monospace;text-align:center;color:var(--pencil)}
+.row.done .num{color:var(--amber)}
+.name{display:flex;align-items:center;gap:6px;min-width:0}
+.name input{border:0;border-bottom:1px dashed var(--rail-2);background:transparent;padding:0;width:100%;min-width:0;text-transform:uppercase;font-weight:500;font-size:18px;letter-spacing:0;line-height:1.3;text-overflow:ellipsis}
+.name input:hover,.name input:focus{border-bottom:2px solid var(--amber);background:var(--amber-soft)}
+.pen{flex:none;width:14px;height:14px;color:var(--ink-3)}
+.sub{font:400 11px "DM Mono",monospace;color:var(--ink-3);margin-top:2px}
+.arrow{font-family:"DM Mono",monospace;color:var(--ink-3);text-align:center}
+.to{display:flex;align-items:center;gap:11px;min-width:0}
+.to .name input{font-size:25px;font-weight:700;line-height:1.15;letter-spacing:0}
+.disc{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:20px;color:#fff}
+.d1{background:var(--amber)}.d2{background:#2f6d68}.d3{background:#3d4a7a}.d4{background:#8a3b55}
+.status{margin-left:auto;font:500 9px "DM Mono",monospace;letter-spacing:.08em;padding:2px 5px;border:1.5px solid var(--amber);color:#8f5310;border-radius:3px;transform:rotate(-5deg);flex:none}
+.slot{display:flex;flex-direction:column;justify-content:center;gap:1px;width:100%;min-height:60px;padding:7px 12px;background:var(--glass-3);border:0;border-radius:var(--r-slot);box-shadow:inset 0 2px 5px rgba(0,0,0,.13);min-width:0}
+.slot:hover,.slot.over,.slot:focus-within{background:var(--pencil-soft);box-shadow:inset 0 0 0 2px var(--pencil)}
+.slot .name input{font-size:17px}
+.slot label{font-size:13px;color:var(--ink-2);cursor:pointer}
+.slot label u{text-underline-offset:3px}
+.slot.filled{background:var(--amber-soft);box-shadow:inset 0 0 0 2px var(--amber)}
+.row.ghost{min-height:52px}
+.row.ghost .num{color:var(--rail-2)}
+.add{grid-column:2/-1;display:flex;justify-content:space-between;align-items:center;gap:10px;border:0;background:none;padding:12px 0;text-align:left;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-2);transition:color .2s,letter-spacing .3s var(--ease)}
+.add:hover{color:var(--ink);letter-spacing:.11em}
+.add .mono{font-size:11px;text-transform:none;letter-spacing:0;color:var(--ink-3)}
+.made{margin:7px 0 0;font-size:13.5px;color:var(--ink-2)}
+.tick{display:none}
+
+.personas{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px}
+.personas>p{margin:0;width:100%;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3)}
+.chip{display:flex;align-items:center;gap:8px;min-height:44px;padding:4px 13px 4px 4px;border-radius:var(--r-pill);border:1px solid var(--rail-2);background:#fffefb;cursor:grab;transition:transform .2s var(--ease),box-shadow .2s}
+.chip:hover{transform:translateY(-3px) rotate(-1.5deg);box-shadow:0 10px 16px -10px rgba(0,0,0,.5)}
+.chip .disc{width:34px;height:34px;font-size:15px}
+.chip span{text-align:left;line-height:1.15;font-weight:500}
+.chip small{display:block;font:400 10.5px "DM Mono",monospace;color:var(--ink-3)}
+.chip.used{background:transparent;border-style:dashed;cursor:default;color:var(--ink-3)}
+.chip.used .disc{opacity:.45}
+.chip.used:hover{transform:none;box-shadow:none}
+
+.world{display:grid;grid-template-columns:150px minmax(0,1fr);gap:14px;margin-top:16px;padding-top:14px;border-top:2px solid var(--ink)}
+.drop{position:relative;border:0;border-radius:var(--r-slot);overflow:hidden;min-height:104px;padding:0;background:linear-gradient(180deg,#46527a 0%,#c9785a 52%,#f0b76a 66%,#2a2430 67%);color:#fff}
+.drop svg{position:absolute;left:0;right:0;bottom:0;width:100%;height:58%}
+.drop span{position:absolute;inset:6px;border:1.5px dashed rgba(255,255,255,.75);border-radius:7px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px;font-size:13px;line-height:1.2;text-shadow:0 1px 4px #000;transition:inset .2s var(--ease),background .2s}
+.drop:hover span{inset:3px;background:rgba(0,0,0,.25)}
+.wt{font-size:20px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;line-height:1.1}
+.wt small{display:block;font-size:13px;font-weight:300;letter-spacing:0;text-transform:none;color:var(--ink-2)}
+.field{width:100%;margin:8px 0;min-height:42px;border:0;border-bottom:1.5px solid var(--rail-2);background:var(--glass-3);border-radius:6px 6px 0 0;padding:6px 11px;font-size:15px}
+.field:hover,.field:focus{border-bottom-color:var(--amber)}
+.sw{display:flex;align-items:center;gap:10px;border:0;background:none;padding:2px 0;font-size:14px}
+.sw i{width:42px;height:24px;border-radius:99px;background:var(--rail-2);position:relative;transition:background .2s}
+.sw i::after{content:"";position:absolute;width:18px;height:18px;top:3px;left:3px;border-radius:50%;background:var(--chrome);box-shadow:0 1px 3px rgba(0,0,0,.4);transition:transform .25s var(--ease)}
+.sw[aria-checked=true] i{background:var(--amber)}
+.sw[aria-checked=true] i::after{transform:translateX(18px)}
+.sw em{font:400 11px "DM Mono",monospace;font-style:normal;color:var(--ink-3)}
+
+footer{display:flex;align-items:center;gap:22px;padding:14px 26px;background:var(--glass-2);border-top:1px solid var(--rail)}
+.est{font:500 24px "DM Mono",monospace;white-space:nowrap;display:flex;align-items:center}
+.roll{display:inline-block;height:1.3em;overflow:hidden;line-height:1.3em;vertical-align:bottom;width:1ch}
+.roll b{display:block;font-weight:500;animation:roll 1.2s var(--ease) both}
+@keyframes roll{from{transform:translateY(0)}to{transform:translateY(var(--y))}}
+.what{margin:0;color:var(--ink-2);font-size:14.5px;max-width:52ch;line-height:1.35}
+.acts{margin-left:auto;display:flex;gap:12px;flex:none}
+.sec,.go{min-height:52px;border-radius:var(--r-slot);text-transform:uppercase;letter-spacing:.08em;font-weight:500}
+.sec{padding:0 20px;background:transparent;border:1.5px solid var(--ink)}
+.sec:hover{background:var(--ink);color:var(--glass)}
+.go{padding:0 44px;font-size:23px;font-weight:700;border:0;background:var(--amber);color:#17100a;animation:glow 2.6s ease-in-out infinite;transition:transform .2s var(--ease)}
+.go:hover{transform:translateY(-2px)}
+.go:active{transform:translateY(1px)}
+@keyframes glow{0%,100%{box-shadow:0 0 0 2px #fff,0 0 12px 3px rgba(255,196,110,.45)}50%{box-shadow:0 0 0 3px #fff,0 0 34px 11px rgba(255,181,80,.75)}}
+
+@media (max-width:920px){
+  .stage{padding:176px 0 0}
+  .room-chat{padding:14px}
+  .room-chat .bub{max-width:88vw;font-size:14px}
+  .sheet{border-width:0;border-top:5px solid var(--glass-2);border-radius:22px 22px 0 0}
+  .sheet::before{content:"";display:block;width:44px;height:5px;border-radius:9px;background:var(--rail-2);margin:8px auto 0}
+  header{flex-wrap:wrap;gap:12px;padding:10px 16px 14px}
+  header .ttl{flex:1}
+  h1{font-size:27px}
+  .close{order:2}
+  .cmd-wrap{order:3;width:100%;margin:0}
+  .cmd{width:100%}
+  .cmd span{font-size:13.5px}
+  .menu{left:0;right:0;width:auto;top:64px}
+  .dip{display:block;padding:16px 14px 20px}
+  .gutter,#arcs{display:none}
+  .mk{width:28px;height:28px;margin:-14px 0 0 -14px;font-size:14px}
+  .strip{overflow-x:auto}
+  .strip button{flex:0 0 58px}
+  .cast{margin-top:22px}
+  .heads{display:none}
+  .made{margin:8px 0 0}
+  .row{grid-template-columns:30px minmax(0,1fr);gap:4px 10px;padding:22px 0 12px;border-bottom:1px solid var(--rail)}
+  .row .num{grid-row:1/span 3;align-self:start;margin-top:4px}
+  .row .arrow{display:none}
+  .row .from,.row .to,.row .slot{grid-column:2}
+  .row.ghost{padding:4px 0}
+  .row.ghost .num{grid-row:auto;align-self:center;margin:0}
+  .add{grid-column:2;flex-wrap:wrap}
+  .tick{display:block;position:absolute;left:5px;top:-6px;width:20px;height:30px;overflow:visible}
+  .tick path{fill:none;stroke:var(--pencil);stroke-width:3.5;stroke-linecap:round}
+  .tick.w path{stroke-dasharray:6 6;animation:ants 1.6s linear infinite}
+  .world{grid-template-columns:1fr}
+  .drop{min-height:130px}
+  footer{flex-direction:column;align-items:stretch;gap:10px;padding:16px}
+  .est{justify-content:center}
+  .what{text-align:center}
+  .acts{margin:4px 0 0;flex-direction:column-reverse}
+  .go{min-height:58px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .roll b{transform:translateY(var(--y))}
+  .go{box-shadow:0 0 0 2px #fff,0 0 18px 5px rgba(255,190,95,.6)}
+}
+</style>
+</head>
+<body>
+
+<!-- shared drawing: the night dance floor, first frame -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+  <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0e0f1c"/><stop offset=".62" stop-color="#2a1b2c"/><stop offset=".63" stop-color="#1b1116"/><stop offset="1" stop-color="#090709"/></linearGradient>
+  <radialGradient id="key"><stop offset="0" stop-color="#ffc56e" stop-opacity=".9"/><stop offset=".45" stop-color="#d9772a" stop-opacity=".32"/><stop offset="1" stop-color="#d9772a" stop-opacity="0"/></radialGradient>
+  <radialGradient id="cool"><stop offset="0" stop-color="#4f8fb0" stop-opacity=".65"/><stop offset="1" stop-color="#4f8fb0" stop-opacity="0"/></radialGradient>
+  <linearGradient id="skin" x1="0" x2="1"><stop offset="0" stop-color="#5a3526"/><stop offset="1" stop-color="#c98a5c"/></linearGradient>
+  <g id="scene">
+    <rect width="1000" height="600" fill="url(#wall)"/>
+    <ellipse cx="130" cy="150" rx="300" ry="240" fill="url(#cool)"/>
+    <ellipse cx="640" cy="120" rx="420" ry="320" fill="url(#key)"/>
+    <path d="M610 0L330 600H650Z" fill="#ffcf85" opacity=".09"/>
+    <g fill="#ffd9a0"><circle cx="80" cy="90" r="9" opacity=".5"/><circle cx="140" cy="60" r="5" opacity=".7"/><circle cx="250" cy="110" r="13" opacity=".25"/><circle cx="330" cy="50" r="6" opacity=".55"/><circle cx="700" cy="70" r="10" opacity=".35"/><circle cx="905" cy="130" r="7" opacity=".6"/></g>
+    <!-- bar shelf -->
+    <g opacity=".75"><rect x="760" y="170" width="240" height="5" fill="#6b4326"/><g fill="#8a5a30"><rect x="785" y="130" width="14" height="40" rx="5"/><rect x="815" y="118" width="12" height="52" rx="5"/><rect x="850" y="140" width="20" height="30" rx="6"/><rect x="893" y="122" width="13" height="48" rx="5"/><rect x="935" y="135" width="17" height="35" rx="5"/></g></g>
+    <g stroke="#ffb45e" stroke-opacity=".16" fill="none"><path d="M0 410H1000M0 455H1000M0 520H1000M500 378L-100 600M500 378L220 600M500 378L780 600M500 378L1100 600"/></g>
+    <ellipse cx="470" cy="548" rx="200" ry="34" fill="url(#key)" opacity=".8"/>
+    <!-- 2: woman in red -->
+    <ellipse cx="218" cy="262" rx="42" ry="50" fill="#140a0b"/>
+    <ellipse cx="220" cy="272" rx="27" ry="34" fill="url(#skin)"/>
+    <path d="M205 305Q220 318 236 304L262 336L246 420L292 540Q222 562 160 540L196 420L182 334Z" fill="#8f1f27"/>
+    <path d="M250 340Q300 330 318 275" stroke="#9a6144" stroke-width="15" fill="none" stroke-linecap="round"/>
+    <path d="M188 340Q150 380 165 430" stroke="#6d4030" stroke-width="15" fill="none" stroke-linecap="round"/>
+    <path d="M262 336L246 420L292 540" stroke="#ff8a6a" stroke-width="3" fill="none" opacity=".7"/>
+    <!-- 1: lead dancer -->
+    <path d="M440 120Q408 190 420 232Q470 250 524 214Q520 110 478 108Z" fill="#120a09"/>
+    <ellipse cx="470" cy="145" rx="31" ry="39" fill="url(#skin)"/>
+    <path d="M430 200Q478 180 516 202L498 288Q512 320 548 392Q470 432 392 388Q430 322 444 286Z" fill="#d9a441"/>
+    <path d="M435 204Q370 190 352 112" stroke="#a96c49" stroke-width="18" fill="none" stroke-linecap="round"/>
+    <path d="M510 206Q575 240 618 196" stroke="#c4845a" stroke-width="18" fill="none" stroke-linecap="round"/>
+    <path d="M442 400Q430 470 392 540" stroke="#8a5438" stroke-width="26" fill="none" stroke-linecap="round"/>
+    <path d="M498 402Q520 462 500 548" stroke="#b87a52" stroke-width="26" fill="none" stroke-linecap="round"/>
+    <path d="M516 202L498 288Q512 320 548 392" stroke="#ffe3ad" stroke-width="4" fill="none"/>
+    <!-- 3: man at the bar -->
+    <ellipse cx="800" cy="327" rx="30" ry="37" fill="url(#skin)"/>
+    <path d="M769 318Q772 282 802 284Q836 286 831 326Q805 302 769 318Z" fill="#100b0a"/>
+    <path d="M760 378Q800 352 846 376L866 500H748Z" fill="#1f2a3a"/>
+    <path d="M760 385Q722 430 752 462L810 456" stroke="#27354a" stroke-width="24" fill="none" stroke-linecap="round"/>
+    <path d="M846 378L866 500" stroke="#7fb6d6" stroke-width="3" opacity=".6"/>
+    <rect x="806" y="436" width="17" height="24" rx="3" fill="#e9b36a" opacity=".85"/>
+    <rect x="690" y="462" width="310" height="20" fill="#4a2c1b"/><rect x="690" y="462" width="310" height="3" fill="#e0a15c"/><rect x="700" y="482" width="300" height="118" fill="#140d0b"/>
+  </g>
+</defs>
+</svg>
+
+<div class="room-chat" aria-hidden="true">
+  <div class="bub me">use Brandy my persona and use this video and make a video of her as the lady in this video dancing</div>
+  <div class="bub">That's Custom Video Swap. Opening the casting sheet — Brandy's already in.</div>
+</div>
+<div class="room-scrim"></div>
+
+<main class="stage">
+<section class="sheet" role="dialog" aria-label="Custom Video Swap casting sheet">
+  <header>
+    <div class="ttl">
+      <h1>Custom Video Swap</h1>
+      <div class="recog"><i></i>recognised from what you said</div>
+    </div>
+    <div class="cmd-wrap" data-component="shadcn/command">
+      <button class="cmd" id="cmd" aria-haspopup="menu" aria-expanded="false">
+        <kbd>⌘K</kbd>
+        <div><small>Call another workflow by name</small><span>gflow · Music Video Studio · <b>Custom Video Swap</b></span></div>
+        <span aria-hidden="true">▾</span>
+      </button>
+      <div class="menu" id="menu" role="menu">
+        <button role="menuitem">gflow <span>pictures</span></button>
+        <button role="menuitem">Music Video Studio <span>song to film</span></button>
+        <button role="menuitem">Custom Video Swap <span>open now</span></button>
+      </div>
+    </div>
+    <button class="close" aria-label="Close">✕</button>
+  </header>
+
+  <div class="dip" id="dip">
+    <div class="shot">
+      <p class="label">The shot <span class="mono">preview = frame 001</span></p>
+      <div class="slide">
+        <div class="edge t"><span>▸ 1A SAFETY FILM</span><span>FRAME 001 · 00:00:00</span></div>
+        <div class="frame" id="frame">
+          <svg viewBox="0 0 1000 600" role="img" aria-label="First frame: three people on a night dance floor"><use href="#scene"/></svg>
+          <span class="mk cast" data-p="1" style="left:47%;top:24.2%">1</span>
+          <span class="mk" data-p="2" style="left:22%;top:45.3%">2</span>
+          <span class="mk" data-p="3" style="left:80%;top:54.5%">3</span>
+          <div class="loupe" id="loupe" title="Drag the loupe across the frame">
+            <div class="drift">
+              <div class="stem"></div>
+              <div class="ring"><div class="lens"><svg id="zoom" viewBox="410 382 150 150" aria-hidden="true"><use href="#scene"/></svg></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="edge b"><span>DANCE FLOOR · NIGHT</span><span>drag the loupe</span></div>
+      </div>
+      <div class="file"><b>brandy-dance-ref.mp4</b><span>00:12</span><span>1080×1920</span></div>
+      <div class="strip" role="group" aria-label="Choose the preview frame">
+        <button aria-pressed="true" aria-label="Frame 1"><svg viewBox="100 40 800 540"><use href="#scene"/></svg><em>00:00</em></button>
+        <button aria-pressed="false" aria-label="Frame 2"><svg viewBox="140 60 760 515"><use href="#scene"/></svg><em>01:12</em></button>
+        <button aria-pressed="false" aria-label="Frame 3"><svg viewBox="220 60 620 420"><use href="#scene"/></svg><em>03:00</em></button>
+        <button aria-pressed="false" aria-label="Frame 4"><svg viewBox="300 80 420 285"><use href="#scene"/></svg><em>04:12</em></button>
+        <button aria-pressed="false" aria-label="Frame 5"><svg viewBox="0 120 640 435"><use href="#scene"/></svg><em>06:00</em></button>
+        <button aria-pressed="false" aria-label="Frame 6"><svg viewBox="420 150 580 395"><use href="#scene"/></svg><em>07:12</em></button>
+        <button aria-pressed="false" aria-label="Frame 7"><svg viewBox="60 80 700 475"><use href="#scene"/></svg><em>09:00</em></button>
+        <button aria-pressed="false" aria-label="Frame 8"><svg viewBox="260 40 560 380"><use href="#scene"/></svg><em>10:12</em></button>
+      </div>
+      <p class="hint">Pick any of the 8 frames to mark people on.</p>
+    </div>
+
+    <div class="gutter" aria-hidden="true"></div>
+
+    <div class="cast">
+      <p class="label">The cast <span class="mono">1 of 3 cast · up to 4</span></p>
+      <div class="heads"><span></span><span>Original</span><span></span><span>New</span></div>
+
+      <div class="row done" data-p="1">
+        <svg class="tick" viewBox="0 0 20 30" aria-hidden="true"><path d="M11 1C7 9 13 16 9 27M4 21L9 28L15 22"/></svg>
+        <span class="num">1</span>
+        <div class="from"><div class="name"><input value="Lead dancer" aria-label="Name of original person 1">
+          <svg class="pen" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 14l1-4 8-8 3 3-8 8zM9 4l3 3"/></svg></div><div class="sub">in your clip</div></div>
+        <span class="arrow">→</span>
+        <div class="to"><span class="disc d1">B</span>
+          <div style="min-width:0;flex:1"><div class="name"><input value="Brandy" aria-label="Name of new person 1">
+            <svg class="pen" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 14l1-4 8-8 3 3-8 8zM9 4l3 3"/></svg></div><div class="sub">@brandyonline</div></div>
+          <span class="status">CAST</span></div>
+      </div>
+
+      <div class="row" data-p="2">
+        <svg class="tick w" viewBox="0 0 20 30" aria-hidden="true"><path d="M11 1C7 9 13 16 9 27M4 21L9 28L15 22"/></svg>
+        <span class="num">2</span>
+        <div class="from"><div class="name"><input value="Woman in red" aria-label="Name of original person 2">
+          <svg class="pen" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 14l1-4 8-8 3 3-8 8zM9 4l3 3"/></svg></div><div class="sub">waiting</div></div>
+        <span class="arrow">→</span>
+        <div class="slot">
+          <div class="name"><input placeholder="NAME HER" aria-label="Name of new person 2">
+            <svg class="pen" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 14l1-4 8-8 3 3-8 8zM9 4l3 3"/></svg></div>
+          <label><u>Drop a photo</u> · or pick a persona<input type="file" accept="image/*" hidden></label>
+        </div>
+      </div>
+
+      <div class="row" data-p="3">
+        <svg class="tick w" viewBox="0 0 20 30" aria-hidden="true"><path d="M11 1C7 9 13 16 9 27M4 21L9 28L15 22"/></svg>
+        <span class="num">3</span>
+        <div class="from"><div class="name"><input value="Man at the bar" aria-label="Name of original person 3">
+          <svg class="pen" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 14l1-4 8-8 3 3-8 8zM9 4l3 3"/></svg></div><div class="sub">waiting</div></div>
+        <span class="arrow">→</span>
+        <div class="slot">
+          <div class="name"><input placeholder="NAME HIM" aria-label="Name of new person 3">
+            <svg class="pen" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 14l1-4 8-8 3 3-8 8zM9 4l3 3"/></svg></div>
+          <label><u>Drop a photo</u> · or pick a persona<input type="file" accept="image/*" hidden></label>
+        </div>
+      </div>
+
+      <div class="row ghost"><span class="num">4</span><button class="add">+ Someone else in the shot <span class="mono">4 is the maximum</span></button></div>
+      <p class="made">The names on the left are names we made up — change any of them.</p>
+
+      <div class="personas">
+        <p>Your personas — drag one onto a slot</p>
+        <button class="chip used"><span class="disc d1">B</span><span>Brandy<small>@brandyonline · in use</small></span></button>
+        <button class="chip" draggable="true" data-n="Kiara"><span class="disc d2">K</span><span>Kiara<small>@kiara.moves</small></span></button>
+        <button class="chip" draggable="true" data-n="Deen"><span class="disc d3">D</span><span>Deen<small>@deen.after.dark</small></span></button>
+        <button class="chip" draggable="true" data-n="Marisol"><span class="disc d4">M</span><span>Marisol<small>@marisol.sol</small></span></button>
+      </div>
+
+      <div class="world">
+        <button class="drop" aria-label="The world: drop a background image">
+          <svg viewBox="0 0 150 60" preserveAspectRatio="none"><path fill="#231d2b" d="M0 60V30H14V16H28V34H40V8H52V26H70V36H82V14H98V30H112V20H124V38H136V24H150V60Z"/><g fill="#ffd58c"><path d="M17 22h3v3h-3zM44 15h3v3h-3zM45 27h3v3h-3zM87 21h3v3h-3zM115 27h3v3h-3zM140 32h3v3h-3z"/></g></svg>
+          <span>Drop an image</span>
+        </button>
+        <div>
+          <div class="wt">The world<small>Drop an image to change the background of the video, or say it.</small></div>
+          <input class="field" placeholder="rooftop at golden hour, city lights behind her" aria-label="Describe the new background">
+          <button class="sw" role="switch" aria-checked="false" id="keep"><i></i>Keep the original background <em>off</em></button>
+        </div>
+      </div>
+    </div>
+
+    <svg id="arcs" data-standout="grease-pencil swap arcs" aria-hidden="true"></svg>
+  </div>
+
+  <footer>
+    <div class="est" data-component="NumberFlow" aria-label="About 41 minutes on your PC">≈&nbsp;<span class="roll"><b style="--y:-5.2em">0<br>1<br>2<br>3<br>4</b></span><span class="roll"><b style="--y:-1.3em">0<br>1</b></span>&nbsp;min on your PC</div>
+    <p class="what">Viggle swaps the people, H3 builds the new world, then they're composited.</p>
+    <div class="acts"><button class="sec">Send to my PC</button><button class="go">Make it</button></div>
+  </footer>
+</section>
+</main>
+
+<script>
+(function(){
+  var $=function(s,r){return (r||document).querySelector(s)}, all=function(s){return [].slice.call(document.querySelectorAll(s))};
+  var dip=$('#dip'), svg=$('#arcs'), NS='http://www.w3.org/2000/svg';
+  function path(cls,d,p){var e=document.createElementNS(NS,'path');e.setAttribute('class',cls);e.setAttribute('d',d);e.dataset.p=p;svg.appendChild(e)}
+  // a cubic sampled with a little hand wobble
+  function hand(a,c1,c2,b,seed,amp){
+    var d='',n=40;
+    for(var i=0;i<=n;i++){var t=i/n,u=1-t,
+      x=u*u*u*a[0]+3*u*u*t*c1[0]+3*u*t*t*c2[0]+t*t*t*b[0],
+      y=u*u*u*a[1]+3*u*u*t*c1[1]+3*u*t*t*c2[1]+t*t*t*b[1],
+      w=Math.sin(t*Math.PI)*amp;
+      x+=Math.sin(i*.9+seed)*w*.5; y+=(Math.sin(i*.55+seed*2)+Math.sin(i*1.7+seed)*.4)*w;
+      d+=(i?'L':'M')+x.toFixed(1)+' '+y.toFixed(1)}
+    return d;
+  }
+  function draw(){
+    svg.innerHTML=''; var o=dip.getBoundingClientRect(); if(!svg.getBoundingClientRect().width)return;
+    [1,2,3].forEach(function(p){
+      var m=$('.mk[data-p="'+p+'"]').getBoundingClientRect(), r=$('.row[data-p="'+p+'"] .num').getBoundingClientRect();
+      var a=[m.right-o.left-2,m.top-o.top+m.height/2], b=[r.left-o.left-2,r.top-o.top+r.height/2], dx=b[0]-a[0];
+      var lift=p===1?-70:p===2?60:34;
+      var d=hand(a,[a[0]+dx*.42,a[1]+lift],[b[0]-dx*.36,b[1]+(p===1?-22:14)],b,p*1.7,2.2);
+      var head='M'+(b[0]-15)+' '+(b[1]-9)+'L'+b[0]+' '+b[1]+'L'+(b[0]-16)+' '+(b[1]+7);
+      if(p===1){path('halo',d,p);path('solid',d,p);path('solid2',hand(a,[a[0]+dx*.42,a[1]+lift+4],[b[0]-dx*.36,b[1]-18],b,4,3),p);path('solid',head,p)}
+      else{path('wait',d,p);path('solid2',head,p)}
+    });
+  }
+  addEventListener('resize',draw); addEventListener('load',draw); document.fonts&&document.fonts.ready.then(draw); draw();
+
+  all('.row[data-p]').forEach(function(row){
+    var p=row.dataset.p;
+    function hot(on){all('.mk[data-p="'+p+'"],#arcs path[data-p="'+p+'"]:not(.halo)').forEach(function(e){e.classList.toggle('hot',on)})}
+    row.addEventListener('mouseenter',function(){hot(true)}); row.addEventListener('mouseleave',function(){hot(false)});
+  });
+
+  var cmd=$('#cmd'),menu=$('#menu');
+  function openMenu(v){menu.classList.toggle('open',v);cmd.setAttribute('aria-expanded',v)}
+  cmd.onclick=function(){openMenu(!menu.classList.contains('open'))};
+  addEventListener('keydown',function(e){if((e.metaKey||e.ctrlKey)&&e.key==='k'){e.preventDefault();openMenu(true)}if(e.key==='Escape')openMenu(false)});
+
+  $('#keep').onclick=function(){var on=this.getAttribute('aria-checked')!=='true';this.setAttribute('aria-checked',on);$('em',this).textContent=on?'on':'off'};
+
+  var strip=all('.strip button');
+  strip.forEach(function(b){b.onclick=function(){strip.forEach(function(x){x.setAttribute('aria-pressed',x===b)})}});
+
+  all('.chip[draggable]').forEach(function(c){c.addEventListener('dragstart',function(e){e.dataTransfer.setData('text',c.dataset.n)})});
+  all('.slot').forEach(function(s){
+    s.addEventListener('dragover',function(e){e.preventDefault();s.classList.add('over')});
+    s.addEventListener('dragleave',function(){s.classList.remove('over')});
+    s.addEventListener('drop',function(e){e.preventDefault();s.classList.remove('over');var n=e.dataTransfer.getData('text');if(n){$('input',s).value=n;s.classList.add('filled')}});
+  });
+
+  var loupe=$('#loupe'),frame=$('#frame'),zoom=$('#zoom'),held=false;
+  loupe.addEventListener('pointerdown',function(e){held=true;loupe.setPointerCapture(e.pointerId)});
+  loupe.addEventListener('pointerup',function(){held=false});
+  loupe.addEventListener('pointermove',function(e){
+    if(!held)return; var f=frame.getBoundingClientRect(), w=loupe.offsetWidth;
+    var x=Math.max(0,Math.min(f.width-w,e.clientX-f.left-w/2)), y=Math.max(0,Math.min(f.height-w,e.clientY-f.top-w/2));
+    loupe.style.left=x+'px'; loupe.style.top=y+'px';
+    zoom.setAttribute('viewBox',((x+w/2)/f.width*1000-75)+' '+((y+w/2)/f.height*600-75)+' 150 150');
+  });
+})();
+</script>
+</body>
+</html>

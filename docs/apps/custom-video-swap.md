@@ -2,7 +2,7 @@
 
 Route: `/apps/custom-video-swap` · Category: Video · Live
 
-Record reviewed: never — seeded from the edit log on 2026-11-13
+Record reviewed: 2026-12-29
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -15,17 +15,78 @@ Recast any clip. Drop the driving video, a photo of each new character and the n
 
 ## Features
 
-_Seeded from this app's edit log. Rewrite it into plain features the next time the app is edited, then set Record reviewed._
-
-- **Custom Video Swap and Workflow Maker cards with their own screens** — Custom Video Swap: pick the card, drop a clip + new faces + a background, say who becomes who — the screen opens with every upload in its slot (driving video, original → new character with a lit arro…
+- **The casting sheet, opened by a sentence in any chat.** Say "use Brandy my persona and this
+  video and make a video of her as the lady dancing" in the main chat, the Video Studio chat,
+  Content Creator Studio or this app, and the casting sheet comes up over it with Brandy already in
+  a chair. The reading is pure and local (`src/lib/studio/video-swap/casting.ts` →
+  `intent.ts`), so a typed sentence raises the sheet with no model and no wait; a turn carrying the
+  clip goes to the agent instead and the `video_swap` hub tool opens the same sheet with the clip
+  in it. One rule, four doors.
+- **The line-up** (the owner's pick of 2026-12-29, after three earlier directions were rejected with
+  *"i want to see people who will be swapping side by side"*). Everyone in the clip stands in one
+  row in the order they appear left to right; directly underneath each one stands who they become,
+  column for column, joined by a dashed line that turns solid green when the pair is complete. Both
+  halves are REAL faces at the same size: the top is `person.crop`, the face the engine cut out of
+  the clip's own frame, and the bottom is the picture going in. A role nobody is in yet is a drawn
+  empty chair in terracotta, never a grey box.
+- **Called by name, or worked out.** "custom video swap", "video swap", "the swap app" open it
+  outright; a sentence that merely describes the job ("change the background of this clip to a
+  rooftop") opens it on intent and says so. A weak name on its own ("the swap") asks instead of
+  taking over the screen, and naming a DIFFERENT workflow — gflow, Music Video Studio — never
+  opens this one. The sheet's own switcher offers those other doors.
+- **Four pairs, names you can change.** Up to four people (`MAX_CAST`), each with an editable name
+  on both halves — the sheet says "names we made up — change any of them" when it invented them.
+  Past three cast the sheet says plainly that one frame edit masks three cleanly and the fourth may
+  come back soft; nothing is silently dropped.
+- **The first frame as the preview, and a filmstrip to change it.** Eight frames drawn in the
+  browser from the clip already in the tab; tapping one re-marks the frame the whole swap reads
+  from.
+- **Personas dragged in, or tapped in.** The persona strip is the Personas Studio board itself
+  (`social-personas:v1`), never a second copy. Tap or drag a face onto a chair and their avatar
+  becomes the picture going in.
+- **The background slot.** Drop a picture, or describe the world in words, or keep the original.
+- **It says what the run will actually do.** A chair can hold a name without the face having been
+  cut out of the clip yet, and the job would then change the world and leave the people as they
+  are. Rather than let Make it quietly do the wrong thing, the footer says so in those words and
+  offers "Mark them on the frame", which opens the full app where the marking happens.
+- **Say the change instead of dragging it.** The sheet carries the ONE Jarvis harness
+  (`JarvisChatPane`, lane `swap`) — so "Brandy is the one on the left" and "put them on a rooftop"
+  are sentences, and the model dropdown is there with it. The app's own page carries the same chat
+  as a dock. Never a second chat loop: `npm run check:chats`.
+- **The app itself** — pick the card in Jarvis › Studio, drop a clip + new faces + a background, tap
+  each person on the frame where their faces are clearest, and Make it files the job with the clip
+  to In Queue `flow:custom-video-swap`. Viggle swaps the characters, MiniMax H3 turns the
+  background into a living plate, Robust Video Matting lays the people onto it graded to its light,
+  and it comes back as a before | after you drag across. Free, on the owner's own GPU.
 
 ## Must keep working
 
 _The flows a user would notice breaking. Sign-in, data rules, routes and keys are listed from the code below by themselves._
 
+- A sentence in any of the four chats opens the casting sheet, and a persona it names is already in
+  a chair. If the reading breaks, the turn must go to the brain as usual — never swallowed.
+- Both halves of every pair are real faces at the same size. A name-only side is the failure that
+  got the first three designs rejected.
+- Naming another workflow (gflow, Music Video Studio) never opens this sheet.
+- Make it stays off until there is a clip AND either one complete pair or a new world, and says
+  which of the two is missing.
+- Esc and the backdrop close the sheet; the chat behind it is still there.
+- The app's own screen keeps working on its own, with no sheet and no chat: clip → mark → cast →
+  world → Make it.
+- A clip that lands in the sheet really opens: its length and size show, the filmstrip draws, and
+  the chosen frame is the preview. A clip the browser cannot read says so in plain words with Try
+  again and Open the full app, and is logged.
+- One sheet, never two. The Video Studio chat lives inside the Jarvis page, so two hosts are
+  mounted at once; the first one mounted answers and the rest stand down.
+- A pronoun belongs to the person already named: "use Brandy … make a video of HER as the lady
+  dancing" is one pair, not two, and "use Brandy" is Brandy, not "use Brandy".
+
 ## Requested, not built yet
 
-_Nothing waiting._
+- **Mark a face without leaving the sheet.** Today the crop is cut in the full app, so a sentence
+  that casts somebody still has to send the owner to another screen to finish them.
+- The design gates (`npm run design:check`, jury) have not been run against this screen: the
+  bridge's Playwright will not install on this machine (koffi wants CMake).
 
 <!-- code:start -->
 ## From the code

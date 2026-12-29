@@ -21,6 +21,8 @@ import type { JarvisStore } from "@/lib/jarvis/types";
 import type { Profile } from "@/lib/new-dashboard/types";
 import { Icon } from "../icons";
 import { JarvisChatDock } from "../jarvis-chat/JarvisChatDock";
+import { CastingHost } from "../jarvis/video-swap/CastingHost";
+import { castingRead } from "@/lib/studio/video-swap/chatRead";
 import { StudioTab } from "../jarvis/StudioTab";
 import { IdeaReel, WeekRibbon } from "./HomeSections";
 import type { SectionId } from "./ui";
@@ -182,7 +184,10 @@ export function VideoHub({ store, commit, profile, onDashboardChanged, onBack }:
         {/* The one Jarvis chat, on the sections that have none of their own.
             Home and Create already have the deck's chat, so the dock stays
             off there rather than putting two boxes on one screen. */}
-        {!onDeck && <JarvisChatDock purpose="video" accent="#47e8ff" />}
+        {!onDeck && <JarvisChatDock purpose="video" accent="#47e8ff" read={castingRead} />}
+        {/* "make a video of Brandy as the lady dancing" opens the casting sheet
+            over this studio, with Brandy already in a chair. */}
+        <CastingHost />
         {section === "planner" && <PlannerPage {...page} />}
         {section === "library" && <LibraryPage {...page} />}
         {section === "analytics" && <AnalyticsPage {...page} />}

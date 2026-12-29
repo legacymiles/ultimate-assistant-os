@@ -35,7 +35,8 @@ export type PurposeId =
   | "forms"
   | "assets"
   | "music"
-  | "sourcing";
+  | "sourcing"
+  | "swap";
 
 export interface Purpose {
   id: PurposeId;
@@ -88,6 +89,7 @@ export const PURPOSES: Purpose[] = [
     lane: ["shot plans", "renders and clips", "music videos", "engine picks", "the library"],
     tools: [
       ...COMMON,
+      "video_swap",
       "get_video_studio",
       "video_ideas_generate",
       "video_idea_decide",
@@ -189,6 +191,7 @@ export const PURPOSES: Purpose[] = [
       "persona_sample_add",
       "persona_pillars_set",
       "persona_plan",
+      "video_swap",
       "get_video_studio",
       "video_channel_setup",
       "video_ideas_generate",
@@ -348,6 +351,33 @@ export const PURPOSES: Purpose[] = [
       "record_fill",
       "profile_propose",
       "profile_remove",
+    ],
+  },
+  {
+    // The casting sheet that opens over any chat when someone asks to recast a
+    // clip (Custom Video Swap). The sheet itself does the casting; this lane is
+    // the chat strip inside it, so a change can be SAID instead of dragged:
+    // "make Brandy the second dancer too", "put them on a rooftop", "that's not
+    // the lady I meant, the one on the left".
+    //
+    // The owner, 2026-12-29: "make sure the univeral jarvis harnes is connected
+    // it should have llm drop down menu etc" — so the sheet borrows the one
+    // agent through JarvisChatPane and nothing in here is a second chat loop.
+    id: "swap",
+    title: "Casting",
+    tagline: "Say the change. I'll move the line-up.",
+    placeholder: "\"Brandy is the one on the left\" · \"put them on a rooftop\"…",
+    mode: "do",
+    specialty:
+      "casting a video swap: who in the clip becomes whom, what each person is called, which frame is the preview, and what stands behind them. The sheet in front of the owner is the state — read their sentence as an edit to it: a persona named goes into a chair, a name said replaces a made-up one, a described background fills the world. The clip's own people are numbered left to right, so \"the one on the left\" is ①. Four people is the sheet's maximum and three is what one frame edit masks cleanly; say so rather than silently dropping the fourth. Never promise the render — the owner presses Make it",
+    lane: ["who becomes who", "rename a person", "the background", "pick the preview frame", "make it"],
+    tools: [
+      ...COMMON,
+      // A character who is not one of their personas still has to come from
+      // somewhere, and it is free: a face drawn on their own machine, with a
+      // persona's photo as the reference when they asked for "Brandy, but…".
+      "draw_image",
+      "video_swap",
     ],
   },
   {

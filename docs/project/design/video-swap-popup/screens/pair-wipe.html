@@ -1,0 +1,622 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="mockup-label" content="F · The wipe">
+<meta name="mockup-reading" content="Each swap is one portrait with a draggable seam: the person in your clip on the left, who they become on the right.">
+<title>Custom Video Swap · The wipe</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Martian+Mono:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+/* tokens2.css, inlined so this file stands alone */
+/* Custom Video Swap — the casting popup, ROUND 2.
+   The owner: "i want to see people who will be swapping side by side."
+   Ground: a warm bone seamless cyclorama under ONE soft key from the left. Every face —
+   cut from the clip or taken from a persona — is lit by that same lamp, because two people
+   cannot be compared until they are the same size in the same light. That rule IS the design. */
+:root{
+  --room:#17161a; --scrim:rgba(18,17,20,.74);      /* the chat behind, dimmed */
+  --cyc:#f1ece3;        /* seamless paper, warm bone */
+  --cyc-lit:#fbf8f2;    /* where the key lands, upper left */
+  --cyc-fall:#ded7ca;   /* the falloff, lower right */
+  --well:#e3dccf;       /* a recess: an empty role */
+  --rule:#cdc5b5; --rule-2:#a89f8c;
+  --ink:#1b1915; --ink-2:#5c574c; --ink-3:#8d8778;
+  --cast:#2f6b46;       /* ONLY on a complete pair */
+  --cast-soft:rgba(47,107,70,.1);
+  --wait:#b5563a;       /* ONLY on a role still empty */
+  --wait-soft:rgba(181,86,58,.09);
+  --key:radial-gradient(120% 100% at 18% 8%, var(--cyc-lit) 0%, var(--cyc) 46%, var(--cyc-fall) 100%);
+  --lift:0 1px 0 rgba(255,255,255,.7) inset, 0 30px 70px -34px rgba(40,32,20,.65);
+  --ease:cubic-bezier(.22,1,.36,1);
+  --r-sheet:22px; --r-face:14px; --r-pill:999px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+/* the dimmed chat behind is decoration: it must never make the page scroll sideways */
+html{overflow-x:hidden}
+body{
+  background:radial-gradient(900px 480px at 50% -10%, rgba(255,255,255,.04), transparent 62%), var(--room);
+  color:var(--ink);
+  font:15px/1.45 "Instrument Sans",ui-sans-serif,system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+.mono{font-family:"Martian Mono","DM Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.room-chat{position:fixed;top:0;left:0;right:0;bottom:0;width:100%;max-width:100vw;padding:22px;color:#908d86;font-size:14px;overflow:hidden;z-index:0}
+.room-chat .bub{max-width:min(560px,74vw);background:#232227;border:1px solid rgba(255,255,255,.07);border-radius:16px;padding:11px 15px;margin:0 0 10px}
+.room-chat .bub.me{margin-left:auto;background:#2c2b31;color:#d2cfc8}
+.room-scrim{position:fixed;top:0;left:0;right:0;bottom:0;width:100%;max-width:100vw;background:var(--scrim);backdrop-filter:blur(2px);z-index:1}
+.stage{position:relative;z-index:2}
+/* THE RULE, available to every direction: a face frame. Both halves of a pair use it,
+   at the SAME size, with the SAME key light, or the comparison is a lie. */
+.face{position:relative;border-radius:var(--r-face);overflow:hidden;background:#241f29;
+  box-shadow:0 0 0 1px rgba(27,25,21,.14), 0 14px 26px -16px rgba(40,32,20,.7)}
+.face::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(70% 60% at 22% 10%, rgba(255,236,206,.26), transparent 62%)}
+
+</style>
+<style>
+html,body{height:auto;min-height:100%}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.room-scrim{background:rgba(18,17,20,.55);backdrop-filter:none}
+.stage{padding:132px 24px 40px;display:flex;justify-content:center}
+.sheet{width:100%;max-width:1200px;background:var(--key);border-radius:var(--r-sheet);box-shadow:var(--lift);padding:22px 26px 20px}
+.sheet[hidden],.reopen[hidden]{display:none}
+.reopen{position:fixed;right:22px;bottom:22px;z-index:3;border:0;border-radius:var(--r-pill);background:var(--cyc);padding:13px 20px;font-weight:600}
+
+header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;border-bottom:1px solid var(--rule);padding-bottom:16px}
+h1{margin:0;font-size:26px;letter-spacing:-.025em;line-height:1.1}
+.heard{color:var(--ink-2);font-size:13px}
+.cmdwrap{margin-left:auto;position:relative}
+.cmd{display:flex;gap:10px;align-items:center;border:1px solid var(--rule-2);background:var(--cyc-lit);border-radius:var(--r-pill);padding:8px 14px 8px 8px;font-size:13px;text-align:left}
+.cmd:hover{border-color:var(--ink)}
+kbd{font:600 11px "Martian Mono",monospace;background:var(--ink);color:var(--cyc-lit);border-radius:var(--r-pill);padding:5px 9px;white-space:nowrap}
+.menu{position:absolute;right:0;top:calc(100% + 6px);z-index:20;background:var(--cyc-lit);border:1px solid var(--rule-2);border-radius:14px;padding:6px;width:280px;box-shadow:0 20px 40px -18px rgba(40,32,20,.55)}
+.menu[hidden]{display:none}
+.menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:10px 12px;border-radius:9px}
+.menu button:hover,.menu button[aria-selected=true]{background:var(--well)}
+.close{width:40px;height:40px;border-radius:50%;border:1px solid var(--rule);background:none;font-size:17px}
+.close:hover{background:var(--ink);color:var(--cyc-lit)}
+
+.lede{display:flex;justify-content:space-between;gap:8px 20px;flex-wrap:wrap;margin:14px 0 12px;font-size:13px;color:var(--ink-2)}
+.lede b{color:var(--ink)}
+.cast{display:grid;grid-template-columns:210px minmax(0,1.75fr) minmax(0,1fr);gap:22px;align-items:start}
+
+/* clip, demoted */
+.plate{background:#17151a;border-radius:10px;padding:8px 0;display:flex;justify-content:center}
+.plate svg{width:135px;height:240px;display:block;border-radius:2px}
+.meta{font-size:10.5px;color:var(--ink-2);margin:9px 0 8px;line-height:1.7;overflow-wrap:anywhere}
+.strip{display:grid;grid-template-columns:repeat(8,1fr);gap:2px}
+.strip button{padding:0;border:0;height:34px;border-radius:3px;overflow:hidden;background:#17151a}
+.strip svg{width:100%;height:100%;display:block}
+.strip button:hover{transform:translateY(-3px)}
+.strip button[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:1px}
+.hint{font-size:12px;color:var(--ink-3);margin:7px 0 0}
+
+/* names */
+.names{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:8px}
+.names>div:last-child{text-align:right}
+.tag{display:inline-flex;align-items:baseline;gap:6px;max-width:100%}
+.name{font-size:19px;font-weight:700;letter-spacing:-.02em;border-bottom:1px dashed var(--rule-2);outline:0;cursor:text;overflow-wrap:anywhere;min-width:2ch;caret-color:var(--wait)}
+.name:hover{border-bottom-color:var(--ink)}
+.name:focus{border-bottom:2px solid var(--ink)}
+.pen{width:11px;height:11px;flex:none;color:var(--ink-3)}
+.sub{display:block;font-size:12px;color:var(--ink-2);margin-top:2px}
+.num{font-weight:700;margin-right:6px;font-size:16px}
+
+/* seam frame */
+.seam{--seam:52%;height:372px;touch-action:pan-y;cursor:ew-resize;user-select:none;-webkit-user-select:none;background:#cdbfa6}
+.layer{position:absolute;inset:0;background:radial-gradient(95% 100% at 18% 6%,#f6ecd8 0%,#d9ccb3 52%,#a99c86 100%)}
+.layer>svg{position:absolute;inset:14px 0 0;width:100%;height:calc(100% - 14px);display:block}
+.layer.top{clip-path:inset(0 calc(100% - var(--seam)) 0 0)}
+.glint{position:absolute;top:0;bottom:0;left:var(--seam);width:90px;transform:translateX(-50%);z-index:2;pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.2) 44%,rgba(255,255,255,.34) 50%,rgba(255,255,255,.2) 56%,transparent)}
+.bar{position:absolute;top:0;bottom:0;left:clamp(14px,var(--seam),calc(100% - 14px));width:28px;margin-left:-14px;z-index:4;border:0;background:none;padding:0;cursor:ew-resize;touch-action:none}
+.bar::before{content:"";position:absolute;top:0;bottom:0;left:12px;width:4px;background:linear-gradient(90deg,#777 0,#fff 35%,#cfd2d6 60%,#686a70);box-shadow:0 0 0 1px rgba(20,18,16,.25)}
+.bar::after{content:"‹ ›";position:absolute;top:82%;left:0;width:28px;height:56px;margin-top:-28px;border-radius:14px;display:grid;place-items:center;font:600 13px "Martian Mono",monospace;color:#2b2a2e;white-space:nowrap;
+  background:linear-gradient(105deg,#8f9196,#fdfdfd 34%,#c3c6cb 55%,#eef0f2 74%,#85878d);box-shadow:0 0 0 1px rgba(20,18,16,.35),0 8px 16px -6px rgba(20,14,8,.7)}
+.bar:hover::after{transform:scale(1.1)}
+.waiting .bar::before{background:var(--wait)}
+.waiting .bar::after{background:var(--wait);color:#fff;animation:pulse 2.6s var(--ease) infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(181,86,58,.6)}60%{box-shadow:0 0 0 9px rgba(181,86,58,0)}}
+.side{position:absolute;bottom:10px;z-index:3;font:600 10px "Martian Mono",monospace;background:rgba(23,21,26,.86);color:#f6f1e7;padding:5px 9px;border-radius:var(--r-pill);pointer-events:none;white-space:nowrap}
+.side.l{left:10px}.side.r{right:10px}
+
+.readout{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}
+.parks{display:flex;background:var(--well);border-radius:var(--r-pill);padding:3px}
+.parks button{border:0;background:none;border-radius:var(--r-pill);padding:6px 13px;font-size:13px;font-weight:500}
+.parks button:hover{background:var(--cyc-lit)}
+.parks button[aria-pressed=true]{background:var(--ink);color:var(--cyc-lit)}
+.pct{font-size:11px;color:var(--ink-2)}
+.ok{color:var(--cast);background:var(--cast-soft);border-radius:var(--r-pill);padding:5px 11px;font-size:12px;font-weight:600}
+
+/* smaller pairs */
+.others{display:flex;flex-direction:column;gap:16px}
+.mini .name{font-size:16px}
+.mini .names{margin-bottom:6px;gap:10px}
+.mini .seam{height:148px}
+.mini:nth-child(2){margin-left:22px}
+.mini .seam .layer>svg{inset:8px 0 0;height:calc(100% - 8px)}
+.mini.waiting .layer.top>svg{width:52%}
+.mini .side{display:none}
+.recess{position:absolute;top:0;bottom:0;right:0;left:min(var(--seam),52%);z-index:3;background:var(--well);box-shadow:inset 8px 8px 20px -8px rgba(60,44,24,.5);border:0;padding:6px 34px 8px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;font-size:12px;line-height:1.3;color:var(--wait);font-weight:600;overflow:hidden;cursor:pointer}
+.recess:hover,.recess.over{background:#eee5d6}
+.recess svg{width:54px;height:66px;flex:none}
+.mini:not(.waiting) .recess{display:none}
+.mini:not(.waiting) .side{display:block;font-size:9px;bottom:6px}
+.more{border:1.5px dashed var(--rule-2);background:none;border-radius:var(--r-pill);padding:11px 16px;font-size:13px;color:var(--ink-2);text-align:left}
+.more:hover{border-color:var(--ink);color:var(--ink);background:var(--cyc-lit)}
+
+/* personas + world */
+.below{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px;margin-top:22px;padding-top:18px;border-top:1px solid var(--rule)}
+h2{margin:0 0 10px;font-size:15px}
+h2 span{font-weight:400;color:var(--ink-3);font-size:12px;margin-left:8px}
+.personas{display:flex;gap:14px;flex-wrap:wrap}
+.persona{border:0;background:none;padding:0;width:96px;text-align:center}
+.persona .face{width:96px;height:104px;background:radial-gradient(100% 100% at 18% 6%,#f6ecd8,#d3c5aa 60%,#a99c86)}
+.persona .face svg{width:100%;height:100%;display:block}
+.persona:hover .face{transform:translateY(-4px)}
+.persona .face{transition:transform .35s var(--ease)}
+.persona b{display:block;margin-top:6px;font-size:13px}
+.persona small{display:block;font-size:11px;color:var(--ink-2);overflow-wrap:anywhere}
+.persona.used .face{box-shadow:0 0 0 3px var(--cast)}
+.persona.used small.st{color:var(--cast);font-weight:700}
+.drop{display:flex;align-items:center;gap:12px;width:100%;border:1.5px dashed var(--rule-2);background:var(--well);border-radius:14px;padding:10px;text-align:left;font-size:13px}
+.drop:hover,.drop.over{border-color:var(--ink)}
+.thumb{width:92px;height:58px;border-radius:8px;flex:none;background:linear-gradient(#53466e 0%,#c97f62 55%,#f0b46a 70%,#2a2430 70%);background-size:cover;position:relative;overflow:hidden}
+.thumb:not(.own)::after{content:"";position:absolute;left:0;right:0;bottom:0;height:56%;background:#2a2430;clip-path:polygon(0 45%,12% 45%,12% 10%,26% 10%,26% 55%,40% 55%,40% 25%,52% 25%,52% 60%,68% 60%,68% 0,80% 0,80% 40%,100% 40%,100% 100%,0 100%)}
+.words{width:100%;margin-top:10px;border:1px solid var(--rule);background:var(--cyc-lit);border-radius:10px;padding:11px 13px;font-size:14px}
+.words::placeholder{color:var(--ink-3)}
+.words:hover{border-color:var(--rule-2)}
+.switch{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:13px;border:0;background:none;padding:0}
+.track{width:38px;height:22px;border-radius:var(--r-pill);background:var(--rule);position:relative;flex:none}
+.track::after{content:"";position:absolute;width:18px;height:18px;left:2px;top:2px;border-radius:50%;background:#fff;transition:left .3s var(--ease);box-shadow:0 1px 3px rgba(0,0,0,.35)}
+.switch[aria-checked=true] .track{background:var(--ink)}
+.switch[aria-checked=true] .track::after{left:18px}
+
+footer{display:flex;align-items:center;gap:12px 18px;flex-wrap:wrap;margin-top:22px;padding-top:16px;border-top:1px solid var(--rule)}
+footer .t{font-size:13px;font-weight:600}
+footer p{margin:0;font-size:12px;color:var(--ink-2);flex:1 1 260px}
+.go,.send{border-radius:var(--r-pill);padding:13px 26px;font-weight:700;border:1px solid var(--ink)}
+.go{background:var(--ink);color:var(--cyc-lit)}
+.go:hover{transform:translateY(-2px)}
+.send{background:none}.send:hover{background:var(--cyc-lit)}
+.said{flex-basis:100%;font-size:13px;color:var(--ink);font-weight:600}
+.said:empty{display:none}
+
+@media (max-width:1000px){
+  .cast{grid-template-columns:minmax(0,1fr)}
+  .clip{display:grid;grid-template-columns:104px minmax(0,1fr);gap:0 14px;align-items:center;grid-template-rows:auto auto auto}
+  .plate{grid-row:1/4;padding:6px 0}
+  .plate svg{width:92px;height:164px}
+  .meta{margin:0 0 8px}
+  .mini:nth-child(2){margin-left:0}
+  .mini .seam{height:168px}
+  .below{grid-template-columns:minmax(0,1fr);gap:22px}
+}
+@media (max-width:600px){
+  .room-chat{padding:14px}
+  .stage{padding:192px 0 0}
+  .sheet{border-radius:var(--r-sheet) var(--r-sheet) 0 0;padding:10px 16px 26px}
+  .sheet::before{content:"";display:block;width:44px;height:5px;border-radius:9px;background:var(--rule-2);margin:0 auto 12px}
+  header{gap:8px 10px}
+  h1{font-size:21px}
+  header .title{flex:1 1 0;min-width:0}
+  .cmdwrap{order:3;margin:0;width:100%}
+  .cmd{width:100%}
+  .menu{left:0;right:auto;width:100%}
+  .seam{height:318px}
+  .name{font-size:17px}
+  .personas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+  .persona{width:auto;min-width:0}
+  .persona .face{width:100%;height:84px}
+  .go{flex:1}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+  <linearGradient id="key" x1="0" y1="0" x2="1" y2=".55"><stop offset="0" stop-color="#ffe9c4" stop-opacity=".42"/><stop offset=".45" stop-color="#ffe9c4" stop-opacity="0"/><stop offset="1" stop-color="#1c0e18" stop-opacity=".22"/></linearGradient>
+  <!-- one head shape, one eye line: every person shares it, so the seam lines up -->
+  <path id="head" d="M100 42C128 42 142 63 142 92C142 126 122 154 100 154C78 154 58 126 58 92C58 63 72 42 100 42Z"/>
+  <path id="neck" d="M84 132H116V170Q100 184 84 170Z"/>
+  <path id="torso" d="M14 220C18 188 45 176 80 166Q100 188 120 166C155 176 182 188 186 220Z"/>
+  <g id="eyes">
+    <path d="M71 93q9-8 19 0q-9 6-19 0ZM110 93q10-8 19 0q-9 6-19 0Z" fill="#f6eee6"/>
+    <circle cx="81" cy="92.5" r="3.8" fill="#2a1710"/><circle cx="119" cy="92.5" r="3.8" fill="#2a1710"/>
+    <circle cx="79.8" cy="91" r="1.1" fill="#fff"/><circle cx="117.8" cy="91" r="1.1" fill="#fff"/>
+    <path d="M70 93q10-10 21-1M109 92q11-9 21 1" stroke="#1d100c" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <path d="M100 96q-2 14-6 20q5 4 11 1" stroke="#4a1f14" stroke-opacity=".45" stroke-width="2" fill="none" stroke-linecap="round"/>
+  </g>
+</defs>
+
+<!-- clip 1: yellow dress, dark hair up, mid-dance -->
+<symbol id="nina" viewBox="0 0 200 220">
+  <circle cx="112" cy="30" r="23" fill="#1f1412"/><path d="M96 27q16-14 32 1" stroke="#4a302a" stroke-width="3" fill="none"/>
+  <path d="M40 204C20 170 14 122 27 84q4-12 11-6q4 6-1 13c-6 32 4 70 27 96Z" fill="#c68a62"/>
+  <path d="M26 84q-7-16 3-25q3 8 6 11q2-9 7-11q2 16-5 27Z" fill="#c68a62"/>
+  <use href="#neck" fill="#b87c56"/><use href="#torso" fill="#c68a62"/>
+  <path d="M30 220C40 196 56 190 66 186L72 168l7-1l1 24q20 14 40 0l1-24l7 1l6 18c14 4 28 14 34 34Z" fill="#f2bb1f"/>
+  <path d="M80 191q20 14 40 0M62 220q8-18 18-26M140 220q-8-18-20-26" stroke="#c48e0c" stroke-width="2.5" fill="none"/>
+  <ellipse cx="58" cy="100" rx="7" ry="11" fill="#c68a62"/><ellipse cx="142" cy="100" rx="7" ry="11" fill="#b87c56"/>
+  <use href="#head" fill="#c68a62"/>
+  <path d="M56 92C50 52 74 34 101 35C130 36 150 56 144 94C136 74 132 62 118 56C104 68 80 68 68 66C62 72 58 80 56 92Z" fill="#1f1412"/>
+  <path d="M62 96q-8 18-2 30M140 92q8 16 1 34" stroke="#1f1412" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  <path d="M69 82q11-7 23-2M108 80q13-5 23 3" stroke="#2b1812" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+  <use href="#eyes"/>
+  <path d="M83 127q17 3 34 0q-6 17-17 17t-17-17Z" fill="#8e2f34"/><path d="M86 128q14 3 28 0l-3 5q-11 3-22 0Z" fill="#fbf4ec"/>
+  <circle cx="57" cy="119" r="7" fill="none" stroke="#e8b23c" stroke-width="2.5"/><circle cx="143" cy="119" r="7" fill="none" stroke="#e8b23c" stroke-width="2.5"/>
+  <use href="#head" fill="url(#key)"/><use href="#torso" fill="url(#key)"/>
+</symbol>
+
+<!-- clip 2: red, long dark hair -->
+<symbol id="lola" viewBox="0 0 200 220">
+  <path d="M100 30C58 30 46 66 47 108C48 150 34 172 38 204Q66 214 82 196L100 100L118 196Q138 214 164 204C166 170 152 150 153 108C154 66 142 30 100 30Z" fill="#241713"/>
+  <use href="#neck" fill="#dca684"/><use href="#torso" fill="#b8262c"/>
+  <path d="M80 166Q100 204 120 166Q100 184 80 166Z" fill="#e8b492"/>
+  <use href="#head" fill="#e8b492"/>
+  <path d="M57 100C50 56 72 36 108 38C134 40 148 60 144 100C134 80 128 66 118 52C104 72 78 82 62 80Q58 90 57 100Z" fill="#241713"/>
+  <path d="M59 80C50 120 62 150 54 196Q42 170 49 134Q45 104 59 80ZM141 82C152 122 140 150 150 194Q162 170 153 134Q156 104 141 82Z" fill="#241713"/>
+  <path d="M70 83q10-5 21-1M109 82q11-4 21 1" stroke="#33201a" stroke-width="2.8" fill="none" stroke-linecap="round"/>
+  <use href="#eyes"/>
+  <path d="M85 129q8-6 15-2q7-4 15 2q-7 11-15 11t-15-11Z" fill="#b01e2b"/>
+  <use href="#head" fill="url(#key)"/><use href="#torso" fill="url(#key)"/>
+</symbol>
+
+<!-- clip 3: man, blue shirt, short hair, at the bar -->
+<symbol id="theo" viewBox="0 0 200 220">
+  <g opacity=".5"><path d="M16 70h6v-14h6v14h6v46H16ZM42 82h16v34H42ZM160 62h5v-14h7v14h5v54h-17Z" fill="#6b5a48"/><path d="M6 116h66v5H6ZM132 116h62v5h-62Z" fill="#4b3c2e"/></g>
+  <path d="M82 130H118V172Q100 186 82 172Z" fill="#b5764f"/>
+  <path d="M8 220C10 184 42 172 82 162L100 188L118 162C158 172 190 184 192 220Z" fill="#2f5f9c"/>
+  <path d="M82 162L100 188L84 198L68 170ZM118 162L100 188L116 198L132 170Z" fill="#4a7ab8"/>
+  <path d="M100 190V220" stroke="#1f4270" stroke-width="3"/><circle cx="100" cy="204" r="2.4" fill="#e8eef6"/>
+  <ellipse cx="57" cy="98" rx="8" ry="12" fill="#c2835a"/><ellipse cx="143" cy="98" rx="8" ry="12" fill="#b5764f"/>
+  <use href="#head" fill="#c2835a"/>
+  <path d="M59 100C61 134 80 155 100 155S139 134 141 100C134 118 128 122 118 120Q100 112 82 120C72 122 66 118 59 100Z" fill="#3a2418" opacity=".45"/>
+  <path d="M57 86C52 48 72 32 100 33C132 32 150 52 143 88L136 70Q122 56 104 60Q82 64 66 58L63 74Z" fill="#2c1c12"/>
+  <path d="M68 82l23-2M109 80l23 2" stroke="#24150d" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+  <use href="#eyes"/>
+  <path d="M86 132q14 7 28 0" stroke="#6b2f26" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <use href="#head" fill="url(#key)"/>
+</symbol>
+
+<!-- Brandy: warm brown skin, long auburn hair -->
+<symbol id="brandy" viewBox="0 0 200 220">
+  <path d="M100 26C60 26 42 58 45 96C47 122 30 134 40 156C24 172 34 196 26 212Q56 222 80 206L100 100L120 206Q148 222 176 212C166 194 178 174 160 156C172 134 154 122 155 96C158 58 140 26 100 26Z" fill="#8c3518"/>
+  <use href="#neck" fill="#8a5134"/><use href="#torso" fill="#4a2450"/>
+  <path d="M80 166Q100 200 120 166Q100 186 80 166Z" fill="#9a5c3c"/>
+  <use href="#head" fill="#9a5c3c"/>
+  <path d="M57 96C48 52 72 32 104 33C136 34 152 58 144 98C138 78 122 70 108 48C100 66 78 68 66 78Q60 84 57 96Z" fill="#a4411c"/>
+  <path d="M58 76C44 106 68 122 52 146C40 166 58 180 46 204C34 188 40 174 36 158C28 140 48 128 45 104Q44 86 58 76ZM142 78C156 106 134 124 150 146C162 166 144 182 156 204C170 188 160 172 166 156C172 136 152 128 156 104Q156 86 142 78Z" fill="#a4411c"/>
+  <path d="M106 40C122 56 140 66 142 90M60 110q10 18-2 34M148 120q-12 18 2 34M82 40Q64 52 61 74" stroke="#d87438" stroke-width="3" fill="none" stroke-linecap="round" opacity=".85"/>
+  <path d="M69 83q11-7 22-2M109 81q11-5 22 2" stroke="#4a1e10" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <use href="#eyes"/>
+  <path d="M84 129q8-6 16-2q8-4 16 2q-7 13-16 13t-16-13Z" fill="#8a3236"/><path d="M87 131q13 3 26 0q-13 7-26 0Z" fill="#fbf1e8"/>
+  <circle cx="58" cy="114" r="3.5" fill="#f0c766"/><circle cx="142" cy="114" r="3.5" fill="#f0c766"/>
+  <use href="#head" fill="url(#key)"/><use href="#torso" fill="url(#key)"/>
+</symbol>
+
+<symbol id="kiara" viewBox="0 0 200 220">
+  <g fill="#140c0c"><circle cx="100" cy="52" r="42"/><circle cx="66" cy="66" r="24"/><circle cx="134" cy="66" r="24"/><circle cx="56" cy="96" r="18"/><circle cx="144" cy="96" r="18"/><circle cx="76" cy="38" r="20"/><circle cx="124" cy="38" r="20"/></g>
+  <use href="#neck" fill="#5c3222"/><use href="#torso" fill="#e0d4c0"/>
+  <use href="#head" fill="#6e3d29"/>
+  <path d="M59 84C60 52 80 42 100 42S140 52 141 84Q122 58 100 62Q78 58 59 84Z" fill="#140c0c"/>
+  <path d="M70 83q11-6 21-1M109 82q10-5 21 1" stroke="#1a0d0a" stroke-width="3" fill="none"/>
+  <use href="#eyes"/>
+  <path d="M84 129q16-7 32 0q-7 14-16 14t-16-14Z" fill="#8a2f3c"/>
+  <circle cx="58" cy="120" r="8" fill="none" stroke="#f0c766" stroke-width="3"/><circle cx="142" cy="120" r="8" fill="none" stroke="#f0c766" stroke-width="3"/>
+  <use href="#head" fill="url(#key)"/>
+</symbol>
+
+<symbol id="deen" viewBox="0 0 200 220">
+  <use href="#neck" fill="#8b5a3a"/><use href="#torso" fill="#23211f"/>
+  <use href="#head" fill="#9d6a45"/>
+  <path d="M58 100C58 146 80 164 100 164S142 146 142 100C134 122 128 122 118 120Q100 110 82 120C72 122 66 122 58 100Z" fill="#181210"/>
+  <path d="M58 86C54 46 76 34 100 34S146 46 142 86L132 62Q100 52 68 62Z" fill="#181210"/>
+  <path d="M69 82h22M109 82h22" stroke="#181210" stroke-width="5" stroke-linecap="round"/>
+  <use href="#eyes"/>
+  <path d="M86 130q14 9 28 0Z" fill="#f4e8dc"/>
+  <use href="#head" fill="url(#key)"/>
+</symbol>
+
+<symbol id="marisol" viewBox="0 0 200 220">
+  <path d="M100 30C56 30 50 70 50 104L44 152Q70 166 84 150L100 90L116 150Q132 166 156 152L150 104C150 70 144 30 100 30Z" fill="#3b2016"/>
+  <use href="#neck" fill="#bd8560"/><use href="#torso" fill="#2f7378"/>
+  <use href="#head" fill="#cd946c"/>
+  <path d="M57 92C52 50 76 36 100 36S148 50 143 92L138 74Q100 66 62 74Z" fill="#3b2016"/>
+  <path d="M70 84q10-5 21-1M109 83q11-4 21 1" stroke="#33190f" stroke-width="3" fill="none"/>
+  <use href="#eyes"/>
+  <path d="M85 130q15-6 30 0q-7 12-15 12t-15-12Z" fill="#a83a3a"/>
+  <use href="#head" fill="url(#key)"/>
+</symbol>
+
+<!-- the clip's first frame -->
+<symbol id="scene" viewBox="0 0 90 160">
+  <rect width="90" height="160" fill="#3a2a2c"/><rect width="90" height="104" fill="#6a4638"/>
+  <circle cx="14" cy="22" r="9" fill="#f0b56a" opacity=".7"/><circle cx="74" cy="14" r="5" fill="#f0b56a" opacity=".6"/>
+  <path d="M46 62h44v4H46z" fill="#2a1c18"/>
+  <use href="#theo" x="50" y="36" width="40" height="44"/>
+  <path d="M46 80h44v24H46z" fill="#2a1c18"/>
+  <use href="#lola" x="0" y="58" width="42" height="46"/>
+  <path d="M8 102h26l5 58H3z" fill="#8e1f26"/>
+  <use href="#nina" x="21" y="72" width="56" height="62"/>
+  <path d="M35 132h28l17 28H20z" fill="#f2bb1f"/>
+</symbol>
+</svg>
+
+<div class="room-chat" aria-hidden="true">
+  <div class="bub me">use Brandy my persona and use this video and make a video of her as the lady in this video dancing</div>
+  <div class="bub">That's Custom Video Swap. Opening the casting sheet — Brandy's already in.</div>
+</div>
+<div class="room-scrim"></div>
+<button class="reopen" hidden>Reopen the casting sheet</button>
+
+<main class="stage">
+<section class="sheet" role="dialog" aria-labelledby="title">
+  <header>
+    <div class="title"><h1 id="title">Custom Video Swap</h1><span class="heard">recognised from what you said</span></div>
+    <div class="cmdwrap" data-component="command-menu">
+      <button class="cmd" aria-haspopup="listbox" aria-expanded="false"><kbd>⌘K</kbd><span>gflow · Music Video Studio · Custom Video Swap</span></button>
+      <div class="menu" role="listbox" aria-label="Call a workflow by name" hidden>
+        <button role="option" aria-selected="false">gflow</button>
+        <button role="option" aria-selected="false">Music Video Studio</button>
+        <button role="option" aria-selected="true">Custom Video Swap</button>
+      </div>
+    </div>
+    <button class="close" aria-label="Close">✕</button>
+  </header>
+
+  <div class="lede"><span><b>Four people at most.</b> 1 cast, 2 waiting, room for one more.</span><span>names we made up — change any of them</span></div>
+
+  <div class="cast">
+    <aside class="clip" aria-label="Your clip">
+      <div class="plate">
+        <svg id="frame" viewBox="0 0 90 160" role="img" aria-label="Preview frame with three people marked 1, 2 and 3">
+          <g id="shot"><use href="#scene" width="90" height="160"/>
+            <g font-family="Instrument Sans" font-weight="700" font-size="11" text-anchor="middle">
+              <circle cx="49" cy="70" r="7" fill="#fbf8f2"/><text x="49" y="74" fill="#1b1915">①</text>
+              <circle cx="20" cy="56" r="7" fill="#fbf8f2"/><text x="20" y="60" fill="#1b1915">②</text>
+              <circle cx="70" cy="34" r="7" fill="#fbf8f2"/><text x="70" y="38" fill="#1b1915">③</text>
+            </g>
+          </g>
+        </svg>
+      </div>
+      <div class="meta mono">brandy-dance-ref.mp4<br><span id="tc">00:00.0</span> of 00:12 · 1080×1920</div>
+      <div><div class="strip" id="strip" aria-label="Choose the preview frame"></div><p class="hint">Tap a frame to set the preview</p></div>
+    </aside>
+
+    <article class="hero" data-standout>
+      <div class="names">
+        <div><span class="tag"><span class="num">①</span><span class="name" contenteditable="plaintext-only" role="textbox" aria-label="Name of person 1 in the clip" spellcheck="false">Nina</span><svg class="pen"><use href="#pen"/></svg></span><span class="sub">in your clip · yellow dress</span></div>
+        <div><span class="tag"><span class="name" contenteditable="plaintext-only" role="textbox" aria-label="New name for person 1" spellcheck="false">Brandy</span><svg class="pen"><use href="#pen"/></svg></span><span class="sub">@brandyonline · persona</span></div>
+      </div>
+      <div class="face seam" id="main">
+        <div class="layer"><svg viewBox="0 0 200 220" preserveAspectRatio="xMidYMax meet"><use href="#brandy"/></svg></div>
+        <div class="layer top"><svg viewBox="0 0 200 220" preserveAspectRatio="xMidYMax meet"><use href="#nina"/></svg></div>
+        <div class="glint"></div>
+        <span class="side l">IN THE CLIP</span><span class="side r">GOING IN</span>
+        <button class="bar" role="slider" aria-label="Wipe between the clip and Brandy" aria-valuemin="0" aria-valuemax="100" aria-valuenow="52"></button>
+      </div>
+      <div class="readout">
+        <div class="parks" role="group" aria-label="Show"><button data-p="100" aria-pressed="false">Clip</button><button data-p="52" aria-pressed="true">Split</button><button data-p="0" aria-pressed="false">New</button></div>
+        <span class="pct mono" id="pct">52% clip · 48% new</span>
+        <span class="ok">✓ Cast</span>
+      </div>
+    </article>
+
+    <div class="others">
+      <article class="mini waiting">
+        <div class="names">
+          <div><span class="tag"><span class="num">②</span><span class="name" contenteditable="plaintext-only" role="textbox" aria-label="Name of person 2 in the clip" spellcheck="false">Lola</span><svg class="pen"><use href="#pen"/></svg></span><span class="sub">in your clip · red</span></div>
+          <div><span class="tag"><span class="name new" contenteditable="plaintext-only" role="textbox" aria-label="New name for person 2" spellcheck="false">Jade</span><svg class="pen"><use href="#pen"/></svg></span><span class="sub newsub">waiting for a face</span></div>
+        </div>
+        <div class="face seam" style="--seam:100%">
+          <div class="layer under"><svg viewBox="0 0 200 220" preserveAspectRatio="xMidYMax meet"></svg></div>
+          <div class="layer top"><svg viewBox="0 0 200 220" preserveAspectRatio="xMidYMax meet"><use href="#lola"/></svg></div>
+          <div class="glint"></div>
+          <button class="recess"><svg viewBox="0 0 54 66" fill="none" stroke="#b5563a" stroke-width="2.6" stroke-linecap="round"><path d="M14 36V7q13-6 26 0v29M14 15h26M22 15v21M32 15v21M10 36h34l-2 7H12zM13 43l-4 20M41 43l4 20M18 43v14M36 43v14M12 54h30"/></svg><span>Drop a photo · or pick a persona</span></button>
+          <span class="side l">CLIP</span><span class="side r">NEW</span>
+          <button class="bar" role="slider" aria-label="Wipe for person 2" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"></button>
+        </div>
+      </article>
+
+      <article class="mini waiting">
+        <div class="names">
+          <div><span class="tag"><span class="num">③</span><span class="name" contenteditable="plaintext-only" role="textbox" aria-label="Name of person 3 in the clip" spellcheck="false">Theo</span><svg class="pen"><use href="#pen"/></svg></span><span class="sub">in your clip · at the bar</span></div>
+          <div><span class="tag"><span class="name new" contenteditable="plaintext-only" role="textbox" aria-label="New name for person 3" spellcheck="false">Marcus</span><svg class="pen"><use href="#pen"/></svg></span><span class="sub newsub">waiting for a face</span></div>
+        </div>
+        <div class="face seam" style="--seam:100%">
+          <div class="layer under"><svg viewBox="0 0 200 220" preserveAspectRatio="xMidYMax meet"></svg></div>
+          <div class="layer top"><svg viewBox="0 0 200 220" preserveAspectRatio="xMidYMax meet"><use href="#theo"/></svg></div>
+          <div class="glint"></div>
+          <button class="recess"><svg viewBox="0 0 54 66" fill="none" stroke="#b5563a" stroke-width="2.6" stroke-linecap="round"><path d="M14 36V7q13-6 26 0v29M14 15h26M22 15v21M32 15v21M10 36h34l-2 7H12zM13 43l-4 20M41 43l4 20M18 43v14M36 43v14M12 54h30"/></svg><span>Drop a photo · or pick a persona</span></button>
+          <span class="side l">CLIP</span><span class="side r">NEW</span>
+          <button class="bar" role="slider" aria-label="Wipe for person 3" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"></button>
+        </div>
+      </article>
+
+      <button class="more" id="more">+ someone else in the shot · 4 is the maximum</button>
+    </div>
+  </div>
+
+  <div class="below">
+    <section>
+      <h2>Personas <span>drag one onto a pair, or tap</span></h2>
+      <div class="personas">
+        <button class="persona used" draggable="true" data-id="brandy" data-n="Brandy" data-h="@brandyonline"><div class="face"><svg viewBox="12 6 176 200"><use href="#brandy" width="200" height="220"/></svg></div><b>Brandy</b><small>@brandyonline</small><small class="st">in pair ①</small></button>
+        <button class="persona" draggable="true" data-id="kiara" data-n="Kiara" data-h="@kiara.moves"><div class="face"><svg viewBox="12 6 176 200"><use href="#kiara" width="200" height="220"/></svg></div><b>Kiara</b><small>@kiara.moves</small><small class="st"></small></button>
+        <button class="persona" draggable="true" data-id="deen" data-n="Deen" data-h="@deen.daily"><div class="face"><svg viewBox="12 6 176 200"><use href="#deen" width="200" height="220"/></svg></div><b>Deen</b><small>@deen.daily</small><small class="st"></small></button>
+        <button class="persona" draggable="true" data-id="marisol" data-n="Marisol" data-h="@marisol.mp4"><div class="face"><svg viewBox="12 6 176 200"><use href="#marisol" width="200" height="220"/></svg></div><b>Marisol</b><small>@marisol.mp4</small><small class="st"></small></button>
+      </div>
+    </section>
+    <section>
+      <h2>The world <span>behind everyone</span></h2>
+      <button class="drop" id="drop"><span class="thumb" id="thumb"></span><span><b>Drop a background picture</b><br><span id="bgname">or tap to choose one</span></span></button>
+      <input class="words" aria-label="Describe the new background" placeholder="rooftop at golden hour, city lights behind her">
+      <button class="switch" role="switch" aria-checked="false"><span class="track"></span>Keep the original background</button>
+    </section>
+  </div>
+
+  <footer>
+    <span class="t mono">≈ 41 min on your PC</span>
+    <p>Viggle swaps the people, H3 builds the new world, then they're composited.</p>
+    <button class="send">Send to my PC</button>
+    <button class="go">Make it</button>
+    <span class="said" role="status"></span>
+  </footer>
+</section>
+</main>
+<input type="file" id="file" accept="image/*" hidden>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="pen" viewBox="0 0 12 12"><path d="M1 11l.6-3L8.4 1.2a1.2 1.2 0 011.7 0l.7.7a1.2 1.2 0 010 1.7L4 10.4zM7.4 2.2l2.4 2.4" fill="none" stroke="currentColor" stroke-width="1.2"/></symbol></svg>
+
+<script>
+(function(){
+  var $=function(s,r){return (r||document).querySelector(s)}, $$=function(s,r){return [].slice.call((r||document).querySelectorAll(s))};
+  var calm=matchMedia('(prefers-reduced-motion: reduce)').matches, main=$('#main'), raf=0;
+
+  function set(frame,v){
+    v=Math.max(0,Math.min(100,v));
+    frame.style.setProperty('--seam',v+'%');
+    $('.bar',frame).setAttribute('aria-valuenow',Math.round(v));
+    if(frame===main){
+      var c=Math.round(v);
+      $('#pct').textContent=c+'% clip · '+(100-c)+'% new';
+      $$('.parks button').forEach(function(b){b.setAttribute('aria-pressed',Math.abs(c-b.dataset.p)<2)});
+    }
+  }
+  function now(f){return +$('.bar',f).getAttribute('aria-valuenow')}
+  function stop(){cancelAnimationFrame(raf)}
+
+  $$('.seam').forEach(function(f){
+    var on=false, move=function(e){var r=f.getBoundingClientRect();set(f,(e.clientX-r.left)/r.width*100)};
+    f.addEventListener('pointerdown',function(e){
+      if(e.target.closest('.recess'))return;
+      on=true;stop();f.setPointerCapture(e.pointerId);move(e);
+    });
+    f.addEventListener('pointermove',function(e){if(on)move(e)});
+    ['pointerup','pointercancel','lostpointercapture'].forEach(function(n){f.addEventListener(n,function(){on=false})});
+    $('.bar',f).addEventListener('keydown',function(e){
+      var d={ArrowLeft:-4,ArrowRight:4,Home:-100,End:100}[e.key];
+      if(d!==undefined){e.preventDefault();stop();set(f,now(f)+d)}
+    });
+  });
+  $$('.parks button').forEach(function(b){b.onclick=function(){stop();set(main,+b.dataset.p)}});
+
+  if(!calm){
+    var keys=[[0,52],[450,8],[1600,94],[2450,52]], t0;
+    raf=requestAnimationFrame(function tick(t){
+      t0=t0||t;var x=t-t0,i=1;
+      while(i<keys.length-1&&x>keys[i][0])i++;
+      var a=keys[i-1],b=keys[i],k=Math.min(1,(x-a[0])/(b[0]-a[0])),e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
+      set(main,a[1]+(b[1]-a[1])*e);
+      if(x<keys[keys.length-1][0])raf=requestAnimationFrame(tick);
+    });
+  }
+
+  /* casting a waiting pair */
+  function cast(card,inner,name,handle){
+    var f=$('.seam',card);
+    $('.under svg',card).innerHTML=inner;
+    $('.top > svg',card).style.width='100%';
+    card.classList.remove('waiting');
+    $('.new',card).textContent=name;
+    $('.newsub',card).textContent=handle;
+    set(f,52);
+  }
+  function usePersona(p,card){
+    card=card||$('.mini.waiting');
+    if(p.classList.contains('used')||!card)return;
+    if(card.dataset.p){var old=$('.persona[data-id="'+card.dataset.p+'"]');old.classList.remove('used');$('.st',old).textContent=''}
+    card.dataset.p=p.dataset.id;
+    p.classList.add('used');$('.st',p).textContent='in pair '+$('.num',card).textContent;
+    cast(card,'<use href="#'+p.dataset.id+'"/>',p.dataset.n,p.dataset.h+' · persona');
+  }
+  $$('.persona').forEach(function(p){
+    p.onclick=function(){usePersona(p)};
+    p.ondragstart=function(e){e.dataTransfer.setData('text/plain',p.dataset.id)};
+  });
+
+  var file=$('#file'), target=null;
+  function read(f){
+    if(!f||f.type.indexOf('image/')!==0||!target)return;
+    var u=URL.createObjectURL(f);
+    if(target==='bg'){$('#thumb').style.backgroundImage='url('+u+')';$('#thumb').classList.add('own');$('#bgname').textContent=f.name;return}
+    cast(target,'<image href="'+u+'" width="200" height="220" preserveAspectRatio="xMidYMid slice"/>',$('.new',target).textContent,'your photo');
+  }
+  file.onchange=function(){read(file.files[0]);file.value=''};
+  function droppable(el,dest,hl){
+    el.addEventListener('dragover',function(e){e.preventDefault();hl.classList.add('over')});
+    el.addEventListener('dragleave',function(){hl.classList.remove('over')});
+    el.addEventListener('drop',function(e){
+      e.preventDefault();hl.classList.remove('over');
+      var id=e.dataTransfer.getData('text/plain'),p=id&&$('.persona[data-id="'+id+'"]');
+      if(p&&dest!=='bg')usePersona(p,dest);
+      else if(e.dataTransfer.files[0]){target=dest;read(e.dataTransfer.files[0])}
+    });
+  }
+  $$('.mini').forEach(function(c){
+    var r=$('.recess',c);
+    r.onclick=function(){target=c;file.click()};
+    droppable($('.seam',c),c,r);
+  });
+  droppable($('#drop'),'bg',$('#drop'));
+  $('#drop').onclick=function(){target='bg';file.click()};
+
+  $('#more').onclick=function(){
+    this.textContent='Tap the fourth person in the preview frame to add them · 4 is the maximum';
+  };
+
+  $$('.name').forEach(function(n){
+    n.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();n.blur()}});
+  });
+
+  var strip=$('#strip');
+  for(var i=0;i<8;i++){
+    var b=document.createElement('button'),dx=[0,-4,-7,-3,2,6,4,1][i];
+    b.setAttribute('aria-label','Use frame '+(i+1));b.setAttribute('aria-pressed',i===0);
+    b.innerHTML='<svg viewBox="'+(-dx)+' 0 90 160" preserveAspectRatio="xMidYMid slice"><use href="#scene" width="90" height="160"/></svg>';
+    b.onclick=(function(i,dx,b){return function(){
+      $$('button',strip).forEach(function(o){o.setAttribute('aria-pressed',o===b)});
+      $('#shot').setAttribute('transform','translate('+dx/2+' 0)');
+      $('#tc').textContent='00:'+String((i*1.5).toFixed(1)).padStart(4,'0');
+    }})(i,dx,b);
+    strip.appendChild(b);
+  }
+
+  var cmd=$('.cmd'),menu=$('.menu');
+  function open(v){menu.hidden=!v;cmd.setAttribute('aria-expanded',v);if(v)$('[aria-selected=true]',menu).focus()}
+  cmd.onclick=function(){open(menu.hidden)};
+  $$('button',menu).forEach(function(o){o.onclick=function(){
+    $$('button',menu).forEach(function(x){x.setAttribute('aria-selected',x===o)});
+    open(false);$('.said').textContent=o.textContent+' picked for this request.';
+  }});
+  document.addEventListener('keydown',function(e){
+    if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();open(menu.hidden)}
+    if(e.key==='Escape')open(false);
+  });
+  document.addEventListener('click',function(e){if(!e.target.closest('.cmdwrap'))open(false)});
+
+  var sheet=$('.sheet'),re=$('.reopen'),scrim=$('.room-scrim');
+  $('.close').onclick=function(){sheet.hidden=true;scrim.style.display='none';re.hidden=false};
+  re.onclick=function(){sheet.hidden=false;scrim.style.display='';re.hidden=true};
+
+  var sw=$('.switch');
+  sw.onclick=function(){
+    var v=sw.getAttribute('aria-checked')!=='true';sw.setAttribute('aria-checked',v);
+    $('.words').disabled=v;$('#drop').disabled=v;
+  };
+  function make(where){
+    var n=$$('.mini.waiting').length;
+    $('.said').textContent=where+(n?' '+n+' still waiting for a face — they stay as they are in the clip.':'');
+  }
+  $('.go').onclick=function(){make('Making it.')};
+  $('.send').onclick=function(){make('Sent to your PC.')};
+})();
+</script>
+</body>
+</html>

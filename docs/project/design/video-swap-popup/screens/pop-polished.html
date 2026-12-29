@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Custom Video Swap — Call sheet</title>
+<meta name="mockup-label" content="Polished — The call sheet">
+<meta name="mockup-reading" content="The cast is a numbered production call sheet: one typographic line per person on lightbox stock, and hovering a line crops the frame to that face.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600&family=DM+Mono:wght@400;500&family=Oswald:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* tokens.css, inlined so this file stands alone */
+/* Custom Video Swap — the casting popup.
+   Ground: a backlit film light table. Cold white glass bench with the shot lying on it
+   as a lit slide; the room around it in shadow. NOT a dark app. The popup is the lit object.
+   Lead: cinematic-ui.  Palette: slide-film amber + grease-pencil red on lightbox white. */
+:root{
+  /* the room the popup floats in (the chat behind it, dimmed) */
+  --room:#15161a; --room-2:#1c1e23; --scrim:rgba(14,15,18,.72);
+  /* the light table itself */
+  --glass:#f6f5f1;          /* lightbox white, warm not blue */
+  --glass-2:#eceae4;        /* the frosted edge of the bench */
+  --glass-3:#e1ded6;        /* a recessed well / empty slot */
+  --rail:#d3cfc5;           /* hairline on glass */
+  --rail-2:#b9b4a7;
+  /* ink */
+  --ink:#16160f;            /* slate lettering */
+  --ink-2:#56544a;
+  --ink-3:#8b887c;
+  /* the two accents, each with ONE job */
+  --amber:#c8761a;          /* slide film: anything cast, anything ready */
+  --amber-soft:rgba(200,118,26,.13);
+  --pencil:#c6362b;         /* grease pencil: the swap arc, the still-empty role */
+  --pencil-soft:rgba(198,54,43,.1);
+  /* chrome, for the loupe and the slide rails only */
+  --chrome:linear-gradient(180deg,#fdfdfc 0%,#dcdad3 46%,#a8a49a 54%,#f0efeb 100%);
+  --lit:0 0 0 1px rgba(255,255,255,.7) inset, 0 28px 70px -30px rgba(0,0,0,.6);
+  --ease:cubic-bezier(.22,1,.36,1);
+  --r-sheet:20px; --r-slot:10px; --r-pill:999px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{
+  background:
+    radial-gradient(900px 500px at 50% -8%, rgba(255,255,255,.045), transparent 62%),
+    var(--room);
+  color:var(--ink);
+  font:15px/1.45 "Barlow Semi Condensed","Oswald",ui-sans-serif,system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+.mono{font-family:"DM Mono","IBM Plex Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.slate{font-family:"Oswald","Barlow Condensed",ui-sans-serif,sans-serif;text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+/* the chat behind the popup, so every direction shows the popup IN CONTEXT */
+.room-chat{position:fixed;inset:0;padding:22px;color:#8e8c86;font-size:13px;overflow:hidden}
+.room-chat .bub{max-width:min(560px,72vw);background:var(--room-2);border:1px solid rgba(255,255,255,.07);border-radius:16px;padding:12px 15px;margin:0 0 10px}
+.room-chat .bub.me{margin-left:auto;background:#24262c;color:#cfcdc6}
+.room-scrim{position:fixed;inset:0;background:var(--scrim);backdrop-filter:blur(3px)}
+
+</style>
+<style>
+html,body{height:auto;min-height:100%}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0}
+:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+.room-chat{z-index:0}
+.room-scrim{z-index:1;backdrop-filter:blur(1px);opacity:.82}
+.room-chat .col{max-width:1160px;margin:0 auto}
+.room-chat .bub{font-size:15px;color:#d8d6cf}
+.stage{position:relative;z-index:2;padding:148px 24px 28px}
+.sheet{max-width:1160px;margin:0 auto;background:var(--glass);border-radius:var(--r-sheet);box-shadow:var(--lit);padding:0 44px;animation:up .6s var(--ease) both}
+@keyframes up{from{opacity:0;transform:translateY(18px)}}
+
+/* header */
+header{display:flex;align-items:center;gap:20px;padding:20px 0 16px;border-bottom:2px solid var(--ink)}
+header h1{margin:0;font-size:25px;line-height:1.1}
+.heard{display:block;color:var(--ink-2);font-size:14px}
+.heard::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--amber);margin-right:7px;vertical-align:1px}
+.cmd-wrap{margin-left:auto;position:relative}
+.cmd{display:flex;align-items:center;gap:12px;border:1px solid var(--rail-2);border-radius:var(--r-pill);padding:7px 16px 7px 8px;transition:border-color .2s,background .2s}
+.cmd:hover{border-color:var(--ink);background:#fff}
+.cmd kbd{font:500 12px "DM Mono",monospace;background:var(--ink);color:var(--glass);border-radius:var(--r-pill);padding:3px 9px}
+.cmd span{color:var(--ink-2);font-size:14px}
+.menu{position:absolute;right:0;top:calc(100% + 8px);width:300px;background:#fff;border:1px solid var(--ink);z-index:9;display:none}
+.menu.on{display:block}
+.menu button{display:flex;justify-content:space-between;width:100%;padding:11px 14px;border-bottom:1px solid var(--rail);text-align:left}
+.menu button:hover{background:var(--amber-soft)}
+.menu small{color:var(--ink-3)}
+.x{width:36px;height:36px;border-radius:50%;font-size:17px;border:1px solid transparent}
+.x:hover{border-color:var(--ink)}
+
+/* top band */
+.top{display:grid;grid-template-columns:1fr 330px;gap:48px;padding:22px 0 18px;align-items:end}
+.lede h2{margin:0;font:500 clamp(34px,4.6vw,60px)/1.02 "Oswald",sans-serif;text-transform:uppercase;letter-spacing:.01em}
+.lede h2 em{font-style:normal;color:var(--amber)}
+.lede p{margin:12px 0 0;color:var(--ink-2);font-size:17px;max-width:44ch}
+.plate{position:relative;height:250px;background:#0c0b0d;overflow:hidden}
+.frame{position:absolute;left:50%;top:0;width:141px;height:250px;margin-left:-70px;overflow:hidden}
+.scene{position:absolute;inset:0;transform-origin:50% 50%;transition:transform .7s var(--ease);
+  background:
+   radial-gradient(70px 90px at 82% 18%,rgba(255,178,82,.85),transparent 70%),
+   radial-gradient(60px 110px at 8% 34%,rgba(198,54,43,.55),transparent 72%),
+   radial-gradient(130px 40px at 50% 82%,rgba(255,170,90,.38),transparent 70%),
+   linear-gradient(180deg,#141225 0%,#2a1a30 48%,#4a2620 70%,#140d10 100%)}
+.scene::after{content:"";position:absolute;left:0;right:0;bottom:0;height:27%;background:repeating-linear-gradient(90deg,rgba(255,190,120,.14) 0 1px,transparent 1px 24px),repeating-linear-gradient(0deg,rgba(255,190,120,.12) 0 1px,transparent 1px 15px);z-index:0}
+.fig{position:absolute;z-index:1}
+.fig i{position:absolute;display:block}
+.fig .h{left:50%;top:0;width:22px;height:25px;margin-left:-11px;border-radius:50%}
+.fig .b{left:50%;top:23px;width:32px;margin-left:-16px;height:60px;border-radius:14px 14px 6px 6px}
+.fig .a{top:28px;width:7px;height:44px;border-radius:6px;transform-origin:top}
+.fig .l{top:78px;width:9px;height:56px;border-radius:6px;transform-origin:top}
+.lead{left:42px;top:82px;width:56px;height:140px;animation:sway 2.4s ease-in-out infinite alternate;transform-origin:50% 100%}
+.lead i{background:#0d0808;box-shadow:2px -1px 0 rgba(255,184,100,.75)}
+.lead .a.one{left:12px;transform:rotate(135deg)}.lead .a.two{right:12px;transform:rotate(-64deg)}
+.lead .l.one{left:19px;transform:rotate(9deg)}.lead .l.two{right:19px;transform:rotate(-16deg)}
+.red{left:2px;top:102px;width:44px;height:120px}
+.red i{background:#5d1a1c;box-shadow:2px -1px 0 rgba(255,120,90,.6)}
+.red .b{border-radius:12px 12px 16px 16px;height:66px;clip-path:polygon(22% 0,78% 0,100% 100%,0 100%);box-shadow:none}
+.red .l{height:36px}.red .l.one{left:14px}.red .l.two{right:14px}
+.bar{left:96px;top:66px;width:40px;height:130px;opacity:.95}
+.bar i{background:#1b1420;box-shadow:-2px -1px 0 rgba(255,184,100,.55)}
+.bar .a.one{left:6px;transform:rotate(20deg)}.bar .a.two{right:4px;transform:rotate(-95deg);height:26px}
+.bar .l.one{left:12px}.bar .l.two{right:12px}
+@keyframes sway{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
+.mk{position:absolute;z-index:3;width:19px;height:19px;margin:-9px;border-radius:50%;background:var(--glass);color:var(--ink);font:500 11px/19px "DM Mono",monospace;text-align:center;transition:transform .7s var(--ease),background .2s}
+.m1{left:70px;top:76px;background:var(--amber);color:#fff}.m2{left:24px;top:96px}.m3{left:116px;top:60px}
+.tag{position:absolute;left:8px;top:8px;z-index:4;color:#e8e4da;font-size:11px}
+.meta{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--ink-2);padding:7px 0}
+.strip{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;background:#0c0b0d;padding:3px}
+.strip button{height:34px;position:relative;background:radial-gradient(14px 14px at var(--g) 20%,rgba(255,178,82,.8),transparent),linear-gradient(180deg,#1d1730,#4a2620 72%,#140d10)}
+.strip button::after{content:"";position:absolute;left:var(--p);bottom:3px;width:8px;height:20px;border-radius:5px 5px 1px 1px;background:#0d0808}
+.strip button:hover{filter:brightness(1.35)}
+.strip button[aria-pressed=true]{outline:2px solid var(--amber);outline-offset:0;z-index:1}
+
+/* the index */
+.note{display:flex;justify-content:space-between;gap:12px;font-size:13px;color:var(--ink-3);border-bottom:1px solid var(--ink);padding:0 0 6px}
+.note b{color:var(--pencil);font-weight:500}
+ol{list-style:none;margin:0;padding:0}
+.row{position:relative;display:grid;grid-template-columns:44px 52px minmax(0,1.05fr) minmax(110px,.55fr) minmax(0,1.2fr);grid-template-areas:"num face orig rule new";align-items:center;gap:0 14px;min-height:88px;border-bottom:1px solid var(--rail);transition:transform .35s var(--ease);animation:in .7s var(--ease) both;animation-delay:var(--d)}
+@keyframes in{from{opacity:0;filter:blur(9px);translate:0 16px}}
+.row::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--amber);transform:scaleX(0);transform-origin:left;transition:transform .55s var(--ease)}
+.row:hover,.row:focus-within{transform:translateY(-3px)}
+.row:hover::after,.row:focus-within::after,.row.open::after{transform:scaleX(1)}
+.num{grid-area:num;font-size:15px;color:var(--ink-3)}
+.row:hover .num,.row.open .num{color:var(--amber)}
+.face{grid-area:face;width:50px;height:50px;border-radius:50%;display:grid;place-items:center;font:500 20px "Oswald",sans-serif;color:#fff;flex:none;box-shadow:inset 0 10px 18px rgba(255,255,255,.32),inset 0 -8px 14px rgba(0,0,0,.25)}
+.orig{grid-area:orig;min-width:0}
+.name{display:inline-block;max-width:100%;font:500 clamp(22px,2.7vw,33px)/1.15 "Oswald",sans-serif;text-transform:uppercase;border-bottom:2px dotted var(--rail-2);outline:0;cursor:text;vertical-align:bottom}
+.name:hover,.name:focus{border-bottom:2px solid var(--amber)}
+.pen{width:13px;height:13px;margin-left:7px;color:var(--ink-3);vertical-align:middle}
+.ed:hover .pen{color:var(--amber)}
+.ed:hover .name::after{content:"";display:inline-block;width:2px;height:.85em;margin-left:3px;background:var(--amber);vertical-align:-2px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.ed{display:block;white-space:nowrap}
+.sub{display:block;font-size:13px;color:var(--ink-3)}
+.rule{grid-area:rule;position:relative;height:44px;text-align:center}
+.rule::before{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px solid var(--rail-2)}
+.rule span{position:relative;top:13px;background:var(--glass);padding:0 8px;font-size:12.5px;color:var(--ink-3)}
+.rule svg{position:absolute;left:8%;width:84%;top:-4px;height:26px;fill:none;stroke:var(--pencil);stroke-width:2;stroke-linecap:round;overflow:visible}
+.rule path.arc{stroke-dasharray:5 7;animation:march 1.4s linear infinite;opacity:.65}
+.done .rule path.arc{stroke-dasharray:none;opacity:1;animation:none}
+@keyframes march{to{stroke-dashoffset:-24}}
+.new{grid-area:new;min-width:0}
+.cast{display:flex;align-items:center;gap:13px}
+.cast .remove{margin-left:auto;font-size:13px;color:var(--ink-3);opacity:0;transition:opacity .2s}
+.row:hover .remove,.row:focus-within .remove{opacity:1}
+.remove:hover{color:var(--pencil);text-decoration:underline}
+.slot{display:flex;align-items:center;gap:13px;width:100%;min-height:58px;padding:4px 14px 4px 5px;border:1px dashed var(--pencil);border-radius:var(--r-pill);color:var(--ink-2);text-align:left;font-size:17px;transition:background .2s,border-style .2s,transform .2s var(--ease)}
+.slot::before{content:"+";width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--pencil-soft);color:var(--pencil);font-size:24px;flex:none;transition:transform .3s var(--ease)}
+.slot:hover,.slot.over{background:var(--pencil-soft);border-style:solid}
+.slot:hover::before,.slot.over::before{transform:rotate(90deg)}
+.ghost{display:flex;gap:14px;align-items:center;width:100%;min-height:52px;border-bottom:1px solid var(--rail);color:var(--ink-3);text-align:left;animation:in .7s var(--ease) .44s both}
+.ghost .num{width:44px}.ghost b{font:500 19px "Oswald",sans-serif;text-transform:uppercase}
+.ghost em{margin-left:auto;font-style:normal;font-size:13px}
+.ghost:hover{color:var(--ink)}
+
+/* world */
+.world{grid-template-areas:"num face orig rule new";border-bottom:1px solid var(--ink)}
+.world .face{border-radius:8px;background:linear-gradient(180deg,#6d5a86,#e6955a 62%,#2a1c1a 63%)}
+.world .slot{border-color:var(--rail-2)}
+.world .slot::before{background:var(--glass-3);color:var(--ink)}
+.world .slot:hover{background:var(--amber-soft);border-color:var(--amber)}
+.world .slot.filled{border:1px solid var(--amber);background:var(--amber-soft)}
+.words{width:100%;border:0;border-bottom:2px dotted var(--rail-2);background:none;padding:2px 0;font-size:18px;outline:0;margin-bottom:5px}
+.words:hover,.words:focus{border-bottom:2px solid var(--amber)}
+.sw{display:flex;align-items:center;gap:9px;font-size:14px;color:var(--ink-2)}
+.sw i{width:34px;height:19px;border-radius:99px;background:var(--glass-3);border:1px solid var(--rail-2);position:relative;transition:.25s}
+.sw i::after{content:"";position:absolute;width:13px;height:13px;border-radius:50%;background:#fff;left:2px;top:2px;box-shadow:0 1px 3px rgba(0,0,0,.4);transition:.25s var(--ease)}
+.sw[aria-checked=true] i{background:var(--amber)}.sw[aria-checked=true] i::after{left:17px}
+.world.keep .words,.world.keep .slot{opacity:.35}
+
+/* personas */
+.people{display:flex;align-items:center;flex-wrap:wrap;gap:8px 26px;padding:16px 0}
+.people>span{font-size:13px;color:var(--ink-3)}
+.chip{display:flex;align-items:center;gap:9px;cursor:grab;transition:transform .25s var(--ease)}
+.chip:hover{transform:translateY(-3px)}
+.chip .face{width:34px;height:34px;font-size:15px}
+.chip b{font-weight:600;display:block;line-height:1.15;text-align:left}
+.chip small{display:block;font:400 11px "DM Mono",monospace;color:var(--ink-3);text-align:left}
+.chip.used{opacity:.45}
+
+/* footer */
+footer{background:var(--glass);margin-top:26px;border-top:1px solid var(--ink);display:flex;align-items:center;gap:14px;padding:16px 0 18px;z-index:5}
+.est{margin-right:auto}
+.time{display:flex;align-items:center;font-size:24px;line-height:28px;height:28px;white-space:pre}
+.digit{display:inline-block;height:28px;overflow:hidden;width:.62em}
+.digit span{display:block;white-space:pre-line;transition:transform 1s var(--ease);text-align:center}
+.what{display:block;font-size:14px;color:var(--ink-2)}
+.second{padding:12px 18px;border-radius:var(--r-pill);border:1px solid var(--rail-2);white-space:nowrap}
+.second:hover{border-color:var(--ink)}
+.make{padding:13px 40px;border-radius:var(--r-pill);background:var(--ink);color:var(--glass);font:500 18px "Oswald",sans-serif;text-transform:uppercase;letter-spacing:.08em;white-space:nowrap;transition:background .25s,transform .2s var(--ease)}
+.make:hover{background:var(--amber);transform:translateY(-2px)}
+.make:disabled{opacity:.3;pointer-events:none}
+.toast{position:fixed;left:50%;bottom:100px;transform:translate(-50%,10px);background:var(--ink);color:var(--glass);padding:10px 18px;border-radius:var(--r-pill);opacity:0;pointer-events:none;transition:.3s var(--ease);z-index:20;width:max-content;max-width:90vw}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
+/* hovering a line crops the plate to that face */
+.sheet:has(.r1:hover,.r1:focus-within) .scene{transform:translate(0,30px) scale(2.9);transform-origin:70px 95px}
+.sheet:has(.r2:hover,.r2:focus-within) .scene{transform:translate(45px,11px) scale(2.9);transform-origin:24px 114px}
+.sheet:has(.r3:hover,.r3:focus-within) .scene{transform:translate(-46px,47px) scale(2.9);transform-origin:116px 78px}
+.sheet:has(.r1:hover,.r2:hover,.r3:hover,.r1:focus-within,.r2:focus-within,.r3:focus-within) .mk{transform:scale(.34)}
+.sheet:has(.r1:hover,.r2:hover,.r3:hover) .lead{animation-play-state:paused}
+
+@media (max-width:760px){
+  .stage{padding:186px 0 0}
+  .room-chat{padding:14px}
+  .room-chat .bub{max-width:86vw;font-size:13.5px;padding:10px 13px}
+  .sheet{padding:0 18px;border-radius:var(--r-sheet) var(--r-sheet) 0 0}
+  .sheet::before{content:"";display:block;width:42px;height:4px;border-radius:4px;background:var(--rail-2);margin:0 auto;position:relative;top:8px}
+  header{flex-wrap:wrap;gap:10px}
+  header>div:first-child{flex:1}
+  .x{order:2}
+  .cmd-wrap{order:3;width:100%;margin:0}
+  .cmd{width:100%;justify-content:flex-start}.cmd span{font-size:13px}
+  .menu{left:0;right:auto}
+  .top{grid-template-columns:1fr;gap:16px}
+  .clip{order:-1}
+  .note{flex-direction:column;gap:2px}
+  .row{grid-template-columns:26px 44px minmax(0,1fr);grid-template-areas:"num face orig" "rule rule new";gap:8px 10px;padding:14px 0}
+  .face{width:42px;height:42px;font-size:17px}
+  .rule{grid-column:1/3;grid-row:2;height:100%;min-height:52px}
+  .rule::before{left:12px;right:auto;top:-8px;bottom:50%;border-top:0;border-left:1px solid var(--rail-2)}
+  .rule::after{content:"";position:absolute;left:12px;right:-4px;top:50%;border-top:1px solid var(--rail-2)}
+  .rule span{display:block;position:absolute;left:20px;right:0;top:calc(50% - 10px);font-size:11.5px;padding:0;background:none;transform:translateY(-6px);z-index:1}
+  .rule svg{display:none}
+  .row:not(.done):not(.world) .rule::after,.row:not(.done):not(.world) .rule::before{border-color:var(--pencil);border-style:dashed}
+  .row.done .rule::after,.row.done .rule::before{border-color:var(--pencil);border-width:2px}
+  .slot{font-size:15px;line-height:1.2}
+  .remove{opacity:1!important}
+  .ghost .num{width:26px}.ghost em{font-size:12px}
+  .ghost b{font-size:15px}
+  .people{gap:12px 18px}.people>span{width:100%}
+  footer{flex-wrap:wrap;gap:10px}
+  .est{width:100%}
+  .second{flex:1}.make{flex:1.3;padding-left:12px;padding-right:12px}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<div class="room-chat" aria-hidden="true"><div class="col">
+  <div class="bub me">use Brandy my persona and use this video and make a video of her as the lady in this video dancing</div>
+  <div class="bub">That's Custom Video Swap. Opening the casting sheet — Brandy's already in.</div>
+</div></div>
+<div class="room-scrim" aria-hidden="true"></div>
+
+<div class="stage">
+<main class="sheet" role="dialog" aria-label="Custom Video Swap casting sheet">
+  <header>
+    <div>
+      <h1 class="slate">Custom Video Swap</h1>
+      <span class="heard">recognised from what you said</span>
+    </div>
+    <div class="cmd-wrap" data-component="command">
+      <button class="cmd" id="cmd" aria-expanded="false" title="Call another workflow by name"><kbd>⌘K</kbd><span>gflow · Music Video Studio · Custom Video Swap</span></button>
+      <div class="menu" id="menu">
+        <button data-say="Switching to gflow">gflow <small>make pictures</small></button>
+        <button data-say="Switching to Music Video Studio">Music Video Studio <small>song to video</small></button>
+        <button data-say="You are already in Custom Video Swap">Custom Video Swap <small>open now</small></button>
+      </div>
+    </div>
+    <button class="x" aria-label="Close" data-say="Sheet closed. Your cast is kept.">✕</button>
+  </header>
+
+  <section class="top">
+    <div class="lede">
+      <h2>Three in the shot.<br><em id="count">One cast.</em></h2>
+      <p id="lede">Brandy takes the lead dancer. Fill the other lines, or leave those people as they are.</p>
+    </div>
+    <div class="clip">
+      <div class="plate">
+        <div class="frame"><div class="scene" data-standout="frame-crop" role="img" aria-label="First frame: three people on a night dance floor">
+          <div class="fig red"><i class="h"></i><i class="b"></i><i class="l one"></i><i class="l two"></i></div>
+          <div class="fig bar"><i class="h"></i><i class="b"></i><i class="a one"></i><i class="a two"></i><i class="l one"></i><i class="l two"></i></div>
+          <div class="fig lead"><i class="h"></i><i class="b"></i><i class="a one"></i><i class="a two"></i><i class="l one"></i><i class="l two"></i></div>
+          <span class="mk m1">1</span><span class="mk m2">2</span><span class="mk m3">3</span>
+        </div></div>
+        <span class="tag mono" id="tag">frame 1</span>
+      </div>
+      <div class="meta mono"><span>brandy-dance-ref.mp4</span><span>00:12 · 1080×1920</span></div>
+      <div class="strip" id="strip" aria-label="Choose the preview frame"></div>
+    </div>
+  </section>
+
+  <div class="note"><span><b>names we made up</b> — change any of them</span><span>In the video, then who plays them</span></div>
+
+  <ol data-component="animated-group">
+    <li class="row r1 done" style="--d:.08s">
+      <span class="num mono">01</span>
+      <span class="face" style="background:#6d4330">L</span>
+      <div class="orig"><span class="ed"><span class="name" contenteditable="true" spellcheck="false" aria-label="Name of person 1">Lead dancer</span><svg class="pen" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M11 2l3 3-9 9H2v-3z"/></svg></span><span class="sub">in the video</span></div>
+      <div class="rule"><svg viewBox="0 0 100 26" preserveAspectRatio="none"><path class="arc" d="M2 22C28 -2 72 -2 98 20" vector-effect="non-scaling-stroke"/><path d="M91 19L98 20L97 11" vector-effect="non-scaling-stroke"/></svg><span>becomes</span></div>
+      <div class="new" data-slot></div>
+    </li>
+    <li class="row r2 open" style="--d:.17s">
+      <span class="num mono">02</span>
+      <span class="face" style="background:#8e2b2c">W</span>
+      <div class="orig"><span class="ed"><span class="name" contenteditable="true" spellcheck="false" aria-label="Name of person 2">Woman in red</span><svg class="pen" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M11 2l3 3-9 9H2v-3z"/></svg></span><span class="sub">in the video</span></div>
+      <div class="rule"><svg viewBox="0 0 100 26" preserveAspectRatio="none"><path class="arc" d="M2 22C28 -2 72 -2 98 20" vector-effect="non-scaling-stroke"/><path d="M91 19L98 20L97 11" vector-effect="non-scaling-stroke"/></svg><span>becomes</span></div>
+      <div class="new" data-slot></div>
+    </li>
+    <li class="row r3" style="--d:.26s">
+      <span class="num mono">03</span>
+      <span class="face" style="background:#3c3550">M</span>
+      <div class="orig"><span class="ed"><span class="name" contenteditable="true" spellcheck="false" aria-label="Name of person 3">Man at the bar</span><svg class="pen" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M11 2l3 3-9 9H2v-3z"/></svg></span><span class="sub">in the video</span></div>
+      <div class="rule"><svg viewBox="0 0 100 26" preserveAspectRatio="none"><path class="arc" d="M2 22C28 -2 72 -2 98 20" vector-effect="non-scaling-stroke"/><path d="M91 19L98 20L97 11" vector-effect="non-scaling-stroke"/></svg><span>becomes</span></div>
+      <div class="new" data-slot></div>
+    </li>
+  </ol>
+  <button class="ghost" id="more"><span class="num mono">04</span><b>+ Someone else in the shot</b><em>4 is the maximum</em></button>
+
+  <div class="row world" id="world" style="--d:.52s">
+    <span class="num mono">W</span>
+    <span class="face" aria-hidden="true"></span>
+    <div class="orig"><span class="name" style="border:0;cursor:default">The world</span><button class="sw" id="keep" role="switch" aria-checked="false"><i></i>Keep the original background</button></div>
+    <div class="rule"><span>becomes</span></div>
+    <div class="new">
+      <input class="words" aria-label="Describe the new world" placeholder="rooftop at golden hour, city lights behind her">
+      <button class="slot" id="bg">Drop an image to change the background</button>
+    </div>
+  </div>
+
+  <div class="people">
+    <span>Drag onto a line, or tap to fill the next empty one</span>
+    <button class="chip used" draggable="true" data-p="Brandy"><span class="face" style="background:#c8761a">B</span><span><b>Brandy</b><small>@brandyonline</small></span></button>
+    <button class="chip" draggable="true" data-p="Kiara"><span class="face" style="background:#a8455e">K</span><span><b>Kiara</b><small>@kiaramoves</small></span></button>
+    <button class="chip" draggable="true" data-p="Deen"><span class="face" style="background:#2f6b66">D</span><span><b>Deen</b><small>@deen.after.dark</small></span></button>
+    <button class="chip" draggable="true" data-p="Marisol"><span class="face" style="background:#5b5aa0">M</span><span><b>Marisol</b><small>@marisolsol</small></span></button>
+  </div>
+
+  <footer>
+    <div class="est">
+      <div class="time mono" data-component="number-flow" aria-live="polite">≈ <span class="digit"><span id="d1">0
+1
+2
+3
+4
+5
+6
+7
+8
+9</span></span><span class="digit"><span id="d2">0
+1
+2
+3
+4
+5
+6
+7
+8
+9</span></span> min on your PC</div>
+      <span class="what">Viggle swaps the people, H3 builds the new world, then they're composited.</span>
+    </div>
+    <button class="second" data-say="Sent to your PC">Send to my PC</button>
+    <button class="make" id="make" data-say="Making it. About the time shown, on your PC.">Make it</button>
+  </footer>
+</main>
+</div>
+<input type="file" id="file" accept="image/*" hidden>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(()=>{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const P={Brandy:['@brandyonline','#c8761a'],Kiara:['@kiaramoves','#a8455e'],Deen:['@deen.after.dark','#2f6b66'],Marisol:['@marisolsol','#5b5aa0']};
+const pen='<svg class="pen" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M11 2l3 3-9 9H2v-3z"/></svg>';
+let t,target;
+const say=m=>{const e=$('#toast');e.textContent=m;e.classList.add('on');clearTimeout(t);t=setTimeout(()=>e.classList.remove('on'),2200)};
+function sync(){
+  const n=$$('li.row.done').length;
+  const m=n?32+n*9:0;
+  $('#d1').style.transform=`translateY(${-28*Math.floor(m/10)}px)`;
+  $('#d2').style.transform=`translateY(${-28*(m%10)}px)`;
+  $('#make').disabled=!n;
+  $('#count').textContent=['No one cast yet.','One cast.','Two cast.','Three cast.','Four cast.'][n];
+  $$('.chip').forEach(c=>c.classList.toggle('used',!!$(`[data-who="${c.dataset.p}"]`)));
+}
+function empty(box){
+  box.closest('li').classList.remove('done');
+  box.innerHTML='<button class="slot">Drop a photo · or pick a persona</button>';
+  const s=box.firstChild;
+  s.onclick=()=>{target=box;$('#file').click()};
+  drop(s,(p,f)=>p?fill(box,p):f&&photo(box,f));
+  sync();
+}
+function fill(box,name,url){
+  const [h,c]=P[name]||['from your photo','#7a756a'];
+  box.innerHTML=`<div class="cast" data-who="${name}"><span class="face" style="background:${c}"></span><div><span class="ed"><span class="name" contenteditable="true" spellcheck="false" aria-label="New character name"></span>${pen}</span><span class="sub"></span></div><button class="remove">Remove</button></div>`;
+  const f=box.querySelector('.face');
+  if(url){f.style.background=`center/cover url("${url}")`}else f.textContent=name[0];
+  box.querySelector('.name').textContent=name;
+  box.querySelector('.sub').textContent=h+(P[name]?' · persona':'');
+  box.querySelector('.remove').onclick=()=>empty(box);
+  box.closest('li').classList.add('done');sync();
+}
+const photo=(box,f)=>fill(box,'New face',URL.createObjectURL(f));
+function drop(el,fn){
+  el.ondragover=e=>{e.preventDefault();el.classList.add('over')};
+  el.ondragleave=()=>el.classList.remove('over');
+  el.ondrop=e=>{e.preventDefault();el.classList.remove('over');fn(e.dataTransfer.getData('text/plain'),e.dataTransfer.files[0])};
+}
+const boxes=()=>$$('[data-slot]');
+empty(boxes()[1]);empty(boxes()[2]);fill(boxes()[0],'Brandy');
+$$('.chip').forEach(c=>{
+  c.ondragstart=e=>e.dataTransfer.setData('text/plain',c.dataset.p);
+  c.onclick=()=>{const b=boxes().find(b=>!b.closest('li').classList.contains('done'));b?fill(b,c.dataset.p):say('Every line is cast. Remove one first.')};
+});
+const world=f=>{const s=$('#bg');s.textContent=f.name;s.classList.add('filled');$('#world .face').style.background=`center/cover url("${URL.createObjectURL(f)}")`};
+$('#bg').onclick=()=>{target='bg';$('#file').click()};
+drop($('#bg'),(p,f)=>f&&world(f));
+$('#file').onchange=e=>{const f=e.target.files[0];if(f)target==='bg'?world(f):photo(target,f);e.target.value=''};
+$('#keep').onclick=e=>{const on=e.currentTarget.getAttribute('aria-checked')!=='true';e.currentTarget.setAttribute('aria-checked',on);$('#world').classList.toggle('keep',on)};
+$('#more').onclick=()=>{
+  const li=$('li.r3').cloneNode(true);li.className='row r4';li.style.setProperty('--d','0s');
+  li.querySelector('.num').textContent='04';li.querySelector('.name').textContent='Fourth person';
+  li.querySelector('.face').textContent='F';$('ol').append(li);empty(li.querySelector('[data-slot]'));$('#more').remove();
+};
+for(let i=0;i<8;i++){
+  const b=document.createElement('button');b.setAttribute('aria-pressed',!i);b.setAttribute('aria-label','Use frame '+(i+1));
+  b.style.setProperty('--g',20+i*9+'%');b.style.setProperty('--p',[34,26,44,58,50,30,40,62][i]+'%');
+  b.onclick=()=>{$$('#strip button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#tag').textContent='frame '+(i+1);$('.lead').style.marginLeft=[0,-6,4,12,8,-4,2,14][i]+'px';$('.m1').style.marginLeft=([0,-6,4,12,8,-4,2,14][i]-9)+'px'};
+  $('#strip').append(b);
+}
+const menu=$('#menu'),cmd=$('#cmd');
+const openMenu=on=>{menu.classList.toggle('on',on);cmd.setAttribute('aria-expanded',on)};
+cmd.onclick=()=>openMenu(!menu.classList.contains('on'));
+addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openMenu(true)}if(e.key==='Escape')openMenu(false)});
+$$('[data-say]').forEach(b=>b.addEventListener('click',()=>{say(b.dataset.say);openMenu(false)}));
+$$('.name').forEach(n=>n.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();n.blur()}}));
+requestAnimationFrame(()=>setTimeout(sync,350));
+$('#d1').style.transform=$('#d2').style.transform='translateY(0)';
+})();
+</script>
+</body>
+</html>

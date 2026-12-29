@@ -1,0 +1,41 @@
+{
+  "project": "Custom Video Swap — the casting popup · ROUND 2: faces side by side",
+  "screens": [
+    {
+      "id": "pair-face-to-face",
+      "file": "screens/pair-face-to-face.html",
+      "title": "D · Face to face",
+      "note": "NEW. Each pair is two equal portraits — the person from your clip and the person going in — same size, same light, meeting across the word 'becomes'. The clip is demoted to a small plate."
+    },
+    {
+      "id": "pair-line-up",
+      "file": "screens/pair-line-up.html",
+      "title": "E · The line-up",
+      "note": "NEW. Everyone in your clip stands in one row; who they become stands directly underneath, column for column. The swap reads across AND down."
+    },
+    {
+      "id": "pair-wipe",
+      "file": "screens/pair-wipe.html",
+      "title": "F · The wipe",
+      "note": "NEW. The side-by-side happens inside ONE face: drag the chrome seam and the person from the clip becomes the new person. Drag it — it really works."
+    },
+    {
+      "id": "pop-as-asked",
+      "file": "screens/pop-as-asked.html",
+      "title": "Round 1 · A — the diptych",
+      "note": "Round 1, kept for comparison. The original person is only a NAME here — that is what you said was missing."
+    },
+    {
+      "id": "pop-polished",
+      "file": "screens/pop-polished.html",
+      "title": "Round 1 · B — the call sheet",
+      "note": "Round 1, kept for comparison."
+    },
+    {
+      "id": "pop-bold",
+      "file": "screens/pop-bold.html",
+      "title": "Round 1 · C — the light table",
+      "note": "Round 1, kept for comparison."
+    }
+  ]
+}

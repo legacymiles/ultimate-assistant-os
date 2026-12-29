@@ -806,6 +806,20 @@ export const AGENT_TOOLS: AgentTool[] = [
     },
   },
   {
+    name: "video_swap",
+    kind: "hub",
+    route: "hub/video_swap",
+    description:
+      "RECAST A VIDEO — put different people in a clip that already exists, and/or change what is behind them, keeping the original motion. Use it whenever they ask to swap, replace or recast who is in a video (\"make a video of Brandy as the lady dancing\", \"put me in this clip\", \"replace the man at the bar with Deen\"), or to change a clip's background, or when they name Custom Video Swap. It opens the CASTING SHEET on their screen: the clip's first frame, everyone in the clip paired with who they become, names they can edit, their personas to drag in, and a background slot. A persona they named is already in a chair. Any clip and pictures on this message go in automatically. Pass `said` as their own sentence, word for word — the sheet prints it back to them and reads the cast out of it, so a paraphrase loses who becomes who. This is NOT for making a new video from nothing (that is the video studio) and NOT for a still picture (that is draw_image). It does not render anything: they press Make it on the sheet. So after calling it, say in one short line that the sheet is open and what is already in it — never paste a link, never list the steps.",
+    parameters: {
+      type: "object",
+      properties: {
+        said: str("Their request, in their own words, complete — who becomes who, and anything they said about the background."),
+      },
+      required: ["said"],
+    },
+  },
+  {
     name: "app_builder",
     kind: "hub",
     route: "hub/app_builder",

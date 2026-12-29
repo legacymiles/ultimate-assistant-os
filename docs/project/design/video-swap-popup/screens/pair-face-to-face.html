@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Custom Video Swap · Face to face</title>
+<meta name="mockup-label" content="D · Face to face">
+<meta name="mockup-reading" content="Each swap is two equal portraits under one lamp, facing each other across the word becomes, with the clip demoted to a small plate.">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Martian+Mono:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+/* tokens2.css, inlined so this file stands alone */
+/* Custom Video Swap — the casting popup, ROUND 2.
+   The owner: "i want to see people who will be swapping side by side."
+   Ground: a warm bone seamless cyclorama under ONE soft key from the left. Every face —
+   cut from the clip or taken from a persona — is lit by that same lamp, because two people
+   cannot be compared until they are the same size in the same light. That rule IS the design. */
+:root{
+  --room:#17161a; --scrim:rgba(18,17,20,.74);      /* the chat behind, dimmed */
+  --cyc:#f1ece3;        /* seamless paper, warm bone */
+  --cyc-lit:#fbf8f2;    /* where the key lands, upper left */
+  --cyc-fall:#ded7ca;   /* the falloff, lower right */
+  --well:#e3dccf;       /* a recess: an empty role */
+  --rule:#cdc5b5; --rule-2:#a89f8c;
+  --ink:#1b1915; --ink-2:#5c574c; --ink-3:#8d8778;
+  --cast:#2f6b46;       /* ONLY on a complete pair */
+  --cast-soft:rgba(47,107,70,.1);
+  --wait:#b5563a;       /* ONLY on a role still empty */
+  --wait-soft:rgba(181,86,58,.09);
+  --key:radial-gradient(120% 100% at 18% 8%, var(--cyc-lit) 0%, var(--cyc) 46%, var(--cyc-fall) 100%);
+  --lift:0 1px 0 rgba(255,255,255,.7) inset, 0 30px 70px -34px rgba(40,32,20,.65);
+  --ease:cubic-bezier(.22,1,.36,1);
+  --r-sheet:22px; --r-face:14px; --r-pill:999px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+/* the dimmed chat behind is decoration: it must never make the page scroll sideways */
+html{overflow-x:hidden}
+body{
+  background:radial-gradient(900px 480px at 50% -10%, rgba(255,255,255,.04), transparent 62%), var(--room);
+  color:var(--ink);
+  font:15px/1.45 "Instrument Sans",ui-sans-serif,system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+.mono{font-family:"Martian Mono","DM Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.room-chat{position:fixed;top:0;left:0;right:0;bottom:0;width:100%;max-width:100vw;padding:22px;color:#908d86;font-size:14px;overflow:hidden;z-index:0}
+.room-chat .bub{max-width:min(560px,74vw);background:#232227;border:1px solid rgba(255,255,255,.07);border-radius:16px;padding:11px 15px;margin:0 0 10px}
+.room-chat .bub.me{margin-left:auto;background:#2c2b31;color:#d2cfc8}
+.room-scrim{position:fixed;top:0;left:0;right:0;bottom:0;width:100%;max-width:100vw;background:var(--scrim);backdrop-filter:blur(2px);z-index:1}
+.stage{position:relative;z-index:2}
+/* THE RULE, available to every direction: a face frame. Both halves of a pair use it,
+   at the SAME size, with the SAME key light, or the comparison is a lie. */
+.face{position:relative;border-radius:var(--r-face);overflow:hidden;background:#241f29;
+  box-shadow:0 0 0 1px rgba(27,25,21,.14), 0 14px 26px -16px rgba(40,32,20,.7)}
+.face::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(70% 60% at 22% 10%, rgba(255,236,206,.26), transparent 62%)}
+
+</style>
+<style>
+:root{--f:150px;--mid:128px;--scrim:rgba(18,17,20,.48)}
+.room-chat .bub{color:#f1ece3;background:#38363e}
+.room-chat .bub.me{color:#fff;background:#4a4753}
+html,body{height:auto;min-height:100%}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.stage{padding:176px 20px 40px}
+.sheet{max-width:860px;margin:0 auto;background:var(--key);border-radius:var(--r-sheet);box-shadow:var(--lift),0 50px 90px -30px rgba(0,0,0,.6)}
+header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:22px 30px 18px;border-bottom:1px solid var(--rule)}
+header h1{font-size:25px;line-height:1.1;margin:0;letter-spacing:-.02em}
+header .heard{font-size:13px;color:var(--ink-2)}
+header .title{margin-right:auto}
+.cmd{position:relative}
+.cmd>button{display:flex;align-items:center;gap:10px;background:var(--cyc-lit);border:1px solid var(--rule-2);border-radius:var(--r-pill);padding:9px 14px;font-size:13px;text-align:left}
+.cmd>button:hover{border-color:var(--ink)}
+kbd{font:600 11px "Martian Mono",monospace;background:var(--ink);color:var(--cyc-lit);border-radius:6px;padding:3px 7px;white-space:nowrap}
+.menu{position:absolute;right:0;top:calc(100% + 8px);width:260px;background:var(--cyc-lit);border:1px solid var(--rule-2);border-radius:14px;padding:6px;z-index:9;box-shadow:0 20px 40px -18px rgba(40,32,20,.6)}
+.menu[hidden]{display:none}
+.menu button{display:block;width:100%;text-align:left;border:0;background:none;border-radius:9px;padding:10px 12px}
+.menu button:hover,.menu button[aria-current=true]{background:var(--well)}
+.x{width:42px;height:42px;border-radius:50%;border:1px solid var(--rule-2);background:none;font-size:17px}
+.x:hover{background:var(--ink);color:var(--cyc-lit)}
+
+.top{display:grid;grid-template-columns:240px 1fr;gap:28px;padding:20px 30px;border-bottom:1px solid var(--rule)}
+.plate{width:240px;height:124px;background:#0f0d11;border-radius:8px;padding:7px 0;position:relative}
+.plate svg{display:block;width:100%;height:110px}
+.ribbon{display:flex;gap:2px;margin-top:5px;background:#0f0d11;padding:3px;border-radius:5px}
+.ribbon button{flex:1;min-width:0;height:30px;padding:0;border:0;background:none;opacity:.55;border-radius:2px;overflow:hidden}
+.ribbon button:hover{opacity:.9}
+.ribbon button[aria-pressed=true]{opacity:1;box-shadow:0 0 0 2px var(--cyc-lit) inset}
+.ribbon svg{display:block;width:100%;height:100%}
+.file{font-size:10px;line-height:1.7;color:var(--ink-2);margin-top:7px}
+.world{display:grid;grid-template-columns:150px 1fr;gap:12px 14px;align-content:start}
+.world h2{grid-column:1/-1;margin:0;font-size:14px}
+.drop{grid-row:span 2;min-height:96px;border:1.5px dashed var(--rule-2);border-radius:12px;background:var(--well);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:4px;font-size:12.5px;padding:8px;background-size:cover;background-position:center}
+.drop:hover,.drop.over{border-color:var(--ink);background-color:var(--cyc-lit)}
+.words{resize:none;width:100%;border:1px solid var(--rule-2);background:var(--cyc-lit);border-radius:10px;padding:12px;font-size:14px;min-width:0}
+.words:disabled{opacity:.45}
+.sw{display:flex;align-items:center;gap:10px;font-size:13.5px;cursor:pointer}
+.sw input{appearance:none;width:42px;height:24px;border-radius:99px;background:var(--rule);position:relative;margin:0;cursor:pointer;flex:none}
+.sw input::after{content:"";position:absolute;width:18px;height:18px;border-radius:50%;background:#fff;top:3px;left:3px;transition:transform .25s var(--ease)}
+.sw input:checked{background:var(--cast)}
+.sw input:checked::after{transform:translateX(18px)}
+
+.says{display:flex;justify-content:space-between;gap:8px 20px;flex-wrap:wrap;padding:16px 30px 0;font-size:13px;color:var(--ink-2)}
+.says b{color:var(--ink)}
+.rows{list-style:none;margin:0;padding:0 30px}
+.pair{display:grid;grid-template-columns:var(--f) var(--mid) var(--f);justify-content:center;column-gap:10px;padding:24px 0;border-bottom:1px solid var(--rule)}
+.side{min-width:0;text-align:center}
+.lift{transition:transform .35s var(--ease)}
+.pair:hover .lift{transform:translateY(-6px)}
+.slide{animation:in-l .7s var(--ease) both;animation-delay:var(--d)}
+.side.r .slide{animation-name:in-r}
+@keyframes in-l{0%{transform:translateX(-140px);opacity:0}72%{transform:translateX(3px) scale(1.035);opacity:1}100%{transform:none}}
+@keyframes in-r{0%{transform:translateX(140px);opacity:0}72%{transform:translateX(-3px) scale(1.035);opacity:1}100%{transform:none}}
+.face{width:var(--f);height:var(--f);background:radial-gradient(90% 90% at 20% 12%,#a89a86,#6f6459 48%,#39323a 100%)}
+.face>svg{display:block;width:100%;height:100%}
+.empty{border:2px dashed var(--wait);background:var(--well);box-shadow:inset 0 10px 24px -10px rgba(40,32,20,.45);cursor:pointer;padding:0;display:block}
+.empty::after{display:none}
+.empty:hover,.empty.over{background:var(--wait-soft);border-style:solid}
+.side>.slide{margin-bottom:11px}
+.name{font-weight:600;font-size:18px;line-height:1.2;border-bottom:1.5px dotted var(--rule-2);overflow-wrap:break-word;cursor:text;outline:none;padding:0 2px}
+.name:hover,.name:focus{border-bottom:1.5px solid var(--ink);background:var(--cyc-lit)}
+.pen{font-size:12px;color:var(--ink-3);margin-left:4px;cursor:pointer}
+.sub{font-size:12px;line-height:1.4;color:var(--ink-2);margin-top:4px}
+.mid{height:var(--f);display:flex;flex-direction:column;align-items:center;gap:7px}
+.no{font:600 28px/1 "Martian Mono",monospace}
+.rule{flex:1;width:0;border-left:2px solid var(--cast)}
+.becomes{font:400 11px "Martian Mono",monospace;color:var(--cast);white-space:nowrap}
+.wait .rule{border-left:2px dashed var(--wait);animation:breathe 2.4s ease-in-out infinite}
+.wait .becomes{color:var(--wait)}
+@keyframes breathe{50%{opacity:.25}}
+.add{padding:18px 30px 22px}
+.add button{width:100%;display:flex;align-items:center;justify-content:center;gap:14px;border:1.5px dashed var(--rule-2);background:none;border-radius:14px;padding:18px;font-size:16px;font-weight:600}
+.add button:hover{background:var(--cyc-lit);border-style:solid}
+.add small{display:block;font-weight:400;color:var(--ink-2);font-size:12.5px}
+
+.people{border-top:1px solid var(--rule);padding:18px 30px 20px;display:flex;align-items:flex-start;gap:22px;flex-wrap:wrap}
+.people h2{margin:0;font-size:14px;width:150px}
+.people h2 small{display:block;font-weight:400;color:var(--ink-2);font-size:12.5px;margin-top:4px}
+.folk{display:flex;gap:18px}
+.p{border:0;background:none;padding:0;width:80px;text-align:center}
+.p .face{width:72px;height:72px;margin:0 auto;transition:transform .3s var(--ease)}
+.p:hover .face{transform:translateY(-4px)}
+.p b{display:block;font-size:13px;margin-top:7px}
+.p span{display:block;font-size:11px;color:var(--ink-2);overflow-wrap:anywhere}
+.p.used .face{box-shadow:0 0 0 3px var(--cast)}
+.p.used span{color:var(--cast);font-weight:600}
+footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:20px 30px 24px;border-top:1px solid var(--rule)}
+footer .t{margin-right:auto}
+footer .t .mono{font-size:14px;font-weight:600}
+footer .t p{margin:4px 0 0;font-size:12.5px;color:var(--ink-2);max-width:380px}
+.go{border-radius:var(--r-pill);padding:13px 26px;font-weight:600;border:1px solid var(--ink);background:none}
+.go.main{background:var(--ink);color:var(--cyc-lit);padding-inline:38px;font-size:17px}
+.go:hover{transform:translateY(-2px)}
+#note{flex-basis:100%;margin:0;font-size:13px;font-weight:600}
+#note:empty{display:none}
+
+@media(max-width:640px){
+  :root{--f:104px;--mid:72px}
+  .stage{padding:214px 0 0}
+  .room-chat{padding:14px}
+  .sheet{border-radius:var(--r-sheet) var(--r-sheet) 0 0}
+  .sheet::before{content:"";display:block;width:44px;height:5px;border-radius:9px;background:var(--rule-2);margin:0 auto;position:relative;top:9px}
+  header{padding:18px 16px 14px;gap:10px}
+  header .title{width:calc(100% - 56px);margin:0}
+  header h1{font-size:22px}
+  .x{order:1}
+  .cmd{order:2;width:100%}
+  .cmd>button{width:100%;justify-content:space-between}
+  .menu{left:0;width:auto}
+  .top{grid-template-columns:minmax(0,1fr);padding:16px;gap:20px}
+  .plate{width:100%;height:164px}
+  .plate svg{height:150px}
+  .world{grid-template-columns:112px minmax(0,1fr)}
+  .says,.rows,.add,.people,footer{padding-left:16px;padding-right:16px}
+  .pair{column-gap:8px}
+  .no{font-size:23px}
+  .becomes{font-size:10px}
+  .name{font-size:15px}
+  .folk{width:100%;justify-content:space-between;gap:6px}
+  .p{width:78px}
+  .go{flex:1}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+  <linearGradient id="shade" x1="0" y1="0" x2="1" y2=".35"><stop offset="0" stop-color="#ffe6c4" stop-opacity=".32"/><stop offset=".45" stop-color="#ffe6c4" stop-opacity="0"/><stop offset="1" stop-color="#1c0c14" stop-opacity=".42"/></linearGradient>
+
+  <!-- 1: yellow dress, dark hair up, mid-dance -->
+  <symbol id="yellow" viewBox="0 0 100 100">
+    <path d="M78 100C80 78 90 62 92 40l8-3v10C97 68 94 84 92 100z" fill="#b97a55"/>
+    <g transform="rotate(-9 50 60)">
+      <circle cx="54" cy="12" r="12" fill="#1d1210"/><path d="M45 14q9 7 19 1" stroke="#3b2721" stroke-width="2" fill="none"/>
+      <path d="M43 56h14v20H43z" fill="#b97a55"/><path d="M43 62q7 8 14 0v6q-7 6-14 0z" fill="#8d5639" opacity=".6"/>
+      <path d="M10 104C14 80 28 73 43 71q7 10 14 0c15 2 29 9 33 33z" fill="#b97a55"/>
+      <path d="M24 104l5-22 5-9 3 1-2 12q15 11 30 0l-2-12 3-1 5 9 5 22z" fill="#eeb422"/>
+      <ellipse cx="50" cy="42" rx="19" ry="23" fill="#c6875f"/>
+      <path d="M30 43C28 22 38 16 51 16s22 8 19 28c-3-12-8-17-13-19-6 8-16 12-27 18z" fill="#1d1210"/>
+      <path d="M37 37q5-3 9-1M55 36q5-2 9 1" stroke="#2b1710" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+      <path d="M38 43q4-4 8 0M55 43q4-4 8 0" stroke="#20100b" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+      <path d="M50 44l-2 9h4" stroke="#8d5639" stroke-width="1.3" fill="none"/>
+      <path d="M40 56q10 13 21-1-10 3-21 1z" fill="#8c2f30"/><path d="M43 57q7 3 15-1-6 7-15 1z" fill="#fff4e8"/>
+      <circle cx="30" cy="51" r="3" fill="#f5cf6a"/><circle cx="70" cy="51" r="3" fill="#f5cf6a"/>
+      <ellipse cx="50" cy="42" rx="19" ry="23" fill="url(#shade)"/>
+    </g>
+  </symbol>
+
+  <!-- 2: red, long dark hair -->
+  <symbol id="red" viewBox="0 0 100 100">
+    <path d="M50 10C24 10 24 36 24 56c0 18-6 28-10 36q16 10 30 4h16q14 6 28-4C80 80 77 70 76 52 76 28 72 10 50 10z" fill="#140e12"/>
+    <path d="M43 55h14v20H43z" fill="#dca886"/>
+    <path d="M14 104c4-24 16-29 29-33q7 12 14 0c13 4 25 9 29 33z" fill="#dca886"/>
+    <path d="M21 104l4-24q10-7 17-8l8 17 8-17q7 1 17 8l4 24z" fill="#b3202c"/>
+    <ellipse cx="50" cy="40" rx="18" ry="23" fill="#e6b391"/>
+    <path d="M31 42C29 20 40 14 52 14s20 9 18 30C62 36 58 28 56 20c-4 10-13 19-25 22z" fill="#140e12"/>
+    <path d="M36 36q5-3 10 0M55 36q5-3 10 0" stroke="#24120f" stroke-width="1.6" fill="none"/>
+    <ellipse cx="41" cy="42" rx="3.4" ry="2.3" fill="#2a1712"/><ellipse cx="60" cy="42" rx="3.4" ry="2.3" fill="#2a1712"/>
+    <path d="M50 43l-2 10h4" stroke="#b47a5d" stroke-width="1.3" fill="none"/>
+    <path d="M42 58q4-4 8-2 4-2 8 2-8 7-16 0z" fill="#a81f30"/>
+    <ellipse cx="50" cy="40" rx="18" ry="23" fill="url(#shade)"/>
+    <path d="M26 46q-3 26-9 40M74 46q2 24 9 38" stroke="#3a2a30" stroke-width="2" fill="none"/>
+  </symbol>
+
+  <!-- 3: man, blue shirt, short hair -->
+  <symbol id="blue" viewBox="0 0 100 100">
+    <path d="M40 54h20v22H40z" fill="#a96f4c"/>
+    <path d="M3 104c3-25 18-30 37-35h20c19 5 34 10 37 35z" fill="#2f5f9e"/>
+    <path d="M40 68l10 15 10-15 7 4-9 17-8-6-8 6-9-17z" fill="#4479bd"/><path d="M50 83v21" stroke="#1f4373" stroke-width="1.4"/>
+    <ellipse cx="29" cy="43" rx="4" ry="6" fill="#b47853"/><ellipse cx="71" cy="43" rx="4" ry="6" fill="#a06844"/>
+    <path d="M30 36c0-16 8-22 20-22s20 6 20 22v10c0 14-11 24-20 24s-20-10-20-24z" fill="#b97c57"/>
+    <path d="M30 45c2 17 11 25 20 25s18-8 20-25c-3 9-6 12-10 12q-10-5-20 0c-4 0-7-3-10-12z" fill="#3a241c" opacity=".55"/>
+    <path d="M29 39C27 18 37 11 51 11c15 0 23 9 20 29l-4-11q-10 3-20-1-8 4-15 2z" fill="#2a1a13"/>
+    <path d="M35 37l12-1M53 36l12 1" stroke="#22130d" stroke-width="2.6" stroke-linecap="round"/>
+    <circle cx="41" cy="43" r="2.4" fill="#1f110c"/><circle cx="59" cy="43" r="2.4" fill="#1f110c"/>
+    <path d="M50 42l-3 12h6" stroke="#8a573a" stroke-width="1.5" fill="none"/>
+    <path d="M43 61q7 3 14 0" stroke="#6d3b30" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+    <path d="M30 36c0-16 8-22 20-22s20 6 20 22v10c0 14-11 24-20 24s-20-10-20-24z" fill="url(#shade)" opacity=".8"/>
+  </symbol>
+
+  <!-- Brandy: warm brown skin, long auburn hair -->
+  <symbol id="brandy" viewBox="0 0 100 100">
+    <path d="M49 8C26 8 25 30 25 42c0 12-9 16-6 27s-8 15-3 25c10 8 22 6 28 0h14c8 8 20 8 28-1 3-10-8-15-5-25s-5-16-5-28C76 20 68 8 49 8z" fill="#8a3418"/>
+    <path d="M43 55h14v20H43z" fill="#955c40"/>
+    <path d="M12 104c4-24 16-28 31-33q7 11 14 0c15 5 27 9 31 33z" fill="#955c40"/>
+    <path d="M24 104l5-23q21 20 42 0l5 23z" fill="#f0e6d4"/>
+    <ellipse cx="50" cy="41" rx="18.5" ry="23" fill="#a46847"/>
+    <path d="M31 46C27 22 37 14 50 14s23 6 19 32c-3-13-9-19-15-23-3 10-12 17-23 23z" fill="#9d3f1c"/>
+    <path d="M36 37q5-4 10-1M55 36q5-3 10 1" stroke="#3a170b" stroke-width="1.8" fill="none"/>
+    <ellipse cx="41" cy="43" rx="3.6" ry="2.6" fill="#2b140b"/><ellipse cx="60" cy="43" rx="3.6" ry="2.6" fill="#2b140b"/><circle cx="40" cy="42" r=".8" fill="#fff"/><circle cx="59" cy="42" r=".8" fill="#fff"/>
+    <path d="M50 44l-3 10h6" stroke="#73432b" stroke-width="1.4" fill="none"/>
+    <path d="M41 58q5-4 9-2 4-2 9 2-9 9-18 0z" fill="#8e3b3a"/>
+    <ellipse cx="50" cy="41" rx="18.5" ry="23" fill="url(#shade)"/>
+    <circle cx="30" cy="55" r="5" fill="none" stroke="#efc766" stroke-width="1.8"/><circle cx="71" cy="55" r="5" fill="none" stroke="#c99f45" stroke-width="1.8"/>
+    <path d="M27 30q-6 16-4 30t-6 28M73 30q6 16 3 30t7 28M37 17q-10 8-10 24" stroke="#c4602c" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+  </symbol>
+
+  <symbol id="kiara" viewBox="0 0 100 100">
+    <circle cx="50" cy="36" r="31" fill="#1a100e"/>
+    <path d="M43 55h14v20H43z" fill="#6f4330"/><path d="M13 104c4-25 17-30 30-32q7 9 14 0c13 2 26 7 30 32z" fill="#3f7d70"/>
+    <ellipse cx="50" cy="43" rx="18" ry="22" fill="#7d4d37"/>
+    <path d="M32 36q8-16 18-15t18 15q-18-9-36 0z" fill="#1a100e"/>
+    <circle cx="42" cy="43" r="2.6" fill="#140a07"/><circle cx="59" cy="43" r="2.6" fill="#140a07"/>
+    <path d="M42 56q8 8 17 0z" fill="#5e2326"/><path d="M50 45l-3 8h6" stroke="#57301f" fill="none" stroke-width="1.5"/>
+    <ellipse cx="50" cy="43" rx="18" ry="22" fill="url(#shade)"/>
+  </symbol>
+  <symbol id="deen" viewBox="0 0 100 100">
+    <path d="M41 55h18v20H41z" fill="#8c5a3c"/><path d="M6 104c4-26 18-31 35-33q9 9 18 0c17 2 31 7 35 33z" fill="#46443f"/>
+    <ellipse cx="50" cy="43" rx="19" ry="25" fill="#9c6745"/>
+    <path d="M31 45q2 28 19 28t19-28q-6 12-9 10-10-7-20 0-3 2-9-10z" fill="#17100d"/>
+    <path d="M31 35q1-19 19-19t19 19q-19-10-38 0z" fill="#2a1b14"/>
+    <path d="M36 39h11M54 39h11" stroke="#17100d" stroke-width="2.6"/><circle cx="42" cy="44" r="2.3" fill="#140a07"/><circle cx="59" cy="44" r="2.3" fill="#140a07"/>
+    <path d="M44 62q6 3 12 0" stroke="#c28a70" fill="none" stroke-width="2"/>
+    <ellipse cx="50" cy="43" rx="19" ry="25" fill="url(#shade)"/>
+  </symbol>
+  <symbol id="marisol" viewBox="0 0 100 100">
+    <path d="M50 11c-22 0-28 18-27 36l-4 28q14 8 26 0h12q14 9 25 0l-5-30c0-20-8-34-27-34z" fill="#4a2a1a"/>
+    <path d="M43 55h14v20H43z" fill="#c79470"/><path d="M14 104c4-25 16-29 29-32q7 10 14 0c13 3 25 7 29 32z" fill="#d97a3a"/>
+    <ellipse cx="50" cy="42" rx="18" ry="22" fill="#d3a07b"/>
+    <path d="M31 40q-1-26 19-26t19 26q-5-13-9-15-12 8-29 15z" fill="#4a2a1a"/>
+    <circle cx="42" cy="42" r="2.5" fill="#2a150c"/><circle cx="59" cy="42" r="2.5" fill="#2a150c"/>
+    <path d="M43 56q7 6 15 0-7 2-15 0z" fill="#a33d3a" stroke="#a33d3a"/><path d="M50 44l-2 8h4" stroke="#a5704f" fill="none" stroke-width="1.3"/>
+    <ellipse cx="50" cy="42" rx="18" ry="22" fill="url(#shade)"/>
+  </symbol>
+</defs>
+</svg>
+
+<div class="room-chat" aria-hidden="true">
+  <div class="bub me">use Brandy my persona and use this video and make a video of her as the lady in this video dancing</div>
+  <div class="bub">That's Custom Video Swap. Opening the casting sheet — Brandy's already in.</div>
+</div>
+<div class="room-scrim"></div>
+
+<main class="stage">
+<div class="sheet" role="dialog" aria-label="Custom Video Swap casting sheet">
+  <header>
+    <div class="title"><h1>Custom Video Swap</h1><div class="heard">recognised from what you said</div></div>
+    <div class="cmd" data-component="command-menu">
+      <button id="cmd" aria-expanded="false"><kbd>⌘K</kbd><span>gflow · Music Video Studio · Custom Video Swap</span></button>
+      <div class="menu" id="menu" hidden>
+        <button>gflow</button><button>Music Video Studio</button><button aria-current="true">Custom Video Swap</button>
+      </div>
+    </div>
+    <button class="x" id="close" aria-label="Close casting sheet">✕</button>
+  </header>
+
+  <section class="top">
+    <div>
+      <div class="plate">
+        <svg id="frame" viewBox="0 0 240 110" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Preview frame with the three people numbered">
+          <rect width="240" height="110" fill="#3b2b35"/><rect y="82" width="240" height="28" fill="#241a20"/>
+          <rect x="160" y="14" width="80" height="3" fill="#8a6a4c"/><g fill="#b98a55"><rect x="170" y="3" width="5" height="11"/><rect x="186" y="1" width="6" height="13"/><rect x="206" y="4" width="5" height="10"/><rect x="224" y="2" width="6" height="12"/></g>
+          <circle cx="40" cy="14" r="22" fill="#ffd9a0" opacity=".16"/>
+          <use href="#red" x="12" y="28" width="82" height="82"/>
+          <g id="dancer"><use href="#yellow" x="72" y="12" width="98" height="98"/><circle cx="121" cy="16" r="9" fill="#f1ece3"/><text x="121" y="20" text-anchor="middle" font-size="11" font-weight="700" fill="#1b1915">1</text></g>
+          <use href="#blue" x="162" y="36" width="74" height="74"/>
+          <g font-size="11" font-weight="700" text-anchor="middle"><circle cx="39" cy="31" r="9" fill="#f1ece3"/><text x="39" y="35" fill="#1b1915">2</text><circle cx="214" cy="38" r="9" fill="#f1ece3"/><text x="214" y="42" fill="#1b1915">3</text></g>
+        </svg>
+      </div>
+      <div class="ribbon" id="ribbon" aria-label="Choose the preview frame"></div>
+      <div class="file mono">brandy-dance-ref.mp4 · 00:12 · 1080×1920</div>
+    </div>
+    <div class="world">
+      <h2>The world behind them</h2>
+      <label class="drop" id="drop"><b>Drop a background</b><span>or click to choose</span><input type="file" id="bg" accept="image/*" hidden></label>
+      <textarea class="words" id="words" rows="2" placeholder="rooftop at golden hour, city lights behind her" aria-label="Describe the new background"></textarea>
+      <label class="sw"><input type="checkbox" id="keep"> Keep the original background</label>
+    </div>
+  </section>
+
+  <div class="says"><span><b>Four pairs maximum</b> · three found in this shot</span><span>names we made up — change any of them ✎</span></div>
+
+  <ol class="rows" data-standout="facing-pairs">
+    <li class="pair" style="--d:0ms">
+      <div class="side"><div class="slide"><div class="lift"><div class="face"><svg><use href="#yellow"/></svg></div></div></div>
+        <span class="name" contenteditable="true" spellcheck="false" aria-label="Name in clip, person 1">Sunny, the dancer</span><span class="pen">✎</span><div class="sub">in your clip</div></div>
+      <div class="mid"><span class="no">①</span><span class="rule"></span><span class="becomes">becomes</span><span class="rule"></span></div>
+      <div class="side r"><div class="slide"><div class="lift"><div class="face"><svg><use href="#brandy"/></svg></div></div></div>
+        <span class="name" contenteditable="true" spellcheck="false" aria-label="New name, person 1">Brandy</span><span class="pen">✎</span><div class="sub">@brandyonline · persona</div></div>
+    </li>
+    <li class="pair wait" style="--d:90ms">
+      <div class="side"><div class="slide"><div class="lift"><div class="face"><svg><use href="#red"/></svg></div></div></div>
+        <span class="name" contenteditable="true" spellcheck="false" aria-label="Name in clip, person 2">Ruby in red</span><span class="pen">✎</span><div class="sub">in your clip</div></div>
+      <div class="mid"><span class="no">②</span><span class="rule"></span><span class="becomes">becomes</span><span class="rule"></span></div>
+      <div class="side r"><div class="slide"><div class="lift"><button class="face empty" aria-label="Choose who person 2 becomes"></button></div></div>
+        <span class="name" contenteditable="true" spellcheck="false" aria-label="New name, person 2">Nova</span><span class="pen">✎</span><div class="sub">Drop a photo · or pick a persona</div></div>
+    </li>
+    <li class="pair wait" style="--d:180ms">
+      <div class="side"><div class="slide"><div class="lift"><div class="face"><svg><use href="#blue"/></svg></div></div></div>
+        <span class="name" contenteditable="true" spellcheck="false" aria-label="Name in clip, person 3">Marcus at the bar</span><span class="pen">✎</span><div class="sub">in your clip</div></div>
+      <div class="mid"><span class="no">③</span><span class="rule"></span><span class="becomes">becomes</span><span class="rule"></span></div>
+      <div class="side r"><div class="slide"><div class="lift"><button class="face empty" aria-label="Choose who person 3 becomes"></button></div></div>
+        <span class="name" contenteditable="true" spellcheck="false" aria-label="New name, person 3">Theo</span><span class="pen">✎</span><div class="sub">Drop a photo · or pick a persona</div></div>
+    </li>
+  </ol>
+
+  <div class="add"><button id="add"><span class="no">④</span><span>+ someone else in the shot<small id="addhint">the fourth and last pair</small></span></button></div>
+
+  <section class="people">
+    <h2>Your personas<small>Drag a face onto an empty frame, or tap it</small></h2>
+    <div class="folk">
+      <button class="p used" draggable="true" data-id="brandy" data-n="Brandy" data-h="@brandyonline"><div class="face"><svg><use href="#brandy"/></svg></div><b>Brandy</b><span>already in ①</span></button>
+      <button class="p" draggable="true" data-id="kiara" data-n="Kiara" data-h="@kiaramoves"><div class="face"><svg><use href="#kiara"/></svg></div><b>Kiara</b><span>@kiaramoves</span></button>
+      <button class="p" draggable="true" data-id="deen" data-n="Deen" data-h="@deen.daily"><div class="face"><svg><use href="#deen"/></svg></div><b>Deen</b><span>@deen.daily</span></button>
+      <button class="p" draggable="true" data-id="marisol" data-n="Marisol" data-h="@marisolsol"><div class="face"><svg><use href="#marisol"/></svg></div><b>Marisol</b><span>@marisolsol</span></button>
+    </div>
+  </section>
+
+  <footer>
+    <div class="t"><span class="mono">≈ 41 min on your PC</span><p>Viggle swaps the people, H3 builds the new world, then they're composited.</p></div>
+    <button class="go" data-say="Queued for your PC.">Send to my PC</button>
+    <button class="go main" data-say="Starting on your PC, about 41 minutes.">Make it</button>
+    <p id="note" role="status"></p>
+  </footer>
+</div>
+</main>
+
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const chair='<svg viewBox="0 0 100 100" fill="none" stroke="#b5563a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M33 52V24q17-7 34 0v28M42 22v30M58 22v30M27 53h46l-3 8H30zM32 61l-6 27M68 61l6 27M39 61v18M61 61v18M30 76h40"/></svg>';
+$$('.empty').forEach(e=>e.innerHTML=chair);
+
+/* filmstrip */
+const rib=$('#ribbon');
+[0,-22,-12,8,20,12,-6,-18].forEach((dx,i)=>{
+  const b=document.createElement('button');
+  b.setAttribute('aria-label','Preview frame '+(i+1));b.setAttribute('aria-pressed',i===0);
+  b.innerHTML=`<svg viewBox="0 0 60 60" preserveAspectRatio="xMidYMid slice"><rect width="60" height="60" fill="#3b2b35"/><use href="#yellow" x="${5+dx/2}" y="8" width="52" height="52"/></svg>`;
+  b.onclick=()=>{[...rib.children].forEach(c=>c.setAttribute('aria-pressed',c===b));$('#dancer').setAttribute('transform',`translate(${dx},0)`)};
+  rib.append(b);
+});
+
+/* command menu */
+const cmd=$('#cmd'),menu=$('#menu');
+const toggle=o=>{menu.hidden=!o;cmd.setAttribute('aria-expanded',o)};
+cmd.onclick=()=>toggle(menu.hidden);
+addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key==='k'){e.preventDefault();toggle(menu.hidden)}if(e.key==='Escape')toggle(false)});
+$$('.menu button').forEach(b=>b.onclick=()=>{$$('.menu button').forEach(x=>x.removeAttribute('aria-current'));b.setAttribute('aria-current','true');toggle(false);$('header h1').textContent=b.textContent;$('.heard').textContent=b.textContent==='Custom Video Swap'?'recognised from what you said':'called by name'});
+$('#close').onclick=()=>{const s=$('.sheet');s.hidden=true;const b=document.createElement('button');b.className='go main';b.style.cssText='display:block;margin:0 auto;background:var(--cyc);color:var(--ink)';b.textContent='Reopen casting sheet';b.onclick=()=>{s.hidden=false;b.remove()};$('.stage').append(b)};
+
+$$('.pen').forEach(p=>p.onclick=()=>{const n=p.previousElementSibling;n.focus();getSelection().selectAllChildren(n)});
+$$('.name').forEach(n=>n.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();n.blur()}}));
+
+/* casting */
+function cast(row,art,name,sub){
+  const f=row.querySelector('.side.r .face');
+  f.className='face';f.innerHTML=art;
+  row.querySelector('.side.r .name').textContent=name;
+  row.querySelector('.side.r .sub').textContent=sub;
+  row.classList.remove('wait');
+}
+function usePersona(p,row){
+  const d=p.dataset;
+  cast(row,`<svg><use href="#${d.id}"/></svg>`,d.n,d.h+' · persona');
+  p.classList.add('used');p.querySelector('span').textContent='already in '+row.querySelector('.no').textContent;
+}
+$$('.p').forEach(p=>{
+  p.onclick=()=>{const r=$('.pair.wait');if(p.classList.contains('used'))return;r?usePersona(p,r):$('#note').textContent='Every pair is cast.'};
+  p.ondragstart=e=>e.dataTransfer.setData('text',p.dataset.id);
+});
+const photo=(file,row)=>file&&file.type.startsWith('image/')&&cast(row,`<img alt="" src="${URL.createObjectURL(file)}" style="width:100%;height:100%;object-fit:cover">`,row.querySelector('.side.r .name').textContent,'your photo');
+$$('.pair').forEach(row=>{
+  const f=row.querySelector('.side.r .face');
+  f.addEventListener('dragover',e=>{e.preventDefault();f.classList.add('over')});
+  f.addEventListener('dragleave',()=>f.classList.remove('over'));
+  f.addEventListener('drop',e=>{e.preventDefault();f.classList.remove('over');const id=e.dataTransfer.getData('text');const p=id&&$(`.p[data-id="${id}"]`);p?usePersona(p,row):photo(e.dataTransfer.files[0],row)});
+  if(f.tagName==='BUTTON')f.addEventListener('click',()=>{if(!f.classList.contains('empty'))return;const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=()=>photo(i.files[0],row);i.click()});
+});
+
+/* world */
+const drop=$('#drop');
+const setBg=f=>{if(!f||!f.type.startsWith('image/'))return;drop.style.backgroundImage=`url(${URL.createObjectURL(f)})`;drop.querySelector('b').textContent='';drop.querySelector('span').textContent=''};
+$('#bg').onchange=e=>setBg(e.target.files[0]);
+drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')};
+drop.ondragleave=()=>drop.classList.remove('over');
+drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');setBg(e.dataTransfer.files[0])};
+$('#keep').onchange=e=>{$('#words').disabled=e.target.checked;drop.style.opacity=e.target.checked?.45:1;drop.style.pointerEvents=e.target.checked?'none':''};
+$('#add').onclick=()=>$('#addhint').textContent='tap their face on the preview frame to add them';
+$('#frame').addEventListener('click',()=>$('#addhint').textContent='no fourth face in this frame — try another on the filmstrip');
+$$('[data-say]').forEach(b=>b.onclick=()=>$('#note').textContent=b.dataset.say);
+</script>
+</body>
+</html>

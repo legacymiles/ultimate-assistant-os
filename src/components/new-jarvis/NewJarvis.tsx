@@ -31,6 +31,8 @@ import { QueueBoard } from "./QueueBoard";
 import { openConnections } from "./Connections";
 import { GoalCheck } from "./GoalCheck";
 import { AppBuilderSheet, type BuilderView } from "./AppBuilderSheet";
+import { CastingHost } from "../jarvis/video-swap/CastingHost";
+import { castingRead } from "@/lib/studio/video-swap/chatRead";
 import { benchBuild } from "@/lib/new-jarvis/bench";
 import { ScreenScan } from "./ScreenScan";
 import { FormAssistant } from "./FormAssistant";
@@ -1136,6 +1138,30 @@ export function NewJarvis() {
         };
       }
 
+      if (tool === "video_swap") {
+        // The casting sheet, raised on THIS screen with the turn's own clip in
+        // it — the same rule as app_builder: never hand back a link to go find.
+        // The reading and the opening both live in src/lib/studio/video-swap,
+        // so the main chat, the studio chats and the app all open the same
+        // sheet on the same evidence.
+        const { castingFromTool } = await import("@/lib/studio/video-swap/chatRead");
+        const said = String(args.said ?? "").trim();
+        if (!said) throw new Error("Say what to recast — who becomes who, in their own words.");
+        const files = turnRef.current.media.map((m) => m.file).filter((f): f is File => Boolean(f));
+        const out = castingFromTool(said, files);
+        if (!out) throw new Error("That didn't read as a video swap. Ask them who should become who.");
+        return {
+          shownOnScreen: true,
+          alreadyCast: out.cast,
+          clipAttached: files.some((f) => f.type.startsWith("video/")),
+          note:
+            "The casting sheet is OPEN on their screen with their sentence read into it"
+            + (out.cast.length ? `, and ${out.cast.join(" and ")} already in a chair` : "")
+            + ". Say that in ONE short line and stop — name who is already in, and that they press Make it when the line-up looks right. Do not list the steps, do not paste a link, and do not call queue_build: the sheet starts the render itself."
+            + (files.some((f) => f.type.startsWith("video/")) ? "" : " No clip came with this message, so the sheet is waiting for one — say so in the same line."),
+        };
+      }
+
       if (tool === "app_builder") {
         // Every new app goes through App Builder (the owner's rule). The
         // turn's own attachments — a typed message's, or Camera Autopilot's
@@ -1541,6 +1567,22 @@ export function NewJarvis() {
         setInput("");
         openInterviewRef.current("");
         return;
+      }
+
+      // A sentence that is plainly a video recast opens the casting sheet here,
+      // with no model in the way: the reading is pure and local, so the sheet is
+      // up in the same frame they pressed send (src/lib/studio/video-swap/
+      // casting.ts). With a clip ATTACHED the turn goes to the agent instead and
+      // the video_swap tool opens the same sheet with the clip in it — the
+      // harness never hands a turn carrying pictures to a local reader.
+      if (source === "typed" && !attached.length && !opts.skipReflex) {
+        const said = castingRead(command);
+        if (said) {
+          const block = newBlock({ command, mode: runMode, source, thread });
+          setBlocks((bs) => [{ ...block, status: "done" as const, ms: 1, answer: said }, ...bs].slice(0, MAX_LIVE_BLOCKS));
+          setInput("");
+          return;
+        }
       }
 
       // The reflex gets first refusal.
@@ -2244,6 +2286,10 @@ ${reflex.best.excerpt ?? ""}`.trim()
             </div>
           </div>
         )}
+
+        {/* The casting sheet, laid over the chat when a sentence asks to recast
+            a clip. Always mounted: the sheet is what the turn's answer IS. */}
+        <CastingHost />
 
         {builder && (
           <AppBuilderSheet

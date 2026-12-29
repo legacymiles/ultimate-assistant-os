@@ -1,0 +1,45 @@
+/* Custom Video Swap — the casting popup.
+   Ground: a backlit film light table. Cold white glass bench with the shot lying on it
+   as a lit slide; the room around it in shadow. NOT a dark app. The popup is the lit object.
+   Lead: cinematic-ui.  Palette: slide-film amber + grease-pencil red on lightbox white. */
+:root{
+  /* the room the popup floats in (the chat behind it, dimmed) */
+  --room:#15161a; --room-2:#1c1e23; --scrim:rgba(14,15,18,.72);
+  /* the light table itself */
+  --glass:#f6f5f1;          /* lightbox white, warm not blue */
+  --glass-2:#eceae4;        /* the frosted edge of the bench */
+  --glass-3:#e1ded6;        /* a recessed well / empty slot */
+  --rail:#d3cfc5;           /* hairline on glass */
+  --rail-2:#b9b4a7;
+  /* ink */
+  --ink:#16160f;            /* slate lettering */
+  --ink-2:#56544a;
+  --ink-3:#8b887c;
+  /* the two accents, each with ONE job */
+  --amber:#c8761a;          /* slide film: anything cast, anything ready */
+  --amber-soft:rgba(200,118,26,.13);
+  --pencil:#c6362b;         /* grease pencil: the swap arc, the still-empty role */
+  --pencil-soft:rgba(198,54,43,.1);
+  /* chrome, for the loupe and the slide rails only */
+  --chrome:linear-gradient(180deg,#fdfdfc 0%,#dcdad3 46%,#a8a49a 54%,#f0efeb 100%);
+  --lit:0 0 0 1px rgba(255,255,255,.7) inset, 0 28px 70px -30px rgba(0,0,0,.6);
+  --ease:cubic-bezier(.22,1,.36,1);
+  --r-sheet:20px; --r-slot:10px; --r-pill:999px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{
+  background:
+    radial-gradient(900px 500px at 50% -8%, rgba(255,255,255,.045), transparent 62%),
+    var(--room);
+  color:var(--ink);
+  font:15px/1.45 "Barlow Semi Condensed","Oswald",ui-sans-serif,system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+.mono{font-family:"DM Mono","IBM Plex Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.slate{font-family:"Oswald","Barlow Condensed",ui-sans-serif,sans-serif;text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+/* the chat behind the popup, so every direction shows the popup IN CONTEXT */
+.room-chat{position:fixed;inset:0;padding:22px;color:#8e8c86;font-size:13px;overflow:hidden}
+.room-chat .bub{max-width:min(560px,72vw);background:var(--room-2);border:1px solid rgba(255,255,255,.07);border-radius:16px;padding:12px 15px;margin:0 0 10px}
+.room-chat .bub.me{margin-left:auto;background:#24262c;color:#cfcdc6}
+.room-scrim{position:fixed;inset:0;background:var(--scrim);backdrop-filter:blur(3px)}

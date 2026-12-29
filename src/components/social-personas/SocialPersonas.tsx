@@ -27,6 +27,8 @@ import { api, type Status } from "./api";
 import { useBoard } from "./useBoard";
 import { StudioHome } from "./StudioHome";
 import { JarvisChatDock } from "../jarvis-chat/JarvisChatDock";
+import { CastingHost } from "../jarvis/video-swap/CastingHost";
+import { castingRead } from "@/lib/studio/video-swap/chatRead";
 import { ConnectSetup } from "./ConnectSetup";
 import { PersonaForm } from "./PersonaForm";
 import { Workspace, type TabId } from "./Workspace";
@@ -191,8 +193,12 @@ export function PersonasStudio({ embedded = false }: { embedded?: boolean }) {
         queueFolder="app:personas-studio"
         accent="#a78bfa"
         brainWhenAlone
+        read={castingRead}
         label="Ask Jarvis — channels, ideas, the plan"
       />
+      {/* A persona recast into a clip is this studio's own job, so the casting
+          sheet opens here too — with the persona they named already in. */}
+      <CastingHost queueFolder="app:personas-studio" />
 
       {form && (
         <PersonaForm
