@@ -74,6 +74,12 @@ export const PLUGIN_SLUGS = [
   // Self-Improving Apps, which has the card. MERGED_INTO below is the record.
   "friends-night-out",
   "std-safe",
+  // The hub grid is gone, so an app that is not on this list has no door at
+  // all - you can only reach it by typing the URL. That is exactly what
+  // happened to the sourcing desk: it was in the catalog from the first
+  // commit and still invisible, because the catalog is what an app IS and
+  // this list is where it is REACHED FROM.
+  "vendor-sourcing",
 ] as const;
 
 /**
