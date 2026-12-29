@@ -2,7 +2,7 @@
 
 Route: `/apps/baby-no-scroll` · Category: Apps · Live
 
-Record reviewed: 2026-12-15
+Record reviewed: 2026-12-28
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -17,7 +17,7 @@ A child lock for a screen you are about to put in a small pair of hands. Pick a 
 
 ## Features
 
-- **Welcome screen** (`arcade/AgeSelect.tsx`) — "Who's playing today?": Feature Rail, the child card (name, optional photo with drag + zoom crop into a circle, Remove photo; the photo is shrunk to a 320 px JPEG in the browser and kept only in this device's localStorage — never synced, never uploaded), three animated age cards, an inline parent-password setup when none is set, and one big Let's play. `?mode=youtube|games` still opens the console directly.
+- **Welcome screen** (`arcade/AgeSelect.tsx`) — "Who's playing today?": Feature Rail, the child card (name, optional photo with drag + zoom crop into a circle, Remove photo; the photo is shrunk to a 320 px JPEG in the browser and kept only in this device's localStorage — never synced, never uploaded), three animated age cards, an inline parent-password setup when none is set, and one huge Let's play — a full-width, 96px-tall violet (#7455f5) pill with a 32px label and a 40px play icon. It stays disabled until an age is picked ("Pick an age first") and a parent password is set ("Set a password first"), then it hands the screen to the arcade. `?mode=youtube|games` still opens the console directly.
 - **Kids Arcade** (`arcade/Arcade.tsx`) — the child's side of the lock. Library: their character chip, a star counter (Magic UI NumberTicker), a Feature Rail (Play · Dress up · Stickers), a hero poster with START GAME (Magic UI BorderBeam), a shelf of animated canvas posters with New / Star game ribbons and the level, and a progress bar to the next unlock. Games starring the child open a Ready screen first (dress up, pick the car and track, GO!). **Since 2026-12-15 the only way out of a game or the arcade is the parent's lock in a corner** — whichever one the parent chose, the swipe lock by default (owner: "it should only be the lock like before"). The top-centre "Hold for games" bubble is gone; in its place sits the child's own face and name as a badge that nothing can press. The arcade no longer forces a password on a parent who picked the swipe.
 - **Shelves** (`lib/baby-no-scroll/ages.ts`) — Babies: the eleven original games + Message Friends + Silly Faces + Fishing Friends + Pop-Up Pals, led by Balloon Pop. Toddlers: Race to the Finish (star), Animal Rescue, Shape Builder, Memory Adventure, Hungry Monster, Color Lab, Tidy Time, Block Tower, Dino Dash, Fishing Friends, Pop-Up Pals, Message Friends, Silly Faces and the baby toys. Kids: Race to the Finish, Turbo Track, Shape Builder, Memory Adventure, Puzzle Adventure, Build a City, Star Catcher, Color Lab, Music Maker, Tidy Time, Block Tower, Space Blasters, Dino Dash, Message Friends, Silly Faces.
 - **Race to the Finish** (`games/RaceTrack.tsx`, `lib/.../games/race.ts`) — the toddler star game: drag the car along a winding road (forgiving grab radius, the car follows the road, tap-assist on low levels) to a finish arch with a floating crown. Levels add bends, star pickups, puddles and a sleepy cow to tap out of the way. Six worlds (meadow, beach, candy, snow, jungle, space) and eight cars, the driver is the child's character. Win → the big celebration, then the next level.
