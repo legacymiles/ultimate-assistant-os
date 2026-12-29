@@ -27,6 +27,7 @@
 {"slug":"text-inbox","title":"Text Inbox","route":"/apps/text-inbox","folders":["src/app/api/text-inbox/","src/components/text-inbox/","src/lib/text-inbox/"]},
 {"slug":"jarvis-remote","title":"Jarvis Remote","route":"/apps/jarvis-remote","folders":["src/app/api/jarvis-remote/","src/components/jarvis-remote/","src/lib/jarvis-remote/"]},
 {"slug":"find-my-life","title":"Find My Life","route":"/apps/find-my-life","folders":["src/app/api/find-my-life/","src/components/find-my-life/","src/lib/find-my-life/"]},
+{"slug":"vendor-sourcing","title":"Wholesale Vendor Sourcing","route":"/apps/vendor-sourcing","folders":["src/app/api/vendor-sourcing/","src/components/vendor-sourcing/","src/lib/vendor-sourcing/"]},
 {"slug":"3d-assets","title":"3D Assets","route":"/apps/3d-assets","folders":["src/app/api/3d-assets/","src/components/three-d-assets/","src/lib/three-d-assets/"]},
 {"slug":"contradicting","title":"Contradicting","route":"/apps/contradicting","folders":["src/app/api/contradicting/","src/components/contradicting/","src/lib/contradicting/"]},
 {"slug":"personas-studio","title":"Content Creator Studio","route":"/apps/personas-studio","folders":["src/app/api/social-personas/","src/components/social-personas/","src/lib/social-personas/"]},

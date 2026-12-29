@@ -1,5 +1,122 @@
 [
  {
+  "id": "77868241:mockup",
+  "date": "2026-12-28",
+  "slug": "mockup",
+  "title": "A new chat with its own builder, on the router, with mockups beside it",
+  "detail": "The Polished look the owner picked: conversation on the left, the work on the right (mockups, steps, questions, preview). No faces and no side profile in any chat. The chat knows every app by name.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "77868241:jarvis",
+  "date": "2026-12-28",
+  "slug": "jarvis",
+  "title": "A new chat with its own builder, on the router, with mockups beside it",
+  "detail": "The Polished look the owner picked: conversation on the left, the work on the right (mockups, steps, questions, preview). No faces and no side profile in any chat. The chat knows every app by name.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "77868241:app-builder",
+  "date": "2026-12-28",
+  "slug": "app-builder",
+  "title": "A new chat with its own builder, on the router, with mockups beside it",
+  "detail": "The Polished look the owner picked: conversation on the left, the work on the right (mockups, steps, questions, preview). No faces and no side profile in any chat. The chat knows every app by name.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "77868241:client-review",
+  "date": "2026-12-28",
+  "slug": "client-review",
+  "title": "A new chat with its own builder, on the router, with mockups beside it",
+  "detail": "The Polished look the owner picked: conversation on the left, the work on the right (mockups, steps, questions, preview). No faces and no side profile in any chat. The chat knows every app by name.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "77868241:profiles",
+  "date": "2026-12-28",
+  "slug": "profiles",
+  "title": "A new chat with its own builder, on the router, with mockups beside it",
+  "detail": "The Polished look the owner picked: conversation on the left, the work on the right (mockups, steps, questions, preview). No faces and no side profile in any chat. The chat knows every app by name.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "77868241:dashboard",
+  "date": "2026-12-28",
+  "slug": "dashboard",
+  "title": "A new chat with its own builder, on the router, with mockups beside it",
+  "detail": "The Polished look the owner picked: conversation on the left, the work on the right (mockups, steps, questions, preview). No faces and no side profile in any chat. The chat knows every app by name.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "77868241:website-redesigner",
+  "date": "2026-12-28",
+  "slug": "website-redesigner",
+  "title": "A new chat with its own builder, on the router, with mockups beside it",
+  "detail": "The Polished look the owner picked: conversation on the left, the work on the right (mockups, steps, questions, preview). No faces and no side profile in any chat. The chat knows every app by name.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "77868241:voice",
+  "date": "2026-12-28",
+  "slug": "voice",
+  "title": "A new chat with its own builder, on the router, with mockups beside it",
+  "detail": "The Polished look the owner picked: conversation on the left, the work on the right (mockups, steps, questions, preview). No faces and no side profile in any chat. The chat knows every app by name.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "77868241:website-studio",
+  "date": "2026-12-28",
+  "slug": "website-studio",
+  "title": "A new chat with its own builder, on the router, with mockups beside it",
+  "detail": "The Polished look the owner picked: conversation on the left, the work on the right (mockups, steps, questions, preview). No faces and no side profile in any chat. The chat knows every app by name.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "77868241:fonts",
+  "date": "2026-12-28",
+  "slug": "fonts",
+  "title": "A new chat with its own builder, on the router, with mockups beside it",
+  "detail": "The Polished look the owner picked: conversation on the left, the work on the right (mockups, steps, questions, preview). No faces and no side profile in any chat. The chat knows every app by name.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "77868241:iphone-notes",
+  "date": "2026-12-28",
+  "slug": "iphone-notes",
+  "title": "A new chat with its own builder, on the router, with mockups beside it",
+  "detail": "The Polished look the owner picked: conversation on the left, the work on the right (mockups, steps, questions, preview). No faces and no side profile in any chat. The chat knows every app by name.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "77868241:jarvis-chat",
+  "date": "2026-12-28",
+  "slug": "jarvis-chat",
+  "title": "A new chat with its own builder, on the router, with mockups beside it",
+  "detail": "The Polished look the owner picked: conversation on the left, the work on the right (mockups, steps, questions, preview). No faces and no side profile in any chat. The chat knows every app by name.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "77868241:projects-timeline",
+  "date": "2026-12-28",
+  "slug": "projects-timeline",
+  "title": "A new chat with its own builder, on the router, with mockups beside it",
+  "detail": "The Polished look the owner picked: conversation on the left, the work on the right (mockups, steps, questions, preview). No faces and no side profile in any chat. The chat knows every app by name.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "c2dd1344:vendor-sourcing",
   "date": "2026-12-28",
   "slug": "vendor-sourcing",
