@@ -216,7 +216,7 @@ export function AgeSelect({
                 onPlay();
               }}
             >
-              <Icon name="play" size={34} />
+              <Icon name="play" size={40} />
               {canPlay ? "Let’s play!" : !age ? "Pick an age first" : "Set a password first"}
             </button>
           </div>

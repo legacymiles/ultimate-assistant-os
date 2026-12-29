@@ -1,5 +1,14 @@
 [
  {
+  "id": "ddabbe1f:baby-no-scroll",
+  "date": "2026-12-29",
+  "slug": "baby-no-scroll",
+  "title": "The Let's play button is huge and full width",
+  "detail": "Built and checked by Jarvis on the owner's PC, and put live by the owner.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "4d0c7ebb:jarvis",
   "date": "2026-12-29",
   "slug": "jarvis",
