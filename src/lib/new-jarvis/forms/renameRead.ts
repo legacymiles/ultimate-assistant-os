@@ -36,9 +36,9 @@
 // instead of rephrasing.
 // ---------------------------------------------------------------------------
 
-import { ROOT } from "./seed";
-import { live, resolveNode, search, whereLabel } from "./tree";
-import type { Change, Item, ProfileNode, ProfilesData } from "./types";
+import { ROOT } from "@/lib/profiles/seed";
+import { live, resolveNode, search, whereLabel } from "@/lib/profiles/tree";
+import type { Change, Item, ProfileNode, ProfilesData } from "@/lib/profiles/types";
 
 /** One reading of one sentence, ready for the card. */
 export interface Understood {

@@ -19,12 +19,11 @@ import { AnimatePresence, motion } from "motion/react";
 import {
   ArrowUp, ArrowUpRight, Check, ChevronDown, ChevronUp, Copy, Eye, Images, Minimize2, Move, Paperclip, Pencil, Plus, ShieldCheck, Trash2, Undo2, X,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { ask } from "@/lib/profiles/brain";
 import type { Turn } from "@/lib/profiles/agent";
 import type { Found } from "@/lib/profiles/found";
 import { applyChanges, describeChanges, type ChangeLine } from "@/lib/profiles/changes";
-import { headline, headlineParts, readRename, splitHeadline, targetOf } from "@/lib/profiles/intent";
 import { ROOT } from "@/lib/profiles/seed";
 import { findItem, hueOf, mediaUnder, pathTo, resolveNode, whereLabel } from "@/lib/profiles/tree";
 import type { AgentActions, Change, Media, ProfilesData } from "@/lib/profiles/types";
@@ -44,16 +43,6 @@ interface Pending {
   logId?: string;
   skipped?: string[];
   focus?: string | null;
-  /**
-   * The one record line the card reads back — "RENAME · My Son → Leonard".
-   * Derived from the CHANGES, never from what a brain said about them, so the
-   * words above the slip and the write underneath it cannot disagree.
-   */
-  readback?: string;
-  /** The profile every change lands on, known before anything is applied. */
-  writesTo?: string;
-  /** The other honest reading of the same sentence, as a button. */
-  instead?: { label: string; text: string; changes: Change[] };
 }
 
 type Msg =
@@ -89,7 +78,6 @@ export function Jarvis(p: JarvisProps) {
   const [focused, setFocused] = useState(false);
   const [attach, setAttach] = useState<Media[]>([]);
   const [scope, setScope] = useState<"all" | "here">("all");
-  const [showToday, setShowToday] = useState(false);
   const [busy, setBusy] = useState(false);
   const [reveal, setReveal] = useState<Set<string>>(new Set());
   const barInput = useRef<HTMLInputElement>(null);
@@ -186,21 +174,8 @@ export function Jarvis(p: JarvisProps) {
             if (!a.actions.changes?.length && a.by !== "harness") words = `I'll file ${media.length === 1 ? "it" : `all ${media.length}`} in ${d.nodes[target].name}'s photos.`;
           } else words = `${words}\n\nWhich profile should ${media.length === 1 ? "this go" : "these go"} in? Open it, or tell me.`.trim();
         }
-        // Read the owner's own sentence independently of the brain, so the
-        // card can offer the OTHER honest reading ("you meant the row?") no
-        // matter which brain answered. See lib/profiles/intent.ts.
-        const said = text ? readRename(d, text, chatHere) : null;
-        const sameReading = Boolean(said?.instead && said.changes[0]?.op === changes[0]?.op);
         const pending: Pending | undefined = changes.length
-          ? {
-              changes,
-              lines: describeChanges(d, changes),
-              on: changes.map(() => true),
-              state: "waiting",
-              readback: headline(d, changes),
-              writesTo: targetOf(d, changes),
-              instead: sameReading ? said!.instead : undefined,
-            }
+          ? { changes, lines: describeChanges(d, changes), on: changes.map(() => true), state: "waiting" }
           : undefined;
         if (pending && from === "bar") setMode("full");
         setMsgs((m) =>
@@ -273,32 +248,6 @@ export function Jarvis(p: JarvisProps) {
     setMsgs((all) => all.map((x) => (x.id === id && x.role === "jarvis" && x.pending ? { ...x, pending: { ...x.pending, state: "saved", logId: r.logId, skipped: r.skipped, focus: r.focus } } : x)));
   };
 
-  /**
-   * "Not what I meant" — swap the slip for the other honest reading of the
-   * same sentence, in place, so the owner corrects a misread without retyping
-   * the whole request.
-   */
-  const useInstead = (id: string) =>
-    setMsgs((all) =>
-      all.map((x) => {
-        if (x.id !== id || x.role !== "jarvis" || !x.pending?.instead) return x;
-        const next = x.pending.instead.changes;
-        return {
-          ...x,
-          text: x.pending.instead.text,
-          pending: {
-            ...x.pending,
-            changes: next,
-            lines: describeChanges(dataRef.current, next),
-            on: next.map(() => true),
-            readback: headline(dataRef.current, next),
-            writesTo: targetOf(dataRef.current, next),
-            instead: undefined,
-          },
-        };
-      }),
-    );
-
   const setPending = (id: string, patch: Partial<Pending>) =>
     setMsgs((all) => all.map((x) => (x.id === id && x.role === "jarvis" && x.pending ? { ...x, pending: { ...x.pending, ...patch } } : x)));
 
@@ -337,7 +286,6 @@ export function Jarvis(p: JarvisProps) {
       toggle={(i) => m.pending && setPending(m.id, { on: m.pending.on.map((v, k) => (k === i ? !v : v)) })}
       undo={() => { if (m.pending?.logId) { store.undo(m.pending.logId); setPending(m.id, { state: "undone" }); } }}
       openFull={() => { setPeek(false); setMode("full"); }}
-      instead={() => useInstead(m.id)}
     />
   );
 
@@ -360,7 +308,6 @@ export function Jarvis(p: JarvisProps) {
               transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
             >
               <div className="pf-convo">
-                <span className="pf-grab" aria-hidden />
                 <div className="pf-s-head">
                   <span className={`pf-orb${busy ? " busy" : ""}`} />
                   <div className="pf-s-title">
@@ -374,35 +321,11 @@ export function Jarvis(p: JarvisProps) {
                     </div>
                   ) : null}
                   <div className="pf-s-tools">
-                    {todays.length ? (
-                      <button type="button" className="pf-btn" aria-expanded={showToday} onClick={() => setShowToday((v) => !v)}>
-                        Today · {todays.length}
-                        {showToday ? <ChevronUp /> : <ChevronDown />}
-                      </button>
-                    ) : null}
                     <button type="button" className="pf-ib" onClick={() => setMode("bar")} aria-label="Shrink to the bar">
                       <Minimize2 />
                     </button>
                   </div>
                 </div>
-                {showToday ? (
-                  <div className="pf-today">
-                    {todays.map((l) => (
-                      <div key={l.id} className={`pf-lg${l.undone ? " undone" : ""}`} style={sty({ "--c": l.hue })}>
-                        <i />
-                        <div>
-                          {l.text}
-                          <small>{l.where}</small>
-                        </div>
-                        {!l.undone ? (
-                          <button type="button" className="pf-btn" style={{ padding: "4px 10px", fontSize: 12 }} onClick={() => store.undo(l.id)}>
-                            Undo
-                          </button>
-                        ) : null}
-                      </div>
-                    ))}
-                  </div>
-                ) : null}
                 <div className="pf-thread" ref={thread} aria-live="polite">
                   {!msgs.length ? (
                     <div className="pf-welcome">
@@ -497,6 +420,7 @@ export function Jarvis(p: JarvisProps) {
                   </div>
                 </form>
               </div>
+              <LivePanel data={data} waiting={waiting} todays={todays} undo={(id) => store.undo(id)} />
             </motion.section>
           </>
         ) : null}
@@ -614,7 +538,7 @@ export function Jarvis(p: JarvisProps) {
 
 // --- one Jarvis message ------------------------------------------------------------
 
-function JarvisBody({ m, data, compact, mask, reveal, setReveal, go, lightbox, toast, ask, save, cancel, toggle, undo, openFull, instead }: {
+function JarvisBody({ m, data, compact, mask, reveal, setReveal, go, lightbox, toast, ask, save, cancel, toggle, undo, openFull }: {
   m: Extract<Msg, { role: "jarvis" }>;
   data: ProfilesData;
   compact: boolean;
@@ -630,7 +554,6 @@ function JarvisBody({ m, data, compact, mask, reveal, setReveal, go, lightbox, t
   toggle: (i: number) => void;
   undo: () => void;
   openFull: () => void;
-  instead: () => void;
 }) {
   if (m.status === "thinking" && !m.text)
     return (
@@ -783,15 +706,12 @@ function JarvisBody({ m, data, compact, mask, reveal, setReveal, go, lightbox, t
             </button>
           </div>
         ) : (
-          <ChangeCard pend={pend} data={data} mask={mask} save={save} cancel={cancel} toggle={toggle} undo={undo} go={go} instead={instead} />
+          <ChangeCard pend={pend} data={data} save={save} cancel={cancel} toggle={toggle} undo={undo} go={go} />
         )
       ) : null}
-      {/* Chips show in the small peek card too: when Jarvis asks "which of
-          these did you mean?", hiding the answers leaves a question with no
-          way to answer it. Measured live on 2026-12-27. */}
-      {m.actions?.chips?.length ? (
+      {m.actions?.chips?.length && !compact ? (
         <div className="pf-chips">
-          {(compact ? m.actions.chips.slice(0, 3) : m.actions.chips).map((c) => (
+          {m.actions.chips.map((c) => (
             <button key={c} type="button" className="pf-chip" onClick={() => ask(c)}>
               {c}
             </button>
@@ -819,89 +739,10 @@ function rich(text: string) {
 
 const MARK = { "+": Plus, edit: Pencil, move: Move, remove: Trash2 } as const;
 
-/**
- * The stamp: move it across the slip to file the change.
- *
- * Tap it and it travels by itself \u2014 a save is still one tap, because the house
- * rule is big and obvious, not clever. Dragging it is the same action done by
- * hand, and it is what stops a stray tap writing to a profile. Keyboard: it is
- * an ordinary button, so Enter and Space save.
- */
-function Stamp({ label, hue, disabled, save }: { label: string; hue: number; disabled: boolean; save: () => void }) {
-  const track = useRef<HTMLDivElement>(null);
-  const [x, setX] = useState(0);
-  const [gone, setGone] = useState(false);
-  const drag = useRef<{ from: number; at: number; moved: boolean } | null>(null);
-
-  const knob = useRef<HTMLButtonElement>(null);
-  /** How far the stamp can go: the track, less the stamp and its padding. */
-  const travel = () => Math.max(0, (track.current?.clientWidth ?? 0) - (knob.current?.offsetWidth ?? 124) - 10);
-
-  const land = () => {
-    setGone(true);
-    setX(travel());
-    window.setTimeout(save, 180);
-  };
-
-  const onDown = (e: ReactPointerEvent<HTMLButtonElement>) => {
-    if (disabled) return;
-    e.currentTarget.setPointerCapture(e.pointerId);
-    drag.current = { from: e.clientX, at: x, moved: false };
-  };
-  const onMove = (e: ReactPointerEvent<HTMLButtonElement>) => {
-    const d = drag.current;
-    if (!d || disabled) return;
-    const next = Math.min(travel(), Math.max(0, d.at + (e.clientX - d.from)));
-    if (Math.abs(e.clientX - d.from) > 4) d.moved = true;
-    setX(next);
-  };
-  const onUp = () => {
-    const d = drag.current;
-    drag.current = null;
-    if (!d || disabled) return;
-    // Dragged most of the way, or simply tapped: both file it. Anything less
-    // springs back, so a half-pull is never a half-save.
-    if (!d.moved || x > travel() * 0.55) land();
-    else setX(0);
-  };
-
-  return (
-    <div ref={track} className={`pf-stamp${gone ? " go" : ""}`} style={sty({ "--h": hue })}>
-      <span>{disabled ? "nothing ticked" : "tap or drag to save"}</span>
-      <button
-        ref={knob}
-        type="button"
-        disabled={disabled}
-        onPointerDown={onDown}
-        onPointerMove={onMove}
-        onPointerUp={onUp}
-        onPointerCancel={() => { drag.current = null; setX(0); }}
-        onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); land(); } }}
-        style={{ translate: `${x}px 0`, transition: drag.current ? "none" : "translate .45s cubic-bezier(.16,1,.3,1)" }}
-      >
-        {label}
-      </button>
-    </div>
-  );
-}
-
-
-function ChangeCard({ pend, data, mask, save, cancel, toggle, undo, go, instead }: { pend: Pending; data: ProfilesData; mask: boolean; save: () => void; cancel: () => void; toggle: (i: number) => void; undo: () => void; go: (id: string) => void; instead: () => void }) {
+function ChangeCard({ pend, data, save, cancel, toggle, undo, go }: { pend: Pending; data: ProfilesData; save: () => void; cancel: () => void; toggle: (i: number) => void; undo: () => void; go: (id: string) => void }) {
   const [review, setReview] = useState(false);
   const n = pend.on.filter(Boolean).length;
   const target = pend.focus && data.nodes[pend.focus] ? data.nodes[pend.focus] : null;
-  // The profile this writes to, known BEFORE anything is applied — the owner's
-  // ask: "it should show the profile it is being saved to and the information
-  // being saved to it".
-  const writes = pend.writesTo && data.nodes[pend.writesTo] ? data.nodes[pend.writesTo] : null;
-  const hue = writes ? hueOf(data, writes.id) : undefined;
-  // While it waits, the line follows what is ticked. Once it is signed, the
-  // slip keeps the words it was signed with \u2014 re-deriving them from the data
-  // after the fact reads "Leonard \u2192 Leonard".
-  const parts = useMemo(
-    () => (pend.state === "waiting" ? headlineParts(data, pend.changes.filter((_, i) => pend.on[i])) : splitHeadline(pend.readback ?? "")),
-    [data, pend.changes, pend.on, pend.state, pend.readback],
-  );
   return (
     <div className="pf-changes">
       <div className="pf-ch-head">
@@ -911,30 +752,6 @@ function ChangeCard({ pend, data, mask, save, cancel, toggle, undo, go, instead 
         {pend.state === "waiting" ? "waiting for your OK" : pend.state === "saved" ? "saved" : pend.state === "undone" ? "undone" : "cancelled"}
         <span className="pf-pill">{pend.state === "waiting" ? "NOTHING SAVED YET" : pend.state === "saved" ? "IN CHANGED TODAY" : ""}</span>
       </div>
-      {parts ? (
-        <p className="pf-readback">
-          <span className="pf-op">{parts.op}</span>
-          {parts.of ? <> \u00b7 {parts.of}</> : null}
-          {parts.was !== undefined ? (
-            <>
-              {" \u00b7 "}
-              <span className="pf-was">{parts.was}</span> {"\u2192"} <span className="pf-now">{parts.now}</span>
-            </>
-          ) : null}
-          {parts.more ? <> \u00b7 {parts.more}</> : null}
-        </p>
-      ) : null}
-      {writes ? (
-        <button type="button" className="pf-writes" style={sty({ "--h": hue ?? 198 })} onClick={() => go(writes.id)}>
-          <Mark node={writes} hue={hue ?? 198} size={34} />
-          <span>
-            <small>SAVING TO</small>
-            <b>{writes.name}</b>
-            <i>{whereLabel(data, writes.id, false)}</i>
-          </span>
-          <ArrowUpRight />
-        </button>
-      ) : null}
       {pend.lines.map((l, i) => {
         const Icon = MARK[l.mark];
         return (
@@ -956,15 +773,12 @@ function ChangeCard({ pend, data, mask, save, cancel, toggle, undo, go, instead 
           </div>
         );
       })}
-      {pend.state === "waiting" ? <Stamp label={n === pend.lines.length ? (n === 1 ? "Save it" : `Save all ${n}`) : `Save ${n}`} hue={hue ?? 198} disabled={!n} save={save} /> : null}
       <div className="pf-ch-act">
         {pend.state === "waiting" ? (
           <>
-            {pend.instead ? (
-              <button type="button" className="pf-btn" onClick={instead}>
-                {pend.instead.label}
-              </button>
-            ) : null}
+            <button type="button" className="pf-btn go" onClick={save} disabled={!n}>
+              {n === pend.lines.length ? (n === 1 ? "Save" : `Save all ${n}`) : `Save ${n}`}
+            </button>
             <button type="button" className="pf-btn" onClick={() => setReview((r) => !r)}>
               {review ? "Done choosing" : "Review each"}
             </button>
@@ -990,3 +804,138 @@ function ChangeCard({ pend, data, mask, save, cancel, toggle, undo, go, instead 
   );
 }
 
+// --- the right side of the sheet ----------------------------------------------------
+
+function LivePanel({ data, waiting, todays, undo }: { data: ProfilesData; waiting?: Extract<Msg, { role: "jarvis" }>; todays: ProfilesData["log"]; undo: (id: string) => void }) {
+  const preview = useMemo(() => {
+    if (!waiting?.pending) return null;
+    const chosen = waiting.pending.changes.filter((_, i) => waiting.pending!.on[i]);
+    const r = applyChanges(data, chosen);
+    const focus = r.focus && r.data.nodes[r.focus] ? r.focus : null;
+    if (!focus) return null;
+    const before = new Set(Object.values(data.nodes).flatMap((n) => n.sections.flatMap((s) => s.items.map((i) => i.id))));
+    const changed = new Set(chosen.flatMap((c) => (c.op === "set_item" ? [c.item] : [])));
+    return { data: r.data, focus, isNew: !data.nodes[focus], before, changed };
+  }, [data, waiting]);
+
+  if (preview) {
+    const node = preview.data.nodes[preview.focus];
+    const h = hueOf(preview.data, preview.focus);
+    const path = pathTo(preview.data, preview.focus).filter((x) => x !== ROOT);
+    const rows = node.sections.flatMap((s) => s.items.map((i) => ({ ...i, sec: s.title })));
+    return (
+      <aside className="pf-live" style={sty({ "--h": h })}>
+        <div className="pf-l-head">
+          <i />
+          WRITING TO PROFILES
+        </div>
+        <PathWeb data={preview.data} path={path} hue={h} isNew={preview.isNew} />
+        <div className="pf-pcard" style={sty({ "--h": h })}>
+          <div className="pf-pcard-top">
+            <Mark node={node} hue={h} size={46} />
+            <div style={{ minWidth: 0 }}>
+              <h4>{node.name}</h4>
+              <div className="pf-src">{whereLabel(preview.data, preview.focus).split(" › ").slice(0, -1).join(" › ") || "PROFILES"}</div>
+            </div>
+            {preview.isNew ? <span className="pf-new">NEW</span> : null}
+          </div>
+          <div style={{ marginTop: 12, position: "relative" }}>
+            {rows.slice(-8).map((r) => (
+              <div key={r.id} className={`pf-row${!preview.before.has(r.id) || preview.changed.has(r.id) ? " fresh" : ""}`}>
+                <span className="pf-k">{r.k}</span>
+                <span className="pf-v">{r.secret && data.settings.mask ? "••••" : r.money !== undefined ? `$${r.money.toFixed(2)}` : r.v}</span>
+              </div>
+            ))}
+            {!rows.length ? <p className="pf-note" style={{ margin: "8px 0 0" }}>A new profile, ready for details.</p> : null}
+          </div>
+        </div>
+        <p className="pf-empty">Nothing is written until you tap Save. Untick a change with Review each to leave it out.</p>
+      </aside>
+    );
+  }
+
+  return (
+    <aside className="pf-live">
+      <div className="pf-l-head" style={sty({ "--h": 198 })}>
+        <i />
+        CHANGED TODAY
+      </div>
+      {todays.length ? (
+        <div className="pf-log">
+          {todays.map((l) => (
+            <div key={l.id} className={`pf-lg${l.undone ? " undone" : ""}`} style={sty({ "--c": l.hue })}>
+              <i />
+              <div>
+                {l.text}
+                <small>{l.where}</small>
+              </div>
+              {!l.undone ? (
+                <button type="button" className="pf-btn" style={{ padding: "4px 10px", fontSize: 12 }} onClick={() => undo(l.id)}>
+                  Undo
+                </button>
+              ) : null}
+            </div>
+          ))}
+        </div>
+      ) : (
+        <p className="pf-empty">Everything Jarvis saves today shows up here, each with an Undo. Nothing yet.</p>
+      )}
+    </aside>
+  );
+}
+
+/** The path the information is travelling down, lit up, with the target at the end. */
+function PathWeb({ data, path, hue, isNew }: { data: ProfilesData; path: string[]; hue: number; isNew: boolean }) {
+  const shown = path.slice(-4);
+  const W = 360;
+  const step = shown.length > 1 ? (W - 80) / (shown.length - 1) : 0;
+  const pts = shown.map((id, i) => ({ id, x: 40 + i * step, y: i % 2 ? 56 : 100 }));
+  // Siblings of the second-to-last node, dimmed, so it reads as a web.
+  const parent = shown.length > 1 ? shown[shown.length - 2] : null;
+  const sibs = parent ? (data.nodes[parent]?.children ?? []).filter((c) => c !== shown[shown.length - 1] && !data.nodes[c]?.archived).slice(0, 3) : [];
+  const pp = pts[pts.length - 2];
+  return (
+    <div className="pf-web">
+      <svg viewBox={`0 0 ${W} 170`} role="img" aria-label={`Filing into ${shown.map((id) => data.nodes[id]?.name).join(", then ")}`}>
+        <defs>
+          <radialGradient id="pf-glow">
+            <stop offset="0" stopColor={`hsl(${hue} 80% 70%)`} stopOpacity=".9" />
+            <stop offset="1" stopColor={`hsl(${hue} 80% 60%)`} stopOpacity="0" />
+          </radialGradient>
+        </defs>
+        {pp
+          ? sibs.map((s, i) => {
+              const sx = pp.x + 30 + i * 34;
+              const sy = 150;
+              return (
+                <g key={s}>
+                  <line x1={pp.x} y1={pp.y} x2={sx} y2={sy - 10} stroke="rgba(255,255,255,.1)" />
+                  <rect x={sx - 9} y={sy - 18} width="18" height="18" rx="6" fill="rgba(255,255,255,.05)" stroke="rgba(255,255,255,.14)" />
+                </g>
+              );
+            })
+          : null}
+        {pts.slice(1).map((pt, i) => (
+          <line key={pt.id} x1={pts[i].x} y1={pts[i].y} x2={pt.x} y2={pt.y} stroke={`hsl(${hue} 75% 68%)`} strokeWidth="1.6" className={i === pts.length - 2 ? "pf-flow" : ""} />
+        ))}
+        {pts.map((pt, i) => {
+          const n = data.nodes[pt.id];
+          const last = i === pts.length - 1;
+          return (
+            <g key={pt.id}>
+              {last ? <circle cx={pt.x} cy={pt.y} r="34" fill="url(#pf-glow)" opacity=".55" /> : null}
+              {n?.kind === "person" ? (
+                <circle cx={pt.x} cy={pt.y} r={last ? 15 : 12} fill={last && isNew ? "none" : `hsl(${hue} 65% 58%)`} stroke={`hsl(${hue} 75% 72%)`} strokeWidth="1.5" strokeDasharray={last && isNew ? "3 4" : undefined} />
+              ) : (
+                <rect x={pt.x - 12} y={pt.y - 12} width="24" height="24" rx="8" fill={last && isNew ? "none" : `hsl(${hue} 45% 30%)`} stroke={`hsl(${hue} 70% 65%)`} strokeDasharray={last && isNew ? "3 4" : undefined} />
+              )}
+              <text x={pt.x} y={pt.y + 30} textAnchor="middle" className="on">
+                {(n?.name ?? "").slice(0, 16)}
+              </text>
+            </g>
+          );
+        })}
+      </svg>
+    </div>
+  );
+}

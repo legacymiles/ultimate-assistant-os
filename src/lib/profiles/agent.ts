@@ -11,7 +11,6 @@
 
 import { sanitizeChanges } from "./changes";
 import { intakePromptBlock } from "./intake";
-import { renamePromptBlock } from "./intent";
 import { ROOT } from "./seed";
 import { childrenOf, linksOf, pathTo } from "./tree";
 import { hasStyle } from "./style";
@@ -96,8 +95,6 @@ export function systemPrompt(data: ProfilesData, here: string, ownerName = "", f
           "These change the answer to most how-to questions about it. Answer as far as you honestly can, then ask for the ONE or TWO that matter most for THIS question, saying in half a sentence why each one changes the answer. Offer them as chips. Do not recite the whole list, and do not refuse to answer because they are missing.",
         ]
       : []),
-    "",
-    renamePromptBlock(),
     "",
     intakePromptBlock(),
     "",

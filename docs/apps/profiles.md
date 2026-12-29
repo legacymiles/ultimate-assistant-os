@@ -2,13 +2,13 @@
 
 Route: `/apps/profiles` · Category: AI · Live
 
-Record reviewed: 2026-12-27 — **the chat renames a profile, says so first, and is a popup**.
-Measured live: "rename My Son to Leonard" did NOTHING (0 changes, "Here's My Son."), and
-"change the name of my son's profile to Leonard" silently queued an edit to the *row* called
-Full name, turning "Leo Marquez" into "Leonard". The word "name" matched a row, so the reader
-searched for a row and the profile's own name was never touched by any path. One reader now
-decides profile-vs-row for every brain (`intent.ts`), and the change card reads the request
-back and names the profile it writes to before anything is saved
+Record reviewed: 2026-12-25 — **a removed detail stays removed**, and a row can be held back
+from the AI. The first half was measured live: the owner asked the chat twice to take an
+address off his profile, the card came up, the row went — and it was back on the next
+page load, because `syncLifeRecord` re-imports the Life record into My Profile every time
+Profiles mounts and the address was still in the record. A removal now cuts the binding in
+`recordKeys` AND clears the value out of the record, with both halves carried by Undo
+(`recordLink.ts`). The board also says when a row should be private and isn't
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -30,42 +30,6 @@ manage anything. Not a dashboard, not a CRM, not a file manager — no charts, s
 tab bars.
 
 ## Features
-
-- **The chat renames a profile, and shows what it will do before it does it (Dec 27 2026)** —
-  the owner: *"i asked it to change the name of a profle to another name. it did not do it. idk
-  what it did with the info … it should show the profile it is being saved to and the
-  information being saved to it. users can accept or talk to the chat and say what they want
-  different … that chat should be a popup and it should be responding back so users can know
-  it understands."* Two separate failures, both measured against the seed before anything was
-  written: `rename X to Y` fell through every branch to search and proposed nothing, and
-  `change the name of X to Y` hit the generic `change <thing> to <value>` branch, which searches
-  for a ROW — and "Full name" matched. The surname was being dropped into a row edit the owner
-  never saw clearly, while the card he meant kept its name.
-  - **One reader, every brain.** `src/lib/profiles/intent.ts` (pure, 43 tests) reads a sentence
-    for a profile-level instruction before any model is asked. `readRename` covers `rename X to
-    Y`, `change the name of X to Y`, `X is now called Y`, `call X Y`; it decides PROFILE vs ROW
-    on everything said before the new name, so `change his full name to Leonard Marquez` is the
-    row and `change the profile name to Leonard` is the card. When both readings are honest it
-    proposes the one that was said and offers the other as a button — it never picks silently.
-    When the profile cannot be pinned down it proposes nothing and names the real candidates.
-    The offline reader calls it first (so a rename works with no PC and no key), and
-    `renamePromptBlock()` teaches the harness and the cloud model the same distinction, so all
-    three brains answer a rename the same way.
-  - **The read-back.** `headline` / `headlineParts` derive one record line — `RENAME · My Son
-    → Leonard`, old value struck through — from the CHANGES, never from what a brain said about
-    them, so the words above the slip and the write underneath it cannot disagree. A signed slip
-    keeps the line it was signed with (`splitHeadline`): re-deriving it afterwards reads
-    "Leonard → Leonard", because by then the rename has happened.
-  - **The profile it writes to.** `targetOf` names the target before anything is applied, and
-    the card shows it as a tappable SAVING TO row with the profile's mark and its path — the
-    old right-hand panel said this across the room, and on a phone never at all.
-  - **Say what you want different.** "Not what I meant" swaps the slip for the other reading in
-    place, without retyping the request; the chips Jarvis offers are now shown in the small peek
-    card too, because "which of these did you mean?" with the answers hidden is a dead end.
-  - **A popup.** The chat sheet is a centred 640px popup on a laptop and a bottom sheet with a
-    handle on a phone, one column. A proposed change is the one pale object on screen — a paper
-    amendment slip, unsigned — and Save is a stamp you tap or drag across it. "Changed today"
-    moved into a header drawer, so nothing the old panel did was lost.
 
 - **A row can be held back from the AI, and the board says when one should be (Dec 25 2026)** —
   found in passing while photographing the Forms profile wall: My Son carried a row labelled
@@ -383,7 +347,6 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 
 - `src/lib/profiles/forAgent.test.ts`
 - `src/lib/profiles/integrations.test.ts`
-- `src/lib/profiles/intent.test.ts`
 - `src/lib/profiles/profiles.test.ts`
 - `src/lib/profiles/recordLink.test.ts`
 - `src/lib/profiles/research.test.ts`

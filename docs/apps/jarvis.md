@@ -2551,6 +2551,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `src/lib/new-jarvis/forms/quick.test.ts`
 - `src/lib/new-jarvis/forms/remove.test.ts`
 - `src/lib/new-jarvis/forms/rename.test.ts`
+- `src/lib/new-jarvis/forms/renameRead.test.ts`
 - `src/lib/new-jarvis/forms/resolve.test.ts`
 - `src/lib/new-jarvis/forms/scope.test.ts`
 - `src/lib/new-jarvis/forms/wire.test.ts`

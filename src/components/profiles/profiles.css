@@ -1356,20 +1356,15 @@
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
 }
-/* A popup, not a full-bleed sheet (owner picked direction A, 2026-12-27:
-   "that chat should be a popup"). One column: what the old right-hand panel
-   said about where a change lands now lives on the slip itself, where it is
-   read at the moment of saving instead of across the room. */
 .pf-sheet {
   position: fixed;
   z-index: 50;
-  left: 50%;
-  top: 50%;
-  translate: -50% -50%;
-  width: min(640px, calc(100% - 28px));
-  height: min(86dvh, 880px);
-  border-radius: 26px;
-  display: flex;
+  inset: max(22px, env(safe-area-inset-top, 0px)) max(22px, env(safe-area-inset-right, 0px)) max(22px, env(safe-area-inset-bottom, 0px)) max(22px, env(safe-area-inset-left, 0px));
+  max-width: 1320px;
+  margin: 0 auto;
+  border-radius: 28px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 400px;
   background: linear-gradient(180deg, rgba(22, 25, 34, 0.86), rgba(11, 13, 19, 0.92));
   border: 1px solid var(--pf-line-2);
   backdrop-filter: blur(28px) saturate(150%);
@@ -1923,10 +1918,13 @@
 }
 
 /* --- responsive ---------------------------------------------------------------- */
-/* The live panel is gone from the popup; "Changed today" is a drawer in the
-   header instead, so nothing it did was lost. */
-.pf-live {
-  display: none;
+@media (max-width: 1100px) {
+  .pf-sheet {
+    grid-template-columns: 1fr;
+  }
+  .pf-live {
+    display: none;
+  }
 }
 @media (max-width: 860px) {
   .pf-bento {
@@ -1980,15 +1978,9 @@
   .pf-row {
     grid-template-columns: minmax(80px, 36%) minmax(0, 1fr);
   }
-  /* On a phone it is a sheet off the bottom edge, with a handle. */
   .pf-sheet {
-    left: 0;
-    top: auto;
-    bottom: 0;
-    translate: none;
-    width: 100%;
-    height: min(93dvh, 100dvh - 40px);
-    border-radius: 24px 24px 0 0;
+    inset: 48px 0 0 0;
+    border-radius: 26px 26px 0 0;
   }
   .pf-thread {
     padding: 16px 14px 8px;
@@ -2720,285 +2712,4 @@
 }
 .pf-spot .pf-card.wide {
   grid-column: auto;
-}
-
-/* ---------------------------------------------------------------------------
-   The amendment slip (direction A, picked 2026-12-27).
-
-   The owner, measuring a rename that went nowhere: "it should show the profile
-   it is being saved to and the information being saved to it. users can accept
-   or talk to the chat and say what they want different."
-
-   So a proposed change stops being a grey list inside a dark chat and becomes
-   the one pale object on screen: a paper slip, with the request typed back
-   across the top, the profile it writes to under it, and a stamp you move to
-   file it. Unsigned until you do.
---------------------------------------------------------------------------- */
-.pf-changes {
-  --pf-paper: #f2efe6;
-  --pf-paper-2: #e4dfd2;
-  --pf-carbon: #15161a;
-  --pf-carbon-2: #4a4c55;
-  --pf-slip-rule: rgba(21, 22, 26, 0.14);
-  --pf-struck: #b03a2e;
-  color: var(--pf-carbon);
-  background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='.04'/%3E%3C/svg%3E"),
-    linear-gradient(180deg, var(--pf-paper), var(--pf-paper-2));
-  border: 0;
-  border-radius: 14px;
-  padding: 15px 16px;
-  box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.7) inset,
-    0 24px 50px -18px rgba(0, 0, 0, 0.75),
-    0 0 0 1px rgba(0, 0, 0, 0.45),
-    0 0 70px -16px hsl(var(--h, 198) 80% 55% / 0.3);
-}
-.pf-changes .pf-ch-head {
-  color: var(--pf-carbon-2);
-  border-color: var(--pf-slip-rule);
-}
-.pf-changes .pf-ch-head b {
-  color: var(--pf-carbon);
-}
-.pf-changes .pf-pill {
-  color: #8a6d1f;
-  border: 1px solid #c9a227;
-  background: #f6edcd;
-}
-
-/* The one record line, typed back in the clerk's own hand. */
-.pf-changes .pf-readback {
-  font-family: var(--pf-mono);
-  font-size: 16px;
-  line-height: 1.45;
-  letter-spacing: -0.01em;
-  color: var(--pf-carbon);
-  margin: 10px 0 12px;
-  overflow-wrap: anywhere;
-}
-.pf-changes .pf-readback .pf-was {
-  color: var(--pf-struck);
-  text-decoration: line-through;
-  text-decoration-thickness: 1.5px;
-}
-.pf-changes .pf-readback .pf-now {
-  font-weight: 700;
-}
-.pf-changes .pf-readback .pf-op {
-  font-weight: 700;
-}
-
-/* Which profile this is written to — tappable, so you can go and look first. */
-.pf-writes {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  width: 100%;
-  text-align: left;
-  padding: 9px 10px;
-  margin: 0 0 12px;
-  border-radius: 12px;
-  border: 1px solid var(--pf-slip-rule);
-  background: rgba(255, 255, 255, 0.55);
-  color: var(--pf-carbon);
-}
-.pf-writes:hover {
-  background: #fff;
-  border-color: hsl(var(--h, 198) 50% 45% / 0.45);
-}
-.pf-writes > span {
-  min-width: 0;
-  flex: 1;
-  display: grid;
-  gap: 1px;
-}
-.pf-writes small {
-  font-family: var(--pf-mono);
-  font-size: 10px;
-  letter-spacing: 0.18em;
-  color: var(--pf-carbon-2);
-}
-.pf-writes b {
-  font-size: 15px;
-  font-weight: 650;
-  letter-spacing: -0.01em;
-}
-.pf-writes i {
-  font-style: normal;
-  font-family: var(--pf-mono);
-  font-size: 10.5px;
-  letter-spacing: 0.1em;
-  color: var(--pf-carbon-2);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.pf-writes svg {
-  width: 16px;
-  height: 16px;
-  color: var(--pf-carbon-2);
-  flex: none;
-}
-
-/* Each line of the slip. */
-.pf-changes .pf-ch {
-  border-color: var(--pf-slip-rule);
-}
-.pf-changes .pf-ch > div {
-  color: var(--pf-carbon);
-}
-.pf-changes .pf-ch small,
-.pf-changes .pf-where {
-  color: var(--pf-carbon-2);
-}
-.pf-changes .pf-mk {
-  border-color: var(--pf-slip-rule);
-  color: var(--pf-carbon-2);
-}
-.pf-changes .pf-mk.remove {
-  color: var(--pf-struck);
-}
-.pf-changes .pf-note {
-  color: var(--pf-carbon-2);
-}
-.pf-changes .pf-btn {
-  border: 1px solid var(--pf-slip-rule);
-  color: var(--pf-carbon);
-  background: rgba(255, 255, 255, 0.5);
-}
-.pf-changes .pf-btn:hover {
-  background: #fff;
-}
-
-/* The stamp. Tap it and it travels; drag it yourself if you'd rather. */
-.pf-stamp {
-  position: relative;
-  height: 54px;
-  border-radius: 12px;
-  background: rgba(21, 22, 26, 0.07);
-  box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.6) inset,
-    0 1px 3px rgba(0, 0, 0, 0.14) inset;
-  display: flex;
-  align-items: center;
-  padding: 5px;
-  overflow: hidden;
-  touch-action: pan-y;
-  margin-top: 4px;
-}
-.pf-stamp > span {
-  position: absolute;
-  left: 0;
-  right: 0;
-  text-align: center;
-  font-family: var(--pf-mono);
-  font-size: 11.5px;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--pf-carbon-2);
-  pointer-events: none;
-  transition: opacity 0.2s;
-}
-.pf-stamp button {
-  position: relative;
-  z-index: 2;
-  min-width: 124px;
-  height: 44px;
-  padding: 0 16px;
-  border-radius: 9px;
-  display: grid;
-  place-items: center;
-  font-family: var(--pf-mono);
-  font-size: 11.5px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  color: #fff;
-  background: linear-gradient(170deg, hsl(var(--h, 198) 62% 44%), hsl(var(--h, 198) 58% 28%));
-  box-shadow:
-    0 3px 0 hsl(var(--h, 198) 60% 18%),
-    0 8px 18px -6px rgba(0, 0, 0, 0.5);
-  cursor: grab;
-}
-.pf-stamp button:active {
-  cursor: grabbing;
-}
-.pf-stamp.go > span {
-  opacity: 0;
-}
-.pf-stamp.nudge button {
-  animation: pf-nudge 0.45s var(--pf-ease);
-}
-@keyframes pf-nudge {
-  40% {
-    translate: 16px 0;
-  }
-}
-
-/* Changed today, as a drawer in the popup's header. */
-.pf-today {
-  border-bottom: 1px solid var(--pf-line);
-  padding: 10px 16px 12px;
-  display: grid;
-  gap: 8px;
-  max-height: 210px;
-  overflow: auto;
-}
-.pf-today .pf-empty {
-  margin: 0;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .pf-stamp button,
-  .pf-stamp.nudge button {
-    transition: none;
-    animation: none;
-  }
-}
-
-/* The sheet's handle — only on the phone, where the popup comes off the bottom. */
-.pf-grab {
-  display: none;
-}
-@media (max-width: 640px) {
-  .pf-grab {
-    display: block;
-    width: 40px;
-    height: 4px;
-    border-radius: 99px;
-    background: rgba(255, 255, 255, 0.22);
-    margin: 8px auto 0;
-    flex: none;
-  }
-}
-
-/* The profile's mark must not stretch to the row's height. */
-.pf-changes .pf-writes > .pf-mark {
-  flex: none;
-  align-self: center;
-}
-
-@media (max-width: 640px) {
-  /* The reassurance wrapped to four lines and squeezed Send off the row. The
-     slip says NOTHING SAVED YET in bigger type anyway. */
-  .pf-composer .pf-hint {
-    display: none;
-  }
-  .pf-s-head {
-    padding: 10px 12px;
-    gap: 8px;
-  }
-  .pf-s-head .pf-btn {
-    padding: 5px 9px;
-    font-size: 12px;
-  }
-  .pf-changes {
-    padding: 13px 13px;
-  }
-  .pf-changes .pf-readback {
-    font-size: 14.5px;
-  }
-  .pf-stamp button {
-    min-width: 108px;
-  }
 }

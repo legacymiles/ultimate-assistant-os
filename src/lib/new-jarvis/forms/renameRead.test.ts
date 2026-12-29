@@ -1,9 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { applyChanges } from "./changes";
-import { headline, headlineParts, readRename, renamePromptBlock, splitHeadline, targetOf } from "./intent";
-import { offlineBrain } from "./offline";
-import { systemPrompt } from "./agent";
-import { seedProfiles } from "./seed";
+import { applyChanges } from "@/lib/profiles/changes";
+import { headline, headlineParts, readRename, renamePromptBlock, splitHeadline, targetOf } from "./renameRead";
+import { seedProfiles } from "@/lib/profiles/seed";
 
 const data = seedProfiles();
 // The seed's son is "My Son", with a "Full name" row of "Leo Marquez".
@@ -108,30 +106,6 @@ describe("sentences that are not a rename fall straight through", () => {
   }
 });
 
-describe("the offline reader — no PC, no key", () => {
-  it("renames instead of answering 'Here's My Son.'", () => {
-    const r = offlineBrain(data, "rename My Son to Leonard", SON, "all", []);
-    expect(r.actions.changes).toEqual([{ op: "rename_node", node: SON, name: "Leonard" }]);
-  });
-
-  it("no longer writes a name into the Full name row", () => {
-    const r = offlineBrain(data, "change the name of my son's profile to Leonard", SON, "all", []);
-    expect(r.actions.changes?.every((c) => c.op !== "set_item")).toBe(true);
-    expect(r.actions.changes).toEqual([{ op: "rename_node", node: SON, name: "Leonard" }]);
-  });
-
-  it("asks rather than guessing when the profile is unknown", () => {
-    const r = offlineBrain(data, "change the name of the Quux profile to Leonard", "root", "all", []);
-    expect(r.actions.changes ?? []).toEqual([]);
-    expect(r.text.toLowerCase()).toContain("which");
-  });
-
-  it("still edits a row when a row is what was named", () => {
-    const r = offlineBrain(data, "change My Son's full name to Leonard Marquez", SON, "all", []);
-    expect(r.actions.changes?.[0].op).toBe("set_item");
-  });
-});
-
 describe("the read-back line for any change set", () => {
   it("names a rename", () => {
     expect(headline(data, [{ op: "rename_node", node: SON, name: "Leonard" }])).toBe("RENAME · My Son → Leonard");
@@ -169,15 +143,6 @@ describe("the profile a change set writes to, before it is applied", () => {
   it("matches what applyChanges focuses, so the card and the save agree", () => {
     const changes = [{ op: "rename_node" as const, node: SON, name: "Leonard" }];
     expect(targetOf(data, changes)).toBe(applyChanges(data, changes).focus);
-  });
-});
-
-describe("every brain is told the same rule", () => {
-  it("the prompt carries the profile-vs-row distinction", () => {
-    const p = systemPrompt(data, SON);
-    expect(p).toContain("THE PROFILE'S NAME IS NOT A ROW INSIDE IT");
-    expect(p).toContain("rename_node");
-    expect(renamePromptBlock()).toContain("Never set_item");
   });
 });
 

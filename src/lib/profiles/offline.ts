@@ -10,7 +10,6 @@
 
 import type { Found } from "./found";
 import { classifyIntake, intakeName, isNewProfileAsk, type IntakeGuide } from "./intake";
-import { readRename } from "./intent";
 import { ROOT } from "./seed";
 import { findItem, mediaUnder, resolveNode, search, tokens, whereLabel, type Hit } from "./tree";
 import type { AgentReply, Change, ProfilesData } from "./types";
@@ -81,19 +80,6 @@ export function offlineBrain(data: ProfilesData, input: string, here: string, sc
   // --- a new profile --------------------------------------------------------
   if (isNewProfileAsk(text)) return intake(data, text, here, found);
 
-  // --- a name ---------------------------------------------------------------
-  // Before the generic "change <thing> to <value>" branch below, because the
-  // word "name" matches a row called "Full name" and the profile's own name is
-  // not a row. See intent.ts for the failure this ordering fixes.
-  const named = readRename(data, text, here);
-  if (named) {
-    return reply(named.text, {
-      changes: named.changes,
-      chips: named.chips,
-      open: named.pick ? undefined : named.target,
-    });
-  }
-
   // --- move ---------------------------------------------------------------
   const move = text.match(/^(?:please\s+)?(?:move|put|file|place)\s+(.+?)\s+(?:into|in|to|under|inside)\s+(.+?)[.?!]*$/i);
   if (move) {
@@ -150,10 +136,6 @@ export function offlineBrain(data: ProfilesData, input: string, here: string, sc
   // --- change -------------------------------------------------------------
   const change = text.match(/^(?:change|update|set|edit)\s+(?:the\s+|my\s+)?(.+?)\s+to\s+(.+?)[.!]*$/i);
   if (change) {
-    // A sentence about a profile's own name never reaches a row. readRename
-    // above owns those; anything it declined that still talks about a profile
-    // is asked about rather than written somewhere.
-    if (/\bprofile\b/i.test(change[1])) return reply(`I can rename a profile, but I couldn't tell which one you meant by "${change[1]}". Open it and say it again, or use the name on its card.`);
     const hit = search(data, change[1], scope === "here" ? here : undefined).find((h) => h.type === "item");
     if (!hit || hit.type !== "item") return reply(`I couldn't find "${change[1]}" to change.`);
     return reply(`Change ${hit.item.k} at ${hit.node.name}?`, { changes: [{ op: "set_item", item: hit.item.id, v: change[2] }], sources: [hit.item.id] });

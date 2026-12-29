@@ -9,7 +9,7 @@
 //
 // This runs BEFORE the model, through the pane's `onJob` hook, for two reasons:
 //
-//   • it is the same reader Profiles uses (src/lib/profiles/intent.ts), so the
+//   • it is the same reader Profiles uses (renameRead.ts, which lives here in forms/), so the
 //     two chats cannot disagree about what a sentence means; and
 //   • it works when no model answers. On the day this was written the account's
 //     cloud brain was returning 400 "No models provided", so a fix that only
@@ -19,7 +19,7 @@
 // waits for Keep it — the same yes every other Forms card asks for.
 // ---------------------------------------------------------------------------
 
-import { readRename } from "@/lib/profiles/intent";
+import { readRename } from "./renameRead";
 import type { ProfilesData } from "@/lib/profiles/types";
 import type { NewFact } from "./intake";
 
