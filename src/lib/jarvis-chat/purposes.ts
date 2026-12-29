@@ -63,7 +63,7 @@ export interface Purpose {
 const EVERY_TOOL: string[] = [];
 
 /** Jobs that belong to no one studio: looking things up, remembering, filing. */
-const COMMON = ["web_search", "web_read", "propose_memory", "queue_build", "queue_command"];
+const COMMON = ["web_search", "web_read", "playbook", "show_mockups", "propose_memory", "queue_build", "queue_command"];
 
 export const PURPOSES: Purpose[] = [
   {

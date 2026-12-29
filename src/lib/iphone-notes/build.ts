@@ -21,7 +21,7 @@
 // ---------------------------------------------------------------------------
 
 import { BridgeError, call, knownFolder, probe } from "@/lib/new-jarvis/bridge";
-import { buildHarness } from "@/lib/new-jarvis/harness/choice";
+import { bestHarness } from "@/lib/new-jarvis/harness/choice";
 import { standOnMain } from "@/lib/new-jarvis/harness/worktreeBase";
 import { readTrust } from "@/lib/new-jarvis/trust";
 import { readChatModel } from "@/lib/new-jarvis/useChatModel";
@@ -137,7 +137,7 @@ export async function startNoteBuild(target: NoteBuildTarget, draft: Draft): Pro
   let base = "";
   try {
     const { session } = await call<{ session: { id: string; worktree?: { path?: string } } }>("harness/start", {
-      harness: buildHarness(),
+      harness: await bestHarness(call, buildsWithPick(chosen)),
       title: buildTitle(target, draft),
       repo,
       // The thread works in its own worktree, so writes there are the job.

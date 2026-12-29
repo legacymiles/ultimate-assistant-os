@@ -11,10 +11,9 @@ export const maxDuration = 300;
 
 // POST /api/mockup/code { request: CodedRequest, image? } → { html, by } | { html: "", why }
 //
-// The hub's own model writing one mockup lane as HTML and CSS (coded.ts). The
-// bake-off asks Claude on the owner's plan first, through the PC helper, and
-// comes here only when that can't answer — the PC is off, unpaired or out of
-// plan. `html: ""` means "keep the instant layout drawing": no key, a model
+// The router writing one mockup lane as HTML and CSS (coded.ts). It leads;
+// Claude on the owner's plan is the net, or goes first when it was picked.
+// `html: ""` means "keep the instant layout drawing": no key, a model
 // failure, or an answer with no document in it. It never blocks the board.
 
 const MAX_IMAGE = 1_600_000;

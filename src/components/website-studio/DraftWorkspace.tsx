@@ -24,7 +24,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
 import { useChatVoice } from "../voice/useChatVoice";
-import { ChatVoiceAvatar } from "../voice/ChatVoiceAvatar";
+import { ChatVoiceButton } from "../voice/ChatVoiceButton";
 import { frameAddress } from "@/lib/client-review/frame";
 import { useAppBuilder } from "@/lib/app-builder/useAppBuilder";
 import { DEPTH_BLURB, depthOf } from "@/lib/app-builder/depth";
@@ -578,7 +578,7 @@ export function DraftWorkspace({ draftId, onBack, onChanged }: Props) {
               <ModelPicker value={harnessModel} onChange={setHarnessModel} up />
               <span className="ws-note faint">{accepted.length} accepted</span>
               {/* The one voice button: Jarvis's avatar, talking to this draft's agent. */}
-              <ChatVoiceAvatar size="sm" busy={busy} />
+              <ChatVoiceButton size="sm" busy={busy} />
               <button className="ws-btn small" onClick={send} disabled={busy || !text.trim()}>
                 Send
               </button>

@@ -90,10 +90,27 @@ describe("digest", () => {
 });
 
 describe("pickHarness", () => {
-  it("defaults to DeepSeek Harness, because that is the one this hub is built around", () => {
-    expect(pickHarness(undefined)).toBe("deepseek");
-    expect(pickHarness("nonsense")).toBe("deepseek");
-    expect(pickHarness("claude")).toBe("claude");
+  const pc = (ready: Record<string, boolean>) => ({
+    call: async <T,>(): Promise<T> =>
+      ({ harnesses: Object.entries(ready).map(([id, available]) => ({ id, available, why: available ? "" : `${id} is out` })) }) as T,
+  });
+
+  it("uses Jarvis's own builder even when Claude Code is signed in", async () => {
+    expect(await pickHarness(undefined, pc({ jarvis: true, claude: true, deepseek: true }))).toBe("jarvis");
+  });
+
+  it("falls back when the builder is missing or has no key", async () => {
+    expect(await pickHarness("nonsense", pc({ claude: true, deepseek: true }))).toBe("claude");
+    expect(await pickHarness(undefined, pc({ jarvis: false, claude: false, deepseek: true }))).toBe("deepseek");
+  });
+
+  it("says why when nothing on the PC can build", async () => {
+    await expect(pickHarness(undefined, pc({ jarvis: false, claude: false }))).rejects.toThrow(/jarvis is out.*queue_build/);
+    await expect(pickHarness(undefined, pc({ claude: false }))).rejects.toThrow(/Update the PC helper/);
+  });
+
+  it("obeys a named one", async () => {
+    expect(await pickHarness("claude", pc({ jarvis: true }))).toBe("claude");
   });
 });
 
@@ -119,7 +136,7 @@ describe("startWork", () => {
             }),
           } as T;
         }
-        return {} as T;
+        return { harnesses: [{ id: "jarvis", available: true }] } as T;
       },
     };
 
@@ -127,9 +144,14 @@ describe("startWork", () => {
 
     expect(out.threadId).toBe("t9");
     expect(out.branch).toBe("jarvis-x");
-    expect(calls[0][0]).toBe("harness/start");
-    expect(calls[0][1]).toMatchObject({ harness: "deepseek", repo: "C:\\repo", laneWrites: true, trust: "trusted" });
-    expect(calls[1]).toEqual(["harness/say", { id: "t9", text: "Add dark mode to the settings page and its toggle" }]);
+    expect(calls[0][0]).toBe("harness/list");
+    expect(calls[1][0]).toBe("harness/start");
+    expect(calls[1][1]).toMatchObject({ harness: "jarvis", repo: "C:\\repo", laneWrites: true, trust: "trusted", durable: true });
+    // What a restart resumes from is exactly what was said.
+    expect(calls[1][1].brief).toBe(calls[2][1].text);
+    expect(calls[2][0]).toBe("harness/say");
+    expect(calls[2][1].text).toContain("Add dark mode to the settings page and its toggle");
+    expect(calls[2][1].text).toMatch(/felix/);
   });
 
   it("refuses a brief that is too short to build from", async () => {
@@ -138,7 +160,7 @@ describe("startWork", () => {
   });
 
   it("asks for a folder rather than guessing one", async () => {
-    const bridge = { call: async <T,>(): Promise<T> => ({}) as T };
+    const bridge = { call: async <T,>(): Promise<T> => ({ harnesses: [{ id: "jarvis", available: true }] }) as T };
     await expect(startWork(bridge, { task: "Add a page and wire it into the nav" })).rejects.toThrow(/doesn't know where the repo is/);
   });
 
@@ -148,12 +170,13 @@ describe("startWork", () => {
       folder: "C:\\repo",
       call: async <T,>(route: string, args: Record<string, unknown> = {}): Promise<T> => {
         calls.push([route, args]);
-        return (route === "harness/start" ? { session: session({ id: "t2" }) } : {}) as T;
+        return (route === "harness/start" ? { session: session({ id: "t2" }) } : { harnesses: [{ id: "jarvis", available: true }] }) as T;
       },
     };
     await startWork(bridge, { task: "Build a recipe box app with photos", project: "recipe-box" });
-    expect(calls[0][1]).toMatchObject({ project: "recipe-box" });
-    expect(calls[0][1].repo).toBeUndefined();
+    const start = calls.find(([route]) => route === "harness/start")![1];
+    expect(start).toMatchObject({ project: "recipe-box" });
+    expect(start.repo).toBeUndefined();
   });
 });
 

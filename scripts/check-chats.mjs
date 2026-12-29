@@ -56,7 +56,7 @@ const MAY_CALL_BRAIN = {
 /** Rule 3 — chat components that are not Jarvis chats, and why. */
 const NOT_A_JARVIS_CHAT = {
   "src/components/cook-connect/play/ChatPanel.tsx": "Players talking to each other at a card table. No model.",
-  "src/components/voice/ChatVoiceAvatar.tsx": "Draws the speaking face. No model.",
+  "src/components/voice/ChatVoiceButton.tsx": "The Talk button and voice switches. No model.",
   "src/components/image-studio/inspire/Chat.tsx": "Asks an image agent for pictures, not Jarvis for work.",
   "src/components/image-studio/Composer.tsx": "An image prompt box.",
   "src/components/app-builder/Composer.tsx": "An app-builder interview box; the build goes to In Queue.",

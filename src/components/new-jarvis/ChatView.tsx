@@ -3,23 +3,21 @@
 // ---------------------------------------------------------------------------
 // Chat — Jarvis as a chat app.
 //
-//   side panel   every conversation, newest first, under Today / Yesterday /
-//                Previous 7 days / Older. New chat, find, rename, delete.
-//   centre       the conversation, oldest at the top: what you said on the
-//                right, what Jarvis did and answered on the left, its steps
-//                folded under one line you can open.
-//   composer     the Studio-style chat bar. In the middle of the page while a
-//                conversation is empty; docked at the bottom once it isn't.
+//   Chats        a drawer with every conversation, newest first, under Today /
+//                Yesterday / Previous 7 days / Older. Find, rename, delete.
+//   centre       the conversation, oldest at the top: what you said, large;
+//                then what Jarvis did and what it answered.
+//   composer     Send, Add photo or video, Pick an app and Talk are always
+//                there. Everything else is one press away under More.
 //
-// Design skill: interactive-web-studio (the HUD skin in new-jarvis-hud.css;
-// this file's own rules are in new-jarvis-chat.css).
+// The page being built sits beside this in ChatBench. The look is the owner's
+// pick of 2026-12-28 ("2 polished"): docs/mockups/jarvis-chat-pages.
 // ---------------------------------------------------------------------------
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Icon } from "../icons";
 import { Markdown } from "../jarvis/Markdown";
 import { GateCard, ms, StepRow } from "./Blocks";
-import { Reactor } from "./HudField";
 import { ModelPicker } from "./ModelPicker";
 import { ChatComposer } from "@/components/chat-shell/ChatComposer";
 import "./new-jarvis-chat.css";
@@ -27,10 +25,13 @@ import { ACCEPT_CHAT_MEDIA, type ChatMedia } from "@/lib/new-jarvis/chatMedia";
 import { modelLabel } from "@/lib/new-jarvis/chatModels";
 import { groupThreads, type Thread } from "@/lib/new-jarvis/threads";
 import { fixFor, type ErrorFix } from "@/lib/new-jarvis/errorFix";
+import { shownAsk } from "@/lib/new-jarvis/mockupPick";
 import { elapsed, type Block, type Mode } from "@/lib/new-jarvis/types";
 import { focusHint, type Focus } from "@/lib/capture/focus";
 import type { VoiceState } from "@/lib/new-jarvis/useWakeVoice";
 import { TRUSTS, type Trust } from "@/lib/new-jarvis/trust";
+import { AppPicker } from "./AppPicker";
+import { useMedia } from "./DeskPanel";
 import { SlashSkills, withSkill } from "./SlashSkills";
 
 export interface ComposerProps {
@@ -86,14 +87,7 @@ export interface ComposerProps {
   /** Whether the local agent is connected. Both of the above need it. */
   paired?: boolean;
   /**
-   * The empty chat shows the big voice button under the box (the avatar's
-   * hero), so the bar leaves its own mic out until a conversation starts —
-   * one voice button on screen, never two.
-   */
-  voiceInHero?: boolean;
-  /**
-   * The bar's voice button: Jarvis's avatar, live, as the one control that
-   * starts and stops talking (components/voice/ChatVoiceAvatar). Falls back to
+   * The bar's voice button, the one control that starts and stops talking (components/voice/ChatVoiceButton). Falls back to
    * a plain mic where none is given.
    */
   voiceSlot?: ReactNode;
@@ -116,19 +110,7 @@ export function ChatView({
   onRerun,
   onStop,
   onFix,
-  heroAvatar,
-  heroVoice,
-  companion,
 }: {
-  /**
-   * Jarvis himself, beside the conversation once it has started. It carries the
-   * voice button, so the bar leaves its own out — one on screen, never two.
-   */
-  companion?: ReactNode;
-  /** Jarvis's 3D avatar, shown big over the empty chat (in place of the reactor). */
-  heroAvatar?: ReactNode;
-  /** The one voice button, under the box on the empty chat. */
-  heroVoice?: ReactNode;
   threads: Thread[];
   /** The open conversation; null = a new one, not started yet. */
   active: string | null;
@@ -159,10 +141,13 @@ export function ChatView({
   const scroller = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
 
-  // Start on the side panel open on wide screens, closed on phones.
+  // The drawer covers the chat, so Escape closes it.
   useEffect(() => {
-    setSide(window.matchMedia("(min-width: 900px)").matches);
-  }, []);
+    if (!side) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setSide(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [side]);
 
   const shown = useMemo(() => {
     const q = find.trim().toLowerCase();
@@ -193,12 +178,12 @@ export function ChatView({
 
   const select = (id: string) => {
     onSelect(id);
-    if (!window.matchMedia("(min-width: 900px)").matches) setSide(false);
+    setSide(false);
     requestAnimationFrame(() => field.current?.focus());
   };
   const startNew = () => {
     onNew();
-    if (!window.matchMedia("(min-width: 900px)").matches) setSide(false);
+    setSide(false);
     requestAnimationFrame(() => field.current?.focus());
   };
 
@@ -207,7 +192,6 @@ export function ChatView({
       {...composer}
       fieldRef={field}
       docked={!empty}
-      voiceElsewhere={!empty && !!companion}
       onAttach={() => pickKind(ACCEPT_CHAT_MEDIA)}
       notice={notice}
       above={above}
@@ -236,8 +220,8 @@ export function ChatView({
             <Icon.Plus width={15} height={15} />
             New chat
           </button>
-          <button type="button" className="njc-icon njc-side__close" onClick={() => setSide(false)} aria-label="Hide conversations">
-            <Icon.Sidebar width={16} height={16} />
+          <button type="button" className="njc-btn njc-side__close" onClick={() => setSide(false)}>
+            Close
           </button>
         </div>
         <label className="njc-find">
@@ -272,34 +256,24 @@ export function ChatView({
       {/* --- the conversation --------------------------------------------- */}
       <section className="njc-main">
         <header className="njc-top">
-          {!side && (
-            <button type="button" className="njc-icon" onClick={() => setSide(true)} aria-label="Show conversations" title="Conversations">
-              <Icon.Sidebar width={16} height={16} />
-            </button>
-          )}
-          <span className="njc-top__title">{current ? current.title : "New chat"}</span>
-          {!empty && (
-            <button type="button" className="njc-icon ml-auto" onClick={startNew} aria-label="New chat" title="New chat">
-              <Icon.Edit width={15} height={15} />
-            </button>
-          )}
+          <button type="button" className="njc-btn" onClick={() => setSide(true)} aria-expanded={side}>
+            <Icon.Menu width={18} height={18} aria-hidden />
+            Chats
+          </button>
+          <span className="njc-top__title">{current ? current.title : ""}</span>
+          <button type="button" className="njc-btn" onClick={startNew}>
+            <Icon.Plus width={18} height={18} aria-hidden />
+            New chat
+          </button>
         </header>
 
         {empty ? (
-          <div className="njc-hero" data-avatar={heroAvatar ? true : undefined}>
-            {heroAvatar ?? (
-              <div className="njc-hero__core" aria-hidden>
-                <Reactor busy={composer.busy} size={72} />
-              </div>
-            )}
-            <h2 className="njc-hero__title">What are we doing?</h2>
-            {!heroAvatar && (
-              <p className="njc-hero__sub">
-                Ask anything, hand Jarvis a job, or give it a picture, clip or recording and say what to do with it.
-              </p>
-            )}
+          <div className="njc-hero">
+            <h2 className="njc-hero__title">What are we building?</h2>
+            <p className="njc-hero__sub">
+              Say it the way you’d say it out loud. I know your apps, so just use the name.
+            </p>
             {bar}
-            {heroVoice}
             <div className="njc-hero__kinds" role="group" aria-label="Attach">
               <button type="button" className="njc-chip" style={{ "--i": 0 } as React.CSSProperties} onClick={() => pickKind("image/*")}>
                 <Icon.Image width={14} height={14} /> Pictures
@@ -368,7 +342,7 @@ export function ChatView({
             {!paired && pc?.("hero")}
           </div>
         ) : (
-          <div className="njc-body" data-companion={companion ? true : undefined}>
+          <div className="njc-body">
             <div className="njc-talk">
             <div
               ref={scroller}
@@ -396,7 +370,6 @@ export function ChatView({
               {bar}
             </div>
             </div>
-            {companion}
           </div>
         )}
       </section>
@@ -405,9 +378,9 @@ export function ChatView({
 }
 
 const SUGGESTIONS = [
+  "Make the Baby No Scroll start button huge",
+  "Build a booking site for a barber",
   "What's on my calendar this week?",
-  "What did I decide about the hub's AI provider?",
-  "Open my Cloudflare dashboard and tell me if the last deploy failed",
 ];
 
 // ---------------------------------------------------------------------------
@@ -533,6 +506,7 @@ function Turn({
   onStop: () => void;
   onFix?: (fix: ErrorFix) => void;
 }) {
+  const said = shownAsk(block.command);
   const live = block.status === "running" || block.status === "waiting";
   const [, tick] = useState(0);
   useEffect(() => {
@@ -547,7 +521,7 @@ function Turn({
 
   return (
     <article className="njc-turn" data-status={block.status}>
-      <div className="njc-you">
+      <div className="njc-you" data-long={said.length > 180 || undefined}>
         {block.media?.length ? (
           <div className="njc-you__media">
             {block.media.map((m, i) => (
@@ -558,18 +532,14 @@ function Turn({
             ))}
           </div>
         ) : null}
-        <p className="njc-you__text">{block.command}</p>
+        <p className="njc-you__text">{said}</p>
       </div>
 
       <div className="njc-jarvis">
-        <span className="njc-avatar" aria-hidden>
-          <Reactor busy={live} size={26} />
-        </span>
         <div className="njc-jarvis__body">
           <div className="njc-meta">
             <span className="njc-meta__name">Jarvis</span>
             {block.model !== undefined && <span>{modelLabel(block.model)}</span>}
-            <span className="uppercase">{block.mode}</span>
             <span data-num>{ms(elapsed(block))}</span>
             {live ? (
               <button type="button" onClick={onStop} className="njc-meta__act">
@@ -605,7 +575,12 @@ function Turn({
           )}
 
           {/* The brain changed mid-turn — said quietly, above the answer. */}
-          {block.note && <p className="njc-note">{block.note}</p>}
+          {block.note && (
+            <>
+              <p className="njc-note">{block.note}</p>
+              {!block.error && <FixOffer text={block.note} onFix={onFix} />}
+            </>
+          )}
 
           {/* Pictures draw_image made. Above the words, because the picture IS
               the answer — the sentence under it is the caption. */}
@@ -681,8 +656,6 @@ function Composer({
   goalHint,
   fieldRef,
   docked,
-  voiceElsewhere,
-  voiceInHero,
   voiceSlot,
   onAttach,
   notice,
@@ -690,13 +663,13 @@ function Composer({
 }: ComposerProps & {
   fieldRef: React.RefObject<HTMLTextAreaElement | null>;
   docked: boolean;
-  /** The voice button is on screen already (the card beside the conversation). */
-  voiceElsewhere?: boolean;
   onAttach: () => void;
   notice?: string;
   above?: ReactNode;
 }) {
   const hearing = voiceState === "hearing";
+  const wide = useMedia("(min-width: 700px)");
+  const [more, setMore] = useState(false);
   const shownText = hearing && heard ? heard : value;
   const canSend = Boolean(value.trim() || media.length) && preparing === 0;
 
@@ -756,10 +729,10 @@ function Composer({
         minHeight={docked ? 26 : 56}
         className="njc-composer nj-command"
         placeholder={
-          hearing ? "Listening…" : voiceState === "waiting" ? 'Message Jarvis, or say "Jarvis"…' : "Message Jarvis…"
+          hearing ? "Listening…" : voiceState === "waiting" ? 'Ask for anything, or say "Jarvis"' : "Ask for anything"
         }
         label="Message Jarvis"
-        attachLabel="Image, clip or audio"
+        attachLabel={wide ? "Add photo or video" : "Photo"}
         accept="image/*,video/*,audio/*"
         maxAttachments={99}
         onAttachClick={onAttach}
@@ -784,99 +757,90 @@ function Composer({
             </div>
           )}
             <SlashSkills text={value} onPick={(skill) => onChange(withSkill(value, skill))} />
+            {more && (
+              <div className="njc-more" role="group" aria-label="More options">
+                <div className="njc-more__row">
+                  {onBrowser && (
+                    <button type="button" onClick={onBrowser} disabled={!paired} className="njc-btn" title={paired ? "Open a browser Jarvis can see and drive" : "Connect this PC first"}>
+                      <Icon.Globe width={18} height={18} aria-hidden /> Open a browser
+                    </button>
+                  )}
+                  {onScan && (
+                    <button type="button" onClick={onScan} className="njc-btn" title="Read what is on your screen and keep what is true">
+                      <Icon.Eye width={18} height={18} aria-hidden /> Read my screen
+                    </button>
+                  )}
+                  {onForms && (
+                    <button type="button" onClick={onForms} disabled={!paired} className="njc-btn" title={paired ? "Fill a form on the page from your Profile" : "Connect this PC first"}>
+                      <Icon.File width={18} height={18} aria-hidden /> Fill a form
+                    </button>
+                  )}
+                  {onEnhance && (
+                    <button type="button" onClick={onEnhance} disabled={!value.trim()} className="njc-btn" title="Set the end goal and turn this into a stronger prompt">
+                      <Icon.Sparkles width={18} height={18} aria-hidden /> Improve my prompt
+                    </button>
+                  )}
+                </div>
+                <div className="njc-more__row">
+                  <span className="njc-more__label">Brain</span>
+                  {/* Wrapped so the picker's own flex order stays inside it. */}
+                  <span className="njc-model">
+                    <ModelPicker value={model} onChange={onModel} up={docked} />
+                  </span>
+                  {onFocus && focusOptions && focusOptions.length > 0 && (
+                    <label className="njc-focus" title={focusHint(focus ?? null)}>
+                      <span className="njc-focus__label">About</span>
+                      <select
+                        className="njc-focus__select"
+                        value={focus?.id ?? ""}
+                        onChange={(e) => onFocus(focusOptions.find((f) => f.id === e.target.value) ?? null)}
+                      >
+                        <option value="">Anyone</option>
+                        {focusOptions.map((f) => (
+                          <option key={f.id} value={f.id}>
+                            {f.name}
+                            {f.kind === "business" ? " (business)" : ""}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                </div>
+                <div className="njc-more__row" role="group" aria-label="How much Jarvis does without asking">
+                  <span className="njc-more__label">Trust</span>
+                  {TRUSTS.map((t) => (
+                    <button key={t.id} type="button" className="njc-btn" aria-pressed={trust === t.id} onClick={() => onTrust(t.id)} title={t.hint}>
+                      {t.label}
+                    </button>
+                  ))}
+                  <p className="njc-more__hint">{TRUSTS.find((t) => t.id === trust)?.hint}</p>
+                </div>
+              </div>
+            )}
           </>
         }
         controls={
           <>
-            {/* The hero's chips only exist on an empty chat; mid-conversation is
-                exactly when "look at this page with me" gets asked, so the same
-                two live here too. */}
-            {onBrowser && (
-              <button
-                type="button"
-                onClick={onBrowser}
-                disabled={!paired}
-                className="njc-icon"
-                title={paired ? "Open a browser Jarvis can see and drive" : "Needs the local agent — connect this PC first"}
-                aria-label="Open a browser Jarvis can drive"
-              >
-                <Icon.Globe width={15} height={15} />
-              </button>
-            )}
-            {onScan && (
-              <button
-                type="button"
-                onClick={onScan}
-                className="njc-icon"
-                title="Read what is on your screen and keep what is true"
-                aria-label="Read my screen"
-              >
-                <Icon.Eye width={15} height={15} />
-              </button>
-            )}
-            {onForms && (
-              <button
-                type="button"
-                onClick={onForms}
-                disabled={!paired}
-                className="njc-icon"
-                title={paired ? "Fill a form on the page from your Profile" : "Needs the local agent — connect this PC first"}
-                aria-label="Fill a form from your Profile"
-              >
-                <Icon.File width={15} height={15} />
-              </button>
-            )}
-            {onFocus && focusOptions && focusOptions.length > 0 && (
-              <label className="njc-focus" title={focusHint(focus ?? null)}>
-                <span className="njc-focus__label">About</span>
-                <select
-                  className="njc-focus__select"
-                  value={focus?.id ?? ""}
-                  onChange={(e) => {
-                    const picked = focusOptions.find((f) => f.id === e.target.value) ?? null;
-                    onFocus(picked);
-                  }}
-                >
-                  <option value="">Anyone</option>
-                  {focusOptions.map((f) => (
-                    <option key={f.id} value={f.id}>
-                      {f.name}
-                      {f.kind === "business" ? " (business)" : ""}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-            <span className="njc-sep" aria-hidden />
-            {/* Wrapped so the picker's own flex order stays inside it. */}
-            <span className="njc-model">
-              <ModelPicker value={model} onChange={onModel} up={docked} />
-            </span>
-            {onEnhance && (
-              <button
-                type="button"
-                onClick={onEnhance}
-                disabled={!value.trim()}
-                className="njc-icon ml-auto"
-                data-on={goalHint ? true : undefined}
-                title="Enhance — set the end goal and turn this into a pro-level prompt"
-                aria-label="Enhance this prompt"
-              >
-                <Icon.Sparkles width={15} height={15} />
-              </button>
-            )}
+            <AppPicker onPick={(title) => {
+              onChange(value.trim() ? `${title}: ${value}` : `${title}: `);
+              requestAnimationFrame(() => fieldRef.current?.focus());
+            }} />
+            <button type="button" className="njc-btn" onClick={() => setMore((m) => !m)} aria-expanded={more}>
+              More
+              <Icon.Chevron width={12} height={12} className={more ? "-rotate-90" : "rotate-90"} aria-hidden />
+            </button>
           </>
         }
         trailing={
           <>
-            {voiceElsewhere ? null : !(voiceInHero && !docked) && voiceSlot ? (
-              <span className={onEnhance ? "" : "ml-auto"}>{voiceSlot}</span>
-            ) : !(voiceInHero && !docked) && (
+            {voiceSlot ? (
+              <span>{voiceSlot}</span>
+            ) : (
               <button
                 type="button"
                 onClick={onMic}
                 disabled={!micSupported}
-                className={`njc-icon njc-voice ${onEnhance ? "" : "ml-auto"}`}
+                className="njc-icon njc-voice"
                 data-on={voiceState !== "off" || undefined}
                 data-state={voiceState}
                 title={!micSupported ? "This browser cannot listen. Chrome, Edge or Safari can." : voiceState === "off" ? "Talk to Jarvis" : "Stop"}
@@ -888,37 +852,16 @@ function Composer({
           </>
         }
       />
+      {/* How much it does without asking stays in sight, even with More shut. */}
       <p className="njc-hint">
         {goalHint && onEnhance && (
-          <button type="button" onClick={onEnhance} className="mr-2 text-brand underline-offset-2 hover:underline">
-            ✦ {goalHint}? Set the end goal first ·
+          <button type="button" onClick={onEnhance}>
+            {goalHint}? Set the end goal first
           </button>
         )}
-        Enter to send, Shift+Enter for a new line
-        {/* On the hint line rather than up among the icons: this is set once
-            and then left alone for weeks, where everything in the bar above it
-            is touched every message. It stays on screen, though — an assistant
-            quietly allowed to run commands should say so somewhere the owner
-            passes every day. */}
-        <span className="ml-2 inline-flex items-center gap-1 align-middle">
-          <span className="uppercase tracking-wide opacity-70">Trust</span>
-          {TRUSTS.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => onTrust(t.id)}
-              title={t.hint}
-              aria-pressed={trust === t.id}
-              className={`rounded px-1.5 py-0.5 font-medium transition ${
-                trust === t.id
-                  ? "bg-brand-2/20 text-ink ring-1 ring-brand-2/50"
-                  : "text-ink-muted hover:bg-elevated hover:text-ink"
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
-        </span>
+        <button type="button" onClick={() => setMore(true)}>
+          Trust: {TRUSTS.find((t) => t.id === trust)?.label}
+        </button>
       </p>
     </div>
   );

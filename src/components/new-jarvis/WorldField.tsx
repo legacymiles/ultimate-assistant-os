@@ -39,7 +39,6 @@
 
 import { useEffect, useRef, useState, type MutableRefObject, type ReactNode } from "react";
 import type * as THREE_NS from "three";
-import { liveFace } from "@/lib/new-jarvis/avatar/liveFace";
 import { breathCurve } from "@/lib/new-jarvis/breath";
 import { BAND_COUNT, bandsFrom, loudness, smoothTo, speechEnvelope } from "@/lib/new-jarvis/spectrum";
 import { talkDrive, talkHue, type TalkVoice } from "@/lib/new-jarvis/talk";
@@ -1128,8 +1127,6 @@ export function WorldField({ busy = false, anchorRef, fallback = null, voice, hi
         }
         size();
       };
-      /** While the real face is live, one frame per this many ms (24 fps). */
-      const YIELD_FRAME_MS = 1000 / 24;
       const tiltNow = { x: 0, y: 0 };
 
       const camWorld = new THREE.Vector3();
@@ -1237,14 +1234,6 @@ export function WorldField({ busy = false, anchorRef, fallback = null, voice, hi
 
       const frame = (now: number) => {
         if (hiddenRef.current) return; // paused until shown again
-        // LiveTalking needs the GPU while the real face is live: light tier, 24 fps.
-        if (liveFace.get().state === "live") {
-          if (now - last < YIELD_FRAME_MS) {
-            raf = requestAnimationFrame(frame);
-            return;
-          }
-          if (tier !== "low") lighten();
-        }
         const dt = (now - last) / 1000;
         last = now;
         step(dt);

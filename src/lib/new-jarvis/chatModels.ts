@@ -85,8 +85,8 @@ export const LOCAL_BASE_URL = `${LOCAL_ORIGIN}/v1`;
 
 export const AUTO_MODEL: ChatModel = {
   id: "",
-  label: "Claude · cloud",
-  why: "Claude via OpenRouter. Pay per use; works with the PC off.",
+  label: "Jarvis router",
+  why: "Picks the model for each message by what it carries. Free first, works with the PC off.",
   reads: ["text", "image", "file"],
   makes: ["text"],
   route: "claude-api",

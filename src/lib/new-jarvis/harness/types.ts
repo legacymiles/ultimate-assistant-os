@@ -9,7 +9,7 @@
 
 import type { Trust } from "../trust";
 
-export type HarnessId = "claude" | "deepseek";
+export type HarnessId = "jarvis" | "claude" | "deepseek";
 
 /** What the bridge says it can run, and why not when it cannot. */
 export interface HarnessChoice {

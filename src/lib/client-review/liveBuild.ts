@@ -173,7 +173,7 @@ export function finishOf(phase: BuildPhase, view: ThreadView): Finish {
           ? "The agent on your PC restarted and this build stopped with it."
           : phase === "stopped"
             ? "This build was stopped."
-            : err || "Claude Code stopped without finishing.",
+            : err || "The builder stopped without finishing.",
     };
   }
   if (phase === "unverified") {
@@ -194,6 +194,9 @@ export function finishOf(phase: BuildPhase, view: ThreadView): Finish {
   // Same finish, read through the other pair of names.
   const app = resultLinks(view);
   if (app.url) return { kind: "publish", url: app.url, ...(app.repo ? { repo: app.repo } : {}) };
+  // It stopped on a fault and said which. That beats "no preview address".
+  const fault = view.turns.at(-1)?.error;
+  if (fault && !/^\s*Preview:\s*none\b/im.test(lastTurn)) return { kind: "failed", why: fault };
   // `Preview: none` is followed by one sentence saying why; that sentence is the answer.
   const after = /^\s*Preview:\s*none\b[^\n]*\n?([\s\S]*)$/im.exec(text);
   const why = (after?.[1] ?? "").trim().split("\n")[0] || "It finished without printing a preview address.";

@@ -26,13 +26,12 @@ import { HudField, Reactor } from "./HudField";
 import { WorldField } from "./WorldField";
 
 import { StatusDock } from "./StatusDock";
-import { JarvisAvatar, VoiceButton } from "./avatar/JarvisAvatar";
-import { JarvisCompanion } from "./avatar/JarvisCompanion";
-import { ChatVoiceAvatar } from "../voice/ChatVoiceAvatar";
+import { ChatVoiceButton } from "../voice/ChatVoiceButton";
 import { QueueBoard } from "./QueueBoard";
 import { openConnections } from "./Connections";
 import { GoalCheck } from "./GoalCheck";
 import { AppBuilderSheet, type BuilderView } from "./AppBuilderSheet";
+import { benchBuild } from "@/lib/new-jarvis/bench";
 import { ScreenScan } from "./ScreenScan";
 import { FormAssistant } from "./FormAssistant";
 import { FormsTab } from "./FormsTab";
@@ -104,11 +103,11 @@ import { identityCardsNow, profileNodesNow } from "@/lib/identity/sync";
 import { loadFocus, saveFocus, type Focus } from "@/lib/capture/focus";
 import { liveState } from "@/lib/capture/live";
 import { styleDigest } from "@/lib/profiles/style";
-import { CHAT_MODEL_KEY, isLocal } from "@/lib/new-jarvis/chatModels";
+import { CHAT_MODEL_KEY, isLocal, isSubscription } from "@/lib/new-jarvis/chatModels";
 import { CHAT_MODEL_EVENT, announceChatModel } from "@/lib/new-jarvis/useChatModel";
 import { plainSiteError } from "@/lib/new-jarvis/plainErrors";
 import { askBrain, localBrain, type BrainReply, type RungRunner } from "@/lib/jarvis-brain";
-import { BridgeError, planBrainReady } from "@/lib/new-jarvis/bridge";
+import { BridgeError, planBrainReady, planBrainWhy } from "@/lib/new-jarvis/bridge";
 import { MAX_CHAT_MEDIA, buildUserContent, prepareMedia, type ChatMedia } from "@/lib/new-jarvis/chatMedia";
 import { noteLaunch } from "@/lib/new-jarvis/launcher";
 import { useVault } from "@/lib/new-jarvis/useVault";
@@ -128,8 +127,9 @@ import { JARVIS_KEY, loadJarvis, saveJarvis, uid } from "@/lib/jarvis/store";
 import { addMemory } from "@/lib/jarvis/memoryClient";
 import { ApprovalPopup } from "./ApprovalPopup";
 import { SignInChips, SignInPopup, type SignInRequest } from "./SignInPopup";
-import { SIGNIN_EVENT, parseSignInAsk } from "@/lib/signin/client";
-import { DeskPanel, useDeskWide } from "./DeskPanel";
+import { SIGNIN_EVENT, askSignIn, parseSignInAsk } from "@/lib/signin/client";
+import { DeskPanel, useDeskWide, useMedia } from "./DeskPanel";
+import { ChatBench } from "./ChatBench";
 import { memoryFromProposal, pendingApprovals, withoutProposal } from "@/lib/new-jarvis/approvals";
 import { useIntake } from "@/lib/new-jarvis/forms/useIntake";
 import { ProfileSheet } from "./forms/ProfileSheet";
@@ -270,7 +270,7 @@ export function NewJarvis() {
   /** A thread another surface linked to (`#harness/<id>`). */
   const [harnessThread, setHarnessThread] = useState("");
   // Studio and App plugins have their own look; everywhere else, the galaxy.
-  const galaxyOff = tab === "studio" || tab === "plugins";
+  const galaxyOff = tab === "studio" || tab === "plugins" || tab === "console";
   /** The More sheet — every section that is not on the rail. */
   const [moreOpen, setMoreOpen] = useState(false);
   /**
@@ -299,6 +299,11 @@ export function NewJarvis() {
   /** App Builder opened over Jarvis by the app_builder tool (shrunk = a pill, still working). */
   const [builder, setBuilder] = useState<BuilderView | null>(null);
   const [builderMin, setBuilderMin] = useState(false);
+  /** The board pressed to full screen; beside the chat is where it starts. */
+  const [builderFull, setBuilderFull] = useState(false);
+  useEffect(() => setBuilderFull(false), [builder?.n]);
+  const [benchStage, setBenchStage] = useState<HTMLDivElement | null>(null);
+  const [benchShown, setBenchShown] = useState(false);
   /** Files dragged over the window: anywhere is a drop target for Chat. */
   const [dropping, setDropping] = useState(false);
   /** The rail's core — the point the fallback field's sweep turns around. */
@@ -461,6 +466,7 @@ export function NewJarvis() {
    */
   const runFix = async (fix: ErrorFix) => {
     setBrowserError("");
+    if (fix.kind === "signin") return askSignIn(fix.target as "claude", planBrainWhy(bridge.health));
     const { route, args } = routeForFix(fix);
     try {
       await bridge.run(route, args);
@@ -807,6 +813,7 @@ export function NewJarvis() {
   // column that always says what is about to change. Narrower than that there
   // is no room for one, and the popup does exactly what it did before.
   const deskWide = useDeskWide();
+  const roomy = useMedia("(min-width: 1024px)");
   // "Always listen for Jarvis" (the avatar stage's switch) is the hub's
   // Hands-free switch, so always-listening is the same opt-in on every page.
   useVoiceTarget({
@@ -1148,6 +1155,30 @@ export function NewJarvis() {
           note: `App Builder is now OPEN on their screen with this request, and its super agent has started — it ${out.media ? "watches what was attached, " : ""}asks what the app is for, and proposes features to accept, deny or edit. Tell them in one short line that it's open in front of them and what to do next (answer its questions there). Do not paste the link.${
             filed?.said ? ` ${filed.said} Say that in the same line.` : ""
           }${filed?.needsClient ? " They said this is for a client but didn't say which one — ask whose it is in the same line, then call client_project save with their name." : ""}`,
+        };
+      }
+
+      if (tool === "playbook") {
+        const [{ runPlaybook }, { runDevopsTool }] = await Promise.all([
+          import("@/lib/new-jarvis/brain/playbook"),
+          import("@/lib/new-jarvis/devops"),
+        ]);
+        return runPlaybook(args, async (path) => {
+          const file = await runDevopsTool("github", { action: "read_file", path, whole: true });
+          if (typeof file.text !== "string") throw new Error(typeof file.error === "string" ? file.error : `Couldn't read ${path}.`);
+          return { text: file.text, truncated: file.truncated === true };
+        });
+      }
+
+      if (tool === "show_mockups") {
+        const { mockupBoard } = await import("@/lib/new-jarvis/mockupPick");
+        const board = mockupBoard(args);
+        setBuilder((b) => ({ ...board, kind: "Mockups", n: (b?.n ?? 0) + 1 }));
+        setBuilderMin(false);
+        return {
+          shownOnScreen: true,
+          page: board.name,
+          note: "The mockup board is OPEN on their screen and is drawing three versions now. Say so in one short line and stop. Their pick comes back to this chat as their next message, and that message starts the build. Do not call work_start or queue_build now.",
         };
       }
 
@@ -1621,6 +1652,7 @@ ${reflex.best.excerpt ?? ""}`.trim()
             // ended the turn, with a working cloud brain one call away. A turn
             // now only fails when NEITHER brain can answer.
             const plan: RungRunner = async (rung) => {
+              if (!planBrainReady(bridge.health)) throw new Error(planBrainWhy(bridge.health) || "The PC helper isn't answering.");
               // Prepared on the server because the PC brain needs the same
               // instructions and tool list the cloud one builds — and it needs
               // no key, so it works when the cloud cannot think at all.
@@ -1658,7 +1690,9 @@ ${reflex.best.excerpt ?? ""}`.trim()
 
             const answer = await askBrain({
               model: chatModel,
-              planReachable: planBrainReady(bridge.health),
+              // Picked by hand = tried, so a lapsed sign-in is SAID. Skipping the rung
+              // answered from the cloud and told the owner to pick what they had picked.
+              planReachable: planBrainReady(bridge.health) || isSubscription(chatModel),
               // Not a cached probe. The owner picking a local model IS the
               // signal to try it; if Bionic is closed the attempt fails with
               // the real reason ("Bionic isn't answering on this PC") and the
@@ -1735,7 +1769,26 @@ ${reflex.best.excerpt ?? ""}`.trim()
       })();
     };
     window.addEventListener(ASK_EVENT, onAsk);
-    return () => window.removeEventListener(ASK_EVENT, onAsk);
+    // A mockup picked in the board over this chat: the pick is the yes.
+    const onPick = async (e: MessageEvent) => {
+      const { pickAsk, readPick } = await import("@/lib/new-jarvis/mockupPick");
+      const pick = readPick(e, window.location.origin);
+      if (!pick) return;
+      const files: File[] = [];
+      if (pick.image) {
+        // Without the picture the brief still says which mockup won.
+        const blob = await fetch(pick.image).then((r) => r.blob()).catch(() => null);
+        if (blob) files.push(new File([blob], "picked-mockup.png", { type: blob.type }));
+      }
+      setBuilder(null);
+      setBuilderMin(false);
+      askJarvis({ text: pickAsk(pick), files, send: true, mode: "do" });
+    };
+    window.addEventListener("message", onPick);
+    return () => {
+      window.removeEventListener(ASK_EVENT, onAsk);
+      window.removeEventListener("message", onPick);
+    };
   }, []);
 
   // A lapsed sign-in, from anywhere — a draw that fell back to the local card,
@@ -1798,7 +1851,10 @@ ${reflex.best.excerpt ?? ""}`.trim()
     [blocks, store?.proposals, intake.pending],
   );
   /** The Desk column is on screen: the chat, and room beside it. */
-  const desk = deskWide && tab === "console";
+  // The bench takes the side column; what needs an answer pops up over it.
+  const desk = deskWide && tab === "console" && !benchShown;
+  /** Too narrow to share a screen with the chat: the board keeps the whole one. */
+  const benchBoard = builder && !builderMin && !builderFull && roomy && tab === "console" ? { name: builder.name, kind: builder.kind ?? "App Builder" } : null;
 
   /** Keep it / take it off — answered on the popup, written by Profiles. */
   const answerProfileCard = useCallback(
@@ -1995,6 +2051,7 @@ ${reflex.best.excerpt ?? ""}`.trim()
     () => (activeThread ? blocks.filter((b) => b.thread === activeThread).reverse() : []),
     [blocks, activeThread],
   );
+  const chatBuild = useMemo(() => benchBuild(chatBlocks), [chatBlocks]);
   const visiting = TOP.some((t) => t.id === tab) ? null : TABS.find((t) => t.id === tab) ?? null;
 
   // The rail's light slides to whichever entry is current. Measured rather
@@ -2182,7 +2239,9 @@ ${reflex.best.excerpt ?? ""}`.trim()
           <AppBuilderSheet
             view={builder}
             minimized={builderMin}
-            onMinimize={() => setBuilderMin(true)}
+            dock={benchBoard ? benchStage : null}
+            // From full screen, back means back beside the chat.
+            onMinimize={() => (builderFull && roomy && tab === "console" ? setBuilderFull(false) : setBuilderMin(true))}
             onRestore={() => setBuilderMin(false)}
             onClose={() => {
               setBuilder(null);
@@ -2253,7 +2312,7 @@ ${reflex.best.excerpt ?? ""}`.trim()
             key={tab === "photos" ? "folders" : tab}
             className={`nj-resolve min-h-0 flex-1 ${
               tab === "console"
-                ? `flex overflow-hidden bg-canvas ${desk ? "flex-row" : "flex-col"}`
+                ? "njc-room flex overflow-hidden"
                 : "nj-read overflow-y-auto"
             }`}
           >
@@ -2285,18 +2344,6 @@ ${reflex.best.excerpt ?? ""}`.trim()
               <>
               <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
               <ChatView
-                heroAvatar={
-                  /* The empty chat's one standout: his face, big, lit by his own voice. */
-                  <div className="jav-hero" data-standout="Jarvis's face over the empty chat, lit by his voice">
-                    <JarvisAvatar voice={voice} busy={running} variant="hero" />
-                  </div>
-                }
-                heroVoice={
-                  <div className="jav-hero__voice">
-                    <VoiceButton state={voice.state} supported={voice.supported} onTap={() => void hub?.tap()} />
-                  </div>
-                }
-                companion={<JarvisCompanion busy={running} />}
                 threads={threads}
                 active={activeThread}
                 blocks={chatBlocks}
@@ -2342,8 +2389,7 @@ ${reflex.best.excerpt ?? ""}`.trim()
                   micSupported: voice.supported,
                   // Start / stop: one request, then the microphone goes off.
                   onMic: () => void hub?.tap(),
-                  voiceInHero: true,
-                  voiceSlot: <ChatVoiceAvatar busy={running} />,
+                  voiceSlot: <ChatVoiceButton busy={running} />,
                   busy: chatBlocks.some((b) => b.status === "running" || b.status === "waiting"),
                   model: chatModel,
                   onModel: setChatModel,
@@ -2380,10 +2426,19 @@ ${reflex.best.excerpt ?? ""}`.trim()
                 onStop={stop}
               />
               </div>
+              <ChatBench
+                board={benchBoard}
+                stage={setBenchStage}
+                onFull={() => setBuilderFull(true)}
+                onCloseBoard={() => setBuilder(null)}
+                build={chatBuild}
+                paired={bridge.health.paired && bridge.health.up}
+                onChange={() => document.querySelector<HTMLTextAreaElement>(".njc-composer textarea")?.focus()}
+                onShown={setBenchShown}
+              />
               {desk ? (
                 <DeskPanel
                   approvals={approvals}
-                  board={forms.boardData}
                   onGate={answerGateFromPopup}
                   onMemory={answerMemory}
                   onProfile={answerProfileCard}
@@ -2533,7 +2588,7 @@ ${reflex.best.excerpt ?? ""}`.trim()
           panel parked where you never look. */}
       <StatusDock
         voice={voice}
-        voiceSlot={tab !== "console" ? <ChatVoiceAvatar size="sm" busy={running} /> : undefined}
+        voiceSlot={tab !== "console" ? <ChatVoiceButton size="sm" busy={running} /> : undefined}
         health={bridge.health}
         ready={bridge.ready}
         hasToken={bridge.hasToken}

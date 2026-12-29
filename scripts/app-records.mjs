@@ -28,6 +28,8 @@ import { TIMELINE_FILES, foldersOf } from "./lib/app-folders.mjs";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DOCS = path.join(ROOT, "docs", "apps");
 const JSON_OUT = path.join(ROOT, "src", "lib", "timeline", "app-records.json");
+/** The slim half Jarvis carries in its instructions: where each app lives. */
+const MAP_OUT = path.join(ROOT, "src", "lib", "new-jarvis", "brain", "app-map.json");
 
 const load = (rel) => import(pathToFileURL(path.join(ROOT, rel)).href);
 const { PROJECTS } = await load("src/lib/catalog.ts");
@@ -177,6 +179,13 @@ if (changeAt !== -1) {
 const results = PROJECTS.map(recordFor);
 const json = JSON.stringify(results.map((r) => r.record), null, 1) + "\n";
 const jsonBefore = existsSync(JSON_OUT) ? read(JSON_OUT) : null;
+const map =
+  "[\n" +
+  results
+    .map(({ record: r }) => JSON.stringify({ slug: r.slug, title: r.title, route: r.route, folders: r.code.folders }))
+    .join(",\n") +
+  "\n]\n";
+const mapBefore = existsSync(MAP_OUT) ? read(MAP_OUT) : null;
 
 if (process.argv.includes("--check")) {
   const problems = [];
@@ -185,6 +194,7 @@ if (process.argv.includes("--check")) {
     else if (r.before !== r.md) problems.push(`stale     docs/apps/${path.basename(r.file)} — its "From the code" block no longer matches the code`);
   }
   if (jsonBefore !== json) problems.push("stale     src/lib/timeline/app-records.json");
+  if (mapBefore !== map) problems.push("stale     src/lib/new-jarvis/brain/app-map.json");
   if (problems.length) {
     console.error(
       [
@@ -207,6 +217,7 @@ if (process.argv.includes("--check")) {
     wrote += 1;
   }
   if (jsonBefore !== json) writeFileSync(JSON_OUT, json);
+  if (mapBefore !== map) writeFileSync(MAP_OUT, map);
   const seeded = results.filter((r) => r.before === null).length;
   console.log(`App records: ${results.length} apps · ${wrote} file(s) written${seeded ? ` (${seeded} new, seeded from the edit log)` : ""}.`);
 }

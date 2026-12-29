@@ -1,0 +1,114 @@
+/* ---------------------------------------------------------------------------
+   The one voice button of a Jarvis chat, and its voice switches. Cyan #47e8ff on the HUD dark, violet #7c5cff aura.
+   Every animation here is gated by prefers-reduced-motion at the bottom.
+   --------------------------------------------------------------------------- */
+
+.jav-chat, .jav-pop {
+  --jav-cyan: #47e8ff;
+  --jav-violet: #7c5cff;
+  --jav-rose: #ff5d73;
+}
+@keyframes jav-ring {
+  0% { transform: scale(0.9); opacity: 0.9; }
+  100% { transform: scale(1.5); opacity: 0; }
+}
+
+/* --- the one voice button of a chat box -------------------- */
+
+.jav-chat { position: relative; display: inline-flex; align-items: center; gap: 8px; flex: none; }
+.jav-chat__talk {
+  --jav-orb: 34px;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px 0 5px;
+  border-radius: 999px;
+  background: none;
+  font-size: 15px;
+  font-weight: 500;
+  color: rgb(233 236 243);
+  transition: transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.4);
+}
+.jav-chat__orb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--jav-orb);
+  height: var(--jav-orb);
+  border-radius: 50%;
+  background: rgb(71 232 255 / 0.14);
+  transition: box-shadow 0.25s ease;
+}
+.jav-chat__word { white-space: nowrap; }
+.jav-chat--sm .jav-chat__talk { --jav-orb: 26px; }
+.jav-chat__talk:hover:not(:disabled) { transform: scale(1.08); }
+.jav-chat__talk:active:not(:disabled) { transform: scale(0.94); }
+.jav-chat__talk:focus-visible, .jav-chat__more:focus-visible { outline: 2px solid #47e8ff; outline-offset: 2px; }
+.jav-chat__talk:disabled { opacity: 0.5; cursor: not-allowed; filter: grayscale(0.5); }
+.jav-chat__ring { position: absolute; inset: -3px; border-radius: 50%; border: 2px solid transparent; pointer-events: none; }
+.jav-chat[data-state="hearing"] .jav-chat__ring { border-color: #ff5d73; animation: jav-ring 1.2s ease-out infinite; }
+.jav-chat[data-state="thinking"] .jav-chat__ring { border-color: rgb(124 92 255 / 0.8); border-top-color: transparent; animation: jav-spin 1s linear infinite; }
+.jav-chat[data-state="speaking"] .jav-chat__ring { border-color: rgb(71 232 255 / 0.85); }
+.jav-chat[data-live] .jav-chat__orb { box-shadow: 0 0 0 1px rgb(255 93 115 / 0.6), 0 0 18px -4px rgb(255 93 115 / 0.8); }
+.jav-more { display: inline-flex; flex: none; }
+.jav-chat__more { display: inline-flex; align-items: center; gap: 6px; min-width: 44px; min-height: 44px; padding: 0 12px; border-radius: 12px; font-size: 15px; color: rgb(154 163 181); }
+.jav-chat__more:hover { color: #e9ecf3; background: rgb(255 255 255 / 0.06); }
+@keyframes jav-spin { to { transform: rotate(360deg); } }
+
+/* --- the popover above it (only while asked for) -------------------------- */
+
+.jav-pop {
+  position: fixed;
+  z-index: 80;
+  width: 300px;
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px 14px;
+  border-radius: 20px;
+  border: 1px solid rgb(71 232 255 / 0.25);
+  background: linear-gradient(180deg, rgb(71 232 255 / 0.07), rgb(6 10 18 / 0.96) 40%);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 30px 60px -24px #000, 0 0 50px -20px #47e8ff;
+  color: #e9ecf3;
+  animation: jav-in 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.15);
+  --jav-cyan: #47e8ff;
+}
+.jav-pop__head { display: flex; align-items: center; gap: 8px; width: 100%; }
+.jav-pop__dot { width: 7px; height: 7px; border-radius: 50%; background: #47e8ff; box-shadow: 0 0 10px #47e8ff; }
+.jav-pop[data-state="hearing"] .jav-pop__dot { background: #ff5d73; box-shadow: 0 0 10px #ff5d73; }
+.jav-pop__state { font: 600 10px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.16em; text-transform: uppercase; color: #47e8ff; }
+.jav-pop__state em { font-style: normal; color: rgb(154 163 181); letter-spacing: 0.04em; text-transform: none; }
+.jav-pop__look { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: rgb(154 163 181); margin-top: -4px; }
+.jav-pop__heard { font-size: 13px; text-align: center; line-height: 1.4; }
+.jav-pop__heard.is-err { color: #ff8a9b; }
+.jav-pop__opts { display: flex; flex-direction: column; gap: 8px; width: 100%; padding-top: 10px; border-top: 1px solid rgb(255 255 255 / 0.07); }
+.jav-pop__reset { align-self: flex-start; font-size: 12px; color: #47e8ff; text-decoration: underline; text-underline-offset: 3px; }
+.jav-pop__try { font-size: 11px; color: rgb(107 115 133); line-height: 1.45; text-align: center; }
+
+.jav-switch { display: flex; align-items: center; gap: 10px; font-size: 12.5px; color: #c9d0dc; text-align: left; }
+.jav-switch__track { position: relative; width: 30px; height: 17px; border-radius: 999px; background: rgb(255 255 255 / 0.12); transition: background 0.2s ease; flex: none; }
+.jav-switch__knob { position: absolute; top: 2px; left: 2px; width: 13px; height: 13px; border-radius: 50%; background: #e9ecf3; transition: transform 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.4); }
+.jav-switch[aria-checked="true"] .jav-switch__track { background: #47e8ff; }
+.jav-switch[aria-checked="true"] .jav-switch__knob { transform: translateX(13px); background: #05080f; }
+.jav-switch:focus-visible { outline: 2px solid #47e8ff; outline-offset: 3px; border-radius: 6px; }
+
+@keyframes jav-in {
+  from { opacity: 0; transform: translateY(-8px) scale(0.92); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (max-width: 640px) {
+  .jav-pop { width: calc(100vw - 16px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jav-chat__ring, .jav-pop { animation: none !important; }
+  .jav-switch__knob, .jav-chat__talk { transition: none; }
+}

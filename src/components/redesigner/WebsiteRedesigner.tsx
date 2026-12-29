@@ -19,6 +19,7 @@ import { EditStudio } from "./EditStudio";
 import { VersionToggle, type RedesignerView } from "./v2/VersionToggle";
 import { REDESIGNER_FONTS } from "./fonts";
 import { ModelPicker } from "../new-jarvis/ModelPicker";
+import { overChat } from "@/lib/new-jarvis/mockupPick";
 import { useChatModel } from "@/lib/new-jarvis/useChatModel";
 
 function viewFromUrl(): RedesignerView {
@@ -33,14 +34,17 @@ function viewFromUrl(): RedesignerView {
 export function WebsiteRedesigner(props: { embedded?: boolean }) {
   void props;
   const [view] = useState<RedesignerView>(viewFromUrl);
+  const [bench] = useState(() => view === "edit" && overChat());
   const { model, setModel } = useChatModel();
   return (
     <div className={`rdx-home ${REDESIGNER_FONTS}`} data-view={String(view)}>
-      <div style={{ position: "fixed", right: 16, top: 14, zIndex: 40 }}>
-        <ModelPicker value={model} onChange={setModel} />
-      </div>
+      {!bench && (
+        <div style={{ position: "fixed", right: 16, top: 14, zIndex: 40 }}>
+          <ModelPicker value={model} onChange={setModel} />
+        </div>
+      )}
       {view === 2 ? <BakeOff /> : view === "showcase" ? <Showcase /> : view === "edit" ? <EditStudio /> : <Redesigner />}
-      <VersionToggle current={view} />
+      {!bench && <VersionToggle current={view} />}
     </div>
   );
 }

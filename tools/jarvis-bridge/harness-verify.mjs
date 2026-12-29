@@ -10,9 +10,12 @@
 /** Repair messages sent before a build is shown as failing its checks. */
 export const MAX_ROUNDS = 3;
 
-/** Ceilings, not estimates: a step that passes them is killed as a tree. */
+/**
+ * Ceilings, not estimates: a step that passes them is killed as a tree.
+ * Typecheck: a fresh copy of the hub took 9m27s on the busy laptop (28 Dec 2026).
+ */
 export const LIMITS = {
-  install: 600_000, typecheck: 300_000, lint: 300_000, test: 600_000, build: 600_000, boot: 180_000, crawl: 180_000,
+  install: 600_000, typecheck: 900_000, lint: 300_000, test: 600_000, build: 600_000, boot: 180_000, crawl: 180_000,
   design: 300_000,
 };
 export const MAX_PAGES = 25;

@@ -21,11 +21,15 @@
 // ---------------------------------------------------------------------------
 
 import { emptyThread, reduceEvents } from "./harness/model";
+import { bestHarness } from "./harness/choice";
 import type { HarnessEvent, HarnessId, ThreadSummary, ToolRow } from "./harness/types";
 import type { Trust } from "./trust";
+import { APP_MAP, appsNamed, resolveApp } from "./brain/map";
+import { buildBrief } from "./brain/rules";
 
-/** The two things the bridge can actually run. See harness.mjs. */
+/** The three things the bridge can actually run. See harness.mjs. */
 export const WORK_HARNESSES: { id: HarnessId; label: string }[] = [
+  { id: "jarvis", label: "Jarvis builder" },
   { id: "deepseek", label: "DeepSeek Harness" },
   { id: "claude", label: "Claude Code" },
 ];
@@ -175,8 +179,17 @@ function settled(events: HarnessEvent[], session: ThreadSummary | null): boolean
 // Starting a thread
 // ---------------------------------------------------------------------------
 
-export function pickHarness(requested: unknown): HarnessId {
-  return requested === "claude" || requested === "deepseek" ? requested : "deepseek";
+/**
+ * Which agent does the job. A named one is obeyed; otherwise Jarvis's own
+ * builder, so a chat build never waits on a Claude sign-in.
+ */
+export async function pickHarness(requested: unknown, bridge: WorkBridge): Promise<HarnessId> {
+  if (requested === "jarvis" || requested === "claude" || requested === "deepseek") return requested;
+  try {
+    return await bestHarness((route, args) => bridge.call(route, args));
+  } catch (e) {
+    throw new Error(`${e instanceof Error ? e.message : String(e)} The change can wait in In Queue (queue_build) until then.`);
+  }
 }
 
 export function threadTitle(task: string): string {
@@ -212,8 +225,16 @@ export async function startWork(
     throw new Error("Say what the agent should do, in a sentence or more — a two-word brief produces a two-word guess.");
   }
 
-  const harness = pickHarness(args.harness);
   const project = str(args.project).trim();
+  const outside = Boolean(str(args.repo).trim());
+  const said = str(args.app).trim();
+  // Another repository has none of these apps in it, so none is looked for.
+  const named = project || outside ? [] : appsNamed(task);
+  const app = project || outside ? null : said ? resolveApp(said, APP_MAP) : named.length === 1 ? named[0] : null;
+  if (said && !app && !project && !outside) {
+    throw new Error(`No single app is called "${said}". Look at the app map and pass its slug.`);
+  }
+  const harness = await pickHarness(args.harness, bridge);
   const repo = project ? "" : str(args.repo).trim() || bridge.folder || "";
   if (!project && !repo) {
     throw new Error("This browser doesn't know where the repo is yet — open Jarvis once with the PC helper running, or pass the repo's folder.");
@@ -223,19 +244,27 @@ export async function startWork(
     args.trust === "ask" || args.trust === "auto" || args.trust === "full"
       ? args.trust
       : deps.trust ?? "trusted";
+  // The hub's rules and paths mean nothing in somebody else's repository.
+  const brief = project || outside ? task : buildBrief(task, app);
   const { session } = await bridge.call<StartReply>("harness/start", {
     harness,
-    title: str(args.title) || threadTitle(task),
+    title: str(args.title) || (app ? `${app.title}: ${threadTitle(task)}`.slice(0, 80) : threadTitle(task)),
     ...(project ? { project } : { repo }),
     // The thread works in its own worktree, so writes there are the job, not a
     // surprise. Anything outside it, and anything grave, still stops and asks.
     laneWrites: true,
     trust,
+    // The helper checks the work itself (typecheck, related tests, the page)
+    // and sends failures back, instead of taking the builder's word. It also
+    // picks the build up again after a restart, which is what `brief` is for.
+    durable: true,
+    brief,
+    ...(app ? { verifyPaths: [app.route || `/apps/${app.slug}`] } : {}),
     ...(str(args.model) ? { model: str(args.model) } : {}),
   });
 
   const id = session.id;
-  await bridge.call("harness/say", { id, text: task });
+  await bridge.call("harness/say", { id, text: brief });
 
   const worktree = session.worktree ?? {};
   return {

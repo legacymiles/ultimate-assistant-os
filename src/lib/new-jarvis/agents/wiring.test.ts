@@ -132,9 +132,9 @@ describe("the brief a machine gets", () => {
     expect(text).toContain("agent_send");
   });
 
-  it("says default when no model was picked, and leaves out what isn't wired", () => {
+  it("runs on Jarvis’s own builder when no model was picked, and leaves out what isn't wired", () => {
     const text = briefFor(doc({ goal: "x" }).agents[0], T0);
-    expect(text).toMatch(/^POWERED BY: default$/m);
+    expect(text).toMatch(/^POWERED BY: jarvis$/m);
     expect(text).not.toMatch(/EDITS APPS|SHIP:|SENDS RESULTS TO/);
   });
 });

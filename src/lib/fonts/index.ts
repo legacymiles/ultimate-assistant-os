@@ -65,6 +65,14 @@ export const njDisplay = localFont({
   fallback: ["system-ui", "-apple-system", "Segoe UI", "Roboto", "Helvetica Neue", "Arial", "sans-serif"],
 });
 
+export const njChat = localFont({
+  src: "../../../public/fonts/schibsted-grotesk-variable.woff2",
+  weight: "400 900",
+  display: "swap",
+  variable: "--font-nj-chat",
+  fallback: ["system-ui", "-apple-system", "Segoe UI", "Roboto", "Helvetica Neue", "Arial", "sans-serif"],
+});
+
 export const njMono = localFont({
   src: "../../../public/fonts/jetbrains-mono-variable.woff2",
   weight: "100 800",

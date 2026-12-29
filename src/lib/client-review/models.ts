@@ -207,8 +207,7 @@ export function buildModelFor(pick: string): string {
 
 /** One line for the build button: what it will run on, and why. */
 export function buildModelNote(pick: string): string {
-  const model = buildModelFor(pick);
-  if (buildsWithPick(pick)) return `Builds on your plan with ${model}.`;
-  if (isLaneValue(pick)) return `Builds on your plan with ${model} — pick a Claude model above to build with another.`;
-  return `Builds on your plan with ${model}: a build runs Claude Code, which only runs Claude. ${labelFor(pick)} still writes the brief.`;
+  if (buildsWithPick(pick)) return `Builds on your plan with ${buildModelFor(pick)}. If Claude is signed out, Jarvis builds it himself.`;
+  if (isLaneValue(pick)) return "Jarvis builds it himself, on free models. Pick a Claude model above to build with that instead.";
+  return `Jarvis builds it himself, on free models. ${labelFor(pick)} still writes the brief.`;
 }

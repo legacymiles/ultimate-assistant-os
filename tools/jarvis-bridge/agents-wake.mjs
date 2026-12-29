@@ -246,6 +246,9 @@ function promptFor(brief, workDir) {
   ].join("\n");
 }
 
+/** Jarvis's own builder only exists as a harness thread. */
+const isJarvis = (pick) => /^jarvis(:|$)/.test(String(pick ?? ""));
+
 async function runAgent(conn, id, brief, caps, settings = { pick: "" }) {
   const workDir = path.join(WORK, id);
   mkdirSync(workDir, { recursive: true });
@@ -661,7 +664,8 @@ export async function runInHarness(id, brief, settings, deps = {}) {
   const call = bridgeClient({ base, token, fetchImpl });
 
   const goal = goalFrom(brief) || "a 24/7 agent";
-  const deepseek = settings.pick === "deepseek";
+  // Neither has the connector, so the runner does the bookkeeping for both.
+  const deepseek = settings.pick === "deepseek" || isJarvis(settings.pick);
   let session;
   try {
     ({ session } = await call(
@@ -806,7 +810,7 @@ async function cycle() {
     }
 
     const settings = runSettingsFrom(answer);
-    const viaHarness = settings.edits.length > 0 || settings.pick === "deepseek";
+    const viaHarness = settings.edits.length > 0 || settings.pick === "deepseek" || isJarvis(settings.pick);
     const how =
       `on ${describePick(settings.pick)}` +
       (viaHarness

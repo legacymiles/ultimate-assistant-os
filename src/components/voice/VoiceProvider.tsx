@@ -38,7 +38,6 @@ import { routeAccess } from "@/lib/hubAccess";
 import { ASK_EVENT } from "@/lib/new-jarvis/askEvent";
 import { useWakeVoice, type UseWakeVoice } from "@/lib/new-jarvis/useWakeVoice";
 import { pickTarget, register, shouldStopListening, speakable, tapStops, touch, unregister, type Registered, type Registry, type VoiceTarget } from "@/lib/voice/targets";
-import { liveFace } from "@/lib/new-jarvis/avatar/liveFace";
 
 /** Hands-free = always listening for "Jarvis". Off unless the owner turns it on. */
 const HANDS_FREE_KEY = "hub-voice:hands-free";
@@ -151,7 +150,7 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
   const regRef = useRef<Registry>(new Map());
   const [reg, setReg] = useState<Registry>(regRef.current);
   // A Jarvis chat box or harness thread on the page is what makes the voice
-  // available at all: that chat carries its own voice button (ChatVoiceAvatar),
+  // available at all: that chat carries its own voice button (ChatVoiceButton),
   // and a page with no chat has no microphone of any kind.
   const [chats, setChats] = useState(0);
   const announceChat = useCallback(() => {
@@ -274,8 +273,6 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
     // Waiting for its name (hands-free) is not a turn in progress: reaching for
     // the mic then means "listen to me now". It used to switch the voice off.
     if (tapStops(v.state)) return stop();
-    // The face, asleep: wake him while the first sentence is being said.
-    if (liveFace.get().state === "unavailable") liveFace.retry();
     await v.talk();
   }, [stop]);
   const setHandsFree = useCallback(
@@ -349,7 +346,7 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
     <Ctx.Provider value={value}>
       {children}
       {/* Nothing floats over the page. A Jarvis chat carries the voice INSIDE
-          its own chat box (ChatVoiceAvatar); Jarvis draws its reactor. A page
+          its own chat box (ChatVoiceButton); Jarvis draws its reactor. A page
           without one has no microphone, so there is nothing to draw. */}
     </Ctx.Provider>
   );

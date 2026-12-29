@@ -483,7 +483,7 @@ const list = (v: unknown): Record<string, unknown>[] => (Array.isArray(v) ? (v a
  * will click, and Vercel returns an event per log line. Sending them whole
  * burns the chat's context and buries the one number that matters.
  */
-export function shapeResponse(kind: DevopsKind, action: string, data: unknown): Record<string, unknown> {
+export function shapeResponse(kind: DevopsKind, action: string, data: unknown, maxText = 20_000): Record<string, unknown> {
   if (data && typeof data === "object" && !Array.isArray(data) && "error" in data) {
     return data as Record<string, unknown>;
   }
@@ -500,7 +500,7 @@ export function shapeResponse(kind: DevopsKind, action: string, data: unknown): 
       const file = (data ?? {}) as { content?: string; encoding?: string; path?: string; sha?: string; html_url?: string };
       const text =
         file.encoding === "base64" && file.content ? Buffer.from(file.content, "base64").toString("utf8") : str(file.content);
-      return { path: file.path ?? "", sha: file.sha ?? "", url: file.html_url ?? "", text: text.slice(0, 20_000), truncated: text.length > 20_000 };
+      return { path: file.path ?? "", sha: file.sha ?? "", url: file.html_url ?? "", text: text.slice(0, maxText), truncated: text.length > maxText };
     }
     if (action === "whoami") {
       const u = (data ?? {}) as Record<string, unknown>;

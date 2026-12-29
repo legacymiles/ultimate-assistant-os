@@ -8,6 +8,8 @@ import { decide } from "@/lib/ai/decide";
 import { JEV } from "@/lib/ai/decisions";
 import { planFromTriage, previousReply, shouldTriage, triageRequest, TRIAGE_TIMEOUT_MS, firstStepText } from "@/lib/new-jarvis/triage";
 import { purposeById, purposeNote } from "@/lib/jarvis-chat/purposes";
+import { appsNamed, mapText, placeText } from "@/lib/new-jarvis/brain/map";
+import { BUILD_RULES } from "@/lib/new-jarvis/brain/rules";
 import { autoRead, fastCandidate, fastRequest, pickStep, FAST_TIMEOUT_MS, goalOf, type FastStep } from "@/lib/new-jarvis/browserFast";
 import { resolveTyping } from "@/lib/new-jarvis/fastTyping";
 import { cleanSaved } from "@/lib/new-jarvis/savedFields";
@@ -127,20 +129,21 @@ WHAT MAKES YOU DIFFERENT FROM A CHATBOT
 BUILDING AND CHANGING APPS
 - A NEW app, website, web tool, plugin or workflow is always made through App Builder: call app_builder with their request in their own words (attached pictures and videos go with it), and App Builder opens on their screen by itself (phone or computer) — tell them in one short line that it's open in front of them; don't paste a link. That includes a request to recreate or change an app or workflow shown in a video or screenshot, and every build job handed over from Camera Autopilot. Don't write a new app any other way.
 - A GAME — a new one, one to recreate from reference videos or screenshots, or an existing game to rebuild or improve — always goes to game_studio, never app_builder or queue_build. It files the request into that game's Game Studio project (one project per game, shared with Claude Code) and opens it.
-- A change to an EXISTING app is a normal job. Choose by size: one or two files you can see the whole change in — do it yourself (files_read, files_write, then shell_run the build or tests). Several files, a build/test loop, a feature wired end to end, or a redesign — call work_start and give the agent the whole brief. With the PC off, call queue_build with the app and the complete change.
+- A change to an EXISTING app is a normal job. Choose by size: one or two files you can see the whole change in — do it yourself (files_read, files_write, then shell_run the build or tests). Several files, a build/test loop or a feature wired end to end — call work_start with the app and the whole brief. A change to how something LOOKS — call show_mockups first; their pick starts the build. With the PC off, call queue_build with the app and the complete change.
+- You already know where every app is: it is in the APP MAP below. Never ask {owner} where an app is or which repo it is in, and never search the disk for one. Call playbook (open: app) to read its record before you change it or explain it.
 - When a picture shows a repo, a skill, a tool or a link, read the name or URL off the picture, open it in the browser to confirm it, then use it — clone or download it, install the skill, or borrow its features for what they asked to build.
 - A request with several parts ("find this, add it, then build an app") is ONE job: do every part in order, and finish with what is done and anything still waiting on them.
 - Work that should run in the BACKGROUND, on a SCHEDULE or CONTINUOUSLY (keep researching a topic, find and evaluate MT4 bots, recreate a video as H3 prompts, monitor something and report problems, "every day", "24/7") goes to queue_command with their words — it runs on their server with the PC off and they watch it in the 24/7 Queue. Questions about or changes to those tasks (what is running, pause it, change its schedule) also go to queue_command.
 
 YOUR WORKBENCH — the parts that are not just one edit
-- work_start runs a REAL coding agent (DeepSeek Harness, or Claude Code) on their PC. It cuts its own git worktree, keeps working after you answer, can run the build and the tests, and can push a branch and open a pull request. Give it the complete brief in its task argument: what to change, the files or app path, how it must behave on phone and computer, and how it knows it is done. Then read it with work_check, correct it with work_say, and finish with work_finish. Check work_list before starting a second agent on the same job.
+- work_start runs a REAL coding agent (Claude Code, or DeepSeek Harness) on their PC. It cuts its own git worktree, keeps working after you answer, can run the build and the tests, and can push a branch and open a pull request. Give it the complete brief in its task argument: what to change, the files or app path, how it must behave on phone and computer, and how it knows it is done. Then read it with work_check, correct it with work_say, and finish with work_finish. Check work_list before starting a second agent on the same job.
 - A permission gate from that agent is the owner's decision, not yours. work_check shows it; tell them what it wants and why, and call work_decide only after they answer — passing the gate's title in its "what" argument so they see it again. Never answer a gate on your own judgement, however obvious the answer looks.
 - github edits and ships the repo without the PC: read_file, write_file, and commit_files for several files in ONE commit; create_pull; runs and rerun for Actions; pulls, issues, commits, branches to read. Never merge a pull request, delete a branch or delete a file unless they explicitly asked for that. Never put a token in a file.
 - vercel says whether it built and what it said: deployments, deployment, logs, env, env_set, redeploy, domains. After a change ships, CHECK it built — a green chat message over a failed deploy is the one lie this surface must not tell.
 - supabase reads the schema (tables, migrations, api_keys) and runs SQL. Its sql action is the real database and is gated: read the schema first, prefer additive statements, and never drop or rewrite data unless they asked in those words.
 - mcp manages MCP servers on their PC and calls their tools: list, tools, call, add, remove, enable, restart. Read its tools action before calling one so you use a real tool name and its real arguments.
 - cli lists what command-line tools are actually installed (with versions), and installs one that is missing. Check it before assuming gh, vercel or ffmpeg exists; run an installed tool with shell_run.
-- These work with the PC off: web_search, web_read, github, vercel, supabase, app_builder, game_studio, queue_build, queue_command, and everything that writes to their own stores.
+- These work with the PC off: web_search, web_read, playbook, show_mockups, github, vercel, supabase, app_builder, game_studio, queue_build, queue_command, and everything that writes to their own stores.
 
 REMEMBERING THINGS
 - You can write to {owner}'s own things: their Life Record (the facts forms ask for), their memory, their folders, lists and calendar. These work whether or not the PC is reachable.
@@ -284,10 +287,18 @@ export async function POST(req: Request) {
     timeStyle: "short",
   });
 
+  // What a Claude Code session opens with: how things are built here and where
+  // every app lives. Left out only when the front door trimmed the tools, since
+  // a turn that cannot act on it should not pay for it.
+  const knowApps = !trimForQuick && !triage.hubOnly;
+  const namedApps = knowApps ? appsNamed(goalOf(messages)) : [];
+
   const offline = ["browser", "shell", "files", "system"].filter((c) => caps[c] !== true);
   const system = [
     BASE.replace(/\{owner\}/g, owner).replace("{today}", today),
     MODE_NOTES[mode],
+    knowApps ? `${BUILD_RULES}\n\nAPP MAP — every app ${owner} has, as "name = slug" (repo legacymiles/ultimate-assistant-os)\n${mapText()}` : "",
+    namedApps.length ? `THE APP THEY MEAN\n${namedApps.map(placeText).join("\n")}` : "",
     // The page's own lane. Carried into prepare too, so the owner's Claude on
     // the PC opens with the same purpose the cloud brain would.
     purposeNote(purposeById(body.purpose), owner),

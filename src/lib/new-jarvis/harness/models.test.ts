@@ -23,12 +23,14 @@ describe("the Powered by list", () => {
     }
   });
 
-  it("groups by who pays, subscription first", () => {
-    expect(groupedPicks().map((g) => g.route)).toEqual(["subscription", "openrouter", "deepseek"]);
+  it("groups by who pays, Jarvis's own builder first", () => {
+    expect(groupedPicks().map((g) => g.route)).toEqual(["jarvis", "subscription", "openrouter", "deepseek"]);
   });
 
-  it("defaults to Opus 5.5 on the plan", () => {
-    expect(DEFAULT_PICK).toBe("claude-subscription:claude-opus-5-5");
+  it("defaults to Jarvis's own builder", () => {
+    expect(DEFAULT_PICK).toBe("jarvis");
+    expect(cleanPick("jarvis")).toBe("jarvis");
+    expect(routeOf("jarvis")).toBe("jarvis");
   });
 
   it("tells plan and API apart in the short label", () => {
@@ -54,7 +56,7 @@ describe("the Powered by list", () => {
 
 describe("routeStates", () => {
   it("is all-unknown with the PC off, so nothing is greyed", () => {
-    expect(routeStates(null)).toEqual({ subscription: null, openrouter: null, deepseek: null });
+    expect(routeStates(null)).toEqual({ jarvis: null, subscription: null, openrouter: null, deepseek: null });
   });
 
   it("reads the bridge's per-route answer", () => {
@@ -72,5 +74,7 @@ describe("routeStates", () => {
     expect(s.subscription?.available).toBe(true);
     expect(s.openrouter).toEqual({ available: false, why: "No key" });
     expect(s.deepseek?.why).toBe("not installed");
+    // A helper from before the builder existed never names it.
+    expect(s.jarvis?.why).toMatch(/Update the PC helper/);
   });
 });

@@ -461,10 +461,10 @@ export function MockupBakeOff({
               (editing
                 ? as === "client"
                   ? "Your change, made on your site three ways. Pick the one you want and we build that."
-                  : "Real pages Claude writes from your live page, with only the change made. Pick one and the build is held to it."
+                  : "Real pages Jarvis writes from your live page, with only the change made. Pick one and the build is held to it."
                 : as === "client"
                   ? "How your site could look. Pick the one you want and we build that."
-                  : "Designed by Claude from the features you accepted. Pick one and the build is held to it.")}
+                  : "Designed by Jarvis from the features you accepted. Pick one and the build is held to it.")}
           </p>
         </div>
         <div className="mk-controls">
@@ -551,7 +551,7 @@ export function MockupBakeOff({
                     expanded={Boolean(solo)}
                   />
                   {wanted && (
-                    <button type="button" className="mk-redraw" onClick={() => rewrite(now.id)} title="Have Claude write this one again">
+                    <button type="button" className="mk-redraw" onClick={() => rewrite(now.id)} title="Write this one again">
                       Rewrite
                     </button>
                   )}
@@ -616,7 +616,8 @@ export function MockupBakeOff({
                 />
               )}
 
-              {onChoose && !lane.error && (
+              {/* In edit mode there is nothing to pick until this version is drawn (or has failed, when its words still stand). */}
+              {onChoose && !lane.error && (!editing || !wanted || now.doc?.html || now.doc?.image || base?.status === "failed") && (
                 <button
                   type="button"
                   className={`mk-pick${picked ? " on" : ""}`}
@@ -712,9 +713,9 @@ function EditPlaceholder({
   const secs = writing && since ? Math.max(0, Math.round((now - since) / 1000)) : 0;
   const failed = doc?.status === "failed";
   const busy = writes && !failed;
-  const title = failed ? "This one didn't write" : !writes ? "Mockups are made on the owner's screen" : reading ? "Reading your live page" : "Claude is writing this version";
+  const title = failed ? "This one didn't write" : !writes ? "Mockups are made on the owner's screen" : reading ? "Reading your live page" : "Making this version";
   const line = failed
-    ? doc?.error || "Claude couldn't write this one."
+    ? doc?.error || "No model could write this one."
     : !writes
       ? "Nothing has been mocked up for this change yet."
       : reading
@@ -774,7 +775,7 @@ function TweakBox({
         className="mk-tweak-in"
         value={text}
         onChange={(e) => setText(e.target.value)}
-        placeholder={busy ? "Claude is making your tweak…" : "Change this one, e.g. make the button green"}
+        placeholder={busy ? "Making your tweak…" : "Change this one, e.g. make the button green"}
         disabled={busy}
         maxLength={300}
         enterKeyHint="send"
@@ -813,15 +814,15 @@ function StatusLine({
   let text: string;
   let state = "is-direct";
   if (reading) {
-    text = "Reading your live page — a screenshot and its markup — so Claude recreates the real thing…";
+    text = "Reading your live page — a screenshot and its markup — to recreate the real thing…";
     state = "is-busy";
   } else if (left) {
     text = noted
-      ? `Claude is applying your note to the mockups — ${left} to go.`
-      : `Claude is writing the mockups as real pages, all at once — each appears as it lands. ${left} to go.`;
+      ? `Adding your note to the mockups. ${left} to go.`
+      : `Making the mockups as real pages, all at once. ${left} to go.`;
     state = "is-busy";
   } else if (failed && !any) {
-    text = "Claude couldn't write the mockups — your PC's Claude isn't reachable and the hub's AI didn't answer. Press Try again on a lane.";
+    text = "No model could write the mockups just now. Press Try again on one.";
     state = "is-off";
   } else if (any) {
     text = `${editing ? "Your live page, recreated with the change" : "Designed"}${by ? ` by ${by}` : ""}. Tweak any one, or pick it.`;
@@ -842,7 +843,7 @@ function WritingBadge({ doc, tweak = false, onRetry }: { doc?: CodedState; tweak
   if (doc.status === "failed") {
     return (
       <span className="mk-paint is-failed" title={doc.error}>
-        {tweak ? "That tweak didn't go through — Undo, or try other words" : "Claude didn't write this one"}
+        {tweak ? "That tweak didn't go through — Undo, or try other words" : "This one didn't write"}
         {onRetry && (
           <button type="button" className="mk-paint-retry" onClick={onRetry}>
             Try again
@@ -854,7 +855,7 @@ function WritingBadge({ doc, tweak = false, onRetry }: { doc?: CodedState; tweak
   return (
     <span className="mk-paint" aria-live="polite">
       <span className="mk-paint-dot" aria-hidden />
-      {tweak ? "Making your tweak…" : "Claude is designing this one…"}
+      {tweak ? "Making your tweak…" : "Designing this one…"}
     </span>
   );
 }

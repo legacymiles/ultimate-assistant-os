@@ -37,7 +37,7 @@ import type { BuilderProject, Depth } from "@/lib/app-builder/types";
 import { readStore, writeStore } from "@/lib/app-builder/useAppBuilder";
 import { BridgeError, call, knownFolder, probe } from "@/lib/new-jarvis/bridge";
 import { standOnMain } from "@/lib/new-jarvis/harness/worktreeBase";
-import { buildHarness } from "@/lib/new-jarvis/harness/choice";
+import { bestHarness } from "@/lib/new-jarvis/harness/choice";
 import type { Lane } from "@/lib/website-studio/lane";
 import { revertBrief, type UndoPlan } from "@/lib/website-studio/undo";
 import { HUB_ORIGIN, HUB_REPO } from "./apps";
@@ -274,7 +274,7 @@ async function startPcThread(
   let base = "";
   try {
     const { session } = await call<{ session: { id: string; worktree?: { path?: string } } }>("harness/start", {
-      harness: buildHarness(),
+      harness: await bestHarness(call, buildsWithPick(pick)),
       title,
       // A worktree, not a project folder: these edits belong to a repo that
       // already exists.

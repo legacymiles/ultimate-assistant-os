@@ -1,16 +1,14 @@
 "use client";
 
 // ---------------------------------------------------------------------------
-// Coded mockups for the bake-off lanes — Claude writes each one as HTML.
+// Coded mockups for the bake-off lanes: a model writes each one as HTML.
 //
 // Who writes, tried in this order for every lane:
 //
+//   hub   — the owner's router (/api/mockup/code). Works with the PC off.
 //   plan  — Claude on the owner's own plan, through the PC helper's one-shot
-//           brain (`brain/claude`, the same Claude Code the harness runs),
-//           with the model picked in the chat model menu when that pick is a
-//           plan model. Free.
-//   hub   — the hub's own model (/api/mockup/code), same prompt, when the PC
-//           is off, unpaired or out of plan.
+//           brain (`brain/claude`). First only when a plan model is picked in
+//           the chat's brain menu; otherwise the net under the router.
 //
 // Neither → the lane keeps its instant layout drawing (look mode) or says why
 // (edit mode). All lanes are written AT ONCE — there is no GPU queue any more —
@@ -23,6 +21,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { SUBSCRIPTION_PREFIX } from "@/lib/client-review/models";
+import { isSubscription } from "@/lib/new-jarvis/chatModels";
 import { readChatModel } from "@/lib/new-jarvis/useChatModel";
 import { cleanMockupHtml, CODED_SYSTEM, codedKey, codedUser, trimMarkup, type CodedRequest } from "./coded";
 import type { Device } from "./types";
@@ -170,12 +169,21 @@ async function onHub(job: CodedJob): Promise<string> {
   }
 }
 
-/** Write one mockup: Claude on the plan, else the hub's model. */
+/**
+ * Write one mockup. The router leads (owner, 2026-12-28: "the workflows on my
+ * website and the chat should be powered by the router"); Claude on the plan
+ * goes first only when the owner picked it, and is otherwise the net.
+ */
 export async function writeMockup(job: CodedJob): Promise<{ html: string; by: string } | null> {
-  const plan = await onPlan(job);
-  if (plan) return { html: plan, by: "Claude on your plan" };
-  const hub = await onHub(job);
-  if (hub) return { html: hub, by: "the hub's AI" };
+  const writers = [
+    { by: "your router", write: onHub },
+    { by: "Claude on your plan", write: onPlan },
+  ];
+  if (isSubscription(readChatModel())) writers.reverse();
+  for (const w of writers) {
+    const html = await w.write(job);
+    if (html) return { html, by: w.by };
+  }
   return null;
 }
 
@@ -235,7 +243,7 @@ export function useCodedMockups(jobs: CodedJob[], enabled = true) {
           else
             set(j.id, {
               status: "failed",
-              error: "Claude couldn't write this one — your PC's Claude isn't reachable and the hub's AI didn't answer. Press Rewrite to try again.",
+              error: "No model could write this one just now. Press Rewrite to try again.",
             });
         }
       };

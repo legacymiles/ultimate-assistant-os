@@ -281,7 +281,7 @@ export function cleanRepeat(v: unknown): AgentRepeat {
 export function cleanAgentPick(v: unknown): string {
   if (typeof v !== "string") return "";
   const s = v.trim();
-  if (s === "deepseek") return s;
+  if (s === "deepseek" || s === "jarvis") return s;
   if (/^claude-subscription:[a-z0-9][\w.-]{1,80}$/i.test(s)) return s;
   if (/^openrouter:[a-z0-9][\w.-]*\/[\w.:-]{1,80}$/i.test(s)) return s;
   return "";

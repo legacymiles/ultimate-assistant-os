@@ -41,7 +41,8 @@ export async function harnessStatus(signal?: AbortSignal): Promise<HarnessStatus
     if (!h.up) return { ok: false, label: "", why: "Jarvis on your PC isn't running." };
     if (!h.paired) return { ok: false, label: "", why: h.problem ?? "This browser isn't paired with Jarvis on your PC yet." };
     const list = h.capabilities?.harnesses ?? [];
-    const pick = list.find((x) => x.id === "claude" && x.available) ?? list.find((x) => x.available);
+    // Never Jarvis's own builder: it runs on free models, and this chat is people's private details.
+    const pick = list.find((x) => x.id === "claude" && x.available) ?? list.find((x) => x.available && x.id !== "jarvis");
     if (!h.capabilities?.harness || !pick) return { ok: false, label: "", why: list.find((x) => x.why)?.why ?? "No harness is installed on this PC." };
     return { ok: true, label: pick.label, why: "" };
   } catch {
@@ -86,7 +87,7 @@ async function ensureThread(): Promise<{ id: string; cursor: number }> {
     saveThread("");
   }
   const { harnesses } = await call<{ harnesses: HarnessChoice[] }>("harness/list");
-  const pick = harnesses.find((h) => h.id === "claude" && h.available) ?? harnesses.find((h) => h.available);
+  const pick = harnesses.find((h) => h.id === "claude" && h.available) ?? harnesses.find((h) => h.available && h.id !== "jarvis");
   if (!pick) throw new Error(harnesses.find((h) => h.why)?.why ?? "No harness is available on this PC.");
   const { session } = await call<{ session: { id: string } }>("harness/start", {
     harness: pick.id,

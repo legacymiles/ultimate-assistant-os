@@ -2,7 +2,11 @@
 
 Route: `/apps/jarvis` · Category: AI · Live
 
-Record reviewed: 2026-12-27 — **Forms chat reads the basic asks itself, and "my" and the
+Record reviewed: 2026-12-28 — **Jarvis builds by himself now, knows every app, and has no face.**
+His own builder replaces Claude Code as the default; the chat carries the app map and the owner's
+rules, opens the three mockups over the conversation and builds the pick; the profile panel and
+every face in the chats are gone.
+Before that, 2026-12-27 — **Forms chat reads the basic asks itself, and "my" and the
 owner's own first name are the same profile.** See the Features entry of the same date.
 Before that, 2026-12-26 — **INTELLECT-4 (free) leads every plain text call now, and three
 things that assumed it would not.** The rung itself (`free-text`) landed earlier the same day.
@@ -98,7 +102,7 @@ looking at. Before that, 2026-12-15: Forms is a tab (More › Toolbox › Forms)
 be installed again, the answers it saves out of the applications you fill in have somewhere to be
 kept, and a site you press "Watch this site" on saves what you type without you pressing anything.
 Also: the 3D agent and its world are gone (slow, and never convincing),
-so the real face is the only one; and anything waiting for a yes — a harness gate, a proposed
+and anything waiting for a yes — a harness gate, a proposed
 memory — now comes to you as a popup over the conversation instead of a button to go and find,
 with the ones behind it stacked above, a pulse, a chime and thumb-height answers on a phone.
 Before that (Dec 9): Jarvis fills in forms on a page from the Profile and the Life Record, shows
@@ -120,6 +124,44 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
 
 ## Features
 
+- **Jarvis builds on the DeepSeek harness and the owner's router (Dec 28 2026)** — owner: "it needs
+  to have its own brain and make builds that dont depend on claude code", then "this is supposeed to
+  be the master universal jarvis chat" of deepseek-ai/deepseek-harness, "powered by the router".
+  `tools/jarvis-bridge/harness-master.mjs` starts dsh with its own home folder and hands it the
+  owner's CLAUDE.md, the build contract and the skills. Its model calls go to a door on this PC
+  (`router-door.mjs`) that asks the hub's real router (`src/lib/ai/router.ts`) which model answers.
+  Free models only, unless a model is named by hand. If dsh cannot start, Jarvis's built-in builder
+  (`harness-jarvis.mjs`) takes the same job and says so. Same permission cards, resume after a
+  restart and finished-build check as the others. Keys stay in the helper and are blanked from
+  anything sent; the brief and the code it reads do go to the free model's provider. It is the
+  default everywhere a build starts (`harness/choice.ts`), 24/7 agents included; a Claude model
+  picked by hand is still used when Claude is signed in. The Profiles chat never uses it, because
+  that chat is people's private details.
+- **The Polished chat (Dec 28 2026)** — picked by the owner from three looks. A light room of its own
+  (`new-jarvis-chat.css`) with the conversation on the left and the bench on the right
+  (`ChatBench.tsx`): the mockup board first, then the build's steps, its questions, the preview, and
+  Put it live / Change something. On a phone the bench sits above the chat. "Pick an app"
+  (`AppPicker.tsx`) names the app to change. Boards: `docs/mockups/jarvis-chat-pages/`.
+- **Chat builds are checked by the PC helper (Dec 28 2026)** — a build started from the chat is `durable`:
+  when the builder says it is done, the helper runs the typecheck, the related tests and the app's own
+  page outside the builder's sandbox, sends failures back for up to three repairs, and the bench says
+  "Checking it" until then. The builder cannot run vitest itself: DeepSeek's sandbox stops it with
+  `spawn EPERM`, and that sandbox stays on because the free models are strangers.
+- **Mockups are written by the router (Dec 28 2026)** — `useCodedMockups.ts` asks the router first;
+  Claude on the plan goes first only when it is the picked brain.
+- **The chat knows every app (Dec 28 2026)** — `src/lib/new-jarvis/brain/`: a generated map of all
+  the apps with their addresses, code and records, the owner's build rules, and a `playbook` tool for
+  the long form. "Edit my baby no scroll app" names the app before anything starts.
+- **Mockups open over the chat (Dec 28 2026)** — `show_mockups` opens the three coded looks for an
+  edit; "Build this one" sends the pick back to the conversation, which starts the build.
+- **No faces, no side profile (Dec 28 2026)** — owner: "remove the profile from the side i never
+  added that. u can remove all the faces and face panels in the chats in all apps". Each chat keeps
+  one voice button with Talk / Stop and a Voice menu (`components/voice/ChatVoiceButton.tsx`). It
+  appears wherever a Jarvis chat is on the page and nowhere else. Speech uses the browser's
+  recogniser. The apps that ARE a face (Realtime Agent, AI Live Studio) are unchanged.
+- **A lapsed Claude sign-in says so (Dec 28 2026)** — with "my subscription" picked, the chat used to
+  skip to the cloud and ask for the pick that was already made. It now gives the PC's reason and a
+  **Sign Claude in** button that opens the sign-in card.
 - **Forms chat: a birthday gets a card, a rename gets a card, and "my" = his own name (Dec 27
   2026)**. Measured on the owner's real log: on Dec 24 he typed his birthday in the Forms chat
   and got no card, no error and no question, while the lines either side of it each got cards.
@@ -864,7 +906,7 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
   Setup was 86×27, the dock's readouts were 11px and the voice orb was a 26px button whose only
   name was an aria-label. Now: `--nj-rail` 68 → 88px with 15px labels and 8px between buttons; the
   orb carries the visible word **Jarvis**; the back link, Setup and every dock item are 44px with
-  15px type; and `ChatVoiceAvatar`'s two controls are 44px pills reading **Talk** / **Stop** and
+  15px type; and `ChatVoiceButton`'s two controls are 44px pills reading **Talk** / **Stop** and
   **Voice** (the orb is now a mark inside the button, `jav-chat__orb`, so the hit area grew without
   the orb growing). At phone width the live-state pill is hidden — the dock at the bottom says the
   same word and the Setup button must not be pushed off the edge.
@@ -1554,25 +1596,10 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
   to put one in the bottom-left corner of every other owner page is gone (owner: "there is a
   microphone in every app on my jarvis, you can remove this; this is only for apps with a jarvis
   chatbot harness"), and with no chat on the page nothing listens even with Hands-free left on.
-- **Start / stop, not always listening** — nothing listens until you tap a chat's voice face (or
-  Jarvis's mic): it hears ONE request, answers, and switches the microphone off by itself; **Stop** cuts
+- **Start / stop, not always listening** — nothing listens until you tap a chat's voice button: it hears ONE request, answers, and switches the microphone off by itself; **Stop** cuts
   listening and speaking at once. Always listening for "Jarvis" is **Hands-free**, an opt-in
   switch remembered on this device (Jarvis's "Wait for the name" is the same switch), so it
   never picks up a conversation in the room and starts a task.
-- **One face, and one voice button (Nov 2026, the 3D half removed Dec 15 2026)** — on an empty
-  chat his face sits over the box with ONE round voice button under it (the bar has no mic of its
-  own until a conversation starts); once a conversation starts the face moves INTO the chat box as
-  its one voice button (`components/voice/ChatVoiceAvatar.tsx`): tap the live face to talk, tap
-  again to stop, and the small ▾ beside it opens a popover above it with the face, lip sync and
-  the switches ("Always listen for Jarvis", "Speak answers aloud"), closed by a click elsewhere or
-  Escape. Nothing floats over the page — the first version's top-right pill covered a navigation
-  button (owner, 2026-11-22). On Jarvis tabs with no chat box the face sits in the bottom status
-  bar. **It appears wherever a Jarvis chat harness is on the page — a registered voice target:
-  Jarvis chat, Profiles, a harness thread, Website Studio drafts, App Builder, a running Client
-  Review build, the Dashboard agent — and nowhere else**; a page with no Jarvis chat has no voice
-  button and no microphone. Code: `src/components/new-jarvis/avatar/` (`JarvisAvatar.tsx` hero +
-  big voice button, `RealFace.tsx`, `JarvisCompanion.tsx` the card beside a conversation),
-  `src/components/voice/ChatVoiceAvatar.tsx`.
 - **The 3D agent and its world are gone (Dec 15 2026)** — owner: "can u remove the 3d agent. its
   slowing my website down and it doesnt work correct". The Three.js avatar, the 3D | Real switch,
   the World switch and Bigger/Smaller, the scene director (`/api/new-jarvis/scene`) and the whole
@@ -1580,8 +1607,7 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
   Jarvis page carried. Deleted: `avatar/AvatarScene.tsx`, `avatar/shaders.ts`,
   `avatar/world/**` (46 three.js models), `lib/new-jarvis/world/**`, `lib/new-jarvis/avatar/`'s
   `looks.ts` / `commands.ts` / `state.ts` / `visemes.ts` / `store.ts`, the agent's `avatar` tool
-  and the "turn yourself into a blue wolf" fast reader. The real face (below) is now the only
-  face, everywhere, with no switch and no saved preference. The same agent was removed from
+  and the "turn yourself into a blue wolf" fast reader. The same agent was removed from
   Realtime Agent, which now offers four.
 - **"Needs your yes" comes to you (Dec 15 2026)** — owner: "if i have to approve anything i
   should see it there in a pop up. i should never go looking for a approval button". One card over
@@ -1608,66 +1634,8 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
   ever; skipped rather than queued when the page has not been touched yet; and
   `jarvis:approval-chime = "off"` in localStorage silences it on that device. On a phone the
   answers are **thumb-height** — 58px, one per row, clear of the home bar.
-- **The real face talks with real lip sync (Nov 24 2026)** — when LiveTalking runs on this PC
-  (`C:\dev\livetalking`, :8010, started with `--avatar_id alex_live --customvideo_config data/alex_moves.json`, see `tools/alex-moves`), the real face is Alex's
-  live LiveTalking video and every spoken answer is said by him, lips moving: `useWakeVoice`'s
-  `speak()` hands the WAV to a voice sink (`lib/new-jarvis/voiceSink.ts`) instead of playing it,
-  and `lib/new-jarvis/avatar/liveFace.ts` sends it to `/humanaudio`, so the voice is heard once,
-  from his stream. If the voice server (Phonon) is down, LiveTalking says the text in its own
-  voice (`/human`, Edge `en-US-AndrewNeural`) — still lip-synced — before the browser's voice.
-  ONE LiveTalking session per page (every face shares the stream; one audible copy), closed on
-  page exit. Turn-taking waits for him to finish by the clip's own length (`avatar/wav.ts`) and
-  `is_speaking`, so the mic isn't handed back mid-sentence. Per-device switch in the face popover,
-  "Lip sync (LiveTalking on this PC)" with its live status; on by default everywhere the real face
-  is picked (picking "Real" was the opt-in — the live site's face sat silent while it was
-  localhost-only, Nov 24 2026; since Dec 15 2026 there is no other face to pick). A "Lip sync"
-  badge shows on the face while live, and a line under the face always says why it isn't: "Lip sync is off · Turn on", "LiveTalking isn't
-  answering on this PC · Try again", or "Lips and hearing on this PC — tap the mic and talk".
-  The popover's face is a 4:5 portrait (240×300), never a wide strip: the wide box cropped
-  Alex to forehead-to-nose with his mouth under the edge, so nobody could see him speak. While
-  live, the video carries no breathing/sway/zoom, no bottom shade, and the badge sits top-left —
-  his lips are the thing to watch. Measured: while his voice plays, the mouth region moves ~4×
-  more than at rest (Wav2lip on a closed-mouth photo — real but modest). His voice starts about
-  3 s after the face says "Speaking" (LiveTalking's buffering). Same engine as the TikTok Live agent, so talking to it proves that pipeline.
-- **The real face hears you on this PC too (Nov 24 2026)** — while the lip-synced face is live and
-  LiveTalking's own recognizer is on (SenseVoiceSmall at `ws://127.0.0.1:8010/api/asr`, needs
-  `funasr` + `modelscope` in LiveTalking's venv), Jarvis listens through it instead of the
-  browser's speech recognition, so your voice never leaves the machine
-  (`lib/ai-live-studio/localRecognition.ts`: an energy voice detector with a learned noise floor
-  and a 350 ms pre-roll, 16 kHz PCM per utterance). While you speak it sends a "…" interim mark
-  so Jarvis doesn't end your turn early; the mark is never treated as words. The face popover says
-  "he hears you and his lips move … all on this PC" when it's on. Recognizer off → the browser's,
-  as before. Measured: "Make yourself look happier." transcribed exactly, ~0.4 s once warm.
-- **Jarvis stays beside the conversation (Nov 30 2026)** — picked mockup 2, "Beside the chat". Once a
-  chat starts he keeps a card of his own next to the messages (`avatar/JarvisCompanion.tsx`, placed by
-  `ChatView` `companion`): his face, what he is doing in a few words
-  (`avatar/companion.ts`), his settings and the one voice button; a light runs
-  round it while he speaks (Magic UI Border Beam, ported to `components/magicui/border-beam.tsx`, still
-  under reduced motion). Tap him to stop him, or to talk. A column from 1100 px (900 px with the chats
-  list shut); a strip across the top on anything narrower, shorter when the keyboard is up. It is part
-  of the layout, never over a message, and the chat box leaves its own small face out while it shows.
-- **The real face wakes up by itself (Nov 30 2026)** — "LiveTalking isn't running on this PC" was true
-  after every restart, because nothing started it. A real face big enough to talk to (the Chat hero,
-  the popover) now asks the PC helper to start it (`src/lib/live-face/launch.ts`, `POST /face/start`),
-  says so while he loads, and when he can't start says why with the one button that fixes it. The small
-  face in a chat box only joins in when he is already up, so opening Jarvis never takes the card from a
-  render; tapping the mic wakes him. `tools/live-face/serve.py` runs LiveTalking with hearing pinned to
-  English and warmed (it used to load on your first sentence, 15 s, and once heard English as Chinese)
-  and his voice from Phonon on this PC.
 - **Tapping the mic always listens (Nov 30 2026)** — with "Always listen" on, a tap used to switch the
   voice off instead of starting a turn (`tapStops` in `lib/voice/targets.ts`).
-- **The real face moves like a live streamer (Nov 25 2026)** — Alex used to be one still photo, so
-  he stared. Now he's a chest-up streamer at a desk with a coffee mug, and every frame is real
-  video rendered free on this PC (`tools/alex-moves`: Flux 2 Klein base picture, then MiniMax H3
-  FL2VA clips that start and end on it). While quiet he blinks, glances at a second screen and
-  smiles (LiveTalking's quiet loop). While talking his head nods and sways under the lip sync
-  (avatar `alex_live`). Between lines he does short actions: sip, laugh, think, wave, lean in
-  (`/set_audiotype`, `LiveTalking.act`). `lib/new-jarvis/avatar/moves.ts` picks them: after a line
-  it reacts to the mood (a laugh after something funny, a wave on hello, the thinking pose on a
-  question, ~70% of the time), and every 18–40 s of quiet he does something on his own (sip,
-  think, lean, never the same twice running). `liveFace.ts` cuts an action short when he has to
-  speak, because LiveTalking would otherwise finish it first. No action plays while he talks
-  (a hand over the mouth breaks the lip sync).
 - **Answers speak in the voice you picked** — the hub voice sent `/api/tts` the text alone, so
   every spoken answer was Phonon's default voice; it now sends `ttsBody` with the Voice stage's
   voice, speed, expression and consistency, like the preview does.
@@ -1736,6 +1704,10 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
 
 ## Must keep working
 
+- **Builds never need Claude Code** — with Claude signed out, a build still starts on Jarvis's own
+  builder; a free model being busy moves to the next one and never to a paid one.
+- **Keys never reach a model** — the builder refuses key files and blanks key values.
+- **No face or profile panel in any Jarvis chat**, and exactly one voice button.
 - **A plain "my birthday is ..." in the Forms chat always ends in a card or a sentence**, never
   silence. "My" and the owner's own first name find the same profile; the Forms reader runs
   before the agent and never writes without Keep it.
@@ -2119,48 +2091,12 @@ _The flows a user would notice breaking. Sign-in, data rules, routes and keys ar
   the chat unchanged (`avatar.test.ts` pins the cases).
 - **A chosen look survives a reload and another device**, and "go back to normal" returns to the
   transforming default.
-- **In a conversation** his card is on screen at every width, level with the messages and the chat box;
-  no message is covered, the page never scrolls sideways, and there is exactly one voice button. His
-  video never restarts when he starts or stops speaking (one connection, whatever the face shows in).
-  His settings stay reachable from the card's ▾. The empty chat is unchanged.
-- **After a restart of the PC** — opening Chat with Real picked wakes Alex with nothing typed or
-  clicked, and a spoken request is answered on his lips.
-- **The lip-synced real face answers out loud** — with LiveTalking and Phonon running here, a
-  spoken request is answered by Alex's moving lips, heard once (never twice, never the browser
-  voice), and Jarvis listens again only after he finishes. LiveTalking not running → the
-  portrait, and Jarvis speaks as before. Phonon down → LiveTalking's own voice, still lip-synced.
 - **A tapped mic keeps listening until you've spoken (Nov 24 2026)** — tapping the mic waits up to
   10 s for your first word (`FIRST_WORD_WAIT_MS` in `wake.ts`); the 1.1 s end-of-sentence pause
   only counts once something was heard. Before, the mic switched itself off 1.1 s after a tap —
   opening the mic through LiveTalking's recognizer alone takes about that long.
-- **The galaxy gives the GPU to the real face (Nov 24 2026)** — while the lip-synced face is live,
-  the galaxy background (`WorldField.tsx`) drops to its light tier and draws at 24 fps. Measured on
-  the owner's RTX 3050 laptop: the full galaxy took 99% of the GPU, which starved LiveTalking (its
-  speech recognition took 88 s for 1.3 s of audio and its server stopped answering); yielding, the
-  page takes ~28% and hearing is back to ~1 s.
-- **Only the tab in front holds a LiveTalking face (Nov 24 2026)** — LiveTalking allows 5
-  sessions and every open Jarvis tab held one, so the tab you were using was refused. A tab gives
-  its slot back 15 s after it's hidden and takes one again when shown (`liveFace.ts`); a full
-  LiveTalking shows "LiveTalking is busy — other open Jarvis tabs hold every face" instead of
-  "isn't answering".
-- **You can see his whole face talk** — the popover shows Alex from forehead to chin, mouth in
-  plain view, nothing (badge, shade) over his lips, on a laptop and at 390 px.
-- **The real face works on the live site too** — on the hosted Jarvis on this PC, picking Real
-  connects to LiveTalking with no setting to find; a silent face always shows the reason and its
-  one-tap fix under his face.
 - **Tapping the mic keeps it listening** — after a tap the mic stays on through a pause of several
   seconds before you speak; it never switches itself off before you've said anything.
-- **The real face talks while the galaxy shows** — with the lip-synced face live, the background
-  never starves LiveTalking: spoken requests are heard in about a second and answered on his lips.
-- **Alex never just stares** — with LiveTalking started on `alex_live` + `data/alex_moves.json`,
-  he blinks and looks around while quiet, does a move on his own within about 40 s of quiet,
-  and an answer never waits for a sip or laugh to finish. LiveTalking started without the moves →
-  the set_audiotype calls do nothing and he talks as before.
-- **Local hearing never cuts you off** — with LiveTalking's recognizer on, a spoken request is
-  heard whole (the turn stays open while you talk) and answered; recognizer down → the browser's
-  speech recognition takes over with no error.
-- **One face everywhere** — the big face, every chat box's face and its popover show the same
-  agent on every device, and no page loads a Three.js scene for it.
 - **Spoken answers use the picked Phonon voice.** `useWakeVoice.speak` sends `ttsBody(…,
   loadVoiceSettings())`, never the text alone.
 - **No backend is not a crash.** With nothing configured, `/api/tts` answers `{ fallback: true }`
@@ -2526,10 +2462,11 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `src/lib/new-jarvis/approvals.test.ts`
 - `src/lib/new-jarvis/askEvent.test.ts`
 - `src/lib/new-jarvis/autopilotChat.test.ts`
-- `src/lib/new-jarvis/avatar/companion.test.ts`
 - `src/lib/new-jarvis/avatar/moves.test.ts`
 - `src/lib/new-jarvis/avatar/wav.test.ts`
+- `src/lib/new-jarvis/bench.test.ts`
 - `src/lib/new-jarvis/board.test.ts`
+- `src/lib/new-jarvis/brain/brain.test.ts`
 - `src/lib/new-jarvis/breath.test.ts`
 - `src/lib/new-jarvis/bridge.test.ts`
 - `src/lib/new-jarvis/browserFast.test.ts`
@@ -2568,6 +2505,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `src/lib/new-jarvis/launcher.test.ts`
 - `src/lib/new-jarvis/linkdrop/destinations.test.ts`
 - `src/lib/new-jarvis/liveChat.test.ts`
+- `src/lib/new-jarvis/mockupPick.test.ts`
 - `src/lib/new-jarvis/persist.test.ts`
 - `src/lib/new-jarvis/plainErrors.test.ts`
 - `src/lib/new-jarvis/poster.test.ts`

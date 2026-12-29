@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useVoiceTarget } from "../voice/VoiceProvider";
 import "./agent-chat.css";
-import { ChatVoiceAvatar } from "../voice/ChatVoiceAvatar";
+import { ChatVoiceButton } from "../voice/ChatVoiceButton";
 import { Icon } from "../icons";
 import { askAgent } from "@/lib/recall/agent";
 import { ModelPicker } from "../new-jarvis/ModelPicker";
@@ -538,7 +538,7 @@ export function AgentChat({
           onFocus={voiceTarget.touch}
           placeholder="Ask, or paste something to file…"
           label="Ask the agent"
-          trailing={<ChatVoiceAvatar size="sm" busy={busy} />}
+          trailing={<ChatVoiceButton size="sm" busy={busy} />}
         />
       </div>
     </div>

@@ -1,18 +1,15 @@
 "use client";
 
 // ---------------------------------------------------------------------------
-// The ONE voice button of a Jarvis chat — and it is the avatar.
+// The ONE voice button of a Jarvis chat: a microphone and the word Talk.
 //
-// Owner, 2026-11-22: "there should only be 1 tts button … if there is a chat
-// on any page in Jarvis then the tts animation can be integrated into that",
-// and the floating corner window covered a navigation button. So the living
-// avatar sits INSIDE each chat box, where the mic used to be:
+// It used to be a face. Owner, 2026-12-28: "u can remove all the faces and
+// face panels in the chats in all apps. just keep the chat users can talk to
+// no face." So: no portrait, no lip sync, nothing that looks back.
 //
-//   tap the face   → talk (one request, then the microphone goes off by
-//                    itself); tap again → stop listening / cut the answer off.
-//   the small ▾    → a popover above the face with the big avatar and the
-//                    voice switches. It opens only when asked and closes on a
-//                    click elsewhere or Escape, so nothing sits over the page.
+//   Talk   → one request, then the microphone goes off by itself; tap again to
+//            stop listening or cut the answer off.
+//   Voice  → the two voice switches, in a popover that opens only when asked.
 //
 // Used by every chat that registers with the hub voice: Jarvis chat (and its
 // status bar on the other tabs), Profiles, App Builder, Website Studio drafts,
@@ -20,16 +17,22 @@
 // hub voice (a framed app, a client page) it draws nothing.
 // ---------------------------------------------------------------------------
 
-import { ChevronUp } from "lucide-react";
+import { ChevronUp, Mic, Square } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { FixFace, JarvisAvatar, avatarStateLabel } from "../new-jarvis/avatar/JarvisAvatar";
-import { useLiveFace } from "../new-jarvis/avatar/RealFace";
-import { liveFace } from "@/lib/new-jarvis/avatar/liveFace";
+import type { VoiceState } from "@/lib/new-jarvis/useWakeVoice";
 import { useHubVoice } from "./VoiceProvider";
-import "../new-jarvis/avatar/avatar.css";
+import "./chat-voice.css";
 
-export function ChatVoiceAvatar({ busy, size = "md" }: { busy?: boolean; size?: "sm" | "md" }) {
+function voiceLabel(state: VoiceState | undefined, busy?: boolean, handsFree?: boolean): string {
+  if (state === "hearing") return "Listening";
+  if (state === "thinking" || (busy && state !== "speaking")) return "Thinking";
+  if (state === "speaking") return "Speaking";
+  if (state === "waiting") return handsFree ? "Say “Jarvis”" : "Listening";
+  return "Ready";
+}
+
+export function ChatVoiceButton({ busy, size = "md" }: { busy?: boolean; size?: "sm" | "md" }) {
   const hub = useHubVoice();
   // Saying "there is a Jarvis chat on this page". The hub keeps the microphone
   // off every page that has none (App Builder and Website Studio hand their
@@ -41,7 +44,7 @@ export function ChatVoiceAvatar({ busy, size = "md" }: { busy?: boolean; size?: 
   if (!hub || !hub.allowed) return null;
   const voice = hub.voice;
   const live = voice.state === "hearing" || voice.state === "thinking" || voice.state === "speaking";
-  const label = avatarStateLabel(voice.state, busy, hub.handsFree);
+  const label = voiceLabel(voice.state, busy, hub.handsFree);
   const title = !voice.supported
     ? "This browser can't listen — Chrome or Edge can"
     : live
@@ -52,7 +55,7 @@ export function ChatVoiceAvatar({ busy, size = "md" }: { busy?: boolean; size?: 
     <span ref={root} className={`jav-chat jav-chat--${size}`} data-state={voice.state} data-live={live || undefined} data-hub-voice="">
       <button
         type="button"
-        className="jav-chat__face"
+        className="jav-chat__talk"
         onClick={() => void hub.tap()}
         disabled={!voice.supported}
         aria-pressed={live}
@@ -60,21 +63,18 @@ export function ChatVoiceAvatar({ busy, size = "md" }: { busy?: boolean; size?: 
         title={title}
       >
         <span className="jav-chat__orb">
-          <JarvisAvatar voice={voice} busy={busy} variant="pill" />
+          {live ? <Square size={13} fill="currentColor" aria-hidden /> : <Mic size={18} aria-hidden />}
           <span className="jav-chat__ring" aria-hidden />
         </span>
         <span className="jav-chat__word">{live ? "Stop" : "Talk"}</span>
       </button>
-      <AvatarMore busy={busy} />
+      <VoiceMore busy={busy} />
     </span>
   );
 }
 
-/**
- * The small ▾: his settings, in a popover. `face={false}` where he is already
- * big on screen beside it (the card next to a Chat conversation).
- */
-export function AvatarMore({ busy, face = true }: { busy?: boolean; face?: boolean }) {
+/** The voice switches, in a popover. */
+function VoiceMore({ busy }: { busy?: boolean }) {
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLSpanElement>(null);
   return (
@@ -85,33 +85,31 @@ export function AvatarMore({ busy, face = true }: { busy?: boolean; face?: boole
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-haspopup="dialog"
-        aria-label="Jarvis's avatar and voice settings"
-        title="Avatar and voice settings"
+        aria-label="Voice settings"
+        title="Voice settings"
       >
         <ChevronUp size={14} aria-hidden />
         <span className="jav-chat__word">Voice</span>
       </button>
-      {open && <AvatarPopover anchor={wrap} busy={busy} face={face} onClose={() => setOpen(false)} />}
+      {open && <VoicePopover anchor={wrap} busy={busy} onClose={() => setOpen(false)} />}
     </span>
   );
 }
 
-function AvatarPopover({
+function VoicePopover({
   anchor,
   busy,
-  face,
   onClose,
 }: {
   anchor: React.RefObject<HTMLSpanElement | null>;
   busy?: boolean;
-  face: boolean;
   onClose: () => void;
 }) {
   const hub = useHubVoice();
   const box = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
 
-  // Sit just above the face (below it when there is no room above), kept
+  // Sit just above the button (below it when there is no room above), kept
   // inside the window — anchored to the button, never parked in a corner.
   useLayoutEffect(() => {
     const place = () => {
@@ -159,7 +157,7 @@ function AvatarPopover({
       ref={box}
       className="jav-pop"
       role="dialog"
-      aria-label="Jarvis"
+      aria-label="Voice settings"
       data-state={voice.state}
       data-hub-voice=""
       style={pos ? { left: pos.left, top: pos.top } : { visibility: "hidden", left: 0, top: 0 }}
@@ -167,49 +165,17 @@ function AvatarPopover({
       <header className="jav-pop__head">
         <span className="jav-pop__dot" aria-hidden />
         <span className="jav-pop__state" aria-live="polite">
-          {avatarStateLabel(voice.state, busy, hub.handsFree)}
+          {voiceLabel(voice.state, busy, hub.handsFree)}
           {hub.target ? <em> · {hub.target.label}</em> : null}
         </span>
       </header>
-      {face && <JarvisAvatar voice={voice} busy={busy} variant="panel" />}
-      <p className="jav-pop__look">Real face — lit by his voice</p>
       {(voice.heard || voice.error) && <p className={`jav-pop__heard ${voice.error ? "is-err" : ""}`}>{voice.error || voice.heard}</p>}
       <div className="jav-pop__opts">
-        <LipSyncRow />
         <Switch on={hub.handsFree} onChange={hub.setHandsFree} label="Always listen for “Jarvis”" />
         <Switch on={hub.speakReplies} onChange={hub.setSpeakReplies} label="Speak answers aloud" />
       </div>
-      <p className="jav-pop__try">Tap the face to talk. He wakes up by himself on your PC.</p>
     </div>,
     document.body,
-  );
-}
-
-/** Lip sync for the real face: LiveTalking on this PC, switched on per device. */
-function LipSyncRow() {
-  const lf = useLiveFace();
-  const status =
-    !lf.enabled
-      ? "Off — the portrait speaks, lit by his voice."
-      : lf.state === "live"
-        ? lf.asr
-          ? "On — he hears you and his lips move with every answer, all on this PC (LiveTalking)."
-          : "On — his lips move with every answer (LiveTalking on this PC)."
-        : lf.state === "checking" || lf.state === "starting" || lf.state === "connecting"
-          ? lf.note || "Connecting to Alex on this PC…"
-          : lf.state === "unavailable"
-            ? lf.note || "Alex isn't answering on this PC."
-            : "Waiting for the face to show.";
-  return (
-    <div className="jav-lips">
-      <Switch on={lf.enabled} onChange={(on) => liveFace.setEnabled(on)} label="Lip sync (LiveTalking on this PC)" />
-      <p className="jav-lips__status" data-state={lf.enabled ? lf.state : "off"} role="status">
-        {status}
-        {lf.enabled && lf.state === "unavailable" && (
-          <FixFace className="jav-lips__retry" />
-        )}
-      </p>
-    </div>
   );
 }
 

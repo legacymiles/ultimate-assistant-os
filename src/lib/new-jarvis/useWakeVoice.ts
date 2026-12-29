@@ -33,8 +33,7 @@ import {
   shouldEndpoint,
 } from "./wake";
 import { loadVoiceSettings, ttsBody } from "@/lib/voice-settings/settings";
-import { HEARING_MARK, LocalRecognition } from "@/lib/ai-live-studio/localRecognition";
-import { liveFace } from "./avatar/liveFace";
+import { HEARING_MARK } from "@/lib/ai-live-studio/localRecognition";
 import { voiceSink } from "./voiceSink";
 
 export type VoiceState = "off" | "waiting" | "hearing" | "thinking" | "speaking";
@@ -54,11 +53,6 @@ interface RecognitionLike extends EventTarget {
 
 function recognitionCtor(): (new () => RecognitionLike) | null {
   if (typeof window === "undefined") return null;
-  // The real face is live on LiveTalking and its recognizer answers: hear
-  // through it — on this PC, the same ears the TikTok Live agent uses —
-  // instead of sending the voice to the browser's cloud recognizer.
-  const lf = liveFace.get();
-  if (lf.state === "live" && lf.asr) return LocalRecognition as unknown as new () => RecognitionLike;
   const w = window as unknown as {
     SpeechRecognition?: new () => RecognitionLike;
     webkitSpeechRecognition?: new () => RecognitionLike;

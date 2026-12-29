@@ -37,6 +37,8 @@ import { familyOf } from "./harness-gate.mjs";
 import { describePick, resolvePick, routes as claudeRoutes } from "./harness-models.mjs";
 import { loadIntoEnv } from "./keys.mjs";
 import { startClaude, CLAUDE_LABEL } from "./harness-claude.mjs";
+import { jarvisWhy, JARVIS_LABEL } from "./harness-jarvis.mjs";
+import { startMaster } from "./harness-master.mjs";
 import { startAcp, DEEPSEEK_LABEL, DSH_CWD, dshWhy } from "./harness-acp.mjs";
 import {
   createProject, createWorktree, landWorktree, removeWorktree, worktreeDiff, worktreeStatus,
@@ -121,6 +123,11 @@ const RING = 6_000;
 const sessions = new Map();
 
 const HARNESSES = {
+  jarvis: {
+    id: "jarvis",
+    label: JARVIS_LABEL,
+    blurb: "Jarvis himself: the DeepSeek harness on your own router, with your rules and skills. Free models, no Claude Code and no sign-in. Follows the Permissions setting below.",
+  },
   claude: {
     id: "claude",
     label: CLAUDE_LABEL,
@@ -136,6 +143,8 @@ const HARNESSES = {
 /** Which harnesses this PC can actually run, and why not when it cannot. */
 export async function listHarnesses() {
   const out = [];
+  const jarvisProblem = jarvisWhy();
+  out.push({ ...HARNESSES.jarvis, available: !jarvisProblem, why: jarvisProblem });
 
   let claudeWhy = "";
   let signin = null;
@@ -630,7 +639,9 @@ export async function startThread({
     project: Boolean(worktree.project),
   };
   s.adapter =
-    harness === "claude"
+    harness === "jarvis"
+      ? startMaster({ ...common, model, unattended: unattended ? { roots: [worktree.path] } : null })
+      : harness === "claude"
       ? startClaude({
           ...common,
           model,

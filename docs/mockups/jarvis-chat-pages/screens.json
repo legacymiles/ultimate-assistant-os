@@ -1,0 +1,40 @@
+{
+ "project": "Jarvis chat, Polished",
+ "screens": [
+  {
+   "id": "start",
+   "file": "screens/start.html",
+   "title": "Start: a new chat"
+  },
+  {
+   "id": "pick",
+   "file": "screens/pick.html",
+   "title": "Pick: three versions on the bench"
+  },
+  {
+   "id": "building",
+   "file": "screens/building.html",
+   "title": "Building: you watch the page and the work"
+  },
+  {
+   "id": "done",
+   "file": "screens/done.html",
+   "title": "Done: put it live or change it"
+  },
+  {
+   "id": "needs-you",
+   "file": "screens/needs-you.html",
+   "title": "Needs you: one clear question"
+  },
+  {
+   "id": "stuck",
+   "file": "screens/stuck.html",
+   "title": "Something broke: what, and the way out"
+  },
+  {
+   "id": "chats",
+   "file": "screens/chats.html",
+   "title": "Chats: everything you’ve asked"
+  }
+ ]
+}

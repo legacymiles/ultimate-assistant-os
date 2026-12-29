@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { appBuilderDisplay as syne, appBuilderMono as mono } from "@/lib/fonts";
+import { appBuilderDisplay as syne, appBuilderMono as mono, njChat } from "@/lib/fonts";
 import { AppBuilderHome } from "@/components/app-builder/AppBuilderHome";
 import { BUILDER_SECTIONS } from "@/lib/studio-home/builder";
 import { pickSection } from "@/lib/studio-home/sections";
@@ -37,7 +37,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   if (to) redirect(to);
   const section = params.section;
   return (
-    <div className={`${syne.variable} ${mono.variable}`}>
+    <div className={`${syne.variable} ${mono.variable} ${njChat.variable}`}>
       <AppBuilderHome initialSection={pickSection(BUILDER_SECTIONS, section)} />
     </div>
   );

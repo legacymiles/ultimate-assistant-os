@@ -7,8 +7,8 @@
 // (with its Showcase of app ideas — EMBER Reveal, the Kart Teardown).
 //
 // Framed inside Jarvis (AppBuilderSheet pulls App Builder up over the chat),
-// the home renders Build alone with no bar and no switcher — exactly what the
-// sheet showed before the merge.
+// the home renders one section alone with no bar and no switcher: Build, unless
+// the link names another (the chat's mockup board is Redesigner › Edit).
 // ---------------------------------------------------------------------------
 
 import dynamic from "next/dynamic";
@@ -36,7 +36,7 @@ export function AppBuilderHome({ initialSection }: { initialSection: BuilderSect
       rememberKey={BUILDER_REMEMBER}
       initialSection={initialSection}
       defaultSection={BUILDER_DEFAULT}
-      framedSection="build"
+      framedSection={initialSection ?? "build"}
     />
   );
 }

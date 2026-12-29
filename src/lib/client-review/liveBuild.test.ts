@@ -128,6 +128,8 @@ describe("what a finished build means", () => {
   it("explains a build that died", () => {
     expect(finishOf("lost", view([]))).toMatchObject({ kind: "failed", why: expect.stringContaining("restarted") });
     expect(finishOf("failed", view([turn({ error: "Not signed in" })]))).toEqual({ kind: "failed", why: "Not signed in" });
+    // A thread that is still open but whose last turn broke says why too.
+    expect(finishOf("done", view([turn({ error: "Every free model is busy" })]))).toEqual({ kind: "failed", why: "Every free model is busy" });
   });
 });
 

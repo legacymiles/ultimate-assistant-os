@@ -63,7 +63,8 @@ export function briefFor(agent: Agent, now: number): string {
 
   // Machine-readable, one per line, read by the wake runner (agents-wake.mjs
   // `runSettingsFrom`). Change the words here and there together.
-  out.push(`POWERED BY: ${agent.pick || "default"}`);
+  // Nobody picked: Jarvis's own builder on the router, never the Claude plan.
+  out.push(`POWERED BY: ${agent.pick || "jarvis"}`);
   if (agent.edits.length) {
     out.push(
       `EDITS APPS: ${agent.edits.join(", ")}`,

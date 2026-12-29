@@ -1,0 +1,20 @@
+{
+ "project": "Jarvis chat",
+ "screens": [
+  {
+   "id": "as-asked",
+   "file": "screens/as-asked.html",
+   "title": "1 \u00b7 As asked: your chat, faces and side profile gone"
+  },
+  {
+   "id": "bench",
+   "file": "screens/bench.html",
+   "title": "2 \u00b7 Polished: the page appears beside the chat (recommended)"
+  },
+  {
+   "id": "river",
+   "file": "screens/river.html",
+   "title": "3 \u00b7 Bold: the job is a line you travel down"
+  }
+ ]
+}

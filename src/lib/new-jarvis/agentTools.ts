@@ -899,6 +899,38 @@ export const AGENT_TOOLS: AgentTool[] = [
     },
   },
   {
+    name: "playbook",
+    kind: "hub",
+    route: "hub/playbook",
+    description:
+      "Open the owner's own rulebooks, the same ones Claude Code works from. `app`: where an app's code lives and its full record (what it does, features, what must keep working) — call this BEFORE changing or describing any existing app. `rules`: the part of their CLAUDE.md / AGENTS.md about something (mockups, design, errors, images, deploys, where things live). `skill`: a skill's full instructions by name (felix, app-pipeline, website-edit-mockups, house-standard…), to follow for this job. Works with the PC off.",
+    parameters: {
+      type: "object",
+      properties: {
+        open: { type: "string", enum: ["app", "rules", "skill"], description: "Which kind of thing to open." },
+        name: str("For app: its name as the owner says it, or its slug. For skill: the skill's name."),
+        about: str("For rules: the topic, in a few words. For app: optional, only the parts of the record about this."),
+      },
+      required: ["open"],
+    },
+  },
+  {
+    name: "show_mockups",
+    kind: "hub",
+    route: "hub/show_mockups",
+    description:
+      "Show three coded mockups of a change to an EXISTING app or website, on the owner's screen, before it is built. Use it for every change to how something looks, unless they said quick, rough, just do it or no mockups. It recreates the live page three ways with only that change made; they pick or tweak one, and the pick goes to the build from there. Do not also call work_start or queue_build for the same change: their pick starts it. New apps and sites get their mockups inside app_builder instead.",
+    parameters: {
+      type: "object",
+      properties: {
+        app: str("Which of the owner's apps, by name or slug. Leave out for an outside website and pass url."),
+        url: str("The page's address, for a website that is not one of the apps, or a particular page of an app."),
+        change: str("The whole change, in the owner's words, with every detail they gave."),
+      },
+      required: ["change"],
+    },
+  },
+  {
     name: "queue_build",
     kind: "hub",
     route: "hub/queue_build",
@@ -954,7 +986,7 @@ export const AGENT_TOOLS: AgentTool[] = [
     route: "hub/work_start",
     needs: "harness",
     description:
-      "Start a REAL coding agent (DeepSeek Harness or Claude Code) on this PC, in its own git worktree of the repo, and keep it running after you answer. Use it for work that is more than one edit: several files, a build or test loop, a feature that has to be wired end to end, or an app to change so much that doing it step by step would take thirty steps. Do NOT use it for a one-line change you can make with files_write, or for reading something. Give it the whole job in `task` — what to change, where, how it should behave on phone and computer, and how to know it is done. It can push, open a pull request and check the live site itself. After it starts, read progress with work_check. It runs under the Chat's Permissions setting.",
+      "Start a REAL coding agent (your own builder, or Claude Code / DeepSeek when the owner names one) on this PC, in its own git worktree of the repo, and keep it running after you answer. Use it for work that is more than one edit: several files, a build or test loop, a feature that has to be wired end to end, or an app to change so much that doing it step by step would take thirty steps. Do NOT use it for a one-line change you can make with files_write, or for reading something. Give it the whole job in `task` — what to change, where, how it should behave on phone and computer, and how to know it is done. It can push, open a pull request and check the live site itself. After it starts, read progress with work_check. It runs under the Chat's Permissions setting.",
     parameters: {
       type: "object",
       properties: {
@@ -963,9 +995,10 @@ export const AGENT_TOOLS: AgentTool[] = [
         ),
         harness: {
           type: "string",
-          enum: ["deepseek", "claude"],
-          description: "Which harness. DeepSeek Harness (dsh) by default; Claude Code if dsh is not installed.",
+          enum: ["jarvis", "claude", "deepseek"],
+          description: "Leave out: your own builder does it, with the owner's CLAUDE.md and skills loaded and no Claude sign-in needed. Set only when the owner names another.",
         },
+        app: str("Which of the owner's apps this is for, by name or slug. Always pass it for an app change: the agent is then told where the code and the app's record are."),
         repo: str("The repository's folder on this PC. Leave out to use the hub's own checkout, which is what app edits want."),
         project: str("A NEW project's slug, instead of a repo — makes a fresh folder with its own git repo. Only for a brand-new app."),
         title: str("A short name for the thread, shown in the owner's harness list."),

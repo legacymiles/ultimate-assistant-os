@@ -42,7 +42,7 @@ interface Props {
   /** Rows in the queue that are not finished. The one number worth a glance. */
   queued: number;
   onQueue: () => void;
-  /** Jarvis's avatar as the voice button, on tabs that have no chat box of their own. */
+  /** The voice button, on tabs that have no chat box of their own. */
   voiceSlot?: ReactNode;
 }
 

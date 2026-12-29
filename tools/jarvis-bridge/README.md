@@ -381,9 +381,11 @@ that turns it into a model and a login:
 
 | Pick | Runs on |
 |---|---|
-| `default` | your Claude plan, Claude Code's default model |
+| `default` | your Claude plan. No brief says this since Dec 28 2026: an agent with no pick runs as `jarvis` |
 | `claude-subscription:claude-opus-5-5` (etc.) | your Claude plan, that model |
 | `openrouter:anthropic/claude-opus-5.5` (etc.) | the Claude API through OpenRouter, paid per token on your key |
+| `jarvis` | the DeepSeek harness on the owner's router (`harness-master.mjs`, `router-door.mjs`), with `harness-jarvis.mjs` as the net — no Claude Code, always through the bridge, below |
+| `jarvis:vendor/model` | the same builder, that model first |
 | `deepseek` | the DeepSeek harness (dsh) — always through the bridge, below |
 
 The OpenRouter picks need **`OPENROUTER_API_KEY`**, either in the environment

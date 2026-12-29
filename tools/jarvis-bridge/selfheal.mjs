@@ -76,7 +76,9 @@ async function ensureProtocol(here) {
 function hasPackages(here) {
   return (
     existsSync(join(here, "node_modules", "playwright", "package.json")) &&
-    existsSync(join(here, "node_modules", "@anthropic-ai", "claude-agent-sdk", "package.json"))
+    existsSync(join(here, "node_modules", "@anthropic-ai", "claude-agent-sdk", "package.json")) &&
+    // Jarvis's own engine. Missing, he still builds, on the built-in loop.
+    existsSync(join(here, "node_modules", "@deepseek-ai", "dsh", "package.json"))
   );
 }
 

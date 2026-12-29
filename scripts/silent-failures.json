@@ -215,7 +215,6 @@
     "src/lib/music-creator/serverCaps.ts": 1,
     "src/lib/music-creator/vocalAudio.ts": 1,
     "src/lib/music-creator/voiceTraining.ts": 2,
-    "src/lib/new-jarvis/avatar/liveFace.ts": 2,
     "src/lib/new-jarvis/browserFast.ts": 1,
     "src/lib/new-jarvis/chatMedia.ts": 1,
     "src/lib/new-jarvis/devops.ts": 1,

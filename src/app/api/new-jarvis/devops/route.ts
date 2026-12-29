@@ -304,7 +304,9 @@ export async function POST(req: Request) {
     const res = await send(kind, token, built);
     const data = await jsonOf(res);
     if (!res.ok) return NextResponse.json({ error: plainFailure(kind, res.status, data, action) });
-    return NextResponse.json(shapeResponse(kind, action, data));
+    // `whole` is the playbook tool's: it searches a rulebook in the page and
+    // hands the model only the part that answers, so it needs all of it here.
+    return NextResponse.json(shapeResponse(kind, action, data, args.whole === true ? 200_000 : undefined));
   } catch (e) {
     const message = e instanceof Error ? e.message : `The ${kind} call failed.`;
     return NextResponse.json({ error: message });

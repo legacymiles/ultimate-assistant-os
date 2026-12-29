@@ -40,7 +40,7 @@ vi.mock("@/lib/new-jarvis/bridge", async () => {
 });
 vi.mock("./buildHere", () => ({ connectToPc: () => connectToPc() }));
 vi.mock("./client", () => ({ admin: { act: (action: Record<string, unknown>) => repoTree(action) } }));
-vi.mock("@/lib/new-jarvis/harness/choice", () => ({ buildHarness: () => "claude-code" }));
+vi.mock("@/lib/new-jarvis/harness/choice", () => ({ bestHarness: async () => "claude-code" }));
 vi.mock("@/lib/new-jarvis/trust", () => ({ readTrust: () => "ask" }));
 vi.mock("@/lib/new-jarvis/useChatModel", () => ({ readChatModel: () => "" }));
 

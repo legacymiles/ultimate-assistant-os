@@ -24,9 +24,10 @@ export interface ErrorFix {
   label: string;
   /**
    * "launch" starts something on the PC (bridge system/launch).
+   * "signin" opens Jarvis's own sign-in card for a service.
    * "url" opens a page in the browser Jarvis drives (bridge browser/open).
    */
-  kind: "launch" | "url";
+  kind: "launch" | "url" | "signin";
   /** The program for "launch", the address for "url". */
   target: string;
   /** Arguments for "launch". */
@@ -36,16 +37,15 @@ export interface ErrorFix {
 }
 
 /**
- * `cmd /k` rather than `/c`: the window has to STAY open. The whole point is
- * that the owner arrives inside Claude Code with a prompt in front of them, and
- * a window that runs the command and closes is a flash of text and no login.
+ * Jarvis's own sign-in card (src/lib/signin): it runs the login on the PC and
+ * shows Claude's approval page. This used to open a bare terminal and leave the
+ * owner to know about /login.
  */
-const CLAUDE_TERMINAL: ErrorFix = {
-  label: "Open Claude Code",
-  kind: "launch",
-  target: "cmd.exe",
-  args: ["/k", "claude"],
-  then: "A terminal opens with Claude Code running. Type /login, sign in, then ask me again.",
+const CLAUDE_SIGNIN: ErrorFix = {
+  label: "Sign Claude in",
+  kind: "signin",
+  target: "claude",
+  then: "Claude's approval page opens on this PC. Approve it, then ask me again.",
 };
 
 const CLAUDE_INSTALL: ErrorFix = {
@@ -73,12 +73,12 @@ export function fixFor(message: string): ErrorFix | null {
     return CLAUDE_INSTALL;
   }
   if (m.includes("isn't signed in on this pc") || (m.includes("sign in") && m.includes("/login"))) {
-    return CLAUDE_TERMINAL;
+    return CLAUDE_SIGNIN;
   }
   return null;
 }
 
-/** The bridge route a fix runs through. */
+/** The bridge route a fix runs through. A "signin" fix has none: the page opens its card. */
 export function routeForFix(fix: ErrorFix): { route: string; args: Record<string, unknown> } {
   return fix.kind === "launch"
     ? { route: "system/launch", args: { target: fix.target, args: fix.args ?? [] } }

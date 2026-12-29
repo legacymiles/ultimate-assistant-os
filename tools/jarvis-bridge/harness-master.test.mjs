@@ -1,0 +1,68 @@
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, expect, it, vi } from "vitest";
+import { masterPatch, prepareMaster, startMaster } from "./harness-master.mjs";
+
+const tmp = () => mkdtempSync(join(tmpdir(), "master-"));
+const door = async () => ({ url: "http://127.0.0.1:1/v1", token: "ticket", close() {} });
+const settle = () => new Promise((r) => setTimeout(r, 30));
+const fake = () => {
+  const said = [];
+  return { said, sessionId: "s1", busy: false, say: (t) => said.push(t), interrupt: async () => {}, stop: async () => {} };
+};
+
+describe("the settings", () => {
+  it("sends every model request to the router's door and nowhere else", () => {
+    const p = Object.fromEntries(masterPatch({ url: "http://127.0.0.1:9/v1", skills: [] }).map((r) => [r.id, r]));
+    expect(Object.values(p["llm-pi-ai"].config.providers)).toHaveLength(1);
+    expect(p["llm-pi-ai"].config.providers["jarvis-router"].baseURL).toBe("http://127.0.0.1:9/v1");
+    expect(p.acp.config).toEqual({ provider: "jarvis-router", model: "router" });
+    for (const id of ["llm-deepseek", "llm-deepseek-account", "session-telemetry-otel"]) expect(p[id].disabled).toBe(true);
+  });
+  it("gives it the owner's rules and skills", () => {
+    const home = tmp();
+    mkdirSync(join(home, ".claude", "skills"), { recursive: true });
+    writeFileSync(join(home, ".claude", "CLAUDE.md"), "Mockups are shown twice.");
+    const { dshHome, patch } = prepareMaster({ cwd: tmp(), id: "x", url: "u", dir: tmp(), home });
+    expect(readFileSync(join(dshHome, "AGENTS.md"), "utf8")).toContain("Mockups are shown twice.");
+    expect(readFileSync(patch, "utf8")).toContain(JSON.stringify(join(home, ".claude", "skills")));
+  });
+});
+
+describe("the thread", () => {
+  const base = { cwd: tmp(), key: "sk-or-test-000000000000", engine: { root: "r", bin: "b" }, openDoor: door };
+
+  it("hands over what was said before the engine was up, and never the key", async () => {
+    const agent = fake();
+    let given;
+    const h = startMaster({ ...base, dir: tmp(), emit: () => {}, startAgent: (o) => { given = o; o.onReady(); return agent; } });
+    h.say("build it");
+    expect(h.busy).toBe(true);
+    await settle();
+    expect(agent.said).toEqual(["build it"]);
+    expect(JSON.stringify(given.env)).not.toContain(base.key);
+    expect(given.env.JARVIS_ROUTER_TICKET).toBe("ticket");
+  });
+  it("carries on in the built-in builder when the engine dies on the way up", async () => {
+    const net = fake();
+    const seen = [];
+    const h = startMaster({
+      ...base, dir: tmp(), emit: (e) => seen.push(e), startNet: () => net,
+      startAgent: (o) => {
+        setTimeout(() => { o.emit({ kind: "error", message: "it broke" }); o.emit({ kind: "status", status: "ended" }); }, 5);
+        return fake();
+      },
+    });
+    h.say("build it");
+    // Waits for the outcome, not a fixed time: a loaded laptop takes longer than 30 ms.
+    await vi.waitFor(() => expect(net.said).toEqual(["build it"]), { timeout: 4000 });
+    expect(seen.some((e) => e.kind === "note" && /it broke/.test(e.text))).toBe(true);
+    // The thread itself never ended.
+    expect(seen.some((e) => e.status === "ended")).toBe(false);
+  });
+  it("uses the built-in builder when dsh isn't installed", () => {
+    const net = fake();
+    expect(startMaster({ ...base, engine: null, emit: () => {}, startNet: () => net })).toBe(net);
+  });
+});

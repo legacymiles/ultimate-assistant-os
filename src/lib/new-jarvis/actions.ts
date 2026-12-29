@@ -473,6 +473,17 @@ export function classify(op: BridgeOp): Verdict {
     case "hub/web_read":
       return free(`Read ${truncate(String(args.url ?? "a page"), 70)}.`);
 
+    case "hub/playbook":
+      return free(
+        args.open === "rules"
+          ? `Read your rules about ${truncate(String(args.about ?? "this"), 50)}.`
+          : `Read the ${args.open === "skill" ? "skill" : "record for"} ${truncate(String(args.name ?? ""), 40)}.`,
+      );
+
+    case "hub/show_mockups":
+      // Only opens a board. Building it is the owner's own pick, on that board.
+      return free(`Show three mockups of "${truncate(String(args.change ?? "the change"), 50)}".`);
+
     case "hub/queue_build":
       // Only files a request in In Queue, where the owner can see or delete it.
       return free(`Hand "${truncate(String(args.request ?? "a change"), 50)}" to Claude Code for ${truncate(String(args.app ?? "the app"), 30)}.`);
@@ -493,7 +504,7 @@ export function classify(op: BridgeOp): Verdict {
     // the grave things inside it, and that gate is answered below.
     case "hub/work_start":
       return free(
-        `Start ${String(args.harness ?? "deepseek") === "claude" ? "Claude Code" : "DeepSeek Harness"} on it: ${truncate(String(args.task ?? ""), 80)}.`,
+        `Start ${args.harness === "claude" ? "Claude Code" : args.harness === "deepseek" ? "DeepSeek Harness" : "a coding agent"} on it: ${truncate(String(args.task ?? ""), 80)}.`,
       );
 
     case "hub/work_check":

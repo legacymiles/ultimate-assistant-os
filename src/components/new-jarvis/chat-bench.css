@@ -1,0 +1,63 @@
+/* The bench: the page being made, beside the chat. Tokens come from .njc-room. */
+
+.njb { position: relative; display: flex; flex: 1; min-width: 0; min-height: 0; flex-direction: column; margin: 16px 16px 16px 0; overflow: hidden; border-radius: 30px; background: #f4fafb; box-shadow: var(--njc-lift); animation: njc-up 700ms var(--njc-out) backwards; }
+.njb__head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 16px 20px; }
+.njb__head h2 { flex: 1; min-width: 8em; font-size: 22px; font-weight: 700; line-height: 1.2; letter-spacing: -0.01em; }
+.njb__head p { font-size: 16px; color: var(--color-ink-muted); }
+
+.njb__bar { height: 5px; overflow: hidden; background: var(--njc-soft); }
+.njb__bar i { display: block; width: 40%; height: 100%; background: var(--hud); transform: translateX(-100%); }
+.njb__bar[data-live] i { animation: njb-run 1.8s var(--njc-out) infinite; }
+
+.njb__stage { position: relative; display: grid; flex: 1; min-height: 0; overflow: auto; }
+.njb__page { width: 100%; height: 100%; border: 0; background: #fff; }
+.njb__work { display: grid; place-content: center; justify-items: center; gap: 28px; padding: 24px; }
+.njb__picked { max-width: min(100%, 420px); max-height: 46vh; object-fit: contain; border-radius: 22px; box-shadow: var(--njc-lift); }
+.njb__steps { width: min(100%, 34em); font-size: 20px; color: var(--color-ink-muted); }
+.njb__steps li { display: grid; grid-template-columns: 11px minmax(0, 1fr); align-items: baseline; gap: 14px; padding: 7px 0; overflow-wrap: anywhere; animation: njc-up 350ms var(--njc-out) backwards; }
+.njb__steps li::before { width: 11px; height: 11px; border-radius: 50%; background: var(--hud); content: ""; }
+.njb__steps li[data-step="next"]::before { background: none; box-shadow: inset 0 0 0 2px var(--color-line); }
+.njb__steps li[data-step="now"] { font-weight: 700; color: var(--color-ink); }
+.njb__steps li[data-step="now"]::before { background: none; box-shadow: inset 0 0 0 3px var(--hud); animation: njb-beat 1s infinite alternate; }
+
+.njb__foot { padding: 16px 20px 20px; }
+.njb__foot:empty { display: none; }
+.njb__foot h3 { font-size: 20px; font-weight: 700; line-height: 1.3; }
+.njb__foot p { margin-top: 4px; font-size: 16px; color: var(--color-ink-muted); }
+.njb__foot pre { max-height: 180px; margin-top: 10px; padding: 12px 14px; overflow: auto; border-radius: 14px; background: var(--njc-soft); font: 500 15px/1.5 var(--font-mono, monospace); white-space: pre-wrap; overflow-wrap: anywhere; }
+.njb__acts { display: flex; flex-wrap: wrap; gap: 10px; }
+.njb__acts:not(:first-child) { margin-top: 14px; }
+
+@keyframes njb-run { to { transform: translateX(250%); } }
+@keyframes njb-beat { to { transform: scale(1.3); } }
+
+@media (max-width: 1023px) {
+  .njb { flex: 0 0 auto; max-height: 48%; margin: 8px 8px 0; border-radius: 22px; }
+  .njb__head { padding: 10px 16px; }
+  .njb__head h2 { font-size: 18px; }
+  .njb__stage:has(.njb__page) { min-height: 220px; }
+  .njb__work { place-content: start stretch; gap: 10px; padding: 12px 16px; }
+  .njb__picked { max-height: 120px; }
+  .njb__steps { font-size: 16px; }
+  /* The work is over: the answer and its buttons get the room. */
+  .njb:is([data-state="ready"], [data-state="ended"]) .njb__work { display: none; }
+  .njb__steps li { padding: 2px 0; }
+  .njb__steps li:nth-last-child(n + 4) { display: none; }
+  .njb__foot { padding: 10px 16px 14px; }
+}
+
+/* The mockup board over a phone (or full screen) keeps the chat's look. */
+.deck[data-look="chat"] {
+  --color-ink: #0e3033;
+  --color-ink-muted: #41605f;
+  --color-panel: #fbfeff;
+  --color-panel-2: #e6eff2;
+  --color-line: rgb(14 48 51 / 0.14);
+  color: var(--color-ink);
+}
+.deck[data-look="chat"] .deck-glass { border: 0; background: #f3f9fb; box-shadow: none; }
+.deck[data-look="chat"] .deck-glass::before, .deck[data-look="chat"] .deck-glass::after { display: none; }
+.deck[data-look="chat"] header { padding: 8px 10px; }
+.deck[data-look="chat"] header .deck-kicker { display: none; }
+.deck[data-look="chat"] header h2 { font-family: var(--font-nj-chat), system-ui, sans-serif; font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
+.njb[data-state="ended"] .njb__steps li::before { animation: none; }

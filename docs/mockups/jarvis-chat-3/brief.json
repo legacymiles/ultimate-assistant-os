@@ -1,0 +1,99 @@
+{
+ "app": "Jarvis chat",
+ "request": "remove the faces and the profile on the side, just keep the chat; upgrade the look of the chat; it builds websites end to end with mockups",
+ "personality": {
+  "for": "one owner who talks a build into existence from a phone or a laptop",
+  "feeling": [
+   "hands-on",
+   "unhurried",
+   "switched-on"
+  ],
+  "metaphor": "a builder's bench at first light: you say it, it takes shape beside you",
+  "voice": "a good foreman: short, plain, says what is done and what needs you"
+ },
+ "lead": {
+  "skill": "interactive-web-studio",
+  "why": "the signature is live: the thing being built grows beside the sentence that asked for it"
+ },
+ "specialists": [
+  "animate",
+  "impeccable"
+ ],
+ "layout": "sticky-split-story",
+ "directions": [
+  {
+   "name": "As asked",
+   "layout": "conversation-first",
+   "lead": "interactive-web-studio"
+  },
+  {
+   "name": "Polished",
+   "layout": "sticky-split-story",
+   "lead": "interactive-web-studio"
+  },
+  {
+   "name": "Bold",
+   "layout": "timeline-river",
+   "lead": "frontend-design:frontend-design"
+  }
+ ],
+ "references": [
+  {
+   "url": "https://www.awwwards.com/websites/ai/",
+   "took": "looked at the gallery of AI sites for the category's default look, in order to avoid it"
+  },
+  {
+   "url": "https://kokonutui.com/docs/components/ai-prompt",
+   "took": "Send turns into Stop while it works, attachments as real thumbnails, effort as a meter"
+  },
+  {
+   "url": "https://magicui.design/docs/components/animated-list",
+   "took": "steps arrive one at a time instead of all at once"
+  }
+ ],
+ "assets": [
+  {
+   "skill": "promo-poster",
+   "makes": "reuses the key art already drawn for the owner's apps in the app picker and on the bench"
+  }
+ ],
+ "signature": "ask for a change and the real page rises beside the chat, first as three mockups you tap, then as the finished page",
+ "components": [
+  {
+   "name": "AI Prompt composer",
+   "registry": "kokonut",
+   "job": "input"
+  },
+  {
+   "name": "Animated List steps",
+   "registry": "magicui",
+   "job": "list"
+  },
+  {
+   "name": "App picker dropdown",
+   "registry": "cmdk",
+   "job": "dropdown"
+  },
+  {
+   "name": "Morphing Dialog: the picked mockup grows into the page",
+   "registry": "motion-primitives",
+   "job": "dialog"
+  },
+  {
+   "name": "Bench tabs",
+   "registry": "motion-primitives",
+   "job": "tabs"
+  }
+ ],
+ "axes": {
+  "ground": "cool first-light blue-grey wall, pale and open, with a low sun wash",
+  "palette": "deep pine ink on pale sky with one signal green for go and a coral that only ever means needs you",
+  "type": "Schibsted Grotesk throughout with large sentence-case answers, no mono and no capitals",
+  "layout": "conversation on the left, a bench on the right that appears only when there is something to show",
+  "hero": "the last thing you built sits on the bench when you arrive",
+  "signature": "mockups land on the bench and the picked one becomes the page",
+  "imagery": "live page previews and the apps' own key art, never a face",
+  "motion": "things slide up onto the bench and settle with weight"
+ },
+ "dir": "docs/mockups/jarvis-chat-3"
+}

@@ -20,11 +20,12 @@
 // by impeccable.
 // ---------------------------------------------------------------------------
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { MockupBakeOff } from "@/components/mockup/MockupBakeOff";
 import { QUEUE_FOLDER, QUEUE_HREF } from "@/lib/app-builder/queue";
 import { editBrief, nameFromUrl, type CustomLane, type EditPick } from "@/lib/mockup/edit";
+import { overChat, pickMessage } from "@/lib/new-jarvis/mockupPick";
 import { shrinkImage } from "@/lib/mockup/shrink";
 import { specFromEdits } from "@/lib/mockup/spec";
 import { photographMockup } from "@/lib/mockup/useCodedMockups";
@@ -97,6 +98,8 @@ export function EditStudio() {
   const [job, setJob] = useState<Job | null>(null);
   const [recent, setRecent] = useState<Job[]>([]);
   const [picked, setPicked] = useState<Picked | null>(null);
+  // On the bench beside the chat the asking is done: only the three versions show.
+  const [bench] = useState(overChat);
 
   // A link from the chat command fills the form and starts the mockups at once.
   useEffect(() => {
@@ -150,12 +153,14 @@ export function EditStudio() {
   const canStart = Boolean(url.trim() && edit.trim());
 
   return (
-    <div className="rdx-edit">
+    <div className={`rdx-edit${bench ? " rdx-bench" : ""}`}>
+      {!bench && (
+        <>
       <header className="rdx-edit-head">
         <p className="rdx-edit-kick">Website Redesigner · Edit</p>
         <h1 className="rdx-edit-h">See the change before it&apos;s built.</h1>
         <p className="rdx-edit-sub">
-          Give the page and the change. Claude reads the live page and recreates it in HTML with your change made,
+          Give the page and the change. Jarvis reads the live page and recreates it in HTML with your change made,
           three ways. Tweak the one that&apos;s nearly right, pick it, and the build is held to that mockup.
         </p>
       </header>
@@ -201,8 +206,10 @@ export function EditStudio() {
             : "Make 3 mockups"}
         </button>
       </form>
+        </>
+      )}
 
-      {!job && recent.length > 0 && (
+      {!bench && !job && recent.length > 0 && (
         <nav className="rdx-edit-recent" aria-label="Recent edits">
           <span className="rdx-edit-kick">Recent</span>
           {recent.map((r) => (
@@ -245,6 +252,8 @@ export function EditStudio() {
 /** The pick, turned into a build: the brief, the picture, and where it goes. */
 function SendPanel({ job, siteName, picked }: { job: Job; siteName: string; picked: Picked }) {
   const brief = useMemo(() => editBrief({ siteName, url: job.url, pick: picked.pick }), [siteName, job.url, picked.pick]);
+  const [inChat] = useState(overChat);
+  const handed = useRef("");
   const [state, setState] = useState<"idle" | "sending" | "sent" | "failed">("idle");
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
@@ -264,6 +273,12 @@ function SendPanel({ job, siteName, picked }: { job: Job; siteName: string; pick
       // the brief stands on its own when it can't.
       const shot = picked.html ? await photographMockup(picked.html, "desktop").catch(() => "") : "";
       const image = shot ? await shrinkImage(shot, 1280, 0.8).catch(() => "") : "";
+      if (inChat) {
+        const app = new URLSearchParams(window.location.search).get("app") ?? "";
+        window.parent.postMessage(pickMessage({ app, name: siteName, label: picked.pick.label, brief, image }), window.location.origin);
+        setState("sent");
+        return;
+      }
       const res = await fetch("/api/new-jarvis/requests", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -291,6 +306,14 @@ function SendPanel({ job, siteName, picked }: { job: Job; siteName: string; pick
     }
   };
 
+  // Over the chat, "Build this one" is the whole instruction: no second button.
+  useEffect(() => {
+    if (!inChat || handed.current) return;
+    handed.current = brief;
+    void send();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, for the pick that opened this panel
+  }, [inChat, brief]);
+
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(brief);
@@ -300,6 +323,15 @@ function SendPanel({ job, siteName, picked }: { job: Job; siteName: string; pick
       setCopied(false);
     }
   };
+
+  if (inChat) {
+    return (
+      <aside className="rdx-bench-send" role="status">
+        <p>{state === "failed" ? `The chat didn't get your pick. ${error}` : `Building ${picked.pick.label}…`}</p>
+        {state === "failed" && <button type="button" className="mk-pick" onClick={send}>Try again</button>}
+      </aside>
+    );
+  }
 
   return (
     <aside className="rdx-edit-send" aria-label="Send to build">

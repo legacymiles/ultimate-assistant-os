@@ -29,7 +29,7 @@ import { findItem, hueOf, mediaUnder, pathTo, resolveNode, whereLabel } from "@/
 import type { AgentActions, Change, Media, ProfilesData } from "@/lib/profiles/types";
 import type { ProfilesStore } from "@/lib/profiles/useProfiles";
 import { useVoiceTarget } from "../voice/VoiceProvider";
-import { ChatVoiceAvatar } from "../voice/ChatVoiceAvatar";
+import { ChatVoiceButton } from "../voice/ChatVoiceButton";
 import { fileToMedia, MediaTile, Mark } from "./bits";
 import { describeIdentity, identifyImage } from "@/lib/identity/match";
 
@@ -409,7 +409,7 @@ export function Jarvis(p: JarvisProps) {
                     {/* The one voice button: Jarvis's avatar (owner, 2026-11-22 —
                         "there should only be 1 tts button"). It talks to this
                         chat through the hub voice, replacing the old Dictate mic. */}
-                    <ChatVoiceAvatar size="sm" busy={busy} />
+                    <ChatVoiceButton size="sm" busy={busy} />
                     <span className="pf-hint">
                       <ShieldCheck />
                       Jarvis asks before saving anything
@@ -497,7 +497,7 @@ export function Jarvis(p: JarvisProps) {
                 }}
               >
                 {/* Jarvis's avatar in place of the decorative orb: tap it to talk. */}
-                <ChatVoiceAvatar size="sm" busy={busy} />
+                <ChatVoiceButton size="sm" busy={busy} />
                 <input
                   ref={barInput}
                   id="pf-bar"

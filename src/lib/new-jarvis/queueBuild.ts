@@ -5,33 +5,16 @@
 
 import { MAX_PROMPT_CHARS } from "./promptLimit";
 import { INBOX } from "./requests";
+import { APP_MAP, placeText, resolveApp } from "./brain/map";
 
 export interface AppRef {
   slug: string;
   title: string;
 }
 
-function norm(s: string): string {
-  return s
-    .toLowerCase()
-    .replace(/[’']/g, "")
-    .replace(/\b(the|my|app|apps|website|site)\b/g, " ")
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim();
-}
-
-/** Which app the owner means, by slug, title or a clear part of the title. */
+/** Which app the owner means — the one resolver every tool shares (brain/map.ts). */
 export function findApp(said: string, apps: AppRef[]): AppRef | null {
-  const raw = said.trim().toLowerCase().replace(/^\/?apps\//, "").replace(/\/.*$/, "");
-  const want = norm(said);
-  if (!want && !raw) return null;
-  const bySlug = apps.find((a) => a.slug === raw || a.slug === want.replace(/ /g, "-"));
-  if (bySlug) return bySlug;
-  const byTitle = apps.find((a) => norm(a.title) === want);
-  if (byTitle) return byTitle;
-  if (want.length < 3) return null;
-  const partial = apps.filter((a) => norm(a.title).includes(want) || (norm(a.title).length >= 4 && want.includes(norm(a.title))));
-  return partial.length === 1 ? partial[0] : null;
+  return resolveApp(said, apps);
 }
 
 /** Where it is filed and the text Claude Code reads. */
@@ -41,5 +24,9 @@ export function buildRequest(appSaid: string, request: string, apps: AppRef[]): 
   const text = app
     ? `${app.title} (/apps/${app.slug}): ${body}`
     : `${appSaid.trim() || "App"}: ${body}`;
-  return { folder: app ? `app:${app.slug}` : INBOX, text: text.slice(0, MAX_PROMPT_CHARS), app };
+  // The builder starts from the right folder and the app's record instead of
+  // searching for them. In Queue shows the first lines, so the ask stays first.
+  const place = app ? APP_MAP.find((a) => a.slug === app.slug) : undefined;
+  const where = place ? `\n\nWhere it lives:\n${placeText(place)}` : "";
+  return { folder: app ? `app:${app.slug}` : INBOX, text: text.slice(0, MAX_PROMPT_CHARS - where.length) + where, app };
 }

@@ -19,7 +19,7 @@ vi.mock("@/lib/new-jarvis/bridge", () => ({
   knownFolder: () => "C:\\repo",
   probe: vi.fn(),
 }));
-vi.mock("@/lib/new-jarvis/harness/choice", () => ({ buildHarness: () => "claude" }));
+vi.mock("@/lib/new-jarvis/harness/choice", () => ({ bestHarness: async () => "claude" }));
 vi.mock("@/lib/new-jarvis/harness/worktreeBase", () => ({ standOnMain: vi.fn() }));
 vi.mock("@/lib/new-jarvis/trust", () => ({ readTrust: () => "trusted" }));
 vi.mock("@/lib/new-jarvis/useChatModel", () => ({ readChatModel: () => "" }));

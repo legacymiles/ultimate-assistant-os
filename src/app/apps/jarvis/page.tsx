@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { njDisplay, njMono } from "@/lib/fonts";
+import { njChat, njDisplay, njMono } from "@/lib/fonts";
 import { NewJarvis } from "@/components/new-jarvis/NewJarvis";
 import { callerIsHubOwner } from "@/lib/hubOwner";
 import { sessionToken, status, tokenMatches } from "@/lib/recall/gateStore";
@@ -54,7 +54,7 @@ export default async function Page() {
 
   return (
     // data-nj-fonts: sheets render at the top of the page (SheetPortal) and borrow these faces.
-    <div className={`${mono.variable} ${display.variable}`} data-nj-fonts>
+    <div className={`${mono.variable} ${display.variable} ${njChat.variable}`} data-nj-fonts>
       <NewJarvis />
     </div>
   );

@@ -302,3 +302,66 @@
   .rdx-edit-field.wide { grid-row: auto; }
   .rdx-edit-recent button { grid-template-columns: minmax(0, 1fr); gap: 2px; }
 }
+
+/* --- on the bench beside the Jarvis chat -----------------------------------
+   The chat's own light look (new-jarvis-chat.css), and nothing but the three
+   versions: the page and the change were already said in the conversation. */
+
+.rdx-edit.rdx-bench {
+  --color-ink: #0e3033;
+  --color-ink-muted: #41605f;
+  --color-ink-faint: #4c696b;
+  --color-panel: transparent;
+  --color-panel-2: rgb(14 48 51 / 0.07);
+  --color-line: rgb(14 48 51 / 0.14);
+  --color-line-soft: rgb(14 48 51 / 0.09);
+  --color-brand: #0b7a55;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  min-height: 100dvh;
+  margin: 0;
+  padding: 8px 20px 24px;
+  background: #f3f9fb;
+  color: var(--color-ink);
+  font-family: var(--font-nj-chat), system-ui, sans-serif;
+}
+.rdx-bench .rdx-edit-board { margin: 0; padding: 0; border: 0; }
+.rdx-bench .mk { --mk-display: inherit; --mk-mono: inherit; --mk-yes: #0b7a55; gap: 16px; font-family: inherit; }
+.rdx-bench :is(.mk-h, .mk-sub, .mk-before, .mk-fine) { display: none; }
+.rdx-bench .mk-top { justify-content: flex-end; }
+.rdx-bench .mk-seg { padding: 4px; border: 0; border-radius: 14px; background: var(--mk-panel-2); }
+.rdx-bench :is(.mk-seg-b, .mk-ghost, .mk-pick, .mk-tweak-b, .mk-name, .mk-badge, .mk-pc, .mk-open span, .mk-paint, .mk-redraw) {
+  font-family: inherit; font-size: 16px; font-weight: 600; letter-spacing: 0; text-transform: none;
+}
+.rdx-bench .mk-seg-b { min-height: 44px; padding: 0 16px; border: 0; border-radius: 11px; color: var(--mk-muted); }
+.rdx-bench .mk-seg-b.on { background: #fbfeff; color: var(--mk-ink); }
+.rdx-bench .mk-ghost { min-height: 48px; padding: 0 16px; border: 0; border-radius: 14px; background: var(--mk-panel-2); color: var(--mk-ink); }
+.rdx-bench .mk-lanes { gap: 20px; }
+.rdx-bench .mk-lane { gap: 10px; padding: 0; border: 0; border-radius: 20px; }
+.rdx-bench .mk-lane.picked { box-shadow: none; }
+.rdx-bench .mk-frame-wrap { order: -1; }
+.rdx-bench :is(.mk-frame, .mk-pic) { border: 0; border-radius: 20px; background: #fbfeff; box-shadow: 0 22px 50px -26px rgb(14 48 51 / 0.6); }
+.rdx-bench .mk-name { font-size: 19px; }
+.rdx-bench .mk-badge { padding: 0; border: 0; font-size: 15px; color: var(--mk-muted); }
+.rdx-bench .mk-note { flex: 0 0 auto; font-size: 16px; }
+.rdx-bench :is(.mk-paint, .mk-redraw) { font-size: 14px; }
+.rdx-bench .mk-pick { min-height: 52px; border: 0; border-radius: 14px; background: #0b7a55; color: #fff; }
+.rdx-bench .mk-pick:hover { background: #086344; }
+.rdx-bench .mk-pick.on { background: #086344; color: #fff; }
+.rdx-bench .mk-tweak { flex-wrap: wrap; }
+.rdx-bench .mk-tweak-in { flex: 1 1 160px; min-height: 48px; padding: 0 14px; border: 0; border-radius: 14px; font-size: 16px; }
+.rdx-bench .mk-tweak-b { min-height: 48px; padding: 0 16px; border: 0; border-radius: 14px; background: var(--mk-panel-2); color: var(--mk-ink); }
+.rdx-bench .mk-note { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.rdx-bench .mk-gen-copy { background: linear-gradient(transparent, #fbfeff 40%); font-family: inherit; }
+.rdx-bench .mk-gen-copy b { font-size: 17px; font-weight: 700; color: var(--mk-ink); }
+.rdx-bench .mk-gen-copy :is(span, em) { font-size: 15px; font-style: normal; color: var(--mk-muted); }
+.rdx-bench .mk-gen img { filter: none; opacity: 0.35; animation: none; }
+.rdx-bench .mk-gen { width: 100%; height: 220px; min-height: 0; aspect-ratio: auto; }
+.rdx-bench-send { display: flex; align-items: center; gap: 14px; margin-top: 16px; font-size: 18px; font-weight: 600; }
+.rdx-bench-send .mk-pick { width: auto; padding-inline: 20px; }
+/* The bench is narrower than a laptop window but wide enough for all three. */
+@media (min-width: 600px) and (max-width: 760px) {
+  .rdx-bench .mk-lanes { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: visible; }
+}
+@media (max-width: 599px) { .rdx-edit.rdx-bench { padding: 12px 14px 24px; } }

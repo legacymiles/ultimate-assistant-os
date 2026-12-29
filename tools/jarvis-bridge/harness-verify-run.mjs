@@ -572,6 +572,16 @@ export async function startApp({ cwd, boot, env, signal, limit = LIMITS.boot }) 
   throw new Error(`It did not answer within ${waited}.\n${log.slice(-1_200)}`);
 }
 
+/** Ask for each page once, one at a time, so a dev server has built it before it is timed. */
+export async function warmUp(origin, paths, signal, { limit = 150_000, get = fetch } = {}) {
+  for (const p of new Set(paths)) {
+    if (signal?.aborted) return;
+    const time = AbortSignal.timeout(limit);
+    // A page that will not answer is the crawl's to report, with its name on it.
+    await get(`${origin}${p}`, { signal: signal ? AbortSignal.any([signal, time]) : time }).then((r) => r.arrayBuffer?.()).catch(() => {});
+  }
+}
+
 // --- looking at it -----------------------------------------------------------
 
 let chromium = null;
@@ -1110,6 +1120,11 @@ export async function runGate({
       // From here the app is running, and whatever happens next it is stopped:
       // the crawl closes its own browser, and this closes the app.
       try {
+        // A dev preview builds each page the first time it is asked for, and on a
+        // busy laptop that alone outlasts the crawl's 30 seconds a page: a good
+        // edit failed for it (28 Dec 2026). So the pages are asked for once
+        // first. What comes back is ignored; judging it is the crawl's job.
+        if (boot.kind === "node") await warmUp(app.url, ["/", ...paths], signal);
         const t1 = Date.now();
         let seen = null;
         try {

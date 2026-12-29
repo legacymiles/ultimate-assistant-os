@@ -10,15 +10,8 @@ const LIMIT =
   "You've reached your Claude plan's usage limit for now. It resets on its own — or switch Jarvis's brain to a cloud model (like DeepSeek) until then.";
 
 describe("fixFor", () => {
-  it("sends a signed-out owner to a terminal running Claude Code", () => {
-    const fix = fixFor(SIGNED_OUT);
-    expect(fix?.kind).toBe("launch");
-    expect(fix?.target).toBe("cmd.exe");
-  });
-
-  it("keeps the terminal open, or there is nowhere to type /login", () => {
-    // /c runs the command and closes: a flash of text and no login.
-    expect(fixFor(SIGNED_OUT)?.args).toEqual(["/k", "claude"]);
+  it("sends a signed-out owner to Jarvis's own sign-in card", () => {
+    expect(fixFor(SIGNED_OUT)).toMatchObject({ kind: "signin", target: "claude", label: "Sign Claude in" });
   });
 
   it("sends an owner without Claude Code to the download page", () => {
@@ -42,21 +35,21 @@ describe("fixFor", () => {
   });
 
   it("does not care about case or surrounding text", () => {
-    expect(fixFor(`Step failed: ${SIGNED_OUT.toUpperCase()}`)?.kind).toBe("launch");
+    expect(fixFor(`Step failed: ${SIGNED_OUT.toUpperCase()}`)?.kind).toBe("signin");
   });
 
   it("always says what is left for the owner to do", () => {
     // The button cannot finish the job — it can only remove the hunting.
-    expect(fixFor(SIGNED_OUT)?.then).toContain("/login");
+    expect(fixFor(SIGNED_OUT)?.then).toContain("Approve");
     expect(fixFor(NOT_INSTALLED)?.then).toContain("sign in");
   });
 });
 
 describe("routeForFix", () => {
   it("launches through the PC, opens pages through the browser", () => {
-    expect(routeForFix(fixFor(SIGNED_OUT)!)).toEqual({
+    expect(routeForFix({ label: "Open", kind: "launch", target: "cmd.exe", args: ["/k"], then: "" })).toEqual({
       route: "system/launch",
-      args: { target: "cmd.exe", args: ["/k", "claude"] },
+      args: { target: "cmd.exe", args: ["/k"] },
     });
     expect(routeForFix(fixFor(NOT_INSTALLED)!)).toEqual({
       route: "browser/open",

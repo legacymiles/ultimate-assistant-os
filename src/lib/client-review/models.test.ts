@@ -81,9 +81,9 @@ describe("which model actually runs the build", () => {
   it("says which model the build will use, in every case", () => {
     expect(buildModelNote(SUBSCRIPTION_PREFIX + "claude-opus-5-5")).toContain("claude-opus-5-5");
     // A pick a build cannot run must not be silently dropped: the note has to
-    // name both the build's model and the one that wrote the brief.
+    // name both who builds and the one that wrote the brief.
     const note = buildModelNote("x-ai/grok-4.6");
-    expect(note).toContain(DEFAULT_BUILD_MODEL);
+    expect(note).toContain("Jarvis builds it himself");
     expect(note).toContain("Grok 4.6");
   });
 });

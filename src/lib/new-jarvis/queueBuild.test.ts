@@ -25,7 +25,8 @@ describe("the request Claude Code reads", () => {
   it("files in the app's folder, naming the app and its route", () => {
     const r = buildRequest("Jarvis", "make the chat box bigger on phones", APPS);
     expect(r.folder).toBe("app:jarvis");
-    expect(r.text).toBe("Jarvis (/apps/jarvis): make the chat box bigger on phones");
+    expect(r.text.split("\n")[0]).toBe("Jarvis (/apps/jarvis): make the chat box bigger on phones");
+    expect(r.text).toContain("docs/apps/jarvis.md");
   });
 
   it("falls back to the Inbox, keeping what was said, when the app is unknown", () => {

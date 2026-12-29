@@ -41,6 +41,7 @@ import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
+import { decide as unattendedDecide } from "./agents-unattended.mjs";
 import { autoAllow, describeTool } from "./harness-gate.mjs";
 
 export const DEEPSEEK_LABEL = "DeepSeek (dsh)";
@@ -113,12 +114,16 @@ const TOOL_ALIAS = {
   web: "WebFetch", fetch: "WebFetch", todo: "TodoWrite",
 };
 
-const aliasFor = (title) => {
+export const aliasFor = (title) => {
   const key = String(title ?? "").trim().toLowerCase().split(/[\s(]/)[0];
   return TOOL_ALIAS[key] ?? (key ? key[0].toUpperCase() + key.slice(1) : "Tool");
 };
 
-export function startAcp({ cwd, emit, gate, strict = false, laneWrites = false, trust = "ask", project = false, command, args }) {
+export function startAcp({
+  cwd, emit, gate, strict = false, laneWrites = false, trust = "ask", project = false, command, args,
+  // What harness-master.mjs adds: the same dsh, run as Jarvis on the owner's router.
+  runIn, env, label = DEEPSEEK_LABEL, alwaysAllowed = () => false, unattended = null, onReady = () => {},
+}) {
   // The package is run with the Node that is already running this bridge, not
   // through `npx`. `npx dsh` resolves to whatever npm happens to have cached,
   // which on this machine was nothing at all — and a harness that needs the
@@ -133,7 +138,7 @@ export function startAcp({ cwd, emit, gate, strict = false, laneWrites = false, 
   // below (`session/new`), and the package only needs to resolve from its own
   // root. Pointing the process at the worktree was how `npx dsh` stopped
   // finding the profile the day the checkout moved.
-  const runCwd = found?.root ?? DSH_CWD;
+  const runCwd = runIn ?? found?.root ?? DSH_CWD;
 
   let sessionId = "";
   let nextId = 0;
@@ -152,10 +157,10 @@ export function startAcp({ cwd, emit, gate, strict = false, laneWrites = false, 
     // Only when going through `npx`, whose `.cmd` shim Windows needs a shell to
     // find. The discovered package is started as node with a real path, and a
     // shell there breaks on the space in "Program Files".
-    shell: process.platform === "win32" && !found,
+    shell: process.platform === "win32" && !found && !command,
     windowsHide: true,
     env: {
-      ...process.env,
+      ...(env ?? process.env),
       // The whole gate depends on this line. See the header.
       //
       // Always read-only, and `strict` does not change it: for dsh this is not
@@ -165,7 +170,8 @@ export function startAcp({ cwd, emit, gate, strict = false, laneWrites = false, 
       // Full access is the one exception: the owner asked for an agent that
       // works instead of asking. Everything else stays read-only, because for
       // dsh that is the only mode in which a write is gated at all.
-      DSH_PERMISSION_MODE: trust === "full" ? "danger-full-access" : "read-only",
+      // Unattended is never full access: nobody is there to have asked for it.
+      DSH_PERMISSION_MODE: trust === "full" && !unattended ? "danger-full-access" : "read-only",
     },
   });
 
@@ -251,7 +257,11 @@ export function startAcp({ cwd, emit, gate, strict = false, laneWrites = false, 
         // Under `read-only` dsh never asks about a read, so in practice this
         // only ever passes a lane's own write — but the policy is asked rather
         // than assumed, so this adapter and the Claude one cannot drift.
-        const decided = autoAllow(d, { strict, laneWrites, trust, project })
+        const verdict = unattended ? unattendedDecide(name, remembered.input ?? {}, { roots: unattended.roots ?? [cwd] }) : null;
+        if (verdict && !verdict.allow) emit({ kind: "note", text: `Blocked ${d.title}: ${verdict.why}.` });
+        const decided = verdict
+          ? (verdict.allow && emit({ kind: "allowed", name, title: d.title }), { allow: verdict.allow, how: "auto" })
+          : autoAllow(d, { strict, laneWrites, trust, project }) || (d.risk !== "grave" && alwaysAllowed(name))
           ? (emit({ kind: "allowed", name, title: d.title }), { allow: true, how: "auto" })
           : await gate({
               name,
@@ -342,6 +352,7 @@ export function startAcp({ cwd, emit, gate, strict = false, laneWrites = false, 
     });
     const made = await request("session/new", { cwd, mcpServers: [] });
     sessionId = made?.sessionId ?? "";
+    onReady();
     const model = pickModel(made?.configOptions);
     emit({
       kind: "status",
@@ -382,7 +393,7 @@ export function startAcp({ cwd, emit, gate, strict = false, laneWrites = false, 
   }
 
   return {
-    label: DEEPSEEK_LABEL,
+    label,
     get sessionId() { return sessionId; },
     get busy() { return busy; },
     say(text) {
@@ -427,12 +438,14 @@ function pickModel(options) {
   return "";
 }
 
-function readableDshError(code, tail) {
+export function readableDshError(code, tail) {
   const t = String(tail ?? "");
   if (/api[- ]?key|credential|unauthor|401/i.test(t)) {
     return "dsh has no DeepSeek API key on this PC. Run `dsh web` once and enter it.";
   }
-  if (/ENOENT|not recognized|cannot find/i.test(t)) {
+  // Only a missing dsh is "not installed". Any other missing file is a different
+  // fault, and blaming the install would hide it.
+  if (/not recognized as|cannot find module[^\n]*(@deepseek-ai|dsh)|spawn\b[^\n]*ENOENT/i.test(t)) {
     return `dsh is not installed at ${DSH_CWD}. Install it there, or set DSH_DIR.`;
   }
   const last = t.trim().split("\n").filter(Boolean).slice(-2).join(" ");

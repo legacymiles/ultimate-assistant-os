@@ -25,7 +25,7 @@ import { readChatModel } from "@/lib/new-jarvis/useChatModel";
 import { readTrust } from "@/lib/new-jarvis/trust";
 import { BridgeError, call, knownFolder } from "@/lib/new-jarvis/bridge";
 import { emptyThread, reduceEvents } from "@/lib/new-jarvis/harness/model";
-import { buildHarness } from "@/lib/new-jarvis/harness/choice";
+import { bestHarness } from "@/lib/new-jarvis/harness/choice";
 import type { GateCard, HarnessEvent, ThreadSummary, ThreadView } from "@/lib/new-jarvis/harness/types";
 import { absorbBrief, absorbTitle } from "./absorb";
 import { buildBrief, isForClient, phaseOf, projectSlug, resultLinks, threadTitle, type BuildPhase } from "./build";
@@ -227,14 +227,13 @@ export function useBuild(threadId: string | undefined, paired: boolean): UseBuil
     setError("");
     setStarting("Making the project folder…");
     try {
-      // The pick in the header is the harness pick. Claude Code only runs a
-      // Claude model, so a Claude pick is honoured; anything else keeps the
-      // default Claude Code model rather than silently pretending.
+      // A Claude model picked in the header is honoured, on Claude Code. With
+      // no such pick the build is Jarvis's own (harness/choice.ts).
       const chosen = readChatModel();
       const buildModel = chosen && (buildsWithPick(chosen) || chosen === "claude-subscription") ? buildModelFor(chosen) : "";
       const brief = buildBrief(p);
       const { session } = await call<{ session: ThreadSummary }>("harness/start", {
-        harness: buildHarness(),
+        harness: await bestHarness(call, Boolean(buildModel)),
         title: threadTitle(p),
         // The bridge makes a real folder with a repository of its own, because
         // a brand-new app has nothing to cut a worktree from.
@@ -389,7 +388,7 @@ export async function startAbsorb(p: BuilderProject, from: string): Promise<stri
   if (!repo) throw new Error("This browser hasn't heard from your PC yet, so I don't know where the hub is. Open Jarvis on that computer and try again.");
   try {
     const { session } = await call<{ session: ThreadSummary }>("harness/start", {
-      harness: buildHarness(),
+      harness: await bestHarness(call),
       title: absorbTitle(p),
       repo,
       laneWrites: true,

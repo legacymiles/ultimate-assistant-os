@@ -18,7 +18,7 @@ import type { HarnessChoice } from "./types";
 export const SUBSCRIPTION_PREFIX = "claude-subscription:";
 export const OPENROUTER_PREFIX = "openrouter:";
 
-export type PickRoute = "subscription" | "openrouter" | "deepseek";
+export type PickRoute = "jarvis" | "subscription" | "openrouter" | "deepseek";
 
 export interface HarnessModel {
   /** What is stored and sent to the bridge. */
@@ -49,6 +49,13 @@ const api = (id: string, name: string, why: string): HarnessModel => ({
 });
 
 export const HARNESS_MODELS: HarnessModel[] = [
+  {
+    value: "jarvis",
+    short: "Jarvis · free",
+    label: "Jarvis's own builder (free models)",
+    route: "jarvis",
+    why: "Costs nothing and needs no Claude sign-in. Steps to the next free model by itself when one is busy.",
+  },
   sub("claude-opus-5-5", "Opus 5.5", "The strongest Claude, on your own plan. No extra cost."),
   sub("claude-opus-5", "Opus 5", "The previous Opus, on your own plan."),
   sub("claude-sonnet-5-5", "Sonnet 5.5", "Faster and lighter on your plan's limits."),
@@ -75,19 +82,21 @@ export const HARNESS_MODELS: HarnessModel[] = [
 ];
 
 /** What a new agent or task runs on when nobody has picked. */
-export const DEFAULT_PICK = SUBSCRIPTION_PREFIX + "claude-opus-5-5";
+export const DEFAULT_PICK = "jarvis";
 
 export const PICK_KEY = "nj.harness-pick:v1";
 
 const BY_VALUE = new Map(HARNESS_MODELS.map((m) => [m.value, m]));
 
 export const ROUTE_TITLE: Record<PickRoute, string> = {
+  jarvis: "Jarvis · no Claude needed",
   subscription: "Claude subscription · your plan",
   openrouter: "API · OpenRouter",
   deepseek: "DeepSeek",
 };
 
 export function routeOf(value: string): PickRoute {
+  if (value === "jarvis") return "jarvis";
   if (value === "deepseek") return "deepseek";
   if (value.startsWith(OPENROUTER_PREFIX)) return "openrouter";
   return "subscription";
@@ -133,9 +142,10 @@ export interface RouteState {
  * greying the whole menu then would make it impossible to file one at all.
  */
 export function routeStates(choices: HarnessChoice[] | null): Record<PickRoute, RouteState | null> {
-  if (!choices || !choices.length) return { subscription: null, openrouter: null, deepseek: null };
+  if (!choices || !choices.length) return { jarvis: null, subscription: null, openrouter: null, deepseek: null };
   const claude = choices.find((c) => c.id === "claude");
   const deepseek = choices.find((c) => c.id === "deepseek");
+  const jarvis = choices.find((c) => c.id === "jarvis");
   const fromClaude = (k: "subscription" | "openrouter"): RouteState => {
     const r = claude?.routes?.[k];
     if (r) return r;
@@ -146,6 +156,9 @@ export function routeStates(choices: HarnessChoice[] | null): Record<PickRoute, 
       : { available: false, why: "Update the PC helper to use the API route (it reports routes from this version on)." };
   };
   return {
+    jarvis: jarvis
+      ? { available: jarvis.available, why: jarvis.why }
+      : { available: false, why: "Update the PC helper to use Jarvis's own builder." },
     subscription: fromClaude("subscription"),
     openrouter: fromClaude("openrouter"),
     deepseek: deepseek ? { available: deepseek.available, why: deepseek.why } : null,
@@ -154,7 +167,7 @@ export function routeStates(choices: HarnessChoice[] | null): Record<PickRoute, 
 
 /** Grouped in reading order for a menu. */
 export function groupedPicks(): { route: PickRoute; title: string; items: HarnessModel[] }[] {
-  return (["subscription", "openrouter", "deepseek"] as PickRoute[]).map((route) => ({
+  return (["jarvis", "subscription", "openrouter", "deepseek"] as PickRoute[]).map((route) => ({
     route,
     title: ROUTE_TITLE[route],
     items: HARNESS_MODELS.filter((m) => m.route === route),

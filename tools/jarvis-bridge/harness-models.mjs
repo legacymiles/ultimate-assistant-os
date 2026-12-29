@@ -10,6 +10,8 @@
 //                                             uses the login on this PC.
 //   "openrouter:anthropic/claude-opus-5.5" → the Claude API, through OpenRouter,
 //                                             paid per token on your key.
+//   "jarvis"                               → Jarvis's own builder, on free models.
+//   "jarvis:vendor/model"                  → the same builder on one named OpenRouter model.
 //   "deepseek"                             → the DeepSeek harness (dsh).
 //   ""                                     → your plan, Claude Code's default.
 //
@@ -26,6 +28,7 @@ import { join } from "node:path";
 import { DEFAULT_REPO } from "./worktree.mjs";
 
 export const SUBSCRIPTION_PREFIX = "claude-subscription:";
+export const JARVIS_PREFIX = "jarvis:";
 export const OPENROUTER_PREFIX = "openrouter:";
 export const OPENROUTER_BASE = "https://openrouter.ai/api";
 
@@ -89,6 +92,14 @@ export function resolvePick(pick, { key } = {}) {
   if (!v || v === "claude" || v === "claude-subscription") {
     return { harness: "claude", model: "", route: "subscription", env: { ...loginEnv() } };
   }
+  if (v === "jarvis") return { harness: "jarvis", model: "", route: "jarvis", env: {} };
+  if (v.startsWith(JARVIS_PREFIX)) {
+    const model = v.slice(JARVIS_PREFIX.length);
+    if (!SAFE_ID.test(model) || !model.includes("/")) {
+      throw Object.assign(new Error(`"${model}" isn't an OpenRouter model id.`), { status: 400 });
+    }
+    return { harness: "jarvis", model, route: "jarvis", env: {} };
+  }
   if (v === "deepseek") return { harness: "deepseek", model: "", route: "deepseek", env: {} };
 
   if (v.startsWith(SUBSCRIPTION_PREFIX)) {
@@ -142,6 +153,7 @@ export function describePick(pick) {
   try {
     const r = resolvePick(pick, { key: "x" });
     if (r.route === "deepseek") return "DeepSeek";
+    if (r.route === "jarvis") return `Jarvis's own builder (${r.model || "free models"})`;
     const name = r.model || "Claude Code's default model";
     return r.route === "openrouter" ? `${name} via OpenRouter` : `${name} on your Claude plan`;
   } catch {

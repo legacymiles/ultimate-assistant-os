@@ -16,7 +16,7 @@
 
 import { BridgeError, call, knownFolder, probe } from "@/lib/new-jarvis/bridge";
 import { connectToPc } from "./buildHere";
-import { buildHarness } from "@/lib/new-jarvis/harness/choice";
+import { bestHarness } from "@/lib/new-jarvis/harness/choice";
 import { readTrust } from "@/lib/new-jarvis/trust";
 import { readChatModel } from "@/lib/new-jarvis/useChatModel";
 import { buildModelFor, buildsWithPick, pickValue } from "./models";
@@ -217,7 +217,7 @@ export async function startPluginsBuild(p: ClientProject, opts: { repo: string; 
   let threadId = "";
   try {
     const { session } = await call<{ session: { id: string; worktree?: { path?: string } } }>("harness/start", {
-      harness: buildHarness(),
+      harness: await bestHarness(call, buildsWithPick(pick)),
       title: `${p.name} → Jarvis Plugins`.slice(0, 60),
       repo: hub,
       laneWrites: true,

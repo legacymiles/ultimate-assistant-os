@@ -70,6 +70,8 @@ const FONTS = [
   { file: "dm-sans-variable.woff2", family: "DM Sans", axis: "300..700", weight: "300 700" },
   // Video Director Chat: OpenArt Director's display + UI face.
   { file: "bricolage-grotesque-variable.woff2", family: "Bricolage Grotesque", axis: "200..800", weight: "200 800" },
+  // The Jarvis chat (2026-12-28): one friendly grotesk for the whole screen.
+  { file: "schibsted-grotesk-variable.woff2", family: "Schibsted Grotesk", axis: "400..900", weight: "400 900" },
 ];
 
 /**

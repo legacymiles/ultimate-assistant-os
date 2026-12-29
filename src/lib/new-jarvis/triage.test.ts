@@ -47,7 +47,7 @@ describe("what a triage answer changes", () => {
   });
   it("computer and build keep everything", () => {
     expect(planFromTriage(jev("computer", 0.95))).toMatchObject({ noTools: false, hubOnly: false });
-    expect(planFromTriage(jev("build", 0.95)).note).toContain("harness");
+    expect(planFromTriage(jev("build", 0.95)).note).toMatch(/show_mockups.*work_start/);
   });
   it("unsure, missing or failed changes nothing", () => {
     expect(planFromTriage(jev("quick", 0.6))).toMatchObject({ lane: null, noTools: false, hubOnly: false, note: "" });
