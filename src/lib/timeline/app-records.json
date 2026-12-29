@@ -4613,6 +4613,7 @@
    "Ship takes a move live on one press, if the checks pass — One press now means the press and nothing else. The panel records the pull request the moment Claude says `PR:`, and then, if the PC's own gate passed, lands it with `shipThread` — main merged in, br…",
    "One press moves an app in, and the press is followed — Moving BuildFlip 2 into the hub took a press and then an hour by hand. Four separate things made that happen, and each is fixed here rather than worked around:",
    "A move needs a site in the repo, and lands on App plugins",
+   "A build stops for you, then Ship it puts it live — Send & build ends with nothing committed and a card in the chat: Look at it first (a preview running on your PC) and Ship it. The PC helper commits, merges and waits for the site; the builder cannot. The console's Ship it and the dashboard's Ship list use the same step.",
    "Connect to this PC connects, and Move it into the hub starts",
    "Built only after your PC has checked it, with the failing checks on screen",
    "Ship hands a site over in two presses, and the picker is one A-Z list — Ship was a screen of controls that shipped nothing. Everything that only configures a project - the repo and Vercel fields, the brief model, the timeline link, New link, Release, Archive, Delete - is…",
@@ -4624,6 +4625,7 @@
    "Capture only the version on screen"
   ],
   "mustKeep": [
+   "A build that says it is ready always shows Ship it to the owner, and never to a client. Nothing is committed before that press.",
    "A client never sees `projectBrief` or `references`. `portalView` stays a whitelist.",
    "A project with no `sentAt` is still owner-only, including every project opened automatically when a build is recognised as a client's."
   ],

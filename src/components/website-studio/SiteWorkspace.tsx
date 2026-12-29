@@ -29,14 +29,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { admin, portal, ApiError } from "@/lib/client-review/client";
 import { frameAddress } from "@/lib/client-review/frame";
 import { approveAndStart, connectToPc, undoTo } from "@/lib/client-review/buildHere";
-import { HUB_ORIGIN } from "@/lib/client-review/apps";
 import { isShipWord } from "@/lib/client-review/autoBuild";
 import { openChange } from "@/lib/client-review/changePreview";
-import { reportCaught } from "@/lib/site-errors/client";
 import { blockerAdvice, type Blocker } from "@/lib/client-review/liveBuild";
 import type { EditPick } from "@/lib/mockup/edit";
 import type { ClientProject, PortalView } from "@/lib/client-review/types";
-import { BridgeError, call, probe, type BridgeHealth } from "@/lib/new-jarvis/bridge";
+import { call, probe, type BridgeHealth } from "@/lib/new-jarvis/bridge";
 import { useChatModel } from "@/lib/new-jarvis/useChatModel";
 import type { WorkSummary } from "@/lib/new-jarvis/harness/types";
 import { canPaintEdit, needsLookPass } from "@/lib/website-studio/edits";
@@ -93,9 +91,6 @@ function useStacked(): boolean {
   }, []);
   return stacked;
 }
-
-/** Where the PC serves a quick edit for the owner to look at before it is committed. */
-const PREVIEW_PORT = 3290;
 
 export function SiteWorkspace({ token, owner, onBack, onChanged, startTab }: Props) {
   const { model: harnessModel, setModel: setHarnessModel } = useChatModel();
