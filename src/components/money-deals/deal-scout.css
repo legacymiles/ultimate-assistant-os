@@ -97,7 +97,7 @@
 @keyframes ds-toast-in{from{opacity:0;transform:translate(-50%,10px)}}
 @media (max-width:860px){
   .ds-shell{padding:10px 10px 90px}
-  .ds .ds-loc{margin-left:0;width:100%;justify-content:space-between}
+  .ds .ds-loc{margin-left:0;width:100%;min-width:0;justify-content:space-between;flex-wrap:wrap;white-space:normal;row-gap:2px;column-gap:12px}
   .ds .ds-nav{order:3;width:100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
   .ds .ds-nav button{flex:none}
 }
