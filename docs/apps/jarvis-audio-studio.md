@@ -2,7 +2,7 @@
 
 Route: `/apps/jarvis-audio-studio` · Category: Music · Live
 
-Record reviewed: 2026-12-27
+Record reviewed: 2026-12-28
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -24,6 +24,7 @@ Three music studios behind one switcher, because they were always three halves o
 - **Library** — search (names, tags, sounds), tag filter, sort, Open, Use in Create Music, Rename (renames every saved version too), Duplicate (the copy's v1 is the original's latest saved version, ready to use), Delete with a confirm, and Combine two or more into a new draft that keeps a snapshot of each parent.
 - **Soundprints in Create Music** — Song Creator has a Soundprint picker (up to 4). The server loads each picked version for the signed-in owner and gives the AI Producer the full saved prompt; the person's own words win where they disagree, and conflicts between picked Soundprints are shown before producing. The production names the Soundprint and version it was built from, and QC checks each one's signature terms made it into the ≤1,000-character style.
 - Find, Classify (Library, My Music) and Create keep everything they did before.
+- **The music studio starts by itself** — `tools/music-local/install-autostart.ps1` puts `Jarvis music studio.lnk` in the Startup folder, so 127.0.0.1:3393 is answering when the PC signs in; `run.cmd` restarts it 15 s after a crash and a second start exits quietly. Log: `tools/music-local/out/music-local.log`.
 - **Remix (Golden Room)** — paste a YouTube link or drop an audio file, pick one of 38 genres from a searchable dropdown, choose **Same voice** (the real singer lifted out and laid over a new band in that genre) or **New voice** (8 voices; the song re-sung), slide Faithful ↔ Reimagined, press the gold button. `src/components/music-local/RemixPc.tsx`.
 - **Mashup (Golden Room)** — two decks, each a YouTube link or a file; A sings or B sings; crossfader for who wins; tempo matched (half/double time only) and key matched; Real stems, or Re-produce as one record in a genre with the same or a new voice. `MashupPc.tsx`.
 - **Sample** — upload a song or paste a link, drag across its waveform to pick 1–30 s, pick a genre, pitch ±12, tone (clean / dusty / bright), optional verse on top; a beat is built around the loop. `SamplePc.tsx`.

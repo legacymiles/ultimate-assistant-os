@@ -681,6 +681,23 @@ const server = createServer(async (req, res) => {
 });
 
 await Promise.all([SOURCES, STEMS, TAKES, TMP].map((d) => mkdir(d, { recursive: true })));
+// Started at sign-in by run.cmd (install-autostart.ps1). A second start while one
+// is already answering is not an error: say so and leave quietly (exit 0), so the
+// starter does not loop on it.
+server.on("error", (e) => {
+  if (e?.code === "EADDRINUSE") {
+    process.stdout.write(`port ${PORT} is already in use, so the music studio is already running; nothing to do.\n`);
+    process.exit(0);
+  }
+  process.stderr.write(`music-local could not start: ${e?.stack || e}\n`);
+  process.exit(1);
+});
+// A crash is written down before the process ends, and run.cmd starts it again.
+process.on("uncaughtException", (e) => {
+  process.stderr.write(`${new Date().toISOString()} music-local crashed: ${e?.stack || e}\n`);
+  try { worker?.proc.kill(); } catch { /* the worker may already be gone */ }
+  process.exit(1);
+});
 server.listen(PORT, "127.0.0.1", () => {
   process.stdout.write(`music-local on http://127.0.0.1:${PORT}  (WanGP ${existsSync(PY) ? "found" : "MISSING"}, ffmpeg ${FFMPEG ? "ok" : "MISSING"}, yt-dlp ${YTDLP ? "ok" : "missing"})\n`);
 });

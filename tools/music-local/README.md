@@ -15,6 +15,19 @@ free and local.
 node tools/music-local/server.mjs
 ```
 
+### Starts by itself at sign-in
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\music-local\install-autostart.ps1 -Start
+```
+
+Run it once from the **main checkout** (it refuses a worktree). It puts
+`Jarvis music studio.lnk` in the Startup folder → `start-hidden.vbs` (no window)
+→ `run.cmd`, which keeps `server.mjs` up: a crash is logged and restarted after
+15 s, a second start exits quietly because the port is already answering.
+Log: `tools/music-local/out/music-local.log`. `-Remove` takes the shortcut away;
+to stop it now, end the `cmd` running `run.cmd`, then the `node` running `server.mjs`.
+
 Listens on **127.0.0.1:3393 only** (it runs GPU jobs on an unauthenticated
 request, so it must never be reachable from another machine). The hub page
 calls it straight from the browser, like the picture drawer on 3391.
