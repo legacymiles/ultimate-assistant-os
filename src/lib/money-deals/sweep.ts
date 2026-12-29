@@ -173,8 +173,12 @@ export function saleKindOf(text: string): SaleKind {
  * maps, city guides); those rows are not deals, so they are dropped here.
  */
 export function onListOnly(rows: SweepRow[]): SweepRow[] {
-  return rows.filter((r) => r.sourceId != null);
+  return rows.filter((r) => r.sourceId != null && !NOT_A_LISTING.test(r.title));
 }
+
+/** Pages on a good site that are not deals: the company's own pages and its articles. */
+const NOT_A_LISTING =
+  /\b(contact us|about us|careers?|privacy policy|terms of (use|service)|sign in|log ?in|software solutions?|press releases?|appendix|publications?|archives|research)\b/i;
 
 /**
  * When the grouped queries came back thin, ask one site at a time — every

@@ -25,6 +25,19 @@ describe("onListOnly", () => {
     );
     expect(onListOnly(rows).map((r) => r.host)).toEqual(["bid4assets.com"]);
   });
+
+  it("drops a listed site's own company pages and articles", () => {
+    const rows = toSweepRows(
+      [
+        { title: "Contact Us Today! - Realauction.com", url: "https://www.bid4assets.com/contact", description: "" },
+        { title: "Online Auction Software Solutions", url: "https://www.bid4assets.com/software", description: "" },
+        { title: "Ohio Archives | Page 3 of 3", url: "https://www.bid4assets.com/archives/3", description: "" },
+        { title: "Cuyahoga County Live Tax Deed Sale, 132 Deeds", url: "https://www.bid4assets.com/auction/2", description: "" },
+      ],
+      pool,
+    );
+    expect(onListOnly(rows).map((r) => r.title)).toEqual(["Cuyahoga County Live Tax Deed Sale, 132 Deeds"]);
+  });
 });
 
 describe("followUpQueries", () => {

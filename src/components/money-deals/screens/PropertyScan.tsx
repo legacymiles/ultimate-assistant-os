@@ -223,16 +223,16 @@ export function PropertyScan() {
         { url: row.url },
       );
       const draft: Draft = {
-        kind: listing.kind,
+        // A row found by the property scan is a property, whatever the reader
+        // guessed from the page: it opens the deal sheet, never the flip sheet.
+        kind: "property",
         title: cleanAddress(listing.address) ?? listing.title ?? row.title,
         // The source's own kind of sale beats the reader's guess (its fallback is "motivated seller").
         category:
-          listing.kind === "thing"
+          sourceCategoryOf(row) ??
+          (PROPERTY_IDS.has(listing.category)
             ? listing.category
-            : (sourceCategoryOf(row) ??
-              (PROPERTY_IDS.has(listing.category)
-                ? listing.category
-                : categoryOf(row))),
+            : categoryOf(row)),
         url: row.url,
         address: cleanAddress(listing.address),
         zip: listing.zip ?? zip ?? null,
