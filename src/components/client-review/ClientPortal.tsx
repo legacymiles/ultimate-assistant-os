@@ -223,7 +223,12 @@ export function ClientPortal({
 
   // The build, watched and finished from this page. Called up here, before
   // any early return, so it keeps running with the intake shrunk to its orb.
-  const live = useLiveBuild({ token, active: isBuilding, onDone: refresh });
+  const live = useLiveBuild({
+    token,
+    active: isBuilding,
+    siteUrl: view?.versions.find((v) => v.id === view.currentVersionId)?.siteUrl,
+    onDone: refresh,
+  });
 
   // "It's here" says itself once and then gets out of the way.
   useEffect(() => {
@@ -634,7 +639,9 @@ export function ClientPortal({
   const statusLine = building
     ? stuck
       ? `${building.number} stopped`
-      : `${live.watching ? "Claude Code" : "Jarvis"} is building ${building.number}`
+      : owner && live.finish.kind === "review"
+        ? `${building.number} is ready for you to look`
+        : `${live.watching ? "Claude Code" : "Jarvis"} is building ${building.number}`
     : starting
       ? "Starting the build…"
       : landed
@@ -922,7 +929,7 @@ export function ClientPortal({
               </li>
             )}
 
-            {building && <BuildFeed live={live} number={building.number} since={building.createdAt} owner={owner} />}
+            {building && <BuildFeed live={live} number={building.number} since={building.createdAt} owner={owner} review />}
 
             {landed && !building && (
               <li className="cr-landed" role="status">

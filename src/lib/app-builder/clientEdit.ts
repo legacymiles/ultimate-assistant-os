@@ -220,12 +220,13 @@ function editsBlock(edit: ClientEdit, detail = Infinity): string[] {
   });
 }
 
-function whereLine(edit: ClientEdit): string {
+function whereLine(edit: ClientEdit, onPc = false): string {
   return [
     edit.repo ? `Repo: ${edit.repo}` : "Repo: NOT SET — queue_note the owner to add the client's GitHub repo in Client Review, then stop",
     edit.vercelProject ? `Vercel project: ${edit.vercelProject}` : "Vercel project: the one linked to that repo",
     ...(edit.appPath ? [`App: ${edit.appPath} (the owner's own hub app — CLAUDE.md says which folders it lives in; touch only that app)`] : []),
-    `Branch: ${edit.branch} off ${edit.baseBranch}${edit.baseBranch === "main" ? "" : ` (if ${edit.baseBranch} is already merged or gone, branch off main)`}`,
+    // On the owner's PC the folder is already cut and Jarvis does the git work.
+    ...(onPc ? [] : [`Branch: ${edit.branch} off ${edit.baseBranch}${edit.baseBranch === "main" ? "" : ` (if ${edit.baseBranch} is already merged or gone, branch off main)`}`]),
   ].join(" · ");
 }
 
@@ -353,8 +354,15 @@ export function editDepthBlock(p: Pick<BuilderProject, "depth">): string {
   ].join("\n");
 }
 
-/** The full prompt (Copy master prompt / View prompt) for an edit. */
-export function editMasterPrompt(p: BuilderProject): string {
+/**
+ * The full prompt (Copy master prompt / View prompt) for an edit.
+ *
+ * `finish` replaces the ending for a build on the owner's PC: it has no queue
+ * or connector, and its sandbox cannot commit, so the usual steps (push, open a
+ * pull request, post the preview) are left out rather than given and then
+ * taken back further down.
+ */
+export function editMasterPrompt(p: BuilderProject, finish?: string): string {
   const edit = p.edit!;
   const u = p.understanding ?? understandingFor(edit);
   const accepted = p.features.filter((f) => f.status === "accepted");
@@ -362,7 +370,7 @@ export function editMasterPrompt(p: BuilderProject): string {
   return [
     `<role>\nA senior web developer who maintains client sites for a small agency: careful, fast, and allergic to changing what wasn't asked for.\n</role>`,
     `<goal>\n${u.endGoal}\nThe goal beyond the goal: ${u.beyond}\n</goal>`,
-    `<context>\n- Site: ${edit.siteName} for ${edit.clientName || "a client"}\n- ${whereLine(edit)}\n- The client is looking at ${edit.fromVersion || "the current version"}${edit.fromUrl ? ` (${edit.fromUrl})` : ""}; this build becomes ${edit.version}.\n- Pins are where the client tapped on their screen, as fractions of the visible area (the page may have been scrolled). Use them with the text to find the element.\n</context>`,
+    `<context>\n- Site: ${edit.siteName} for ${edit.clientName || "a client"}\n- ${whereLine(edit, Boolean(finish))}\n- The client is looking at ${edit.fromVersion || "the current version"}${edit.fromUrl ? ` (${edit.fromUrl})` : ""}; this build becomes ${edit.version}.\n- Pins are where the client tapped on their screen, as fractions of the visible area (the page may have been scrolled). Use them with the text to find the element.\n</context>`,
     `<edits>\nApproved by the owner — build exactly these, in the owner's wording:\n${accepted
       .map((f, i) => {
         const it = edit.items.find((x) => x.featureId === f.id);
@@ -389,9 +397,11 @@ export function editMasterPrompt(p: BuilderProject): string {
       canInstall: !edit.appPath,
     }),
     `<standard>\nChange only what the edits ask for. Keep the site's look, copy voice and structure everywhere else. Hold the changed pages to:\n${lines.map((c) => `- ${c.id} (${c.level}): ${c.text}`).join("\n")}\n</standard>`,
-    `<finish>\n${finishSteps(edit).join("\n")}\n</finish>`,
+    finish ?? `<finish>\n${finishSteps(edit).join("\n")}\n</finish>`,
     `<success_criteria>\n${u.judge.map((j) => `- ${j}`).join("\n")}\nReport honestly against these with real numbers, including anything that missed.\n</success_criteria>`,
-    `<constraints>\nAct freely on the branch. Never merge or push to main, never change DNS, domains or billing, and never post the preview if a check failed — queue_note the owner with what failed instead.\n</constraints>`,
+    finish
+      ? "<constraints>\nAct freely inside this folder. NEVER commit, push, open a pull request, merge or deploy, whatever a skill says: Jarvis does that when the owner presses Ship it. Never change DNS, domains or billing.\n</constraints>"
+      : `<constraints>\nAct freely on the branch. Never merge or push to main, never change DNS, domains or billing, and never post the preview if a check failed — queue_note the owner with what failed instead.\n</constraints>`,
   ]
     .filter(Boolean)
     .join("\n\n");

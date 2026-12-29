@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ReviewVersion } from "@/lib/client-review/types";
-import { revertBrief, sameAddress, shotFor, undoPlan } from "./undo";
+import { sameAddress, shotFor, undoPlan } from "./undo";
 
 const LIVE = "https://bighomieai.com/apps/baby-no-scroll";
 function v(number: string, extra: Partial<ReviewVersion> = {}): ReviewVersion {
@@ -82,18 +82,5 @@ describe("the picture beside each version", () => {
     expect(shotFor(versions, versions[0])).toBe("data:before-v2");
     expect(shotFor(versions, versions[1])).toBe("data:v2");
     expect(shotFor(versions, versions[2])).toBe("");
-  });
-});
-
-describe("the PC's undo brief", () => {
-  it("reverts newest first and ends on the two lines the Studio reads", () => {
-    const plan = undoPlan(
-      [v("v1"), v("v2", { prUrl: "https://github.com/a/b/pull/7" })],
-      "v1",
-    )!;
-    const brief = revertBrief(plan, LIVE);
-    expect(brief).toContain("git revert --no-edit");
-    expect(brief).toContain("https://github.com/a/b/pull/7");
-    expect(brief).toContain(`Preview: ${LIVE}`);
   });
 });

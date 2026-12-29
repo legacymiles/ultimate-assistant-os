@@ -162,7 +162,7 @@ export const DEV_COMPANY_LINE = `Dev company: app-pipeline 8 phases; done only w
  * This is what makes "Software Factory runs after the site is live" a thing
  * that happens rather than a sentence in a brief.
  */
-export function factoryBrief(input: { name: string; liveUrl: string; repo?: string }): string {
+export function factoryBrief(input: { name: string; liveUrl: string; repo?: string; /** The builder stands in a folder it cannot commit from. */ cardsOnly?: boolean }): string {
   const name = input.name.trim() || "the site";
   return [
     "<after_live>",
@@ -170,7 +170,9 @@ export function factoryBrief(input: { name: string; liveUrl: string; repo?: stri
     "Now run the stages that were held back, in this order:",
     `1. software-factory — ${ROLE.softwareFactory.replace(/^ONLY AFTER[^.]*\. Then s/, "S")}`,
     `2. claude-security — ${ROLE.securityDeep}`,
-    "Work in small pull requests. After each one merges, confirm the live site still opens and say what it added in one plain line.",
+    input.cardsOnly
+      ? "Write no code for this and NEVER commit, push or merge: this folder can't commit. The work here is the cards. File each piece, and each security finding with its fix, as a Backlog card somebody can build from."
+      : "Work in small pull requests. After each one merges, confirm the live site still opens and say what it added in one plain line.",
     "Finish with `Factory: done` on its own line, then a list of what was added and anything that still needs a key or a decision from the owner.",
     "</after_live>",
   ].join("\n");

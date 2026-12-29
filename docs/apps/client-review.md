@@ -124,4 +124,5 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `src/lib/client-review/models.test.ts`
 - `src/lib/client-review/pushMain.test.ts`
 - `src/lib/client-review/ship.test.ts`
+- `src/lib/client-review/undoOnPc.test.ts`
 <!-- code:end -->

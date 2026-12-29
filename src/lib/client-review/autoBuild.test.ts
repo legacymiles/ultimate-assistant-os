@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { clientEditProject } from "@/lib/app-builder/clientEdit";
+import { clientEditProject, editMasterPrompt } from "@/lib/app-builder/clientEdit";
 import { BridgeError } from "@/lib/new-jarvis/bridge";
-import { buildLinks, CannotBuildHere, harnessBrief, isShipWord, shipChange } from "./autoBuild";
+import { buildLinks, CannotBuildHere, harnessBrief, isShipWord, shipAndWait, shipChange } from "./autoBuild";
 import { addRequest, approveBatch, createProject, sendToJarvis } from "./logic";
 import type { ClientProject } from "./types";
 
@@ -34,11 +34,41 @@ describe("Ship it", () => {
     expect(["ship it with a blue button", "add free shipping", "don't ship it"].some(isShipWord)).toBe(false);
   });
 
-  it("tells a quick edit's builder never to commit", () => {
-    const brief = harnessBrief(approved(), "quick");
+  it.each(["quick", "full"] as const)("tells a %s edit's builder never to commit", (lane) => {
+    const brief = harnessBrief(approved(), lane);
     expect(brief).toContain("NEVER commit");
     expect(brief).toContain("READY:");
-    expect(brief).not.toMatch(/gh pr (create|merge)|STEP 2/);
+    expect(brief).not.toMatch(/gh pr (create|merge)|git push|STEP 2|Open a pull request into main|Push jarvis/);
+  });
+
+  it("takes a build whose checks fail only when told to", async () => {
+    call.mockResolvedValue({ ok: true });
+    await shipChange({ ...change, accept: true });
+    expect(call.mock.calls.map((c) => c[0])).toEqual(["harness/verify/accept", "harness/publish"]);
+  });
+
+  const threads = (publish: unknown) => ({ threads: [{ id: "other", publish: null }, { id: "t1", publish }] });
+  const quick = async () => {};
+
+  it("waits for the PC, passing each step on, through one missed answer", async () => {
+    call
+      .mockResolvedValueOnce({ ok: true })
+      .mockResolvedValueOnce(threads({ state: "working", step: "Sending it to GitHub" }))
+      .mockRejectedValueOnce(new BridgeError("no answer", 0))
+      .mockResolvedValueOnce(threads({ state: "live", step: "", why: "", pr: "p", url: "u" }));
+    const steps: string[] = [];
+    expect(await shipAndWait(change, (s) => steps.push(s), quick)).toMatchObject({ state: "live" });
+    expect(steps).toEqual(["Sending it to GitHub"]);
+  });
+
+  it("does not wait for ever on a PC that has gone, or call that done", async () => {
+    call.mockImplementation(async (route: string) => {
+      if (route === "harness/publish") return { ok: true };
+      throw new BridgeError("no answer", 0);
+    });
+    await expect(shipAndWait(change, () => {}, quick)).rejects.toThrow("stopped answering");
+    call.mockImplementation(async () => ({ threads: [] }));
+    await expect(shipAndWait(change, () => {}, quick)).rejects.toThrow("restarted");
   });
 });
 
@@ -114,20 +144,13 @@ describe("what the build is told", () => {
     expect(brief).toContain("Do not rebase, reset, merge or fetch anything before you start");
   });
 
-  it("cancels the shared prompt's queue and connector steps", () => {
+  it("never mentions a queue it does not have, and says failures out loud", () => {
     const brief = harnessBrief(approved());
-    // editMasterPrompt is shared with App Builder and still mentions both, so
-    // the override has to name them or the build reports into thin air.
-    expect(brief).toContain("queue_note");
+    expect(brief).not.toMatch(/queue_note|queue_complete|client_review_preview/);
     expect(brief).toContain("no Jarvis connector and no queue");
-    expect(brief).toContain("say so in your final message");
-  });
-
-  it("asks for the two lines buildLinks reads, and nothing else", () => {
-    const brief = harnessBrief(approved());
-    expect(brief).toContain("PR: <the pull request url>");
-    expect(brief).toContain("Never invent a URL.");
-    expect(brief).toContain("Never merge it");
+    expect(brief).toContain("say exactly what failed");
+    // The brief for In Queue is the other road and keeps its own ending.
+    expect(editMasterPrompt(approved())).toContain("client_review_preview");
   });
 
   it("warns off npm install, because node_modules is another checkout's", () => {

@@ -75,7 +75,7 @@ export function useShip(): UseShip {
     if (!item.threadId) return "This one is in In Queue — there is no build on your PC to push.";
     setPushing(item.versionId);
     try {
-      const out = await pushThreadToMain(item.threadId);
+      const out = await pushThreadToMain(item.threadId, item);
       if (out.ok) setPushed((prev) => new Set(prev).add(item.versionId));
       return out.message;
     } catch (e) {

@@ -122,6 +122,13 @@ describe("what the PC is told", () => {
 });
 
 describe("the after-live message", () => {
+  it("files cards and writes no code when the builder's folder can't commit", () => {
+    const b = factoryBrief({ name: "Baby No Scroll", liveUrl: "https://x.example", cardsOnly: true });
+    expect(b).toContain("NEVER commit");
+    expect(b).not.toContain("Work in small pull requests");
+    expect(b).toContain("Factory: done");
+  });
+
   it("names the live site and runs the factory before the deep scan", () => {
     const b = factoryBrief({ name: "Paws & Go", liveUrl: "https://paws.example", repo: "me/paws" });
     expect(b).toContain("Paws & Go is live at https://paws.example (repository me/paws)");

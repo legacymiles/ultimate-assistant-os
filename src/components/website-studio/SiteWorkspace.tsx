@@ -30,7 +30,8 @@ import { admin, portal, ApiError } from "@/lib/client-review/client";
 import { frameAddress } from "@/lib/client-review/frame";
 import { approveAndStart, connectToPc, undoTo } from "@/lib/client-review/buildHere";
 import { HUB_ORIGIN } from "@/lib/client-review/apps";
-import { isShipWord, shipChange } from "@/lib/client-review/autoBuild";
+import { isShipWord } from "@/lib/client-review/autoBuild";
+import { openChange } from "@/lib/client-review/changePreview";
 import { reportCaught } from "@/lib/site-errors/client";
 import { blockerAdvice, type Blocker } from "@/lib/client-review/liveBuild";
 import type { EditPick } from "@/lib/mockup/edit";
@@ -176,6 +177,7 @@ export function SiteWorkspace({ token, owner, onBack, onChanged, startTab }: Pro
   const live = useLiveBuild({
     token,
     active: building,
+    siteUrl: current?.siteUrl,
     onDone: () => {
       void load();
       onChanged?.();
@@ -200,14 +202,16 @@ export function SiteWorkspace({ token, owner, onBack, onChanged, startTab }: Pro
 
   useEffect(() => {
     if (!owner || !live.watching || !factoryWanted || factoryStarted || factoryDone || sentFactory.current) return;
-    if (!liveUrl || live.finish.kind === "running") return;
+    // An edit's site is live before the edit is, so an address proves nothing
+    // here: only a build that has landed starts the after-live work.
+    if (!liveUrl || (live.finish.kind !== "publish" && live.finish.kind !== "no-preview")) return;
     sentFactory.current = true;
     void live.build
-      .say(factoryBrief({ name: view?.name ?? "The site", liveUrl, repo: project?.repo }))
+      .say(factoryBrief({ name: view?.name ?? "The site", liveUrl, repo: project?.repo, cardsOnly: Boolean(project?.appPath) }))
       .catch(() => {
         sentFactory.current = false;
       });
-  }, [owner, live.watching, live.finish.kind, live.build, factoryWanted, factoryStarted, factoryDone, liveUrl, view?.name, project?.repo]);
+  }, [owner, live.watching, live.finish.kind, live.build, factoryWanted, factoryStarted, factoryDone, liveUrl, view?.name, project?.repo, project?.appPath]);
 
   // ----- Software Factory: off for an edit, one switch to put it on --------------------
   //
@@ -459,32 +463,13 @@ export function SiteWorkspace({ token, owner, onBack, onChanged, startTab }: Pro
   }, [ideas, askVersionId, token]);
 
   // ----- Ship it: the PC helper puts the change live ---------------------------------
-  const [shipping, setShipping] = useState(false);
-  const [shipError, setShipError] = useState("");
+  const { ship, shipping, shipError } = live;
   const shipIt = useCallback(
     async (sure = false) => {
-      const id = live.row?.threadId;
-      if (!id) return;
-      setShipping(true);
-      setShipError("");
-      try {
-        await shipChange({
-          threadId: id,
-          name: view?.name ?? "",
-          what: live.finish.kind === "review" ? live.finish.what : "",
-          url: project?.appPath ? `${HUB_ORIGIN}${project.appPath}` : liveUrl,
-          sure,
-        });
-        setNote("");
-        live.build.refresh();
-      } catch (e) {
-        reportCaught(e, "website-studio/ship");
-        setShipError(e instanceof Error ? e.message : "Your PC didn't answer.");
-      } finally {
-        setShipping(false);
-      }
+      setNote("");
+      await ship(sure);
     },
-    [live.row?.threadId, live.finish, live.build, view?.name, project?.appPath, liveUrl],
+    [ship],
   );
 
   const send = useCallback(async () => {
@@ -631,7 +616,7 @@ export function SiteWorkspace({ token, owner, onBack, onChanged, startTab }: Pro
       setUndoing(versionId);
       setNote("");
       try {
-        const out = await undoTo(project, versionId);
+        const out = await undoTo(project, versionId, (step) => setNote(`${step}… Keep this page open.`));
         setNote(out.message);
         await load();
         onChanged?.();
@@ -689,7 +674,7 @@ export function SiteWorkspace({ token, owner, onBack, onChanged, startTab }: Pro
 
   // ----- review before commit: the change, running on the PC ------------------------
   //
-  // A quick edit stops on `READY:` with nothing committed. The PC serves that
+  // An edit, quick or full, stops on `READY:` with nothing committed. The PC serves that
   // worktree (`harness/preview`, a dev server of the build's own folder) and
   // the canvas shows it beside the chat at once — seconds after the change is
   // made, instead of minutes after a deploy. Ship it hands the folder to the PC
@@ -702,17 +687,11 @@ export function SiteWorkspace({ token, owner, onBack, onChanged, startTab }: Pro
     if (!reviewing || !threadId || preview?.threadId === threadId) return;
     let cancelled = false;
     void (async () => {
-      for (let i = 0; i < 4; i++) {
-        try {
-          const res = await call<{ url: string }>("harness/preview", { id: threadId, port: PREVIEW_PORT + i });
-          if (!cancelled) setPreview({ threadId, url: `${res.url}${appPath}` });
-          return;
-        } catch (e) {
-          // The port is taken by something else: the next one along.
-          if (e instanceof BridgeError && e.status === 409 && i < 3) continue;
-          if (!cancelled) setPreview({ threadId, url: "", error: e instanceof Error ? e.message : "it didn't answer" });
-          return;
-        }
+      try {
+        const url = await openChange(threadId, appPath);
+        if (!cancelled) setPreview({ threadId, url });
+      } catch (e) {
+        if (!cancelled) setPreview({ threadId, url: "", error: e instanceof Error ? e.message : "it didn't answer" });
       }
     })();
     return () => {
@@ -913,6 +892,9 @@ export function SiteWorkspace({ token, owner, onBack, onChanged, startTab }: Pro
                   {!shipped ? "Ready for you to look" : shipped.state === "held" ? "One thing before it goes live" : "It didn't go live"}
                 </h3>
                 {live.finish.kind === "review" && live.finish.what && <p>{live.finish.what}</p>}
+                {live.finish.kind === "review" && live.finish.failing && !shipped && (
+                  <p role="alert">Your PC&apos;s checks still fail on this. Watch in Jarvis, below, shows which ones.</p>
+                )}
                 {shipped?.why && <p role="alert">{shipped.why}</p>}
                 {shipError && <p role="alert">{shipError}</p>}
                 <p className="ws-hint">
@@ -924,7 +906,7 @@ export function SiteWorkspace({ token, owner, onBack, onChanged, startTab }: Pro
                 </p>
                 <div className="ws-review-acts">
                   <button className="ws-btn small" disabled={shipping} onClick={() => void shipIt(shipped?.state === "held")}>
-                    {shipping ? "Shipping…" : shipped?.state === "held" ? "Ship it anyway" : shipped ? "Try again" : "Ship it"}
+                    {shipping ? "Shipping…" : shipped?.state === "held" || (live.finish.kind === "review" && live.finish.failing) ? "Ship it anyway" : shipped ? "Try again" : "Ship it"}
                   </button>
                   {/* Once it has a pull request, part of it is on GitHub: throwing it away here would not be true. */}
                   {shipped?.pr ? (

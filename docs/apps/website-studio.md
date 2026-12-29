@@ -2,7 +2,7 @@
 
 Route: `/apps/website-studio` · Category: Websites · Live
 
-Record reviewed: 2026-12-29 — Ship it is done by the PC helper, not by the builder.
+Record reviewed: 2026-12-29 — full builds and Undo are put live by the PC helper too, never by the builder.
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -43,7 +43,9 @@ for real: the newer edits at the same address come off main and the site redeplo
 minutes). The website asks GitHub to revert each one's pull request and merge the revert
 (`revertPullRequests` in `src/lib/client-review/github.ts`, admin action `revert`), so it works with
 the PC off; when GitHub can't (no `JARVIS_GITHUB_TOKEN`, or one without "Pull requests: read and
-write"), the same undo goes to the PC as a quick thread (`startUndoBuild`). Versions that each have
+write"), the PC helper does it with git and no model (`src/lib/client-review/undoOnPc.ts`): a fresh folder
+on the live site, each change taken out, a typecheck, then the same publish step as Ship it. The note
+under the chat names each stage, and the list only moves back once the site has. Versions that each have
 their own address (branch previews) only move the client's link back, and say so. A finished build
 now saves the pull request it ended on (`prUrl`, via the publish), which is what makes this
 possible.
@@ -126,6 +128,12 @@ click away on the tab bar above it. A hub app has no client and opens as it alwa
   runs, the chat box talks to the agent doing it ("stop", "don't commit", "make it darker"). A PC
   restart brings a waiting edit back to the same `READY:` point, never on to shipping
   (`build-jobs.mjs` `awaiting`).
+- **A full build stops for you too** — with Software Factory or Commercial on, the builder also ends on
+  `READY:` with nothing committed. The PC checks it first (typecheck, tests, the app in a browser) and
+  sends back what fails; then the same card appears. If the checks still fail, the card says so and the
+  button reads **Ship it anyway**. Client Review's own page has the card as well (`ShipCard` in
+  `LiveBuild.tsx`), and its console and the dashboard's Ship list publish through the same step.
+  Software Factory after an edit only files cards: that folder cannot commit.
 - **Where the time went** — the purple Personas Studio edit made its change in about 2 minutes,
   then sat 17m 43s on an "Allow once" card: the gate read the chained `git commit -F - … && git
   push` as a force push (`-F` matched a case-insensitive `-f`). `pushIsGrave` now judges only the
@@ -409,7 +417,7 @@ it became a confirmation instead of the question nobody answered.
   Builder, and `?classic=1` always does. The edit-mockup board link the `website-edit-mockups` skill
   hands out (`?section=redesign&v=edit…`) never redirects. All three old apps are in `MERGED_INTO`
   (pointing here), which takes their tiles away — it must not take their routes away.
-- Nothing from a quick edit is committed until the owner presses Ship it (or types "ship it"), and the PC helper does it, never the builder.
+- Nothing from an edit, quick or full, is committed until the owner presses Ship it (or types "ship it"), and the PC helper does it, never the builder.
 - A quick edit never stops to ask: a build lane deleting its own scratch files inside its worktree
   and Claude's `Monitor` tool pass the PC helper's gate (`harness-gate.mjs`); a delete that could
   reach outside it — `..`, absolute paths, `node_modules` (a junction into the main checkout),
@@ -417,7 +425,8 @@ it became a confirmation instead of the question nobody answered.
 - Edit ideas never hold an edit up and never add anything on their own: only Add changes the
   request, and only the accepted ones are in its wording.
 - Undo never pretends: a newer version at the same address with no pull request on record blocks
-  the undo with the reason; it never just flips the link. Reverts go newest first. `Undo to vN` is
+  the undo with the reason; it never just flips the link. When the same part of the site was changed
+  again since, it stops, names the file and leaves the live site alone. Reverts go newest first. `Undo to vN` is
   off while a build runs.
 - Delete asks: a draft by confirm, a live website by typing its name. Deleting a website removes its
   requests, versions and link — never its code or the live site.

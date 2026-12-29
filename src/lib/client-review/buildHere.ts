@@ -17,7 +17,9 @@
 
 import { call, connectPc, probe, START_LINK } from "@/lib/new-jarvis/bridge";
 import { admin, ApiError } from "./client";
-import { CannotBuildHere, startClientEditBuild, startUndoBuild } from "./autoBuild";
+import { CannotBuildHere, startClientEditBuild } from "./autoBuild";
+import { undoOnPc } from "./undoOnPc";
+import { reportCaught } from "@/lib/site-errors/client";
 import { undoPlan } from "@/lib/website-studio/undo";
 import type { Lane } from "@/lib/website-studio/lane";
 import type { Depth } from "@/lib/app-builder/types";
@@ -195,19 +197,18 @@ export function removeBuild(projectId: string, versionId: string) {
 }
 
 export interface UndoResult {
-  state: "done" | "working" | "failed";
+  state: "done" | "failed";
   message: string;
-  /** Set when the PC is doing it: the thread to follow. */
-  threadId?: string;
 }
 
 /**
  * Undo to an earlier version. The website asks GitHub to revert the newer
  * edits and merge the reverts, which works with the PC off. When GitHub can't
  * (no key, or a key without pull-request rights) the same undo is handed to
- * the PC, and the client's link moves back straight away either way.
+ * the PC, and `step` hears each stage. The client's link only moves once the
+ * older version is really back.
  */
-export async function undoTo(project: ClientProject, versionId: string): Promise<UndoResult> {
+export async function undoTo(project: ClientProject, versionId: string, step: (text: string) => void = () => {}): Promise<UndoResult> {
   const plan = undoPlan(project.versions, versionId);
   if (!plan) return { state: "failed", message: "That version no longer exists." };
   if (plan.blocked) return { state: "failed", message: plan.blocked };
@@ -226,19 +227,19 @@ export async function undoTo(project: ClientProject, versionId: string): Promise
       return { state: "failed", message: e instanceof Error ? e.message : "It couldn't go back to that version." };
     }
     const why = e instanceof Error ? e.message : "";
+    let note = "";
     try {
-      const { threadId } = await startUndoBuild(project, plan);
-      await admin.act({ action: "undo", id: project.id, versionId }).catch(() => null);
-      return {
-        state: "working",
-        threadId,
-        message: `GitHub couldn't do it from the website, so your PC is reverting ${plan.reverts.map((r) => r.number).join(", ")} now — live in a few minutes. (${why})`,
-      };
+      note = await undoOnPc(project, plan, step);
     } catch (pc) {
-      return {
-        state: "failed",
-        message: `${why} Your PC couldn't take it either: ${pc instanceof Error ? pc.message : "it didn't answer"}.`,
-      };
+      reportCaught(pc, "client-review/undo");
+      return { state: "failed", message: `The undo didn't go through. ${pc instanceof Error ? pc.message : "Your PC didn't answer."} (GitHub couldn't do it from the website either: ${why})` };
     }
+    try {
+      await admin.act({ action: "undo", id: project.id, versionId });
+    } catch (e2) {
+      reportCaught(e2, "client-review/undo-link");
+      return { state: "failed", message: `The site is back to ${plan.target.number}, but this list couldn't be updated. Press Undo again to finish it.` };
+    }
+    return { state: "done", message: note ? `Back to ${plan.target.number}. ${note}` : `Back to ${plan.target.number}. Your PC took ${plan.reverts.map((r) => r.number).join(", ")} back out and the site is live without ${plan.reverts.length === 1 ? "it" : "them"}.` };
   }
 }

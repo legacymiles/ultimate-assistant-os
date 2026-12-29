@@ -157,10 +157,10 @@ export type Finish =
   /** Built, but it printed no usable preview — say why, in its own words. */
   | { kind: "no-preview"; why: string; pr?: string }
   /**
-   * A quick edit made the change and stopped BEFORE committing: the owner looks
+   * The builder made the change and stopped BEFORE committing: the owner looks
    * at it on a preview, then presses Ship it or says what else to change.
    */
-  | { kind: "review"; what: string }
+  | { kind: "review"; what: string; /** The PC's checks still fail on it. */ failing?: boolean }
   | { kind: "failed"; why: string };
 
 /**
@@ -214,4 +214,18 @@ export function finishOf(phase: BuildPhase, view: ThreadView, shipped?: PublishS
   const after = /^\s*Preview:\s*none\b[^\n]*\n?([\s\S]*)$/im.exec(text);
   const why = (after?.[1] ?? "").trim().split("\n")[0] || "It finished without printing a preview address.";
   return { kind: "no-preview", why, ...(pr ? { pr } : {}) };
+}
+
+/**
+ * The same, for the page whose owner can press Ship it.
+ *
+ * A build that is ready but keeps failing the PC's checks is still the owner's
+ * to look at and decide on. Calling it "stopped" left throwing it away as the
+ * only button.
+ */
+export function finishForOwner(phase: BuildPhase, view: ThreadView, shipped?: PublishSummary | null): Finish {
+  const finish = finishOf(phase, view, shipped);
+  if (phase !== "unverified" || finish.kind !== "failed") return finish;
+  const what = /^\s*READY:\s*(\S.*)$/im.exec(view.turns.at(-1)?.text ?? "")?.[1].trim();
+  return what ? { kind: "review", what, failing: true } : finish;
 }

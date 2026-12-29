@@ -1127,7 +1127,7 @@ function BuildStatus({
     <div className="flex flex-wrap items-center gap-2 rounded-md bg-sky-500/10 px-2 py-1.5 text-[11.5px]">
       {build?.threadId ? (
         <>
-          <BuildThread threadId={build.threadId} liveUrl={p.appPath} onUseUrl={onUseUrl} />
+          <BuildThread threadId={build.threadId} name={p.name} liveUrl={p.appPath} onUseUrl={onUseUrl} />
           <StopBuild busy={stopping || busy === "cancelBuild"} onStop={stopBuild} />
           <a className="ml-auto text-accent underline" href={appLink}>
             Open in App Builder ↗
@@ -1338,10 +1338,12 @@ function StopBuild({ busy, onStop }: { busy: boolean; onStop: () => void }) {
  */
 function BuildThread({
   threadId,
+  name,
   liveUrl,
   onUseUrl,
 }: {
   threadId: string;
+  name: string;
   /** Where this version goes live once main deploys ("/apps/…" for the owner's apps). */
   liveUrl?: string;
   onUseUrl: (url: string) => void;
@@ -1436,7 +1438,7 @@ function BuildThread({
           onClick={async () => {
             setPushing(true);
             try {
-              const out = links.pr ? await shipThread(threadId, links.pr) : await pushThreadToMain(threadId);
+              const out = links.pr ? await shipThread(threadId, links.pr) : await pushThreadToMain(threadId, { name, appPath: liveUrl });
               setSaid(out.message);
               if (out.ok && liveUrl) onUseUrl(liveUrl);
             } finally {
@@ -1444,7 +1446,7 @@ function BuildThread({
             }
           }}
         >
-          {pushing ? "Merging…" : links.pr ? "Merge to live" : "Push to main"}
+          {pushing ? "Going live…" : links.pr ? "Merge to live" : "Ship it"}
         </button>
       )}
       {said && <span className="text-emerald-200">{said}</span>}

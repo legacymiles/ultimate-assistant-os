@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { emptyThread } from "@/lib/new-jarvis/harness/model";
 import type { ThreadView, ToolRow, Turn } from "@/lib/new-jarvis/harness/types";
-import { blockerAdvice, feedItems, finishOf, shortPath, standingOf, START_GRACE_MS, toolLine } from "./liveBuild";
+import { blockerAdvice, feedItems, finishForOwner, finishOf, shortPath, standingOf, START_GRACE_MS, toolLine } from "./liveBuild";
 
 function tool(over: Partial<ToolRow>): ToolRow {
   return { callId: "c1", name: "Read", title: "", kindOf: "read", path: "", command: "", status: "ok", output: "", at: 1, ...over };
@@ -219,5 +219,13 @@ describe("a quick edit waiting for the owner to look", () => {
     for (const state of ["held", "failed"] as const) {
       expect(finishOf("done", ready, { ...ship, state, why: "because" })).toEqual({ kind: "review", what: "purple" });
     }
+  });
+
+  it("keeps a build whose checks fail in front of the owner, marked as failing", () => {
+    expect(finishForOwner("unverified", ready)).toEqual({ kind: "review", what: "purple", failing: true });
+    expect(finishForOwner("unverified", ready, ship)).toEqual({ kind: "running" });
+    expect(finishForOwner("done", ready)).toEqual({ kind: "review", what: "purple" });
+    // It never said it was ready, so there is nothing to ship.
+    expect(finishForOwner("unverified", view([turn({ text: "I got stuck." })])).kind).toBe("failed");
   });
 });

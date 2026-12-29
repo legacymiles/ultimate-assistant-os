@@ -88,13 +88,13 @@ const FULL: Step[] = [
   { text: "Make the change", done: wrote },
   { text: "Test it", done: (t) => ran(t, /\b(vitest|npm\s+(run\s+)?test|tsc)\b/) },
   { text: "Check the design", done: (t) => ran(t, /design-check|JARVIS_DESIGN_CHECK|browser_take_screenshot/) },
-  { text: "Open the pull request", done: (t) => ran(t, /\bgh\s+pr\s+create\b/) },
-  { text: "Merge to main", done: (t) => ran(t, /\bgh\s+pr\s+merge\b/) },
+  // An edit stops here for the owner. A new website carries on and deploys.
+  { text: "Ready for you to look", done: (t, said) => READY.test(said) || ran(t, /\bgit\s+push\b/) },
 ];
 
 const LIVE = "Live on the site";
 
-/** The line a quick edit stops on, before anything is committed. */
+/** The line an edit stops on, before anything is committed. */
 export const READY = /^\s*READY:\s*\S/im;
 
 /** What it said it changed, from its newest `READY:` line. */

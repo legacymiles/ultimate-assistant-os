@@ -24,12 +24,16 @@ import { useBuild, type UseBuild } from "@/lib/app-builder/useBuild";
 import { waitedFor, type BuildRow } from "@/lib/client-review/building";
 import { publishBuilt, removeBuild, connectToPc } from "@/lib/client-review/buildHere";
 import { portal } from "@/lib/client-review/client";
-import { feedItems, finishOf, standingOf, type Finish, type Standing } from "@/lib/client-review/liveBuild";
+import { feedItems, finishForOwner, standingOf, type Finish, type Standing } from "@/lib/client-review/liveBuild";
 import { call } from "@/lib/new-jarvis/bridge";
 import { askedBefore } from "@/lib/new-jarvis/harness/families";
 import { harnessHref } from "@/lib/new-jarvis/harness/link";
 import { LiveActivity } from "../new-jarvis/LiveActivity";
 import { shipThread } from "@/lib/client-review/pushMain";
+import { HUB_ORIGIN } from "@/lib/client-review/apps";
+import { isShipWord, shipChange } from "@/lib/client-review/autoBuild";
+import { openChange } from "@/lib/client-review/changePreview";
+import { reportCaught } from "@/lib/site-errors/client";
 
 /** A watched build: quick enough to feel live, slow enough to leave the server alone. */
 const ROW_POLL_MS = 4_000;
@@ -50,14 +54,21 @@ export interface LiveBuild {
   useAddress: (url: string) => Promise<void>;
   stop: () => Promise<void>;
   stopping: boolean;
+  /** Ship it: the PC helper puts the change live. `sure` is the second yes. */
+  ship: (sure?: boolean) => Promise<void>;
+  shipping: boolean;
+  shipError: string;
 }
 
 export function useLiveBuild({
   token,
   active,
+  siteUrl = "",
   onDone,
 }: {
   token: string;
+  /** The live address, for a site that is not one of the owner's own apps. */
+  siteUrl?: string;
   /** A version is being built on this project. */
   active: boolean;
   /** The build landed (here or anywhere): reload the page's data. */
@@ -96,7 +107,7 @@ export function useLiveBuild({
   const threadId = active && row?.state === "building" ? row.threadId : undefined;
   const build = useBuild(threadId, true);
   const watching = Boolean(threadId);
-  const finish: Finish = watching ? finishOf(build.phase, build.view, build.summary?.publish) : { kind: "running" };
+  const finish: Finish = watching ? finishForOwner(build.phase, build.view, build.summary?.publish) : { kind: "running" };
   const standing = standingOf(active ? row : null);
   /** The pull request the build ended on — kept on the version, so Undo can revert it. */
   const finishPr = finish.kind === "publish" ? finish.pr : undefined;
@@ -141,7 +152,34 @@ export function useLiveBuild({
     }
   }, [row]);
 
+  const [shipping, setShipping] = useState(false);
+  const [shipError, setShipError] = useState("");
+  const what = finish.kind === "review" ? finish.what : "";
+  const accept = finish.kind === "review" && Boolean(finish.failing);
+  const { refresh } = build;
+  const ship = useCallback(
+    async (sure = false) => {
+      if (!row?.threadId) return;
+      setShipping(true);
+      setShipError("");
+      try {
+        const url = row.appPath ? `${HUB_ORIGIN}${row.appPath}` : siteUrl;
+        await shipChange({ threadId: row.threadId, name: row.name, what, url, sure, accept });
+        refresh();
+      } catch (e) {
+        reportCaught(e, "client-review/ship");
+        setShipError(e instanceof Error ? e.message : "Your PC didn't answer.");
+      } finally {
+        setShipping(false);
+      }
+    },
+    [row, siteUrl, what, accept, refresh],
+  );
+
   return {
+    ship,
+    shipping,
+    shipError,
     row,
     build,
     watching,
@@ -161,8 +199,11 @@ export function BuildFeed({
   number,
   since,
   owner,
+  review = false,
 }: {
   live: LiveBuild;
+  /** Draw the Ship it card here. Website Studio has its own, beside its preview. */
+  review?: boolean;
   /** "v3" */
   number: string;
   since: string;
@@ -369,6 +410,7 @@ export function BuildFeed({
           <button className="cr-btn small" onClick={live.retryPublish}>Try again</button>
         </div>
       )}
+      {review && owner && finish.kind === "review" && <ShipCard live={live} what={finish.what} failing={Boolean(finish.failing)} />}
       {finish.kind === "no-preview" && (
         <div className="cr-feed-end">
           <p>{finish.why}</p>
@@ -453,11 +495,59 @@ export function BuildFeed({
   );
 }
 
+/** The change is made and nothing is committed: look at it, then ship it. */
+function ShipCard({ live, what, failing }: { live: LiveBuild; what: string; failing: boolean }) {
+  const { build, row, shipping, shipError } = live;
+  const shipped = build.summary?.publish ?? null;
+  const held = shipped?.state === "held";
+  const [look, setLook] = useState<{ url?: string; error?: string; busy?: boolean }>({});
+  const open = async () => {
+    if (!row?.threadId) return;
+    setLook({ busy: true });
+    try {
+      setLook({ url: await openChange(row.threadId, row.appPath) });
+    } catch (e) {
+      reportCaught(e, "client-review/preview");
+      setLook({ error: e instanceof Error ? e.message : "Your PC didn't answer." });
+    }
+  };
+  return (
+    <div className="cr-feed-end" role="group" aria-label="Look at the change, then ship it">
+      <p>{what}</p>
+      {failing && !shipped && <p role="alert">Your PC&apos;s checks still fail on this. Watch in Jarvis shows which ones.</p>}
+      {shipped?.why && <p role="alert">{shipped.why}</p>}
+      {shipError && <p role="alert">{shipError}</p>}
+      {look.error && <p role="alert">The preview didn&apos;t start: {look.error}</p>}
+      <div className="cr-row">
+        {look.url ? (
+          <a className="cr-btn small ghost" href={look.url} target="_blank" rel="noreferrer">
+            Open the preview
+          </a>
+        ) : (
+          <button className="cr-btn small ghost" disabled={look.busy || shipping} onClick={() => void open()}>
+            {look.busy ? "Starting a preview…" : "Look at it first"}
+          </button>
+        )}
+        <button className="cr-btn small" disabled={shipping} onClick={() => void live.ship(held)}>
+          {shipping ? "Shipping…" : held || failing ? "Ship it anyway" : shipped ? "Try again" : "Ship it"}
+        </button>
+        {shipped?.pr && (
+          <a className="cr-link" href={shipped.pr} target="_blank" rel="noreferrer">
+            See it on GitHub
+          </a>
+        )}
+      </div>
+    </div>
+  );
+}
+
 /** Talk to the build while it runs — where the compose box would be. */
 export function BuildSteer({ live }: { live: LiveBuild }) {
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
-  const busy = live.finish.kind !== "running" || !live.watching;
+  // Ready to look at is not finished: anything typed is more to change.
+  const review = live.finish.kind === "review";
+  const busy = (live.finish.kind !== "running" && !review) || !live.watching;
   // The hub's voice (components/voice): talk to the build while it runs, and
   // hear its answer — or the gate it stopped at — when the turn finishes.
   const viewRef = useRef(live.build.view);
@@ -479,7 +569,8 @@ export function BuildSteer({ live }: { live: LiveBuild }) {
   const send = async () => {
     if (!text.trim() || sending) return;
     setSending(true);
-    await live.build.say(text.trim());
+    if (review && isShipWord(text)) await live.ship();
+    else await live.build.say(text.trim());
     setText("");
     setSending(false);
   };
@@ -495,7 +586,7 @@ export function BuildSteer({ live }: { live: LiveBuild }) {
             void send();
           }
         }}
-        placeholder={busy ? "The build has finished." : "Tell Claude Code something while it works…"}
+        placeholder={busy ? "The build has finished." : review ? "What else should change? Or press Ship it." : "Tell Claude Code something while it works…"}
         rows={2}
         maxLength={MAX_PROMPT_CHARS}
         disabled={busy}

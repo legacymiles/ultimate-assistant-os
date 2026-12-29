@@ -139,28 +139,3 @@ export function shotFor(versions: ReviewVersion[], v: ReviewVersion): string {
     .sort((a, b) => n(a) - n(b))[0];
   return next?.beforeImage ?? "";
 }
-
-/** The brief for the PC when GitHub would not do the revert itself. */
-export function revertBrief(plan: UndoPlan, live: string): string {
-  const prs = plan.reverts.map((r) => `- ${r.number}: ${r.prUrl}`).join("\n");
-  return [
-    "<task>",
-    `Undo: put ${plan.target.number} of this website back by reverting these merged pull requests on main, newest first:`,
-    prs,
-    "</task>",
-    "<speed>",
-    "This is an undo, not a build. No skills, no tests beyond the typecheck, no dev server, no screenshots.",
-    "Keep a TodoWrite list of 3-5 items.",
-    "</speed>",
-    "<how_to_finish_here>",
-    "Your worktree is ALREADY reset to `origin/main`. Do not rebase, reset or fetch before you start.",
-    "1. For each pull request, newest first: `gh pr view <url> --json mergeCommit -q .mergeCommit.oid`, then `git revert --no-edit <sha>` (add `-m 1` if git says it is a merge).",
-    "2. `npx tsc -p tsconfig.json --noEmit` once. Never run `npm install` in this folder.",
-    `3. Push the branch, then \`gh pr create --base main --title "Undo: back to ${plan.target.number}" --body "Reverts ${plan.reverts.map((r) => r.prUrl).join(" ")}"\` and straight away \`gh pr merge <number> --squash --delete-branch\`. Do not wait for checks.`,
-    "4. End your final message with exactly two lines:",
-    "PR: <the pull request url>",
-    `Preview: ${live}`,
-    "If a revert conflicts and you cannot resolve it cleanly, stop, say which one, and end with `Preview: none`.",
-    "</how_to_finish_here>",
-  ].join("\n");
-}
