@@ -16,6 +16,7 @@
 import type { StructureLabel } from "../audio/music-map";
 import type { FxUse } from "../direction/edl";
 import type { CompositionId, RenderingStyleId } from "../taxonomy";
+import type { VfxStyle } from "../vfx/styles";
 
 export type PresetStatus =
   | "researching"
@@ -178,6 +179,9 @@ export interface DirectorPreset {
 
   history: PresetChange[];
   tests: PresetTest[];
+
+  /** Set on a VFX editing style: what the viewer sees and the recipe that makes it. Director styles have none. */
+  vfxStyle?: VfxStyle;
 }
 
 export interface PresetChange {

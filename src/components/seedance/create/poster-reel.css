@@ -1,0 +1,59 @@
+/* Step 1's opening: the audio on the left, the style posters running past on the right. */
+.mvc:has(.mvs1) { overflow-x: clip; }
+.mvs1 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.02fr); gap: 56px; align-items: center; }
+.mvs1 .mvw-kicker, .mvs1 .mvw-lede, .mvs1 .mvc-title { text-align: left; margin-left: 0; margin-right: 0; }
+.mvs1 .mvc-title { width: auto; max-width: none; padding: 0; text-indent: 0; }
+.mvs1 .mvw-kicker { margin-top: 0; }
+.mvs1 .mvw-next { justify-content: flex-start; }
+.mvs1 .mvw-drop { min-height: 230px; margin-top: 26px; }
+
+.mvr {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; height: min(700px, calc(100dvh - 190px)); min-height: 520px;
+  overflow: hidden; transform: perspective(1500px) rotateY(-11deg) scale(1.03); transform-origin: 0 50%;
+  -webkit-mask-image: linear-gradient(transparent, #000 14%, #000 86%, transparent); mask-image: linear-gradient(transparent, #000 14%, #000 86%, transparent);
+}
+.mvr-col { --gap: 14px; min-width: 0; height: 100%; padding: 0; }
+/* Named here because Tailwind did not emit the Marquee's vertical utility for this page. */
+@media (prefers-reduced-motion: no-preference) { .mvr-col > div { animation-name: marquee-vertical; animation-duration: var(--duration); animation-timing-function: linear; animation-iteration-count: infinite; } }
+.mvr-card {
+  position: relative; display: block; width: 100%; aspect-ratio: 4 / 5; padding: 0; overflow: hidden; border: 1px solid rgba(255, 255, 255, .12); border-radius: 16px;
+  background: #171232; color: #fff; font: inherit; text-align: left; cursor: pointer; transition: border-color .3s, box-shadow .3s;
+}
+.mvr-card::after { content: ""; position: absolute; inset: 34% 0 0; background: linear-gradient(transparent, rgba(6, 5, 12, .94) 74%); }
+.mvr-card img, .mvr-card video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+.mvr-card b { position: absolute; z-index: 1; inset: auto 14px 14px; font-family: var(--font-h3-serif, Georgia, serif); font-size: clamp(20px, 1.75vw, 27px); font-weight: 400; line-height: 1.02; letter-spacing: -.01em; }
+.mvr-card:hover { border-color: #ff4d9d; box-shadow: 0 18px 50px rgba(255, 77, 157, .35); }
+
+/* The page's own claim, shown: the beam crosses the song, and at the drop the wall takes the hit. */
+.mvw-wave { position: relative; display: flex; align-items: center; justify-content: center; gap: 4px; width: min(420px, 100%); height: 74px; }
+.mvw-wave i { flex: 1 1 0; max-width: 6px; border-radius: 3px; background: #8b8fff; opacity: .75; }
+.mvw-wave .is-drop { height: 100% !important; background: #ff4d9d; opacity: 1; box-shadow: 0 0 18px #ff4d9d; }
+.mvw-wave::after { content: ""; position: absolute; inset: -6px auto -6px 0; width: 2px; border-radius: 2px; background: #fff; box-shadow: 0 0 14px 3px rgba(0, 202, 224, .7); opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .mvw-wave::after { animation: mvw-beam 5s linear infinite; }
+  .mvw-drop:hover .mvw-wave i { animation: mvw-eq .5s ease-in-out infinite alternate; }
+  .mvs1:has(.mvw-wave) .mvr-card img { animation: mvr-hit 5s linear infinite; }
+}
+@keyframes mvw-beam { from { left: 0; opacity: 1; } 96% { opacity: 1; } to { left: 100%; opacity: 0; } }
+@keyframes mvr-hit { 0%, 60.9% { filter: none; transform: none; } 61.5% { filter: brightness(1.55) saturate(1.25); transform: scale(1.07); } 72%, 100% { filter: none; transform: none; } }
+@media (min-width: 1001px) {
+  .mvc:has(.mvs1) .mvw-rail { justify-content: flex-start; width: min(1320px, 100%); margin-inline: auto; padding: 0; }
+  .mvc:has(.mvs1) .pgr { width: 100%; margin-inline: 0; }
+}
+
+@media (max-width: 1000px) {
+  .mvs1 { grid-template-columns: minmax(0, 1fr); gap: 26px; }
+  .mvs1 .mvw-kicker, .mvs1 .mvw-lede, .mvs1 .mvc-title { text-align: center; margin-left: auto; margin-right: auto; }
+  .mvs1 .mvw-kicker { margin-top: 26px; }
+  .mvs1 .mvw-next { justify-content: center; }
+  .mvs1 .mvw-drop { min-height: 200px; margin-top: 20px; }
+  .mvr { height: 380px; min-height: 0; margin: 0 -16px; padding: 0 16px; gap: 10px; transform: none; }
+  .mvr-col { --gap: 10px; }
+  .mvr-card { border-radius: 12px; }
+  .mvr-card b { inset: auto 9px 10px; font-size: 18px; }
+}
+
+/* The song map's section names: gone when their block is too narrow, never cut mid-letter. */
+.mvw-strip i { container-type: inline-size; }
+.mvw-strip i s { right: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@container (max-width: 66px) { .mvw-strip i s { display: none; } }

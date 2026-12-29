@@ -17,6 +17,7 @@
 // of the event they sit on.
 // ---------------------------------------------------------------------------
 
+import type { FilmColour } from "../vfx/colour";
 import type { AspectRatio } from "@/lib/studio/storyboard";
 import type { CompositionId, RenderingStyleId } from "../taxonomy";
 
@@ -80,9 +81,33 @@ export interface EdlEvent {
   layer?: Layer;
   /** How this event arrives from the one before. Absent = hard cut. */
   transitionIn?: Transition;
+  /** Compositor effects on this shot, and the two-shot effect that joins it to the one before. */
+  vfx?: VfxUse[];
+  vfxIn?: { id: string; technique: string; intensity: number };
   composition: CompositionId;
+  /** Set on a cutaway: the slot whose picture it covers, so the original can come back. */
+  covers?: number;
   /** What in the music put this event here. Shown on the board; never empty. */
   reason: string;
+}
+
+/**
+ * One effect the PC's compositor lays into this shot (tools/studio-bridge/vfx).
+ * Unlike `fx` above, which are ffmpeg filters over the whole frame, these know
+ * where the performer, the lights and the camera are. Written by vfx/plan.ts.
+ */
+export interface VfxUse {
+  /** The effect the compositor runs. */
+  id: string;
+  /** The technique it belongs to (vfx/techniques.ts), for the receipt. */
+  technique: string;
+  intensity: number;
+  /** Seconds into the event. */
+  fromSec: number;
+  toSec: number;
+  params?: Record<string, string | number | boolean>;
+  /** Index of another event whose picture this one shows (a memory, a tear). */
+  with?: number;
 }
 
 /** A finishing layer over a stretch of the film (grain, leak, letterbox…). */
@@ -127,6 +152,8 @@ export interface Edl {
   grades: GradeUse[];
   overlays: OverlayUse[];
   text: TextLayer[];
+  /** One colour for the whole film (vfx/colour.ts). Absent = the cut as its style grades it. */
+  colour?: FilmColour;
 }
 
 /** Coverage the EDL cuts from — what a slot is and how long its clip runs. */

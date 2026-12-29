@@ -14,7 +14,7 @@
 // disabled — the only list a production UI may offer.
 // ---------------------------------------------------------------------------
 
-import { BUILT_IN_PRESETS } from "./library";
+import { BUILT_IN_PRESETS, builtInById } from "./library";
 import { CANDIDATE_PRESETS } from "./candidates";
 import type { DirectorPreset, PresetStatus } from "./types";
 
@@ -53,7 +53,7 @@ export function publishedPresets(state: PresetState): DirectorPreset[] {
 }
 
 export function presetById(state: PresetState, id: string): DirectorPreset | undefined {
-  return allPresets(state).find((p) => p.id === id);
+  return allPresets(state).find((p) => p.id === id) ?? builtInById(id);
 }
 
 function write(state: PresetState, next: DirectorPreset): PresetState {

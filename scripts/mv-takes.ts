@@ -26,6 +26,7 @@ import { momentsOf } from "../src/lib/seedance/direction/energy";
 import { BUILT_IN_PRESETS } from "../src/lib/seedance/presets/library";
 import { planFootage, type FootageClip } from "../src/lib/seedance/create/footage";
 import { judgeTake, pickTakes } from "../src/lib/seedance/create/takes";
+import { measure } from "./mv-measure";
 import { rankForSong, songFeel } from "../src/lib/seedance/create/styleWall";
 
 const arg = (n: string, d = "") => {
@@ -36,27 +37,6 @@ const FF = process.env.FFMPEG_PATH || "ffmpeg";
 const BRIDGE = arg("bridge", "http://127.0.0.1:42010");
 const OUT = arg("out", "mv-takes-out");
 const STEP = 0.5;
-
-/** Per-half-second motion of a clip: mean |Δ| of 64×36 grey frames, 0–1. */
-export function measure(file: string): { durationSec: number; motion: number[]; portrait: boolean } {
-  const probe = spawnSync("ffprobe", ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height:format=duration", "-of", "json", file], { encoding: "utf8" });
-  const j = JSON.parse(probe.stdout || "{}");
-  const durationSec = Number(j.format?.duration) || 0;
-  const w = Number(j.streams?.[0]?.width) || 16;
-  const h = Number(j.streams?.[0]?.height) || 9;
-  const W = 64;
-  const H = 36;
-  const r = spawnSync(FF, ["-v", "error", "-i", file, "-vf", `fps=${1 / STEP * 2},scale=${W}:${H},format=gray`, "-f", "rawvideo", "-"], { maxBuffer: 1 << 28 });
-  const buf = r.stdout as Buffer;
-  const n = Math.floor(buf.length / (W * H));
-  const motion: number[] = [];
-  for (let k = 0; k + 1 < n; k += 2) {
-    let sum = 0;
-    for (let p = 0; p < W * H; p++) sum += Math.abs(buf[(k + 1) * W * H + p] - buf[k * W * H + p]);
-    motion.push(sum / (W * H) / 255);
-  }
-  return { durationSec, motion, portrait: h > w };
-}
 
 async function upload(file: string): Promise<string> {
   const res = await fetch(`${BRIDGE}/clip?name=${encodeURIComponent(basename(file))}`, { method: "POST", body: readFileSync(file), headers: { "Content-Type": "application/octet-stream" } });
@@ -127,7 +107,7 @@ async function main() {
   const intensity = Number(arg("intensity", "1"));
   for (const p of styles) {
     const plan = planFootage(map, p, clips);
-    const d = recut({ map, preset: p, title: "Paper City", aspectRatio: "16:9", intensity }, plan.slots);
+    const d = recut({ map, preset: p, title: arg("title", "My song"), aspectRatio: "16:9", intensity }, plan.slots);
     const j = judgeTake(d, map, plan.sources, p);
     console.log(`\n${p.id} — ${p.name}: ${d.edl.events.length} cuts, judge ${j.score}/10`);
     for (const part of j.parts) console.log(`  ${part.name.padEnd(22)} ${String(part.score).padStart(4)}  ${part.measured}`);

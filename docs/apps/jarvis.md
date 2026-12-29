@@ -159,6 +159,25 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
   the long form. "Edit my baby no scroll app" names the app before anything starts.
 - **Mockups open over the chat (Dec 28 2026)** — `show_mockups` opens the three coded looks for an
   edit; "Build this one" sends the pick back to the conversation, which starts the build.
+  A plain "make the X in <app> bigger" opens them by rule, no model asked (`brain/frontDoor.ts`): on
+  the live chat a free model skipped the board and searched the whole C: drive for the app instead.
+  A signed-in page is photographed as this tab sees it, not as the login page.
+- **A build no longer stops at its own edits (Dec 28 2026)** — the builder's patch tool is judged on
+  every file it names: inside the build's own copy it goes ahead, anywhere else (or unreadable) it
+  asks, and an unattended 24/7 run refuses it. Neither gate knew the tool before, so a live build and
+  a 22-minute unattended run both ended with nothing changed.
+- **"Ready for you" means checked (Dec 29 2026)** — a chat build that stops on READY is checked first
+  (`checkReady`): typecheck, related tests, the app's page and the design check, with failures sent
+  back for repair, and only then is the owner asked to look. The checks put `tsconfig.json` back.
+- **Put it live is done by the PC helper (Dec 29 2026)** — `tools/jarvis-bridge/harness-publish.mjs`,
+  route `/harness/publish`. On the owner's second press it saves the change, merges in the newest
+  site, remakes the records, opens and merges the pull request, then waits until the site is really
+  updated. The builder never touches git. Only work that passed its checks (or was accepted) goes. It
+  never publishes key files, and asks once more when the change reaches past the page (packages,
+  workflows, the helper itself) or would carry other work that never went live. "Live" is only said
+  when the site's own build succeeded.
+- **Stop stops the PC too (Dec 28 2026)** — Stop ends the turn at once and ends the command it was
+  running on the PC (`/shell/stop`), including whatever that command had started.
 - **No faces, no side profile (Dec 28 2026)** — owner: "remove the profile from the side i never
   added that. u can remove all the faces and face panels in the chats in all apps". Each chat keeps
   one voice button with Talk / Stop and a Voice menu (`components/voice/ChatVoiceButton.tsx`). It
@@ -2368,6 +2387,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `NEXT_PUBLIC_IPHONE_SETUP_VIDEO` — `src/components/new-jarvis/IphoneGuide.tsx`
 - `NEXT_PUBLIC_JARVIS_BUILD_HARNESS` — `src/lib/new-jarvis/harness/choice.ts`
 - `NEXT_PUBLIC_RELEASE` — `src/app/api/site-errors/autofile/route.ts`, `src/components/new-jarvis/SiteErrors.tsx` +2 more
+- `NEXT_PUBLIC_STUDIO_BRIDGE_URL` — `src/lib/studio/render.ts`
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY` — `src/lib/new-jarvis/server/requestsAuth.ts`
 - `NEXT_PUBLIC_SUPABASE_URL` — `src/lib/new-jarvis/server/requestsAuth.ts`
 - `OPENROUTER_API_KEY` — `src/lib/jarvis/server/embed.ts`
@@ -2472,6 +2492,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `src/lib/new-jarvis/bench.test.ts`
 - `src/lib/new-jarvis/board.test.ts`
 - `src/lib/new-jarvis/brain/brain.test.ts`
+- `src/lib/new-jarvis/brain/frontDoor.test.ts`
 - `src/lib/new-jarvis/breath.test.ts`
 - `src/lib/new-jarvis/bridge.test.ts`
 - `src/lib/new-jarvis/browserFast.test.ts`

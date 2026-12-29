@@ -23,6 +23,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { SUBSCRIPTION_PREFIX } from "@/lib/client-review/models";
 import { isSubscription } from "@/lib/new-jarvis/chatModels";
 import { readChatModel } from "@/lib/new-jarvis/useChatModel";
+import { reportCaught } from "@/lib/site-errors/client";
 import { cleanMockupHtml, CODED_SYSTEM, codedKey, codedUser, trimMarkup, type CodedRequest } from "./coded";
 import type { Device } from "./types";
 
@@ -346,8 +347,76 @@ const SHOT_SIZE: Record<Device, { width: number; height: number }> = {
  * what Claude looks at to recreate it. "" when it can't, which only means the
  * board shows no before picture; it never blocks the lanes.
  */
-export function photographPage(url: string, device: Device): Promise<string> {
-  return shot({ url, ...SHOT_SIZE[device] });
+export async function photographPage(url: string, device: Device): Promise<string> {
+  const own = typeof window !== "undefined" && new URL(url, window.location.href).origin === window.location.origin;
+  if (!own) return shot({ url, ...SHOT_SIZE[device] });
+  // The hub's own pages sit behind a sign-in the PC's headless browser does not
+  // have, so photographing the address gave the LOGIN page, and the mockups
+  // were drawn from that. This tab is signed in: open the page here, and hand
+  // the PC the finished page to photograph. No picture beats the wrong picture.
+  try {
+    const html = await renderedPage(url, device);
+    return html ? await shot({ html, base: window.location.origin, ...SHOT_SIZE[device] }) : "";
+  } catch (e) {
+    reportCaught(e, "mockup/photograph-own-page");
+    return "";
+  }
+}
+
+/** One of the hub's own pages, as this signed-in tab draws it, with nothing left that can run. */
+async function renderedPage(url: string, device: Device): Promise<string> {
+  const { width, height } = SHOT_SIZE[device];
+  const frame = document.createElement("iframe");
+  frame.setAttribute("aria-hidden", "true");
+  frame.tabIndex = -1;
+  frame.style.cssText = `position:fixed;left:-${width + 100}px;top:0;width:${width}px;height:${height}px;border:0;pointer-events:none`;
+  try {
+    await new Promise<void>((done, fail) => {
+      const late = setTimeout(() => fail(new Error("The page took too long to open for its picture.")), 25_000);
+      frame.onload = () => {
+        clearTimeout(late);
+        done();
+      };
+      frame.src = url;
+      document.body.appendChild(frame);
+    });
+    // The app draws itself after load: wait until its words stop changing.
+    let last = "";
+    for (let i = 0; i < 12; i += 1) {
+      await new Promise((r) => setTimeout(r, 700));
+      const now = frame.contentDocument?.body?.innerText.trim() ?? "";
+      if (now.length > 40 && now === last) break;
+      last = now;
+    }
+    const doc = frame.contentDocument;
+    if (!doc?.body || /^\/login\b/.test(frame.contentWindow?.location.pathname ?? "")) return "";
+    return stillPage(doc);
+  } finally {
+    frame.remove();
+  }
+}
+
+/** A page as still HTML: its look, none of its scripts, and what was typed in it left out. */
+export function stillPage(doc: Document): string {
+  const copy = doc.documentElement.cloneNode(true) as HTMLElement;
+  copy.querySelectorAll("script, noscript, iframe, object, embed, link[rel=preload], link[rel=modulepreload], meta[http-equiv], base").forEach((n) => n.remove());
+  // Styles a script added live only in memory, so they are written out.
+  const added = [...doc.styleSheets]
+    .filter((s) => !s.href && (s.ownerNode as Element | null)?.textContent?.trim() === "")
+    .map((s) => {
+      try {
+        return [...s.cssRules].map((r) => r.cssText).join("\n");
+      } catch {
+        return ""; // another site's sheet: unreadable by design, and linked anyway
+      }
+    })
+    .join("\n");
+  if (added) {
+    const style = doc.createElement("style");
+    style.textContent = added;
+    copy.querySelector("head")?.appendChild(style);
+  }
+  return `<!doctype html>${copy.outerHTML}`;
 }
 
 /** A picture of a written mockup, for a builder that wants an image to hold to. "" when the PC can't take one. */

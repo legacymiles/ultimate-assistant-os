@@ -75,7 +75,7 @@ export const SKIPPED = {
     "inspire:builder:v1", "inspire_collections", "inspire_images", "inspire_library", "inspire_usage",
     "styleprint_drafts", "styleprint_favorites", "styleprint_follows", "styleprint_generations",
     "styleprint_refs", "styleprint_reports", "styleprint_usage", "styleprints",
-    "mv-create:v1", "mv-handoff:v1", "mv-presets:v1", "seedance-chat:v1", "seedance-studio:v3",
+    "mv-create:v1", "mv-handoff:v1", "mv-my-styles:v1", "mv-presets:v1", "seedance-chat:v1", "seedance-studio:v3",
     "smart-shot:v1", "music-classified:v1", "src/lib/dance-studio/server/library.ts",
     "src/lib/studio3d/store.ts", "src/lib/video-studio/server/store.ts", "src/lib/mp3-download/server/bridge.ts",
     "src/lib/studio/server/cardVersions.ts",

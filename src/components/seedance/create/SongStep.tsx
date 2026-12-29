@@ -14,6 +14,20 @@ import { useRef, useState } from "react";
 import type { MusicMap, StructureLabel } from "@/lib/seedance/audio/music-map";
 import { BorderBeam } from "@/components/magicui/border-beam";
 import { NumberTicker } from "@/components/magicui/number-ticker";
+import { Icon } from "../../icons";
+import { PageRail } from "../PageRail";
+import { PosterReel } from "./PosterReel";
+
+const CAN_DO = [
+  { icon: <Icon.Waveform />, name: "Cut to your audio", line: "The beat, the drops and the quiet parts decide every cut." },
+  { icon: <Icon.Film />, name: "Use your own videos", line: "Add as many clips as you like. They stay on your own devices." },
+  { icon: <Icon.Sparkles />, name: "30 VFX editing styles", line: "Watch each one play before you pick it." },
+  { icon: <Icon.Eye />, name: "Copy an edit you love", line: "Drop that video in and it becomes a style of your own." },
+];
+
+/** The shape of a song: a quiet open, a build, a drop at bar 30, a breath and an outro. */
+const WAVE = Array.from({ length: 48 }, (_, i) => Math.round((i < 14 ? 18 : i < 29 ? 24 + (i - 14) * 2.6 : i < 40 ? 88 : 34 - (i - 40) * 2.4) * (0.62 + 0.38 * Math.abs(Math.sin(i * 2.3)))));
+const DROP = 29;
 
 const LABEL_HUE: Partial<Record<StructureLabel, string>> = {
   intro: "#7a7298",
@@ -44,6 +58,8 @@ interface Props {
   onFile: (f: File) => void;
   onNext: () => void;
   onSkip: () => void;
+  /** A poster was pressed: open that style on step 2. */
+  onOpenStyle: (id: string) => void;
 }
 
 /**
@@ -54,7 +70,7 @@ const PLAIN_PART: Partial<Record<StructureLabel, string>> = { chorus: "peak", dr
 
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
-export function SongStep({ song, analysing, error, onFile, onNext, onSkip }: Props) {
+export function SongStep({ song, analysing, error, onFile, onNext, onSkip, onOpenStyle }: Props) {
   const input = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
   const sections = song?.map.sections ?? [];
@@ -62,11 +78,13 @@ export function SongStep({ song, analysing, error, onFile, onNext, onSkip }: Pro
 
   return (
     <section className="mvw-step" aria-labelledby="mvw-song-h">
+      <div className="mvs1">
+      <div>
       <p className="mvw-kicker">Step 1 of 3</p>
       <h1 id="mvw-song-h" className="mvc-title mvw-h">
         Start with your <em>audio</em>
       </h1>
-      <p className="mvw-lede">A song gets the most out of it, but any audio works — a voice-over, a podcast, a speech, ambient sound, a sound effect. Every style is cut to it: the beat and the drops if it has them, the energy and the pauses if it doesn't. Measured right here in your browser; nothing is uploaded.</p>
+      <p className="mvw-lede">Drop in a song, a voice-over, a podcast, any sound. Your video is cut to its beat and its drops, or to its energy and pauses. It is measured here in your browser and never uploaded.</p>
 
       <button
         type="button"
@@ -87,21 +105,21 @@ export function SongStep({ song, analysing, error, onFile, onNext, onSkip }: Pro
           if (f) onFile(f);
         }}
       >
-        <BorderBeam size={260} duration={8} colorFrom="#e8a33d" colorTo="#00cae0" borderWidth={1.5} className="mvc-beam" data-component="@magicui/border-beam" />
+        <span className="mvw-beam" data-component="@magicui/border-beam"><BorderBeam size={260} duration={8} colorFrom="#e8a33d" colorTo="#00cae0" borderWidth={1.5} className="mvc-beam" /></span>
         {!song && !analysing && (
           <>
-            <span className="mvw-drop-ic" aria-hidden="true">
-              <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M9 18V5l11-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="17" cy="16" r="3" /></svg>
-            </span>
-            <b>Drop a song — or any audio</b>
-            <span>or click to choose · MP3, WAV, M4A, FLAC, OGG, AAC · a video's sound works too</span>
+            {/* A song with its drop marked. The beam reaches the drop at the moment the posters flash. */}
+            <span className="mvw-wave" aria-hidden="true">{WAVE.map((h, i) => <i key={i} className={i === DROP ? "is-drop" : ""} style={{ height: `${h}%` }} />)}</span>
+            <b>Drop a song, or any audio</b>
+            <span className="mvw-choose" data-primary>Choose audio</span>
+            <span>MP3, WAV, M4A, FLAC, OGG or AAC. A video&apos;s sound works&nbsp;too.</span>
           </>
         )}
         {analysing && (
           <>
             <span className="mvw-eq" aria-hidden="true">{Array.from({ length: 18 }, (_, i) => <i key={i} style={{ animationDelay: `${(i % 6) * 0.11}s` }} />)}</span>
             <b>Listening…</b>
-            <span>The beat, the sections and the big moments — a few seconds.</span>
+            <span>The beat, the sections and the big moments. A few seconds.</span>
           </>
         )}
         {song && !analysing && (
@@ -129,7 +147,7 @@ export function SongStep({ song, analysing, error, onFile, onNext, onSkip }: Pro
               ))}
             </span>
             <span className="mvw-small">
-              {song.words === "listening" ? "Hearing the words in the background…" : song.words === "heard" ? "Words heard — the plan will follow them." : song.beat ? "No words heard — styles still cut to the music." : "No words heard — styles cut to the sound itself."}{song.beat ? "" : " No steady beat — styles cut to its energy and pauses instead."} Click to change it.
+              {song.words === "listening" ? "Hearing the words in the background…" : song.words === "heard" ? "Words heard: the plan will follow them." : song.beat ? "No words heard: styles still cut to the music." : "No words heard: styles cut to the sound itself."}{song.beat ? "" : " No steady beat: styles cut to its energy and pauses instead."} Click to change it.
             </span>
           </span>
         )}
@@ -141,15 +159,19 @@ export function SongStep({ song, analysing, error, onFile, onNext, onSkip }: Pro
       )}
 
       <div className="mvw-next">
-        <button type="button" className="mvc-go mvw-cta" onClick={onNext} disabled={analysing}>
+        <button type="button" className={song ? "mvc-go mvw-cta" : "mvc-ghost mvw-cta"} data-primary={song ? true : undefined} onClick={onNext} disabled={analysing}>
           {song ? "Pick a VFX editing style →" : "Pick a VFX editing style first →"}
         </button>
         {!song && (
           <button type="button" className="mvc-ghost" onClick={onSkip}>
-            Skip — just chat
+            Skip, just chat
           </button>
         )}
       </div>
+      </div>
+      <PosterReel onOpen={onOpenStyle} />
+      </div>
+      <PageRail page="music-video-studio" items={CAN_DO} />
       <input ref={input} type="file" accept="audio/*,video/*,.mp3,.wav,.m4a,.flac,.ogg,.opus,.aac,.webm,.mp4,.mov" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) onFile(f); e.target.value = ""; }} />
     </section>
   );

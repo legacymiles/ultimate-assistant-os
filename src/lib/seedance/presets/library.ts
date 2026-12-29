@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// The first eight director presets.
+// The built-in style list, and the retired first eight.
 //
 // Each one was built by studying how working music-video directors use the
 // grammar — lens, light, rhythm, the relationship between the cut and the
@@ -11,6 +11,7 @@
 // fails on a typo — and every "post" one is rendered for real by the bridge.
 // ---------------------------------------------------------------------------
 
+import { VFX_STYLES } from "../vfx/styles";
 import { DIRECTOR_STYLES } from "./directors";
 import type { DirectorPreset } from "./types";
 
@@ -18,7 +19,13 @@ const CREATED = "2026-12-02";
 const base = { version: 1, createdAt: CREATED, status: "approved" as const, history: [], tests: [] };
 
 /** The first eight, written by hand (2026-12-02). */
-export const ORIGINAL_PRESETS: DirectorPreset[] = [
+/**
+ * RETIRED 2026-12-27. The first eight, generic, editing styles. The 30 VFX
+ * editing styles (vfx/styles.ts) took their place on the wall, by the owner's
+ * order. They are offered nowhere; they stay readable by id only so a project
+ * or a mix saved with one still opens and re-renders the way it was made.
+ */
+export const RETIRED_PRESETS: DirectorPreset[] = [
   {
     ...base,
     id: "larger-than-life",
@@ -592,8 +599,12 @@ export const ORIGINAL_PRESETS: DirectorPreset[] = [
 ];
 
 /**
- * Every built-in style: the first eight plus the 32 director styles in
- * directors.ts (2026-12-24). One list, so the picker, the mixer, the chat brief
+ * Every built-in style on offer: the 30 VFX editing styles, then the 32 music
+ * video director styles, which are their own collection and are untouched by
+ * the 2026-12-27 replacement. One list, so the picker, the mixer, the chat brief
  * and the server-side lookup all see the same library.
  */
-export const BUILT_IN_PRESETS: DirectorPreset[] = [...ORIGINAL_PRESETS, ...DIRECTOR_STYLES];
+export const BUILT_IN_PRESETS: DirectorPreset[] = [...VFX_STYLES, ...DIRECTOR_STYLES];
+
+/** A built-in by id, including the retired ones. For opening saved work, never for a list. */
+export const builtInById = (id: string): DirectorPreset | undefined => BUILT_IN_PRESETS.find((p) => p.id === id) ?? RETIRED_PRESETS.find((p) => p.id === id);

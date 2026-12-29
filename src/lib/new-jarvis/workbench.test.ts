@@ -146,7 +146,7 @@ describe("startWork", () => {
     expect(out.branch).toBe("jarvis-x");
     expect(calls[0][0]).toBe("harness/list");
     expect(calls[1][0]).toBe("harness/start");
-    expect(calls[1][1]).toMatchObject({ harness: "jarvis", repo: "C:\\repo", laneWrites: true, trust: "trusted", durable: true });
+    expect(calls[1][1]).toMatchObject({ harness: "jarvis", repo: "C:\\repo", laneWrites: true, trust: "trusted", durable: true, checkReady: true });
     // What a restart resumes from is exactly what was said.
     expect(calls[1][1].brief).toBe(calls[2][1].text);
     expect(calls[2][0]).toBe("harness/say");

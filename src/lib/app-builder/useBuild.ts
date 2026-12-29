@@ -195,7 +195,8 @@ export function useBuild(threadId: string | undefined, paired: boolean): UseBuil
     }
   }, [threadId]);
 
-  const checking = summary?.verify?.state === "checking";
+  // Going live is the PC working too, long after the agent has stopped.
+  const checking = summary?.verify?.state === "checking" || summary?.publish?.state === "working";
   useEffect(() => {
     if (!threadId || !paired) return;
     let stopped = false;

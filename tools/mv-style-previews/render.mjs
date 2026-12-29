@@ -8,8 +8,8 @@
 // cut down to the hook — about ten seconds from the first chorus — and rendered
 // by tools/studio-bridge/edit.mjs over that style's three stills (draw.mjs),
 // each still given slow camera life first so the edit has motion to work with.
-// The song's own ten seconds are laid underneath, so the preview is the style
-// cutting to real music: same pacing, transitions, VFX and grade the film gets.
+// The cuts land on the test song, and the published clip carries no sound: a
+// real song is not ours to put on a public page. Same pacing,
 //
 // Writes public/seedance/styles/<id>.mp4 (muted-autoplay friendly, ~640px) and
 // <id>.webp (the poster, a frame from the preview).
@@ -25,7 +25,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(here, "..", "..");
 const arg = (n, d = "") => { const i = process.argv.indexOf(`--${n}`); return i > 0 ? process.argv[i + 1] : d; };
 const ROOT = arg("root", "C:/dev/music-video-studio/style-previews");
-const SONG = arg("song", "C:/dev/music-video-studio/demo/song/paper-city.mp3");
+const SONG = arg("song", "C:/dev/music-video-studio/test-footage/songs/weekend-jai-wolf-remix.mp3");
 const OUT = join(REPO, "public", "seedance", "styles");
 const only = arg("only") ? new Set(arg("only").split(",")) : null;
 const FF = process.env.FFMPEG_PATH || "ffmpeg";
@@ -128,7 +128,7 @@ for (const id of ids) {
   const t = Date.now();
   const { file, warnings } = await renderEdit({ edl: cut.edl, sources, coverage: slotCoverage, soundtrack: song, dir: join(job, "edit") });
   const mp4 = join(OUT, `${id}.mp4`);
-  ff(["-i", file, "-vf", "scale=640:-2", "-c:v", "libx264", "-preset", "slow", "-crf", "27", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart", mp4]);
+  ff(["-i", file, "-vf", "scale=640:-2", "-c:v", "libx264", "-preset", "slow", "-crf", "27", "-pix_fmt", "yuv420p", "-an", "-movflags", "+faststart", mp4]);
   ff(["-ss", String(Math.min(2.5, (cut.t1 - cut.t0) / 3)), "-i", file, "-frames:v", "1", "-vf", "scale=640:-2", "-quality", "78", join(OUT, `${id}.webp`)]);
   results.push(`${id}: ${cut.edl.events.length} cuts in ${(cut.t1 - cut.t0).toFixed(1)}s · ${((Date.now() - t) / 1000).toFixed(0)}s${warnings.length ? ` · ${warnings.length} warnings` : ""}`);
   console.log(results.at(-1));

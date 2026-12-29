@@ -258,6 +258,7 @@ export async function startWork(
     // and sends failures back, instead of taking the builder's word. It also
     // picks the build up again after a restart, which is what `brief` is for.
     durable: true,
+    checkReady: true,
     brief,
     ...(app ? { verifyPaths: [app.route || `/apps/${app.slug}`] } : {}),
     ...(str(args.model) ? { model: str(args.model) } : {}),

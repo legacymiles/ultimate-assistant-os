@@ -3,7 +3,7 @@ import { recut } from "../direction/director";
 import { EDM } from "../direction/director.test.helpers";
 import { validateEdl } from "../direction/edl";
 import { blankDirection, planSegments, type Performer } from "../direction/vfxBlocks";
-import { BUILT_IN_PRESETS } from "../presets/library";
+import { builtInById } from "../presets/library";
 import type { SegmentRender } from "../types";
 import { clipSources, coverageOf, etaMinutes, mergeRenders, piecesOf, piecesToMake, segmentSlots, shotsFor, sliceEdl } from "./timeline";
 
@@ -14,7 +14,7 @@ const performers: Performer[] = [
 ];
 const directions = [{ ...blankDirection(4, 12, "weightless", 1), prompt: "Paper birds drift over the city." }, { ...blankDirection(40, 10, "rapid-fire", 2), prompt: "Neon streets flicker past." }];
 const lips = [{ id: "l1", startSec: 20, durationSec: 8, performerId: "vid" }, { id: "l2", startSec: 44, durationSec: 6, performerId: "img" }];
-const segs = planSegments({ durationSec: map.durationSec, directions, lips, performers, film: "A night in a paper city." });
+const segs = planSegments({ durationSec: map.durationSec, directions, lips, performers, film: "A night in a neon city." });
 const rendered = (keys: string[]): SegmentRender[] => segs.filter((s) => keys.includes(s.key)).map((s, i) => ({ key: s.key, clipId: `c${i}x`, fromSec: s.fromSec, toSec: s.toSec, durationSec: s.toSec - s.fromSec, at: "" }));
 
 describe("which pieces the PC makes", () => {
@@ -27,7 +27,7 @@ describe("which pieces the PC makes", () => {
   it("made pieces are reused; a changed block makes only its pieces stale", () => {
     const all = rendered(segs.map((s) => s.key));
     expect(piecesToMake(piecesOf(segs, all))).toEqual([]);
-    const changed = planSegments({ durationSec: map.durationSec, directions: [directions[0], { ...directions[1], prompt: "Rain on neon." }], lips, performers, film: "A night in a paper city." });
+    const changed = planSegments({ durationSec: map.durationSec, directions: [directions[0], { ...directions[1], prompt: "Rain on neon." }], lips, performers, film: "A night in a neon city." });
     const p = piecesOf(changed, all);
     const todo = piecesToMake(p);
     expect(todo.length).toBeGreaterThan(0);
@@ -58,7 +58,7 @@ describe("which pieces the PC makes", () => {
 
 describe("the cut of the timeline", () => {
   const slots = segmentSlots(segs, map);
-  const preset = BUILT_IN_PRESETS.find((x) => x.id === "raw-kinetic")!;
+  const preset = builtInById("raw-kinetic")!;
   const d = recut({ map, preset, title: "t", aspectRatio: "16:9", blocks: { directions, lips } }, slots);
 
   it("is valid, and the performance video plays in sync with the song", () => {

@@ -47,6 +47,7 @@ import {
 import { startPreview, stopPreview, publicView } from "./harness-preview.mjs";
 import { resumeAction } from "./harness-verify.mjs";
 import { createVerifier, verifyView } from "./harness-verify-loop.mjs";
+import { publishWork } from "./harness-publish.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
@@ -66,7 +67,14 @@ const verifier = createVerifier({
   // Not the store itself: see `goingDown` below.
   jobs: {
     update: (id, patch) => (gateWrites(id) ? buildJobs.update(id, patch) : null),
-    mark: (id, status, why) => (gateWrites(id) ? buildJobs.mark(id, status, why) : null),
+    // A build that stopped on READY is checked but not over: the owner has yet
+    // to say ship it, so a pass leaves it running, where a restart finds it.
+    mark: (id, status, why) =>
+      !gateWrites(id)
+        ? null
+        : status === "done" && buildJobs.get(id)?.awaiting
+          ? buildJobs.update(id, { status: "running", why: `${why} Waiting for the owner to look at the change.` })
+          : buildJobs.mark(id, status, why),
   },
   dirFor: (id, run) => path.join(HERE, "out", "verify", id, String(run)),
 });
@@ -210,6 +218,8 @@ function summary(s) {
     cursor: s.seq,
     gate: s.pendingGate,
     landed: s.landed,
+    // Putting it live: where that has got to. Null until the owner presses it.
+    publish: s.publish ?? null,
     // What the bridge's own check of this build found. Null: never checked.
     verify: verifyView(s.verify),
     // A paused build keeps its row and its thread; the page needs the time to
@@ -287,6 +297,9 @@ export async function startThread({
   // Pages to open besides "/". A client edit to one hub app names that app's
   // route, because a worktree's check follows no links (see runGate).
   verifyPaths = [],
+  // Check the work when it stops on READY, before the owner is asked to look.
+  // Off by default: Website Studio's quick edits show the change first.
+  checkReady = false,
 } = {}) {
   // Re-read the key file first, so a key saved in Connections a minute ago
   // reaches this run without restarting the helper.
@@ -348,6 +361,7 @@ export async function startThread({
         model: askedModel,
         pick,
         verifyPaths: checkPaths,
+        checkReady: Boolean(checkReady),
       },
     });
     if (resume) buildJobs.update(id, { status: "running", why: "", resumes: (resume.resumes || 0) + 1 });
@@ -397,6 +411,12 @@ export async function startThread({
     alwaysAllow: new Set(),
     pendingGate: null,
     landed: null,
+    // A publish that was running when the helper went down stopped with it.
+    // Pressing again carries on: every step looks at what is already done.
+    publish:
+      stored?.publish?.state === "working"
+        ? { ...stored.publish, state: "failed", step: "", why: "Jarvis restarted while this was going live. Press Put it live again and it carries on." }
+        : stored?.publish ?? null,
     adapter: null,
     // Set when a limit says "resets at …": the build is paused, not done.
     retryTimer: null,
@@ -404,6 +424,7 @@ export async function startThread({
     // somebody asks for a check (an unattended run before it ships).
     verify: stored?.verify ?? null,
     verifyPaths: checkPaths,
+    checkReady: Boolean(checkReady),
     unattended: Boolean(unattended),
     emit: null,
     ask: null,
@@ -491,7 +512,11 @@ export async function startThread({
           buildJobs.update(s.jobId, { status: "running", why: "" });
           verifier.reopen(s);
         };
-        if (job.claimed) {
+        if (s.checkReady && job.awaiting && !event.error) {
+          // It stopped for the owner to look. They look at checked work.
+          if (settled && owners) reopen();
+          if (job.status === "running" || (settled && owners)) check();
+        } else if (job.claimed) {
           // It says it is finished, so the bridge checks that itself. On a
           // settled build only the owner's turn earns a new check: a repair
           // that comes in after the owner took the build anyway must not
@@ -717,6 +742,9 @@ export function sayToThread({ id, text }) {
   const t = String(text ?? "").trim();
   if (!t) throw Object.assign(new Error("Nothing to send."), { status: 400 });
   if (s.status === "ended") throw Object.assign(new Error("That thread has ended. Start a new one."), { status: 409 });
+  refuseIfPublishing(s);
+  // More to change: what was said about the last publish is about other files.
+  if (s.publish) setPublish(s, null);
   hand(s, "owner", t);
   // The brief is in the agent's hands now, so this build is worth resuming if
   // the helper dies later. Before this it was only a folder.
@@ -838,6 +866,7 @@ export async function landThread({ id, message = "", merge = true, attribution =
 
 export async function discardThread({ id, keepBranch = false }) {
   const s = mustGet(id);
+  refuseIfPublishing(s);
   // First, as in stopThread. It matters more here: the job is not marked
   // stopped, so nothing else would keep a turn that ends during the teardown
   // from starting a check in the folder about to be removed.
@@ -880,6 +909,68 @@ export async function discardThread({ id, keepBranch = false }) {
   // The folder is gone; a job pointing at it would fail on every boot.
   if (s.jobId) buildJobs.remove(s.jobId);
   return { ok: true };
+}
+
+function refuseIfPublishing(s) {
+  if (s.publish?.state === "working") {
+    throw Object.assign(new Error("This change is going live right now. Wait for it to finish."), { status: 409 });
+  }
+}
+
+/** Written to the job too, so a restarted helper still knows it went live. */
+function setPublish(s, next) {
+  s.publish = next;
+  if (s.jobId) buildJobs.update(s.jobId, { publish: next });
+}
+
+/** One at a time on this PC: two would race each other onto main. */
+let publishing = Promise.resolve();
+
+/**
+ * The owner pressed Put it live. See harness-publish.mjs for what happens.
+ *
+ * Answers at once; `summary.publish` carries the progress and the result. Only
+ * checked work goes: a build whose checks have not passed, and that the owner
+ * did not accept as it is, is refused here and not only on the page.
+ */
+export function publishThread({ id, title = "", what = "", url = "", sure = false }) {
+  const s = mustGet(id);
+  const no = (why) => { throw Object.assign(new Error(why), { status: 409 }); };
+  refuseIfPublishing(s);
+  if (s.unattended) no("A 24/7 run is landed from its own row, not from here.");
+  if (s.worktree.project || !s.worktree.base) no("This is a new app in a folder of its own, so it has no live site to go to yet.");
+  if (s.closing || s.adapter?.busy || s.gates.size) no("The builder is still working on it. Put it live once it has finished.");
+  if (s.verify?.state === "checking" || s.verify?.state === "repairing") no("It is still being checked. Put it live once the checks pass.");
+  if (s.verify && s.verify.state !== "passed" && s.verify.state !== "accepted") no("This change has not passed its checks yet. Press Check it first.");
+
+  const line = (t, n) => String(t ?? "").replace(/\s+/g, " ").trim().slice(0, n);
+  const subject = line(what, 90) || s.publish?.what || line(s.title, 90);
+  const name = line(title, 40);
+  const live = /^https?:\/\/\S+$/.test(String(url)) ? String(url) : "";
+  setPublish(s, { state: "working", step: "Starting", why: "", pr: "", url: live, what: subject, at: Date.now() });
+  publishing = publishing.then(async () => {
+    if (s.preview) {
+      await stopPreview(s.preview).catch(() => {});
+      s.preview = null;
+    }
+    const result = await publishWork({
+      path: s.worktree.path,
+      repo: s.worktree.repo,
+      branch: s.worktree.branch,
+      base: s.worktree.base,
+      title: name && !subject.toLowerCase().startsWith(name.toLowerCase()) ? `${name}: ${subject}` : subject,
+      body: "Built and checked by Jarvis on the owner's PC, and put live by the owner.",
+      sure: sure === true,
+      step: (text) => {
+        setPublish(s, { ...s.publish, step: text });
+        emit_note(s, text);
+      },
+    }).catch((e) => ({ state: "failed", why: String(e?.message ?? e), pr: "" }));
+    setPublish(s, { ...s.publish, ...result, step: "", at: Date.now() });
+    emit_note(s, result.state === "live" ? "It is live." : result.why);
+    if (s.jobId && (result.state === "live" || result.state === "merged")) buildJobs.mark(s.jobId, "done", "Put live by the owner.");
+  });
+  return { ok: true, session: summary(s) };
 }
 
 /**

@@ -18,6 +18,7 @@
 // Pure, so it is tested.
 // ---------------------------------------------------------------------------
 
+import { BRIDGE } from "@/lib/studio/render";
 import type { MusicMap } from "../audio/music-map";
 import { technique } from "../fx/catalog";
 import type { DirectorPreset } from "../presets/types";
@@ -270,5 +271,5 @@ export function rankForSong<T extends DirectorPreset>(presets: T[], song: SongFe
 }
 
 /** Where a style's preview lives. The clip may not exist yet; the poster always should. */
-export const previewVideo = (id: string): string => `/seedance/styles/${id}.mp4`;
-export const previewPoster = (id: string): string => `/seedance/styles/${id}.webp`;
+export const previewVideo = (id: string): string => (id.startsWith("my-") ? `${BRIDGE}/styles/${id}/preview` : `/seedance/styles/${id}.mp4`);
+export const previewPoster = (id: string): string => (id.startsWith("my-") ? `${BRIDGE}/styles/${id}/poster` : `/seedance/styles/${id}.webp`);

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { direct, recut } from "./director";
 import { EDM, POP } from "./director.test.helpers";
 import { validateEdl } from "./edl";
-import { BUILT_IN_PRESETS } from "../presets/library";
+import { builtInById } from "../presets/library";
 import { planFootage, type FootageClip } from "../create/footage";
 import {
   PACING,
@@ -29,7 +29,7 @@ import {
   type Performer,
 } from "./vfxBlocks";
 
-const preset = (id: string) => BUILT_IN_PRESETS.find((p) => p.id === id)!;
+const preset = (id: string) => builtInById(id)!;
 const map = EDM.map;
 const beat = 60 / map.bpm;
 

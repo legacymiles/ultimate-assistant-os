@@ -109,6 +109,7 @@ export function dshWhy() {
  */
 const TOOL_ALIAS = {
   read: "Read", glob: "Glob", grep: "Grep", ls: "LS", search: "Grep",
+  apply_patch: "ApplyPatch", todo_write: "TodoWrite",
   edit: "Edit", str_replace_editor: "Edit", write: "Write", create: "Write",
   bash: "Bash", pwsh: "Bash", shell: "Bash", terminal: "Bash",
   web: "WebFetch", fetch: "WebFetch", todo: "TodoWrite",
@@ -118,6 +119,13 @@ export const aliasFor = (title) => {
   const key = String(title ?? "").trim().toLowerCase().split(/[\s(]/)[0];
   return TOOL_ALIAS[key] ?? (key ? key[0].toUpperCase() + key.slice(1) : "Tool");
 };
+
+/**
+ * What the owner reads, without notes a free model wrote to itself. One ended
+ * its answer with its own <system-reminder> block and the chat showed the tag.
+ */
+export const spoken = (text) =>
+  String(text ?? "").replace(/<system-reminder>[\s\S]*?<\/system-reminder>/gi, "").replace(/<\/?system-reminder>/gi, "");
 
 export function startAcp({
   cwd, emit, gate, strict = false, laneWrites = false, trust = "ask", project = false, command, args,
@@ -296,7 +304,7 @@ export function startAcp({
 
     switch (u.sessionUpdate) {
       case "agent_message_chunk":
-        if (u.content?.text) emit({ kind: "text", text: u.content.text });
+        if (spoken(u.content?.text)) emit({ kind: "text", text: spoken(u.content.text) });
         return;
       case "agent_thought_chunk":
         if (u.content?.text) emit({ kind: "thinking", text: u.content.text });

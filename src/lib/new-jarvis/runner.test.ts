@@ -70,7 +70,7 @@ describe("runBlock", () => {
     const out = await runBlock({ command: "read it", mode: "browse" }, deps({ think, runTool, askGate }));
 
     expect(askGate).not.toHaveBeenCalled();
-    expect(runTool).toHaveBeenCalledWith("browser/read", {});
+    expect(runTool).toHaveBeenCalledWith("browser/read", {}, undefined);
     expect(out.steps).toHaveLength(1);
     expect(out.steps[0].status).toBe("ok");
     expect(out.answer).toBe("The page says hello.");
@@ -301,5 +301,25 @@ describe("runBlock off-lane", () => {
     const d = deps({ ...scripted([push, { toolCall: null, text: "added" }]), askGate: vi.fn(async () => true) });
     await runBlock({ command: "add it", mode: "do", trust: "full", offLane: () => true }, d);
     expect(d.askGate).not.toHaveBeenCalled();
+  });
+});
+
+describe("runBlock and Stop", () => {
+  it("stops at once, without waiting for the step that is running", async () => {
+    const c = new AbortController();
+    let told: AbortSignal | undefined;
+    const d = deps({
+      ...scripted([{ toolCall: { id: "s1", name: "browser_read", args: {} } }]),
+      signal: c.signal,
+      // A step that never finishes, like a search of the whole disk.
+      runTool: vi.fn((_r: string, _a: Record<string, unknown>, signal?: AbortSignal) => {
+        told = signal;
+        setTimeout(() => c.abort(), 5);
+        return new Promise<Record<string, unknown>>(() => {});
+      }),
+    });
+    const out = await runBlock({ command: "look", mode: "browse" }, d);
+    expect(out.status).toBe("stopped");
+    expect(told).toBe(c.signal);
   });
 });

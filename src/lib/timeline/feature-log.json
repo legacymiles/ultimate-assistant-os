@@ -1,5 +1,122 @@
 [
  {
+  "id": "4d0c7ebb:jarvis",
+  "date": "2026-12-29",
+  "slug": "jarvis",
+  "title": "Put it live really publishes, done by the PC helper",
+  "detail": "- The helper saves, merges with the newest site, opens and merges the pull request, and says live only once the site has updated. The builder is never given git. - Unchecked work offers Check it instead. Key files are refused; changes that reach past the page are named and asked about once more.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "4d0c7ebb:app-builder",
+  "date": "2026-12-29",
+  "slug": "app-builder",
+  "title": "Put it live really publishes, done by the PC helper",
+  "detail": "- The helper saves, merges with the newest site, opens and merges the pull request, and says live only once the site has updated. The builder is never given git. - Unchecked work offers Check it instead. Key files are refused; changes that reach past the page are named and asked about once more.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "4d0c7ebb:projects-timeline",
+  "date": "2026-12-29",
+  "slug": "projects-timeline",
+  "title": "Put it live really publishes, done by the PC helper",
+  "detail": "- The helper saves, merges with the newest site, opens and merges the pull request, and says live only once the site has updated. The builder is never given git. - Unchecked work offers Check it instead. Key files are refused; changes that reach past the page are named and asked about once more.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "f1a40c88:seedance-studio",
+  "date": "2026-12-29",
+  "slug": "seedance-studio",
+  "title": "A director that tells you the story first, 30 VFX editing styles, and effects that are really performed",
+  "detail": "- The story comes back in the chat: accept it, or say what to change. Create and Director share it. - 30 VFX editing styles, My styles, and a separate library of professional VFX techniques, each with what it needs, how it is performed and what it cannot do yet (docs/music-video-vfx.md). - Real trac",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "f1a40c88:jarvis",
+  "date": "2026-12-29",
+  "slug": "jarvis",
+  "title": "A director that tells you the story first, 30 VFX editing styles, and effects that are really performed",
+  "detail": "- The story comes back in the chat: accept it, or say what to change. Create and Director share it. - 30 VFX editing styles, My styles, and a separate library of professional VFX techniques, each with what it needs, how it is performed and what it cannot do yet (docs/music-video-vfx.md). - Real trac",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "f1a40c88:projects-timeline",
+  "date": "2026-12-29",
+  "slug": "projects-timeline",
+  "title": "A director that tells you the story first, 30 VFX editing styles, and effects that are really performed",
+  "detail": "- The story comes back in the chat: accept it, or say what to change. Create and Director share it. - 30 VFX editing styles, My styles, and a separate library of professional VFX techniques, each with what it needs, how it is performed and what it cannot do yet (docs/music-video-vfx.md). - Real trac",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "c81d3399:jarvis",
+  "date": "2026-12-29",
+  "slug": "jarvis",
+  "title": "Builds stop asking about their own edits, \"Ready for you\" means checked, and Stop stops the PC",
+  "detail": "- The builder's patch tool is judged on every file it names, so a build edits its own copy without a card and unattended runs refuse anything outside it. - A chat build is checked before the owner is asked to look; the checks put tsconfig.json back. - A plain look change opens the mockups by rule, a",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "c81d3399:mockup",
+  "date": "2026-12-29",
+  "slug": "mockup",
+  "title": "Builds stop asking about their own edits, \"Ready for you\" means checked, and Stop stops the PC",
+  "detail": "- The builder's patch tool is judged on every file it names, so a build edits its own copy without a card and unattended runs refuse anything outside it. - A chat build is checked before the owner is asked to look; the checks put tsconfig.json back. - A plain look change opens the mockups by rule, a",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "c81d3399:projects-timeline",
+  "date": "2026-12-29",
+  "slug": "projects-timeline",
+  "title": "Builds stop asking about their own edits, \"Ready for you\" means checked, and Stop stops the PC",
+  "detail": "- The builder's patch tool is judged on every file it names, so a build edits its own copy without a card and unattended runs refuse anything outside it. - A chat build is checked before the owner is asked to look; the checks put tsconfig.json back. - A plain look change opens the mockups by rule, a",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "cdd03fea:jarvis",
+  "date": "2026-12-28",
+  "slug": "jarvis",
+  "title": "He knows what each app is, follow-ups keep the app, and the brain menu is readable",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "cdd03fea:projects-timeline",
+  "date": "2026-12-28",
+  "slug": "projects-timeline",
+  "title": "He knows what each app is, follow-ups keep the app, and the brain menu is readable",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "b5495061:jarvis",
+  "date": "2026-12-28",
+  "slug": "jarvis",
+  "title": "Refresh the log and Jarvis's app map after the merge",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "b5495061:projects-timeline",
+  "date": "2026-12-28",
+  "slug": "projects-timeline",
+  "title": "Refresh the log and Jarvis's app map after the merge",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "77868241:mockup",
   "date": "2026-12-28",
   "slug": "mockup",

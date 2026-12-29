@@ -23,7 +23,7 @@
 // singing footage is never borrowed out of time for a montage.
 // ---------------------------------------------------------------------------
 
-import { MAX_SHOT_SEC, MAX_SHOTS, MIN_SHOT_SEC, type AspectRatio } from "@/lib/studio/storyboard";
+import { type AspectRatio } from "@/lib/studio/storyboard";
 import type { MusicMap, StructureLabel, StructureSection } from "../audio/music-map";
 import type { Line } from "../audio/timeline";
 import { technique } from "../fx/catalog";
@@ -46,6 +46,9 @@ import { COVERAGE_KINDS, autoCoverage, normalize, rebalance, targetSeconds, type
 import { BROLL_CATEGORIES, brollBank, type BrollShot } from "./broll";
 import { pickSurprises, type Surprise } from "./surprise";
 import { enforceFlashBudget } from "./qc";
+import { clockOf, nearest, sectionAt, singsIn, spanEnds, vocalShare, type Clock } from "./spans";
+import { slotsFromPlan } from "../treatment/slots";
+import type { PlannedScene, VisualPlan } from "../treatment/types";
 import { applyEnergy } from "./energy";
 import { applyDirections, type Adaptation, type DirectionBlock, type LipBlock } from "./vfxBlocks";
 
@@ -56,6 +59,11 @@ export interface DirectInput {
   aspectRatio: AspectRatio;
   lines?: Line[] | null;
   interpretation?: LyricInterpretation | null;
+  /**
+   * The director's finished visual plan (treatment/). When there is one it
+   * decides what every shot shows; the interpretation above is only used without it.
+   */
+  plan?: VisualPlan | null;
   renderingStyle?: RenderingStyleId;
   /** The Performance vs B-roll slider, 0–1. Defaults to the preset's. */
   performanceShare?: number;
@@ -110,6 +118,8 @@ export interface SlotPlan extends CoverageSlot {
   passage?: LyricPassage["category"];
   /** The B-roll shot, for B-roll and detail slots. */
   broll?: BrollShot;
+  /** The planned scene this slot films. */
+  planned?: PlannedScene;
   /** Set when this slot is one of the video's visual surprises. */
   surprise?: Surprise;
   /** The full generation brief: the action plus the preset's look and rendering style. */
@@ -187,95 +197,14 @@ const r3 = (n: number) => Math.round(n * 1000) / 1000;
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
-// ----- the clock --------------------------------------------------------------
-
-interface Clock {
-  beat: number;
-  bar: number;
-  bars: number[];
-  beats: number[];
-  majors: Set<number>;
-  phraseStarts: number[];
-}
-
-function clockOf(map: MusicMap): Clock {
-  const beat = map.bpm > 0 ? 60 / map.bpm : 0.5;
-  const bar = beat * map.meter.beatsPerBar;
-  const bars = map.bars.length > 1 ? map.bars : Array.from({ length: Math.ceil(map.durationSec / bar) }, (_, i) => i * bar);
-  const beats: number[] = [];
-  for (let i = 0; i < bars.length; i++) {
-    const end = bars[i + 1] ?? bars[i] + bar;
-    const per = (end - bars[i]) / map.meter.beatsPerBar;
-    for (let k = 0; k < map.meter.beatsPerBar; k++) beats.push(r3(bars[i] + k * per));
-  }
-  return {
-    beat,
-    bar,
-    bars,
-    beats: beats.filter((t) => t < map.durationSec),
-    majors: new Set(map.phrases.filter((p) => p.major).map((p) => r3(p.startSec))),
-    phraseStarts: map.phrases.map((p) => r3(p.startSec)),
-  };
-}
-
-function nearest(list: number[], t: number): number {
-  let best = list[0] ?? t;
-  for (const x of list) if (Math.abs(x - t) < Math.abs(best - t)) best = x;
-  return best;
-}
-
-function sectionAt(map: MusicMap, t: number): StructureSection {
-  return map.sections.find((s) => t >= s.startSec - 0.001 && t < s.endSec) ?? map.sections[map.sections.length - 1];
-}
-
-function vocalShare(lines: Line[] | null | undefined, from: number, to: number): number {
-  if (!lines?.length || to <= from) return 0;
-  let c = 0;
-  for (const l of lines) c += Math.max(0, Math.min(to, l.endSec) - Math.max(from, l.startSec));
-  return c / (to - from);
-}
-
 // ----- coverage ---------------------------------------------------------------
 
 /** Generation slots: what to shoot, on section and phrase lines, 4–15 s each. */
 export function planCoverage(input: DirectInput, rng: Rng = rngFrom(seedOf(input))): SlotPlan[] {
   const { map, preset } = input;
+  if (input.plan?.scenes.length) return slotsFromPlan(input, input.plan);
   const dur = map.durationSec;
-  const clock = clockOf(map);
-  const sectionStarts = new Set(map.sections.map((s) => r3(s.startSec)));
-  const candidates = [...new Set([...clock.bars.map(r3), ...sectionStarts, r3(dur)])].sort((a, b) => a - b);
-  // The board holds MAX_SHOTS; a long song gets longer slots rather than a
-  // plan the board cannot show.
-  const floorLen = (dur / MAX_SHOTS) * 1.04;
-  // A new lyric scene is a good place for a new generation.
-  const sceneStarts = passagesOf(input).filter((p) => p.newScene).map((p) => p.startSec);
-
-  const ends: number[] = [];
-  let start = 0;
-  while (start < dur - 0.01) {
-    const sec = sectionAt(map, start);
-    const target = clamp(Math.max(floorLen, 10.5 - 5 * sec.arousal), MIN_SHOT_SEC + 1, 12);
-    const remaining = dur - start;
-    if (remaining <= MAX_SHOT_SEC) {
-      ends.push(r3(dur));
-      break;
-    }
-    const lo = start + MIN_SHOT_SEC;
-    const hi = Math.min(start + MAX_SHOT_SEC, dur);
-    const options = candidates.filter((b) => b >= lo && b <= hi && (dur - b >= MIN_SHOT_SEC || dur - b < 0.01));
-    let end: number;
-    if (options.length) {
-      const scored = options.map((b) => ({
-        b,
-        s: -Math.abs(b - (start + target)) + (sectionStarts.has(b) ? 3 : 0) + (clock.majors.has(b) ? 1.5 : clock.phraseStarts.includes(b) ? 0.7 : 0) + (sceneStarts.some((p) => Math.abs(p - b) < clock.bar * 0.5) ? 1.2 : 0),
-      }));
-      end = scored.sort((a, b) => b.s - a.s)[0].b;
-    } else {
-      end = Math.min(start + target, dur - MIN_SHOT_SEC);
-    }
-    ends.push(r3(end));
-    start = end;
-  }
+  const ends = spanEnds(map, passagesOf(input).filter((p) => p.newScene).map((p) => p.startSec));
 
   const style = RENDERING_STYLES.find((s) => s.id === (input.renderingStyle ?? preset.visual.renderingStyles[0])) ?? RENDERING_STYLES[0];
   const dropMoves = new Set(preset.sync.drop);
@@ -556,6 +485,11 @@ function compositionFor(
 
 /** The coverage mix this direction aims for, with the reasons. */
 export function coverageFor(input: DirectInput): { mix: CoverageMix; why: string[]; auto: boolean } {
+  // With a plan the balance is what the plan came out as. There is no target to hit.
+  if (input.plan?.scenes.length) {
+    const got = actualCoverage(slotsFromPlan(input, input.plan), input.map.durationSec);
+    return { mix: got, why: input.plan.balanceWhy, auto: true };
+  }
   if (input.coverage && input.coverage !== "auto") return { mix: normalize(input.coverage), why: ["set by hand"], auto: false };
   const auto = autoCoverage(input.map, input.preset, input.lines, input.interpretation);
   if (typeof input.performanceShare === "number") {
@@ -580,16 +514,6 @@ function passageAt(passages: LyricPassage[], from: number, to: number): LyricPas
     }
   }
   return best;
-}
-
-/**
- * A sparse vocal still deserves a performance: a slot that holds the start of
- * a sung line and is a fifth sung sings, even under the usual third.
- */
-function singsIn(lines: Line[] | null | undefined, from: number, to: number): boolean {
-  const vocals = vocalShare(lines, from, to);
-  const lineStarts = (lines ?? []).some((l) => l.startSec >= from && l.startSec < to - 0.5);
-  return vocals >= 0.34 || (lineStarts && vocals >= 0.15);
 }
 
 // ----- the edit ---------------------------------------------------------------
@@ -1175,9 +1099,10 @@ function treatmentOf(input: DirectInput, slots: SlotPlan[], edl: Edl, decisions:
   return [
     `${preset.name} for "${input.title}" — ${fmt(map.durationSec)}, ${map.bpm.toFixed(0)} BPM, ${map.meter.beatsPerBar}/4. ${preset.visual.concept}`,
     `Rendering style: ${style}. Look: ${preset.visual.lighting}; ${preset.visual.camera}.`,
+    input.plan ? `Concept: ${input.plan.material.concept} ${input.plan.material.message}` : "",
     interp?.understood
       ? `What it's about: ${interp.theme}${interp.tone ? ` — ${interp.tone}` : ""}. ${interp.narrative}${interp.motifs.length ? ` Motif: ${interp.motifs.join(", ")}.` : ""}`
-      : "The lyrics have not been interpreted yet; the plan follows the music and the preset.",
+      : input.plan ? "" : "The lyrics have not been interpreted yet; the plan follows the music and the preset.",
     `Shape: ${map.arc}. ${sectionsLine}.`,
     `Coverage (${coverage.auto ? "auto" : "set by hand"}): ${COVERAGE_KINDS.map((k) => `${k.name} ${coverage.actual[k.id]}%`).join(", ")}${coverage.why.length ? ` — ${coverage.why.slice(0, 3).join("; ")}` : ""}.`,
     `About ${Math.round(perf * 100)}% of the runtime shows the artist; ${mixLine}. ${slots.length} generations, ${edl.events.length} edit events (${cutsPerMin.toFixed(0)} cuts/min).`,

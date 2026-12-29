@@ -99,6 +99,9 @@ export function SeedanceChat({
   onScore,
   onSong,
   onVideos,
+  onStory,
+  onNeedSong,
+  storyBusy = false,
   onAspect,
   bare = false,
   incomingSong = null,
@@ -111,6 +114,11 @@ export function SeedanceChat({
   onSong?: (file: File) => void;
   /** Videos dropped or picked here are the owner's footage — they go to Your videos. */
   onVideos?: (files: File[]) => void;
+  /** The big button: tell the whole story back before anything is laid out. */
+  /** Set while there is no song: the big button asks for one instead of doing nothing. */
+  onNeedSong?: () => void;
+  onStory?: (text: string, pictures: { name: string; url: string }[]) => void;
+  storyBusy?: boolean;
   onAspect: (a: AspectRatio) => void;
   /**
    * Drop the card chrome: the Director's desk draws the border and the header,
@@ -305,7 +313,7 @@ export function SeedanceChat({
       setProblem(`Up to ${MAX_ATTACHMENTS} references per message.`);
       return;
     }
-    setProblem(files.length > room ? `Up to ${MAX_ATTACHMENTS} — I added the first ${room}.` : "");
+    setProblem(files.length > room ? `Up to ${MAX_ATTACHMENTS}. I added the first ${room}.` : "");
     const added: Attachment[] = [];
     for (const f of files.slice(0, room)) {
       try {
@@ -434,7 +442,7 @@ export function SeedanceChat({
   const makeFilm = async () => {
     if (!score) return;
     if (!songFile) {
-      setProblem("The song file isn't in this session any more — drop it in again to score the film.");
+      setProblem("The song file isn't in this session any more. Drop it in again to score the film.");
       return;
     }
     setProblem("");
@@ -487,7 +495,7 @@ export function SeedanceChat({
             The film
           </h2>
           <span className="truncate text-[10px] text-ink-faint">
-            Drop a song, say what it is — the plan lands on the timeline
+            Drop a song, say what it is: the plan lands on the timeline
           </span>
           <div className="ml-auto flex shrink-0 overflow-hidden rounded-md border border-line">
             {ASPECT_RATIOS.map((a) => (
@@ -542,7 +550,7 @@ export function SeedanceChat({
             {/* Pills that wrap, not stacked rows: four openers cost one line of
                 height each way on a phone and two on a laptop, which is what
                 keeps the one-click button on screen under them. */}
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-2">
               {STARTERS.map((t) => (
                 <button
                   key={t}
@@ -676,7 +684,7 @@ export function SeedanceChat({
                   key={a.id}
                   attachment={a}
                   badge={ref ? (ref.kind === "audio" ? `A${ref.n}` : String(ref.n)) : undefined}
-                  title={ref ? `${ref.label} — ${a.name}` : a.name}
+                  title={ref ? `${ref.label}: ${a.name}` : a.name}
                   onName={
                     ref
                       ? () => setDraft((d) => `${d}${d && !d.endsWith(" ") ? " " : ""}@${ref.token} `)
@@ -728,14 +736,15 @@ export function SeedanceChat({
             </ul>
           )}
 
-          <div className="flex items-end gap-1.5">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               onClick={() => fileRef.current?.click()}
               title="Attach a song, a clip or a picture"
               aria-label="Attach a file"
-              className="mb-0.5 shrink-0 rounded-lg border border-line p-1.5 text-ink-muted transition hover:border-accent hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-lg border border-line px-3.5 text-[15px] text-ink-muted transition hover:border-accent hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
-              <Icon.Upload width={13} height={13} />
+              <Icon.Upload width={16} height={16} />
+              Attach
             </button>
             <input
               ref={fileRef}
@@ -787,17 +796,18 @@ export function SeedanceChat({
               placeholder={
                 timeline
                   ? "What should the film be? @skill, @person, @Subject1, #camera-move…"
-                  : "Drop a song in first — I measure it here."
+                  : "A shy girl sings when nobody is home, then finds out how big her voice is…"
               }
-              className="min-h-[58px] flex-1 resize-y rounded-xl border border-line bg-panel-2 px-2.5 py-1.5 text-[12px] text-ink placeholder:text-ink-faint focus:border-accent focus:outline-none"
+              className="order-first min-h-[72px] basis-full resize-y rounded-xl border border-line bg-panel-2 px-2.5 py-1.5 text-[12px] text-ink placeholder:text-ink-faint focus:border-accent focus:outline-none"
             />
             <button
               onClick={() => void send(draft)}
               disabled={busy || (!draft.trim() && !attachments.length)}
-              className="mb-0.5 shrink-0 rounded-lg bg-accent p-1.5 text-[#06121a] transition hover:bg-accent-2 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="ml-auto inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-lg bg-accent px-4 text-[15px] font-semibold text-[#06121a] transition hover:bg-accent-2 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               aria-label="Send"
             >
-              <Icon.Send width={13} height={13} />
+              <Icon.Send width={16} height={16} />
+              Send
             </button>
           </div>
         </div>
@@ -807,14 +817,21 @@ export function SeedanceChat({
         {bare && (
           <>
             <button
-              onClick={() => void send(draft)}
-              disabled={busy || (!draft.trim() && !attachments.length)}
+              onClick={() => {
+                if (onNeedSong && !draft.trim() && !attachments.length) return onNeedSong();
+                if (!onStory) return void send(draft);
+                onStory(draft, attachments.filter((a) => a.kind === "image").map((a) => ({ name: a.name, url: a.full })));
+                setDraft("");
+                setAttachments([]);
+              }}
+              disabled={busy || storyBusy || (!onStory && !draft.trim() && !attachments.length)}
+              data-primary
               className="mvd-go mt-3 w-full rounded-[15px] p-4 text-[15.5px] font-semibold text-ink"
             >
               <span className="relative z-[1] block">
-                ✦ {busy ? "Directing…" : "Direct my video"}
+                ✦ {busy ? "Directing…" : onStory ? (storyBusy ? "Writing your story…" : onNeedSong && !draft.trim() && !attachments.length ? "Add your song to start" : "Tell me the story") : "Direct my video"}
                 <small className="mt-1 block text-[11.5px] font-normal text-ink-faint">
-                  One continuous storyline, cut to the song — one click
+                  {onStory ? "Every scene, told back to you first. Change it or accept it. Send talks shot by shot instead." : "One continuous storyline, cut to the song, in one click"}
                 </small>
               </span>
             </button>

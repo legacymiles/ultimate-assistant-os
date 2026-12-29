@@ -1064,7 +1064,7 @@ export const AGENT_TOOLS: AgentTool[] = [
     route: "hub/work_finish",
     needs: "harness",
     description:
-      "Inspect or close out a thread. `diff` shows the actual change in its worktree; `land` commits it to the thread's branch and merges into the base checkout when that checkout is clean (it refuses rather than guessing, and never pushes); `stop` stops the agent and keeps the worktree; `discard` stops it and deletes the worktree and branch. LANDING IS A REAL CHANGE to the owner's local repo — it is gated, and you should only ask for it once the work is reviewed.",
+      "Inspect or close out a thread. `diff` shows the actual change in its worktree; `land` commits it to the thread's branch and merges into the base checkout when that checkout is clean (it refuses rather than guessing, and never pushes); `stop` stops the agent and keeps the worktree; `discard` stops it and deletes the worktree and branch. None of these put a change on the live site: only the owner does, with the Put it live button beside the chat, so point them to it when they ask. LANDING IS A REAL CHANGE to the owner's local repo — it is gated, and you should only ask for it once the work is reviewed.",
     parameters: {
       type: "object",
       properties: {

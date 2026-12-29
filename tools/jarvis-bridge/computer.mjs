@@ -42,7 +42,22 @@ function clip(text, limit) {
  * show it. Throwing on exit 1 would turn "the test suite found 3 failures" into
  * "the bridge broke", which sends the owner looking in the wrong place.
  */
-export function runCommand({ command, cwd, shell = "powershell", timeoutMs = DEFAULT_TIMEOUT }) {
+/** Commands running for the chat right now, by the id the page gave them. */
+const running = new Map();
+
+/**
+ * The chat's Stop button. Ends the command AND what it started: killing only
+ * the shell leaves its children searching the disk. True when one was running.
+ */
+export function stopCommand(id) {
+  const child = running.get(String(id ?? ""));
+  if (!child?.pid) return false;
+  if (process.platform === "win32") spawn("taskkill", ["/PID", String(child.pid), "/T", "/F"], { windowsHide: true, stdio: "ignore" }).on("error", () => child.kill("SIGKILL"));
+  else child.kill("SIGKILL");
+  return true;
+}
+
+export function runCommand({ command, cwd, shell = "powershell", timeoutMs = DEFAULT_TIMEOUT, runId = "" }) {
   return new Promise((done) => {
     const started = Date.now();
     const isPwsh = shell !== "cmd";
@@ -56,6 +71,9 @@ export function runCommand({ command, cwd, shell = "powershell", timeoutMs = DEF
       windowsHide: true,
     });
 
+    const id = String(runId || "");
+    if (id) running.set(id, child);
+
     let out = "";
     let err = "";
     let killed = false;
@@ -68,11 +86,13 @@ export function runCommand({ command, cwd, shell = "powershell", timeoutMs = DEF
     }, Math.min(Math.max(1_000, timeoutMs), 600_000));
 
     child.on("error", (e) => {
+      running.delete(id);
       clearTimeout(timer);
       done({ ok: false, exitCode: null, stdout: "", stderr: String(e.message), ms: Date.now() - started });
     });
 
     child.on("close", (code) => {
+      running.delete(id);
       clearTimeout(timer);
       const o = clip(out, MAX_OUTPUT);
       const e = clip(err, MAX_OUTPUT);

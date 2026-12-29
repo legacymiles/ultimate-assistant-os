@@ -28,7 +28,8 @@ import type { DirectorPreset } from "./presets/types";
 import { promptsFromScore } from "./reel";
 import type { Score } from "./score";
 import { RENDERING_STYLES, type RenderingStyleId } from "./taxonomy";
-import type { AspectRatio, Reel } from "./types";
+import { laidFrom, pacingOf, type StoryState } from "./treatment/story";
+import type { AspectRatio, Reel, UserClip } from "./types";
 
 /** Device-local and one-shot, so it is plain localStorage, never synced. */
 export const HANDOFF_KEY = "mv-handoff:v1";
@@ -60,6 +61,9 @@ export interface CreateHandoff {
   song?: HandoffSong;
   /** The planned board, when Create got as far as one. */
   score?: Score;
+  /** Their own videos (they live on the PC, so only the list travels) and the story as it was agreed. */
+  clips?: UserClip[];
+  story?: StoryState;
 }
 
 const isLook = (v: unknown): v is RenderingStyleId =>
@@ -74,6 +78,8 @@ export interface HandoffInput {
   idea?: string;
   song?: HandoffSong;
   score?: Score;
+  clips?: UserClip[];
+  story?: StoryState;
   now?: Date;
 }
 
@@ -95,13 +101,16 @@ export function buildHandoff(input: HandoffInput): CreateHandoff {
   if (input.song?.name) {
     out.song = { name: input.song.name, durationSec: Math.max(0, input.song.durationSec) };
   }
-  if (input.score && input.score.shots.length) out.score = input.score;
+  if (input.clips?.length) out.clips = input.clips;
+  if (input.story) out.story = input.story;
+  // With their own videos the shots are cut from the story once it is accepted; a board for filming would only be in the way.
+  if (input.score && input.score.shots.length && !input.clips?.length) out.score = input.score;
   return out;
 }
 
 /** Does this handoff say anything at all? An empty one is never offered. */
 export function isEmpty(h: CreateHandoff): boolean {
-  return !h.idea && !h.look && !h.cut && !h.song && !h.score;
+  return !h.idea && !h.look && !h.cut && !h.song && !h.score && !h.story && !h.clips?.length;
 }
 
 export function isFresh(h: CreateHandoff, now = new Date()): boolean {
@@ -119,6 +128,8 @@ export function isFresh(h: CreateHandoff, now = new Date()): boolean {
  */
 export function handoffSummary(h: CreateHandoff, presets: DirectorPreset[]): string {
   const parts: string[] = [];
+  if (h.story) parts.push(`your story "${h.story.card.title}"`);
+  if (h.clips?.length) parts.push(`${h.clips.length} video${h.clips.length === 1 ? "" : "s"}`);
   if (h.score) parts.push(`${h.score.shots.length} shot${h.score.shots.length === 1 ? "" : "s"}`);
   const look = lookName(h.look);
   if (look) parts.push(look);
@@ -139,7 +150,7 @@ export function isUntouched(reel: Reel): boolean {
   if (reel.direction.trim()) return false;
   if (reel.song) return false;
   if (reel.lipsync.length) return false;
-  if (reel.look || reel.cut) return false;
+  if (reel.look || reel.cut || reel.story) return false;
   if (Object.keys(reel.cinema).length) return false;
   if (reel.prompts.length > 1) return false;
   const only = reel.prompts[0];
@@ -171,6 +182,14 @@ export function applyHandoff(reel: Reel, h: CreateHandoff): Reel {
     next.aspectRatio = h.score.aspectRatio;
     next.prompts = promptsFromScore(h.score);
     next.lipsync = h.score.lipsync.map((l) => ({ ...l }));
+  }
+  if (h.clips?.length) next.clips = [...(reel.clips ?? []).filter((c) => !h.clips!.some((x) => x.id === c.id)), ...h.clips];
+  if (h.story) {
+    next.story = h.story;
+    if (h.score) {
+      next.directions = pacingOf(h.story.card.chapters);
+      next.laid = laidFrom(h.story);
+    } else next.laid = undefined;
   }
   next.updated_at = new Date().toISOString();
   return next;

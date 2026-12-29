@@ -16,6 +16,8 @@
 
 import { fileURLToPath } from "node:url";
 
+import { patchFiles, reachesShared } from "./agents-unattended.mjs";
+
 /**
  * Every harness thread can run the design check (design-check.mjs) without
  * knowing where the bridge lives: both adapters import this file, and the
@@ -190,7 +192,8 @@ const clip = (s, n) => {
  */
 function previewPatch(name, input, cwd) {
   const path = rel(input.file_path ?? input.path ?? "", cwd);
-  if (name === "Write" || name === "ApplyPatch") {
+  if (name === "ApplyPatch") return clip(input.input ?? input.patch, 40_000);
+  if (name === "Write") {
     const body = String(input.content ?? input.contents ?? "");
     const lines = body.split("\n");
     return [
@@ -265,6 +268,7 @@ const FAMILIES = new Map([
   ["Edit", "write-a-file"],
   ["MultiEdit", "write-a-file"],
   ["NotebookEdit", "write-a-file"],
+  ["ApplyPatch", "write-a-file"],
 ]);
 
 /**
@@ -290,7 +294,7 @@ export function familyOf(name) {
  */
 export function describeTool(name, input = {}, cwd = "") {
   const kind = toolKind(name, input);
-  const path = rel(input.file_path ?? input.path ?? "", cwd);
+  let path = rel(input.file_path ?? input.path ?? "", cwd);
   const command = String(input.command ?? "");
 
   let title = name;
@@ -305,6 +309,26 @@ export function describeTool(name, input = {}, cwd = "") {
     const n = Array.isArray(input.edits) ? input.edits.length : 1;
     title = `Edit ${path}`;
     why = n > 1 ? `${n} replacements in one file.` : "One replacement.";
+  } else if (name === "ApplyPatch") {
+    // Judged on every file it names. `path` is the one that decides: the first
+    // that leaves the worktree when any does, and empty (never allowed) when
+    // the patch cannot be read.
+    const patch = patchFiles(input.input ?? input.patch);
+    const files = (patch?.files ?? []).map((f) => rel(f, cwd));
+    const outside = files.find((f) => !insideWorktree(f) || reachesShared(f));
+    path = outside ? (insideWorktree(outside) ? `../${outside}` : outside) : files[0] ?? "";
+    title = files.length ? `Edit ${files.slice(0, 3).join(", ")}${files.length > 3 ? ` and ${files.length - 3} more` : ""}` : "Edit files";
+    why = !patch
+      ? "The files in this change could not be read."
+      : outside
+        ? `This reaches outside this build's own copy: ${outside}.`
+        : patch.deletes
+          ? "This deletes files inside this build's own copy."
+          : `Changes ${files.length} file${files.length === 1 ? "" : "s"} in this build's own copy.`;
+    if (patch?.deletes) {
+      risk = "grave";
+      localDelete = !outside;
+    }
   } else if (name === "NotebookEdit") {
     title = `Edit notebook ${path}`;
   } else if (RUNNERS.has(name)) {
@@ -370,7 +394,7 @@ export function describeTool(name, input = {}, cwd = "") {
 export function insideWorktree(path) {
   const p = String(path ?? "").replace(/\\/g, "/").trim();
   if (!p) return false;
-  if (p.startsWith("/") || /^[a-z]:\//i.test(p) || p.startsWith("//")) return false;
+  if (p.startsWith("/") || /^[a-z]:/i.test(p)) return false;
   return !p.split("/").includes("..");
 }
 

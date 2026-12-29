@@ -17,6 +17,8 @@ import { COVERAGE_KINDS, rebalance, type CoverageKind, type CoverageMix } from "
 import type { Direction, SlotPlan } from "../direction/director";
 import { BUILT_IN_PRESETS } from "../presets/library";
 import type { DirectorPreset } from "../presets/types";
+import { nameKey } from "../treatment/material";
+import type { VisualPlan } from "../treatment/types";
 import type { Score, ScoreShot } from "../score";
 import { composition as compositionOf } from "../taxonomy";
 import type { LipRange } from "../types";
@@ -32,13 +34,13 @@ export interface CreateRef {
 
 /** Genre words → the director built for that sound. Order matters: specific first. */
 const GENRE_WORDS: { words: string[]; preset: string }[] = [
-  { words: ["drill", "grime", "underground", "boom bap", "gritty"], preset: "raw-kinetic" },
-  { words: ["rap", "hip hop", "hip-hop", "trap", "bars"], preset: "larger-than-life" },
-  { words: ["r&b", "rnb", "soul", "slow jam", "sensual"], preset: "velvet-noir" },
-  { words: ["house", "techno", "edm", "club", "rave", "dance music"], preset: "afterhours-pulse" },
-  { words: ["experimental", "ambient", "dreamlike", "surreal", "psychedelic"], preset: "surreal-frequency" },
-  { words: ["country", "folk", "americana", "small town"], preset: "cinematic-story" },
-  { words: ["rock", "metal", "punk", "band", "guitar"], preset: "live-wire" },
+  { words: ["drill", "grime", "underground", "boom bap", "gritty"], preset: "streetframe-collage" },
+  { words: ["rap", "hip hop", "hip-hop", "trap", "bars"], preset: "detonation-theory" },
+  { words: ["r&b", "rnb", "soul", "slow jam", "sensual"], preset: "velvet-suspension" },
+  { words: ["house", "techno", "edm", "club", "rave", "dance music"], preset: "neon-velocity" },
+  { words: ["experimental", "ambient", "dreamlike", "surreal", "psychedelic"], preset: "liquid-reverie" },
+  { words: ["country", "folk", "americana", "small town"], preset: "golden-hour-road" },
+  { words: ["rock", "metal", "punk", "band", "guitar"], preset: "handheld-riot" },
 ];
 
 /**
@@ -135,9 +137,11 @@ function lower(s: string): string {
 /**
  * Jarvis's answer: what it heard, then the plan in three lines a person reads
  * at a glance — never the whole treatment. Built from the real direction, so
- * every time and every image named here is what will be filmed.
+ * every time and every image named here is what will be filmed. With their own
+ * videos added (`clips`), nothing is filmed: it says how those are cut instead,
+ * and never promises a picture that is not in them.
  */
-export function replyFor(d: Direction, map: MusicMap, preset: DirectorPreset, refs: CreateRef[]): Reply {
+export function replyFor(d: Direction, map: MusicMap, preset: DirectorPreset, refs: CreateRef[], clips = 0): Reply {
   const chorus = map.sections.find((s) => s.label === "chorus");
   const drop = map.events.find((e) => e.kind === "drop");
   const heard = [
@@ -151,6 +155,16 @@ export function replyFor(d: Direction, map: MusicMap, preset: DirectorPreset, re
     .replace(/, ([^,]*)$/, " and $1") + ".";
 
   const plan: Reply["plan"] = [];
+  if (clips > 0) {
+    const yours = clips === 1 ? "your video" : `your ${clips} videos`;
+    const known = (preset.vfxStyle?.signature ?? []).slice(0, 3).map(lower);
+    plan.push(
+      { label: "The cut", text: `uses ${yours}, best moments first. Longer looks where the audio is calm, faster cuts where it is loud.` },
+      { label: drop ? "The drop" : "The peak", text: known.length ? `is where ${known.join(", ")} ${known.length > 1 ? "hit" : "hits"} hardest, only on shots that can carry ${known.length > 1 ? "them" : "it"}.` : "gets the strongest shots and the fastest cuts." },
+      { label: "Every shot", text: `keeps one look: ${preset.grade.stack.map((g) => g.id.replace(/-/g, " ")).join(" and ")} grade.` },
+    );
+    return { heard, plan, meta: `${preset.name} · ${yours} · free on your PC` };
+  }
   const firstWorld = d.slots.find((s) => s.broll && !s.surprise);
   const verse = d.slots.find((s) => s.section === "verse" && s.kind !== "performance");
   if (verse || firstWorld) {
@@ -218,15 +232,19 @@ export function scoreFrom(
   d: Direction,
   timeline: AudioTimeline,
   preset: DirectorPreset,
-  opts: { title: string; vision: string; refs: CreateRef[]; renderingPrompt: string },
+  opts: { title: string; vision: string; refs: CreateRef[]; renderingPrompt: string; plan?: VisualPlan | null },
 ): Score {
   const artistRef = opts.refs.findIndex((r) => r.role === "artist") + 1;
   const placeRefs = opts.refs.map((r, i) => (r.role === "place" ? i + 1 : 0)).filter(Boolean);
   const lookRefs = opts.refs.map((r, i) => (r.role === "look" ? i + 1 : 0)).filter(Boolean);
   const lines: Line[] = timeline.lines ?? [];
 
+  const told = opts.plan?.scenes.length ? opts.plan : null;
+  const m = told?.material;
+  const artistName = "THE ARTIST";
   const shots: ScoreShot[] = d.slots.map((s) => {
-    const artist = hasArtist(s);
+    const p = s.planned;
+    const artist = p ? p.characters.some((c) => nameKey(c) === nameKey(artistName)) : hasArtist(s);
     const references = [
       ...(artist && artistRef > 0 ? [artistRef] : []),
       ...(!artist || s.kind === "broll" ? placeRefs : []),
@@ -241,18 +259,18 @@ export function scoreFrom(
       atSec: s.startSec,
       action,
       because: s.because,
-      framing: s.kind === "detail" ? "extreme close-up" : s.sings ? "medium close-up on the performer" : s.kind === "broll" ? "wide" : "medium",
+      framing: p && !p.surprise && p.type !== "performance" ? (p.type === "storyline" ? "medium" : "wide") : s.kind === "detail" ? "extreme close-up" : s.sings ? "medium close-up on the performer" : s.kind === "broll" ? "wide" : "medium",
       move: "",
-      cameraNote: preset.visual.camera,
+      cameraNote: p?.camera || preset.visual.camera,
       lensMm: s.kind === "detail" ? 100 : s.kind === "broll" ? 24 : 35,
       aperture: s.kind === "detail" ? "f/2" : "f/2.8",
-      location: "",
+      location: p?.location ?? "",
       beats: [],
       link: s.continuous ? "continuous" : "cut",
-      carry: "",
+      carry: p?.continuity.join("; ") ?? "",
       endsOn: "",
       references,
-      cast: artist && artistRef > 0 ? ["THE ARTIST"] : [],
+      cast: p ? p.characters.filter((c) => nameKey(c) !== nameKey(artistName) || artistRef > 0) : artist && artistRef > 0 ? [artistName] : [],
       locked: false,
     };
   });
@@ -272,21 +290,21 @@ export function scoreFrom(
     name: opts.title,
     mode: "music-video",
     aspectRatio: d.edl.aspectRatio,
-    logline: opts.vision,
-    story: opts.vision,
-    world: opts.vision || preset.visual.concept,
+    logline: m?.concept || opts.vision,
+    story: m ? [m.concept, m.message, m.ending].filter(Boolean).join(" ") : opts.vision,
+    world: m?.locations.map((l) => `${l.name}: ${l.look}`).join("; ") || opts.vision || preset.visual.concept,
     look: opts.renderingPrompt,
     mood: `${preset.name}: ${preset.description}`,
     lens: preset.visual.lens,
-    lighting: preset.visual.lighting,
+    lighting: m?.lighting || preset.visual.lighting,
     grade: preset.grade.stack.map((g) => g.id.replace(/-/g, " ")).join(", "),
-    palette: preset.visual.palette.slice(0, 6),
+    palette: (m?.palette.length ? m.palette : preset.visual.palette).slice(0, 6),
     wardrobe: artistRef > 0 ? "exactly as in the artist's reference photo, the same in every shot" : "",
     soundscape: "",
-    cast: artistRef > 0
+    cast: [...(artistRef > 0
       ? [{ id: "artist", name: "THE ARTIST", look: "exactly the person in the reference photo — face, hair, skin, build and clothes", subject: artistRef, turnsAt: null, turnsInto: "" }]
-      : [],
-    places: [],
+      : []), ...(m?.characters ?? []).filter((c) => nameKey(c.name) !== nameKey(artistName)).map((c, i) => ({ id: `cast-${i + 1}`, name: c.name, look: c.look, subject: null, turnsAt: null, turnsInto: "" }))],
+    places: (m?.locations ?? []).map((l, i) => ({ id: `place-${i + 1}`, name: l.name, look: [l.look, l.light].filter(Boolean).join("; ") })),
     shots,
     lipsync,
     timeline,

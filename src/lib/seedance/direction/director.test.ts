@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { TECHNIQUES, technique } from "../fx/catalog";
-import { BUILT_IN_PRESETS } from "../presets/library";
+import { BUILT_IN_PRESETS, builtInById } from "../presets/library";
 import { direct } from "./director";
 import { sourceSec, validateEdl, MAX_FLASHES_PER_SEC } from "./edl";
 import { offlineInterpretation } from "./lyrics";
@@ -162,7 +162,7 @@ describe("the critic has teeth", () => {
   });
 
   it("flags a cliché the song never asks for", () => {
-    const preset = BUILT_IN_PRESETS[0];
+    const preset = builtInById("larger-than-life")!;
     const d = run(preset);
     const slots = d.slots.map((s, i) => (i === 3 ? { ...s, action: "the artist throws stacks of cash at the camera" } : s));
     const qc = qualityCheck({ edl: d.edl, map: POP.map, preset, slots, lines: POP.lines });

@@ -271,6 +271,8 @@ const ROUTES = {
     if (why) throw Object.assign(new Error(`Refused: that command ${why}.`), { status: 403 });
     return computer.runCommand(body);
   },
+  // The chat's Stop: ends one command it started, and nothing else.
+  "POST /shell/stop": async (body) => ({ stopped: computer.stopCommand(body.runId) }),
 
   "POST /browser/open": (b) => browser.openTab({ ...b, profileDir: PROFILE }),
   "POST /browser/tabs": async () => ({ tabs: await browser.listTabs() }),
@@ -341,6 +343,7 @@ const ROUTES = {
   "POST /harness/status": (b) => harness.threadStatus(b),
   "POST /harness/diff": (b) => harness.threadDiff(b),
   "POST /harness/land": (b) => harness.landThread(b),
+  "POST /harness/publish": (b) => harness.publishThread(b),
   "POST /harness/discard": (b) => harness.discardThread(b),
   "POST /harness/preview": (b) => harness.previewThread(b),
   "POST /harness/preview/stop": (b) => harness.previewStopThread(b),

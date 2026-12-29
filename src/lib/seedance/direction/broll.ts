@@ -108,6 +108,22 @@ const LEANS: Record<string, Partial<Record<BrollCategory, number>>> = {
   "art-directed-montage": { abstract: 2, details: 2, architecture: 2, city: 1, "artist-walk": 1 },
 };
 
+/** The VFX editing styles lean by family: what the street needs is not what a slow jam needs. */
+const GROUP_LEANS: Record<string, Partial<Record<BrollCategory, number>>> = {
+  hardcore: { city: 3, "artist-walk": 3, details: 2, crowds: 2, weather: 1 },
+  trap: { driving: 3, city: 2, details: 3, "artist-walk": 2, architecture: 2 },
+  drill: { city: 3, "artist-walk": 3, architecture: 2, weather: 2, details: 1 },
+  rnb: { weather: 3, details: 3, "slow-motion": 3, architecture: 1, driving: 1 },
+  compositing: { abstract: 3, architecture: 2, details: 2, city: 2, "slow-motion": 1 },
+};
+const GROUP_PLACES: Record<string, string[]> = {
+  hardcore: ["a concrete stairwell", "a warehouse", "an underpass", "a rooftop car park"],
+  trap: ["a glass-walled penthouse", "a private garage", "a night-lit swimming pool", "a wide empty boulevard"],
+  drill: ["an underpass", "a corner shop at night", "a tower-block walkway", "a rooftop car park"],
+  rnb: ["a hotel corridor", "a bedroom at dusk", "a mirrored hallway", "a window in the rain"],
+  compositing: ["a gallery after hours", "a tunnel of light", "a graphic stairwell", "a mirrored room"],
+};
+
 export interface BrollShot {
   id: string;
   category: BrollCategory;
@@ -135,7 +151,7 @@ const PLACES: Record<string, string[]> = {
 };
 
 function placesOf(preset: DirectorPreset): string[] {
-  return PLACES[preset.id] ?? ["the city", "an empty street", "a rooftop"];
+  return PLACES[preset.id] ?? GROUP_PLACES[preset.vfxStyle?.group ?? ""] ?? ["the city", "an empty street", "a rooftop"];
 }
 
 /**
@@ -161,7 +177,7 @@ export function brollBank(
   // Motifs only from a real reading of the lyrics — offline they are just the
   // nouns that repeat, and B-roll built on them would illustrate the words.
   const motifs = opts.interpretation?.understood && opts.interpretation.motifs.length ? opts.interpretation.motifs : [];
-  const lean = LEANS[preset.id] ?? {};
+  const lean = LEANS[preset.id] ?? GROUP_LEANS[preset.vfxStyle?.group ?? ""] ?? {};
   const used = new Set<string>();
   const out: BrollShot[] = [];
   for (let i = 0; i < count; i++) {

@@ -171,7 +171,7 @@ function Rail({
   const state = atReel
     ? here
       ? "Set for the whole reel"
-      : "Not set — the director chooses"
+      : "Not set: the director chooses"
     : here
       ? "Changed for this moment only"
       : "Inherited from the reel";
@@ -187,20 +187,17 @@ function Rail({
         <span
           className="mvd-th h-[42px] w-[56px] shrink-0 rounded-[10px] border border-line bg-cover bg-center"
           data-set={image ? "1" : "0"}
+          data-any={title === "VFX editing style" ? "cut" : "look"}
           style={image ? { backgroundImage: `url(${image})` } : undefined}
           aria-hidden
         />
         <span className="min-w-0">
           <span className="block text-[13px] font-semibold text-ink">{title}</span>
           <span className="block truncate text-[11.5px] text-ink-muted">{value}</span>
+          {badge && <span className="block text-[13px] tabular-nums text-ink-faint">{badge}</span>}
           <span className="sr-only">{state}</span>
         </span>
         <span className="ml-auto flex shrink-0 items-center gap-1.5">
-          {badge && (
-            <span className="hidden rounded-full border border-line px-2 py-1 text-[10px] tabular-nums text-ink-faint sm:inline">
-              {badge}
-            </span>
-          )}
           <span
             className={
               "rounded-full border px-2.5 py-1 text-[11px] transition " +
@@ -214,13 +211,13 @@ function Rail({
         </span>
       </summary>
 
-      <p className="pb-2 pl-[82px] text-[11.5px] leading-relaxed text-ink-faint">{note}</p>
-      <div className="pl-[82px]">{children}</div>
+      <p className="pb-2 text-[11.5px] leading-relaxed text-ink-faint">{note}</p>
+      <div>{children}</div>
 
       {here && (
         <button
           onClick={onClear}
-          className="mb-3 ml-[82px] inline-flex items-center gap-1.5 rounded-full border border-line px-2.5 py-1 text-[11px] text-ink-muted transition hover:border-accent hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-line px-2.5 py-1 text-[11px] text-ink-muted transition hover:border-accent hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
           <Icon.Close width={10} height={10} />
           {atReel ? "Let the director choose" : "Go back to the reel's answer"}
@@ -246,13 +243,13 @@ function Pick({
       type="button"
       onClick={onClick}
       aria-pressed={on}
-      className="mvd-pick w-[74px] shrink-0 text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      className="mvd-pick w-[118px] shrink-0 self-start text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
     >
       <i
-        className="block h-[50px] rounded-[9px] border border-line bg-panel-2 bg-cover bg-center"
+        className="block h-[66px] rounded-[9px] border border-line bg-panel-2 bg-cover bg-center"
         style={{ backgroundImage: `url(${image})` }}
       />
-      <span className="mt-1.5 block truncate text-[10.5px] text-ink-faint">{label}</span>
+      <span className="mt-1.5 block text-[15px] leading-tight text-ink-muted">{label}</span>
     </button>
   );
 }

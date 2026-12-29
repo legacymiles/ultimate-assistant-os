@@ -158,3 +158,19 @@ describe("what it will not do", () => {
     expect(out.said).toMatch(/no longer in the library/);
   });
 });
+
+describe("asking for an effect by name", () => {
+  const one: MixSpec = { a: "velvet-suspension", b: null, blend: 0 };
+  it("brings in a style that is built on it", () => {
+    const out = interpretTune("add smoke", one, presets, 100);
+    expect(out.changed).toBe(true);
+    const got = resolveMix(out.spec, presets)!.vfxStyle!.recipe;
+    expect([...got.steps.map((s) => s.technique), ...got.joins]).toContain("smoke-pass");
+    // Lightning is in no built-in style, so it points to where it can be added instead of guessing.
+    expect(interpretTune("I want lightning on me", one, presets, 100)).toMatchObject({ changed: false, said: expect.stringMatching(/Director/) });
+  });
+  it("says so when the style already has it, or when the person wants it gone", () => {
+    expect(interpretTune("more silk", one, presets, 100)).toMatchObject({ changed: false, spec: one });
+    expect(interpretTune("no lightning please", one, presets, 100).said).toMatch(/main chat/);
+  });
+});

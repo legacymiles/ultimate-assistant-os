@@ -13,6 +13,8 @@
 //                  plays under the music.
 // ---------------------------------------------------------------------------
 
+import type { StoryState } from "./treatment/story";
+import type { Setting } from "./treatment/watch";
 import type { CinemaSelection } from "@/lib/studio/cinema";
 import type { RenderingStyleId } from "./taxonomy";
 import type { DirectionBlock, Performer } from "./direction/vfxBlocks";
@@ -55,6 +57,11 @@ export interface VideoPrompt {
    * that footage (from `fromSec` in it) and nothing is generated for it.
    */
   clip?: { clipId: string; fromSec: number } | null;
+  /**
+   * Effects put on this shot by hand (vfx/techniques.ts ids). Unset = the VFX
+   * editing style decides; an empty list = keep this shot clean.
+   */
+  vfx?: string[];
   // ----- render result (session-only) -----
   status: BlockStatus;
   videoUrl?: string;
@@ -89,6 +96,13 @@ export interface UserClip {
   thumb?: string;
   /** How busy it is, 0–1 per half second, measured on the PC. Busy footage goes on the drops. */
   motion?: number[];
+  /** What is in it, in words, read once from three small frames (treatment/watch.ts). */
+  about?: string;
+  setting?: Setting;
+  /** Somebody sings or plays to camera in it. */
+  performs?: boolean;
+  /** It already has a visual effect in it, so the edit adds no big one on top. */
+  busy?: boolean;
 }
 
 /** One finished generated piece of the timeline, kept on the PC (bridge clip id). */
@@ -138,6 +152,9 @@ export interface Reel {
   clips?: UserClip[];
   /** Pieces already generated, by segment key — regenerate one without losing the rest. */
   renders?: SegmentRender[];
+  /** The story as it was told and changed (treatment/story.ts), and what the timeline was laid from. */
+  story?: StoryState;
+  laid?: string;
   /** The last finished cut of the whole timeline (bridge edit id), to preview again. */
   lastEdit?: { id: string; at: string } | null;
   created_at: string;
