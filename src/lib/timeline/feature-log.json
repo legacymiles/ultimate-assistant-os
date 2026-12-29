@@ -1,5 +1,23 @@
 [
  {
+  "id": "6f602708:projects-timeline",
+  "date": "2026-12-29",
+  "slug": "projects-timeline",
+  "title": "The PC helper finds ffmpeg by itself, so the live site can cut your videos again",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "d936e505:projects-timeline",
+  "date": "2026-12-29",
+  "slug": "projects-timeline",
+  "title": "Log the change",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "ddabbe1f:baby-no-scroll",
   "date": "2026-12-29",
   "slug": "baby-no-scroll",
