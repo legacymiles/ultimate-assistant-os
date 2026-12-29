@@ -1,5 +1,23 @@
 [
  {
+  "id": "d70d28d5:jarvis",
+  "date": "2026-12-29",
+  "slug": "jarvis",
+  "title": "The app's own screen IS the chat popup now",
+  "detail": "The owner, after being shown three new directions they hadn't asked for: \"i just wanted the pop up from the chat and the app to look the same but if u want to redesign just make sure both are the same. try again i told u how i wanted it just improve it.\"",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "d70d28d5:projects-timeline",
+  "date": "2026-12-29",
+  "slug": "projects-timeline",
+  "title": "The app's own screen IS the chat popup now",
+  "detail": "The owner, after being shown three new directions they hadn't asked for: \"i just wanted the pop up from the chat and the app to look the same but if u want to redesign just make sure both are the same. try again i told u how i wanted it just improve it.\"",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "a9292ae2:client-review",
   "date": "2026-12-29",
   "slug": "client-review",
