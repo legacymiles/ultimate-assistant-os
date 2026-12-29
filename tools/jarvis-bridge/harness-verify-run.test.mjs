@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer as createHttp } from "node:http";
 import { createServer as createNet } from "node:net";
 import { tmpdir } from "node:os";
@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
 
 import { afterRun, planChecks, repairPrompt, scrubEnv } from "./harness-verify.mjs";
-import { asFailure, canBrowse, checkLive, freePort, readFacts, runGate, runStep, startApp } from "./harness-verify-run.mjs";
+import { asFailure, canBrowse, checkLive, freePort, keepFile, readFacts, runGate, runStep, startApp } from "./harness-verify-run.mjs";
 import { loadPlaywright } from "./playwright.mjs";
 
 const FIX = path.join(path.dirname(fileURLToPath(import.meta.url)), "fixtures", "verify");
@@ -483,4 +483,18 @@ describe.skipIf(!browser)("the design check, run by the gate", () => {
     expect(report.steps.some((s) => s.id === "design")).toBe(false);
     expect(report.failures.some((f) => f.step === "design")).toBe(false);
   }, 120_000);
+});
+
+describe("a check leaves the build's files alone", () => {
+  it("puts tsconfig.json back as the build left it", () => {
+    const dir = out();
+    mkdirSync(dir, { recursive: true });
+    const file = path.join(dir, "tsconfig.json");
+    writeFileSync(file, "{}");
+    const putBack = keepFile(file);
+    writeFileSync(file, '{"include":[".next-preview-1"]}');
+    putBack();
+    expect(readFileSync(file, "utf8")).toBe("{}");
+    expect(() => keepFile(path.join(dir, "none.json"))()).not.toThrow();
+  });
 });

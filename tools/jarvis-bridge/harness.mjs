@@ -66,7 +66,14 @@ const verifier = createVerifier({
   // Not the store itself: see `goingDown` below.
   jobs: {
     update: (id, patch) => (gateWrites(id) ? buildJobs.update(id, patch) : null),
-    mark: (id, status, why) => (gateWrites(id) ? buildJobs.mark(id, status, why) : null),
+    // A build that stopped on READY is checked but not over: the owner has yet
+    // to say ship it, so a pass leaves it running, where a restart finds it.
+    mark: (id, status, why) =>
+      !gateWrites(id)
+        ? null
+        : status === "done" && buildJobs.get(id)?.awaiting
+          ? buildJobs.update(id, { status: "running", why: `${why} Waiting for the owner to look at the change.` })
+          : buildJobs.mark(id, status, why),
   },
   dirFor: (id, run) => path.join(HERE, "out", "verify", id, String(run)),
 });
@@ -287,6 +294,9 @@ export async function startThread({
   // Pages to open besides "/". A client edit to one hub app names that app's
   // route, because a worktree's check follows no links (see runGate).
   verifyPaths = [],
+  // Check the work when it stops on READY, before the owner is asked to look.
+  // Off by default: Website Studio's quick edits show the change first.
+  checkReady = false,
 } = {}) {
   // Re-read the key file first, so a key saved in Connections a minute ago
   // reaches this run without restarting the helper.
@@ -348,6 +358,7 @@ export async function startThread({
         model: askedModel,
         pick,
         verifyPaths: checkPaths,
+        checkReady: Boolean(checkReady),
       },
     });
     if (resume) buildJobs.update(id, { status: "running", why: "", resumes: (resume.resumes || 0) + 1 });
@@ -404,6 +415,7 @@ export async function startThread({
     // somebody asks for a check (an unattended run before it ships).
     verify: stored?.verify ?? null,
     verifyPaths: checkPaths,
+    checkReady: Boolean(checkReady),
     unattended: Boolean(unattended),
     emit: null,
     ask: null,
@@ -491,7 +503,11 @@ export async function startThread({
           buildJobs.update(s.jobId, { status: "running", why: "" });
           verifier.reopen(s);
         };
-        if (job.claimed) {
+        if (s.checkReady && job.awaiting && !event.error) {
+          // It stopped for the owner to look. They look at checked work.
+          if (settled && owners) reopen();
+          if (job.status === "running" || (settled && owners)) check();
+        } else if (job.claimed) {
           // It says it is finished, so the bridge checks that itself. On a
           // settled build only the owner's turn earns a new check: a repair
           // that comes in after the owner took the build anyway must not

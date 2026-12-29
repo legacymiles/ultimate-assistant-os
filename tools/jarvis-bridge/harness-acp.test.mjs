@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aliasFor, readableDshError } from "./harness-acp.mjs";
+import { aliasFor, readableDshError, spoken } from "./harness-acp.mjs";
 
 describe("what dsh says when it cannot start", () => {
   it("only blames the install when dsh itself is missing", () => {
@@ -10,6 +10,13 @@ describe("what dsh says when it cannot start", () => {
 
   it("says the exit code when there is nothing else to say", () => {
     expect(readableDshError(7, "")).toBe("dsh exited with code 7.");
+  });
+});
+
+describe("what the owner reads", () => {
+  it("leaves out a note the model wrote to itself", () => {
+    expect(spoken("Done.\n<system-reminder>\nstop\n</system-reminder>")).toBe("Done.\n");
+    expect(spoken("a < b and <b>bold</b>")).toBe("a < b and <b>bold</b>");
   });
 });
 

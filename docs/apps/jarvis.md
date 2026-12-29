@@ -159,6 +159,20 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
   the long form. "Edit my baby no scroll app" names the app before anything starts.
 - **Mockups open over the chat (Dec 28 2026)** — `show_mockups` opens the three coded looks for an
   edit; "Build this one" sends the pick back to the conversation, which starts the build.
+  A plain "make the X in <app> bigger" opens them by rule, no model asked (`brain/frontDoor.ts`): on
+  the live chat a free model skipped the board and searched the whole C: drive for the app instead.
+  A signed-in page is photographed as this tab sees it, not as the login page.
+- **A build no longer stops at its own edits (Dec 28 2026)** — the builder's patch tool is judged on
+  every file it names: inside the build's own copy it goes ahead, anywhere else (or unreadable) it
+  asks, and an unattended 24/7 run refuses it. Neither gate knew the tool before, so a live build and
+  a 22-minute unattended run both ended with nothing changed.
+- **"Ready for you" means checked (Dec 29 2026)** — a chat build that stops on READY is checked first
+  (`checkReady`): typecheck, related tests, the app's page and the design check, with failures sent
+  back for repair, and only then is the owner asked to look. The checks put `tsconfig.json` back.
+- **Known gap: Put it live** — it asks the builder to commit, and the builder's sandbox cannot write
+  to git. Not fixed yet; the helper should do that step, never a wider sandbox.
+- **Stop stops the PC too (Dec 28 2026)** — Stop ends the turn at once and ends the command it was
+  running on the PC (`/shell/stop`), including whatever that command had started.
 - **No faces, no side profile (Dec 28 2026)** — owner: "remove the profile from the side i never
   added that. u can remove all the faces and face panels in the chats in all apps". Each chat keeps
   one voice button with Talk / Stop and a Voice menu (`components/voice/ChatVoiceButton.tsx`). It
@@ -2472,6 +2486,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `src/lib/new-jarvis/bench.test.ts`
 - `src/lib/new-jarvis/board.test.ts`
 - `src/lib/new-jarvis/brain/brain.test.ts`
+- `src/lib/new-jarvis/brain/frontDoor.test.ts`
 - `src/lib/new-jarvis/breath.test.ts`
 - `src/lib/new-jarvis/bridge.test.ts`
 - `src/lib/new-jarvis/browserFast.test.ts`

@@ -1038,6 +1038,28 @@ export async function lookAtDesign({ url, design, dir, src = "", signal, limit =
 }
 
 /**
+ * Remember a file, and return the call that puts it back as it was.
+ *
+ * A Next dev server writes its own build folder into tsconfig.json as it
+ * starts. That edit is the check's, not the build's, and it would have been
+ * committed with the owner's change (seen 29 Dec 2026).
+ */
+export function keepFile(file) {
+  const read = () => {
+    try {
+      return readFileSync(file);
+    } catch {
+      return null; // No such file, so there is nothing to put back.
+    }
+  };
+  const before = read();
+  return () => {
+    const now = read();
+    if (before && now && !before.equals(now)) writeFileSync(file, before);
+  };
+}
+
+/**
  * Run every check on one folder and write the report beside the bridge.
  *
  * `text` is the agent's last message (for the live address); `paths` are extra
@@ -1108,6 +1130,7 @@ export async function runGate({
     const ran = boot.command ?? (boot.args ? `node ${boot.args.join(" ")}` : `serve ${boot.dir}`);
     const t0 = Date.now();
     let app = null;
+    const putBack = keepFile(path.join(cwd, "tsconfig.json"));
     try {
       app = await startApp({ cwd, boot, env: clean, signal, limit: ceilings.boot });
       record({ id: "boot", label: "Start it", ok: true, advisory: false, skipped: false, ms: Date.now() - t0, ran, tail: "" });
@@ -1211,6 +1234,7 @@ export async function runGate({
         await app.stop().catch(() => {});
       }
     }
+    putBack();
   }
 
   const { live } = finishLinks(text);

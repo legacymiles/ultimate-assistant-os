@@ -271,6 +271,8 @@ const ROUTES = {
     if (why) throw Object.assign(new Error(`Refused: that command ${why}.`), { status: 403 });
     return computer.runCommand(body);
   },
+  // The chat's Stop: ends one command it started, and nothing else.
+  "POST /shell/stop": async (body) => ({ stopped: computer.stopCommand(body.runId) }),
 
   "POST /browser/open": (b) => browser.openTab({ ...b, profileDir: PROFILE }),
   "POST /browser/tabs": async () => ({ tabs: await browser.listTabs() }),

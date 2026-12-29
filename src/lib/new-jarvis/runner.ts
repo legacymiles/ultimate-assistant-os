@@ -54,11 +54,25 @@ export interface StepResponse {
   malformed?: { id: string; name: string; raw: string } | null;
 }
 
+/**
+ * Stop means now. A step that takes two minutes used to hold the whole turn
+ * until it finished, so pressing Stop looked like a dead button.
+ */
+function orStopped<T>(work: Promise<T>, signal?: AbortSignal): Promise<T> {
+  if (!signal) return work;
+  return new Promise<T>((done, fail) => {
+    const stop = () => fail(new Error("Stopped."));
+    if (signal.aborted) return stop();
+    signal.addEventListener("abort", stop, { once: true });
+    work.then(done, fail).finally(() => signal.removeEventListener("abort", stop));
+  });
+}
+
 export interface RunnerDeps {
   /** One call to /api/new-jarvis/agent. */
   think: (messages: WireMessage[]) => Promise<StepResponse>;
   /** One call to the bridge. Throws with a readable message on failure. */
-  runTool: (route: string, args: Record<string, unknown>) => Promise<Record<string, unknown>>;
+  runTool: (route: string, args: Record<string, unknown>, signal?: AbortSignal) => Promise<Record<string, unknown>>;
   /**
    * Put the gate in front of the owner.
    *
@@ -287,7 +301,7 @@ export async function runBlock(input: RunInput, deps: RunnerDeps): Promise<RunOu
 
     const at = Date.now();
     try {
-      const result = await deps.runTool(route, args);
+      const result = await orStopped(deps.runTool(route, args, deps.signal), deps.signal);
       step.status = "ok";
       step.ms = Date.now() - at;
       step.result = result;
@@ -295,7 +309,7 @@ export async function runBlock(input: RunInput, deps: RunnerDeps): Promise<RunOu
       messages.push(echo(next, id, name, args));
       messages.push({ role: "tool", tool_call_id: id, name, content: forModel(result) });
     } catch (e) {
-      const why = e instanceof Error ? e.message : "It failed.";
+      const why = deps.signal?.aborted ? "Stopped." : e instanceof Error ? e.message : "It failed.";
       step.status = "failed";
       step.ms = Date.now() - at;
       step.error = why;

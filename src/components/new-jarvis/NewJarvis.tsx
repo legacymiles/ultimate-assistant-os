@@ -107,7 +107,8 @@ import { CHAT_MODEL_KEY, isLocal, isSubscription } from "@/lib/new-jarvis/chatMo
 import { CHAT_MODEL_EVENT, announceChatModel } from "@/lib/new-jarvis/useChatModel";
 import { plainSiteError } from "@/lib/new-jarvis/plainErrors";
 import { askBrain, localBrain, type BrainReply, type RungRunner } from "@/lib/jarvis-brain";
-import { BridgeError, planBrainReady, planBrainWhy } from "@/lib/new-jarvis/bridge";
+import { BridgeError, knownFolder, planBrainReady, planBrainWhy } from "@/lib/new-jarvis/bridge";
+import { reportCaught } from "@/lib/site-errors/client";
 import { MAX_CHAT_MEDIA, buildUserContent, prepareMedia, type ChatMedia } from "@/lib/new-jarvis/chatMedia";
 import { noteLaunch } from "@/lib/new-jarvis/launcher";
 import { useVault } from "@/lib/new-jarvis/useVault";
@@ -868,7 +869,15 @@ export function NewJarvis() {
    * never reach a block, a saved ledger, or a model.
    */
   const runTool = useCallback(
-    async (route: string, args: Record<string, unknown>): Promise<Record<string, unknown>> => {
+    async (route: string, args: Record<string, unknown>, signal?: AbortSignal): Promise<Record<string, unknown>> => {
+      if (route === "shell" && signal) {
+        // Stop has to reach the command, not only the screen: a disk search
+        // kept the PC busy for two minutes after Stop was pressed.
+        const runId = uid();
+        const end = () => void bridge.run("shell/stop", { runId }).catch((e) => reportCaught(e, "jarvis/stop-command"));
+        signal.addEventListener("abort", end, { once: true });
+        return bridge.run(route, { ...args, runId }).finally(() => signal.removeEventListener("abort", end));
+      }
       if (route === "browser/fields") {
         const res = await bridge.run(route, args);
         const values = (res.values ?? {}) as Record<string, string>;
@@ -1339,7 +1348,7 @@ export function NewJarvis() {
         tool === "work_finish" ||
         tool === "work_list"
       ) {
-        const [{ runWorkTool }, { call, knownFolder }] = await Promise.all([
+        const [{ runWorkTool }, { call }] = await Promise.all([
           import("@/lib/new-jarvis/workbench"),
           import("@/lib/new-jarvis/bridge"),
         ]);
@@ -1616,6 +1625,7 @@ ${reflex.best.excerpt ?? ""}`.trim()
               purpose: purpose.id,
               capabilities: bridge.health.paired ? bridge.health.capabilities ?? {} : {},
               ownerName: profile?.name ?? "",
+              folder: bridge.health.paired ? knownFolder() : "",
               timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
               // The owner's backend checklist (in Profile), followed on every build.
               checklist: readChecklistPrompt(),

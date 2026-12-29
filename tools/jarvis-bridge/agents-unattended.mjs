@@ -226,6 +226,36 @@ export function insideWorkspace(filePath, roots) {
 }
 
 /**
+ * Every file one patch touches, or null when any of it cannot be read.
+ *
+ * Jarvis's builder edits with a patch, not Write/Edit. Neither gate knew the
+ * tool, so on 28 Dec 2026 a 22-minute unattended run was refused at its only
+ * edit, and a trusted build stopped on a card that could not name the file.
+ * Null, never a partial list: a patch is judged on ALL its files or not at all.
+ */
+export function patchFiles(text) {
+  const files = [];
+  let deletes = false;
+  for (const raw of String(text ?? "").split(/\r?\n/)) {
+    // The builder's own parser (@deepseek-ai/dsh-fs-patch) honours an INDENTED
+    // header outside an update, so indentation never hides one here. Reading a
+    // context line as a header only makes this stricter.
+    const line = raw.replace(/^[\s\u0085]+|[\s\u0085]+$/g, "");
+    if (!line.startsWith("***")) continue;
+    if (/^\*\*\* (Begin Patch|End Patch|End of File)(EOF)?$/.test(line)) continue;
+    const m = /^\*\*\* (Add File|Update File|Delete File|Move to): +(\S.*)$/.exec(line);
+    if (m) {
+      if (m[1] === "Delete File") deletes = true;
+      files.push(m[2]);
+    } else if (raw.startsWith("***") || /^\*\*\* ?(add|update|delete|move)\b/i.test(line)) return null;
+  }
+  return files.length ? { files, deletes } : null;
+}
+
+/** node_modules is a junction into the owner's own checkout, and .git is shared by every worktree. */
+export const reachesShared = (p) => /(^|[\\/])(node_modules|\.git)([\\/]|$)/i.test(String(p));
+
+/**
  * The one decision.
  *
  * `roots` are the folders writing is allowed in — the worktree the runner
@@ -249,6 +279,19 @@ export function decide(name, args, { roots = [] } = {}) {
       return { allow: false, why: "writing outside the folder this agent was given" };
     }
     return { allow: true, why: "" };
+  }
+
+  if (name === "ApplyPatch") {
+    const patch = patchFiles(args?.input ?? args?.patch);
+    if (!patch) return { allow: false, why: "the files in that patch can't be read" };
+    if (patch.deletes) return { allow: false, why: "deleting files needs somebody watching" };
+    const inside = (p) => {
+      if (/(^|[\\/])\.\.([\\/]|$)/.test(p) || reachesShared(p)) return false;
+      return namesItsOwnPlace(p) ? insideWorkspace(p, roots) : roots.length > 0 && !/^[a-z]:/i.test(p);
+    };
+    return patch.files.every(inside)
+      ? { allow: true, why: "" }
+      : { allow: false, why: "writing outside the folder this agent was given" };
   }
 
   // Everything else — browsers, other MCP servers, anything new a future

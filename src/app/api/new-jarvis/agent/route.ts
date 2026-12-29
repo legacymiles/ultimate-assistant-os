@@ -10,6 +10,7 @@ import { planFromTriage, previousReply, shouldTriage, triageRequest, TRIAGE_TIME
 import { purposeById, purposeNote } from "@/lib/jarvis-chat/purposes";
 import { appsMeant, mapText, placeText } from "@/lib/new-jarvis/brain/map";
 import { BUILD_RULES } from "@/lib/new-jarvis/brain/rules";
+import { mockupsFirst } from "@/lib/new-jarvis/brain/frontDoor";
 import { autoRead, fastCandidate, fastRequest, pickStep, FAST_TIMEOUT_MS, goalOf, type FastStep } from "@/lib/new-jarvis/browserFast";
 import { resolveTyping } from "@/lib/new-jarvis/fastTyping";
 import { cleanSaved } from "@/lib/new-jarvis/savedFields";
@@ -84,6 +85,8 @@ interface Body {
    * the thinking with exactly the same instructions and tools. Needs no key.
    */
   prepare?: boolean;
+  /** Where the repo is on their PC, from the helper. Without it a model invents a path. */
+  folder?: string;
 }
 
 /**
@@ -245,6 +248,25 @@ export async function POST(req: Request) {
   // just told you must not depend on whether a local agent happens to be up.
   let tools: AgentTool[] = mode === "ask" ? toolsFor({}) : toolsFor(caps);
 
+  // A plain "change how this app looks" opens the mockup board without asking
+  // a model whether it should (src/lib/new-jarvis/brain/frontDoor.ts). Runs for
+  // `prepare` too: the page takes a ready step from either.
+  const opening = mode === "do" && tools.some((t) => t.name === "show_mockups") ? mockupsFirst(firstStepText(messages) ?? "") : null;
+  if (opening) {
+    const id = `call_${crypto.randomUUID().replace(/-/g, "").slice(0, 20)}`;
+    return NextResponse.json({
+      toolCall: { id, name: opening.name, args: opening.args },
+      assistant: {
+        role: "assistant",
+        content: "",
+        tool_calls: [{ id, type: "function", function: { name: opening.name, arguments: JSON.stringify(opening.args) } }],
+      },
+      text: "",
+      model: "rule",
+      fast: "a change to how an app looks starts with mockups",
+    });
+  }
+
   // The front door (see src/lib/new-jarvis/triage.ts): on the first step of a
   // Do or Ask turn, Jev says what kind of message this is, and a confident
   // "quick" or "remember" trims the tools so the router can answer faster.
@@ -295,11 +317,16 @@ export async function POST(req: Request) {
     ? appsMeant(messages.flatMap((m, i) => (m.role === "user" ? [goalOf(messages.slice(0, i + 1))] : [])))
     : [];
 
+  // Their helper's own folder. Shape-checked: it goes into the prompt.
+  const said = knowApps && typeof body.folder === "string" ? body.folder.trim().replace(/[\\/]+$/, "").replace(/[\\/]tools[\\/]jarvis-bridge$/i, "") : "";
+  const repoFolder = /^([a-z]:[\\/]|\/)[^\r\n"<>|`]{2,240}$/i.test(said) ? said : "";
+
   const offline = ["browser", "shell", "files", "system"].filter((c) => caps[c] !== true);
   const system = [
     BASE.replace(/\{owner\}/g, owner).replace("{today}", today),
     MODE_NOTES[mode],
     knowApps ? `${BUILD_RULES}\n\nBefore you say what an app does, use its "what it is" line below or read its record with playbook. Never guess from its name.\n\nAPP MAP — every app ${owner} has, as "name = slug" (repo legacymiles/ultimate-assistant-os)\n${mapText()}` : "",
+    repoFolder ? `The repo is on this PC at ${repoFolder}. Every path in the map is inside it. Never guess another folder and never search the disk for it.` : "",
     namedApps.length ? `THE APP THEY MEAN\n${namedApps.map(placeText).join("\n")}` : "",
     // The page's own lane. Carried into prepare too, so the owner's Claude on
     // the PC opens with the same purpose the cloud brain would.

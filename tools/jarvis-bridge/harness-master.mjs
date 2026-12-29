@@ -86,6 +86,16 @@ export function masterPatch({ url, skills }) {
  */
 export const ASK_FIRST = `Changing files: this session starts read-only, so every change is a permission request. Ask on the FIRST try. Give each tool call that writes or edits a file, and each command that writes files, both sandbox_permissions: "workspace-write" and a one-sentence justification. Reading needs neither. Never ask for a wider mode than workspace-write.
 
+Patches: in apply_patch every line under a file header starts with @@, a space (unchanged line), - (removed) or + (added). Copy unchanged and removed lines exactly as the file has them now, indentation included, after that first character. No line numbers. One edit looks like this:
+*** Begin Patch
+*** Update File: src/example.css
+@@
+ .go {
+-  height: 40px;
++  height: 96px;
+ }
+*** End Patch
+
 Checking: test runners that start helper programs (vitest, vite, esbuild) cannot run inside this sandbox and stop with "spawn EPERM". That is the sandbox, not the code: do not retry it or look for a way around it. When you finish a build started from the chat, the PC helper runs the typecheck, the related tests and the real page outside the sandbox and sends you any failure to fix. So do not run the whole-project typecheck or the tests yourself. Read your own diff instead, and say plainly that the checks run after you.`;
 
 /** What it is told before the project's own files, which dsh reads by itself. */
