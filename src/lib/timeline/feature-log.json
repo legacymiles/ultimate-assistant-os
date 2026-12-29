@@ -1,5 +1,23 @@
 [
  {
+  "id": "6b1eaadc:image-studio",
+  "date": "2026-12-28",
+  "slug": "image-studio",
+  "title": "A Styleprint is a reusable prompt now, not a report about the picture",
+  "detail": "The owner, 28 Dec 2026: \"i just created a style print and how it wrote the prompts is terrible.\" He was right, and it was not a presentation problem.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "6b1eaadc:projects-timeline",
+  "date": "2026-12-28",
+  "slug": "projects-timeline",
+  "title": "A Styleprint is a reusable prompt now, not a report about the picture",
+  "detail": "The owner, 28 Dec 2026: \"i just created a style print and how it wrote the prompts is terrible.\" He was right, and it was not a presentation problem.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "25ad237c:money-deals",
   "date": "2026-12-28",
   "slug": "money-deals",
