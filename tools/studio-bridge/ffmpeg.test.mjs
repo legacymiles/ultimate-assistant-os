@@ -1,4 +1,4 @@
-import { delimiter, join } from "node:path";
+import { delimiter, join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ffmpegDir, useFfmpeg } from "./ffmpeg.mjs";
 
@@ -17,7 +17,8 @@ describe("finding ffmpeg", () => {
     expect(ffmpegDir({ PATH: join("C:", "Windows") }, home, (f) => have.has(f), list)).toBe(ten);
   });
   it("uses the one on PATH before looking anywhere else, and needs ffprobe beside it", () => {
-    const mine = join("D:", "tools"), half = join("D:", "half");
+    // Real folders for whichever system runs this: "D:/tools" on a Linux PATH is two entries, split at the colon.
+    const mine = resolve("/", "tools"), half = resolve("/", "half");
     const have = files([mine, nine]);
     have.add(join(half, `ffmpeg${x}`));
     expect(ffmpegDir({ PATH: [half, mine].join(delimiter) }, home, (f) => have.has(f), list)).toBe(mine);
