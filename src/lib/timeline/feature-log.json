@@ -1,5 +1,14 @@
 [
  {
+  "id": "3edbd0cf:image-studio",
+  "date": "2026-12-28",
+  "slug": "image-studio",
+  "title": "Take the keywords and the prompt wherever the model puts them",
+  "detail": "Found by testing the live site, not by the owner. Creating a Trypophobia style on bighomieai.com showed \"The Director's answer could not be read\" and 0 of 14 characteristics, with no keywords and no prompt on screen - while the Director's own reply said it had written both.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "6b1eaadc:image-studio",
   "date": "2026-12-28",
   "slug": "image-studio",
