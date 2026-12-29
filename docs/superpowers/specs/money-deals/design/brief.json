@@ -1,0 +1,50 @@
+{
+  "app": "Money Agent Studio — Deals, Property and Sources",
+  "request": "a deal finder inside my money studios: free things and flips (a tractor trailer for 5k that sells for 20k), real estate deals by zip like tranchi.ai (tax sales, land bank, pre-foreclosure, probate, sheriff sales, tax deeds, bank seized, motivated seller, cashflowing, fix and flip), which category is cheaper, safer and needs more capital, and a page of every free source I can add to",
+  "personality": {
+    "for": "a hustler with a few thousand dollars hunting the lot everyone else walked past - houses at the county sale, trucks at the surplus auction, free stuff on the curb",
+    "feeling": ["shrewd", "auction-day", "hungry"],
+    "metaphor": "the courthouse steps on auction morning: sale bills pinned to the board, the clerk's ledger, a bid paddle in your hand",
+    "voice": "an auctioneer's sale bill read aloud - the lot, the price, the spread, said once; small print explains the catch"
+  },
+  "lead": {
+    "skill": "hallmark",
+    "why": "the world is a printed sale bill and hallmark's Broadside theme is exactly that material - wood capitals, buff stock, one vermilion - so the look is ownable instead of another dashboard"
+  },
+  "specialists": ["dataviz", "animate", "promo-poster"],
+  "layout": "map-first",
+  "directions": [
+    { "name": "As asked", "layout": "map-first", "lead": "hallmark" },
+    { "name": "Polished", "layout": "index-list-first", "lead": "taste-skill" },
+    { "name": "Bold", "layout": "split-flap-board", "lead": "awwwards" }
+  ],
+  "references": [
+    { "url": "https://tranchi.ai/properties/on-market", "took": "the deal card's facts in order: category badge, price, below-market, est. value with its source named, beds/baths/sqft, HUD rent, monthly cash flow - shown free where Tranchi locks it" },
+    { "url": "https://www.awwwards.com/websites/real-estate/", "took": "RodriDesign's topographic contour lines on paper with the search sitting inside the hero - our zip box sits on a county contour map" },
+    { "url": "https://kokonutui.com/docs/inputs/detent-dial", "took": "a notched rotary dial for 'how much cash do I have' that clicks through budget steps and re-ranks the strategies" }
+  ],
+  "assets": [
+    { "skill": "promo-poster", "makes": "a sale-bill key-art plate per strategy (tax deed, land bank, sheriff sale...) printed duotone in the ink for the playbook" },
+    { "skill": "dataviz", "makes": "the strategy scoreboard: entry cost, risk, capital and months-to-money as ruled range bars, not tiles" }
+  ],
+  "signature": "type a zip and the county map stamps itself: every deal lands as a pin, the best spread gets a vermilion BELOW MARKET stamp slammed across its lot",
+  "components": [
+    { "name": "Budget detent dial that re-ranks the strategies", "registry": "kokonut", "job": "picker" },
+    { "name": "Zip and keyword command palette", "registry": "cmdk", "job": "command" },
+    { "name": "Deals / Property / Sources tabs that slide by direction", "registry": "cult-ui", "job": "tabs" },
+    { "name": "Deal sheet drawer with the full math", "registry": "vaul", "job": "drawer" },
+    { "name": "Profit and cash-flow figures rolling in place", "registry": "number-flow", "job": "text" },
+    { "name": "Saved-search filled toast with Undo", "registry": "sonner", "job": "feedback" }
+  ],
+  "axes": {
+    "ground": "grained buff sale-bill stock in daylight, faint county contour lines behind the map",
+    "palette": "near-black press ink on buff with one auction vermilion for the spread and the stamp",
+    "type": "Six Caps fitted wood capitals for prices and lot lines, Bevan slab for heads, Archivo Narrow tabular for every figure",
+    "layout": "the county map is the page; the lots pin to it and a sale-bill rail lists them",
+    "hero": "the zip box on the contour map - type it and pins stamp down lot by lot",
+    "signature": "a vermilion BELOW MARKET rubber stamp slammed on the best lot, with its spread in wood type",
+    "imagery": "listing and auction photos printed duotone in the ink in double-rule frames, promo-poster plates per strategy",
+    "motion": "printed and still - pins and stamps land with one short thud, figures roll in place, nothing floats"
+  },
+  "dir": "docs/superpowers/specs/money-deals/design"
+}

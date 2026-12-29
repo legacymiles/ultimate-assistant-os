@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deal Scout — Pipeline to real profit</title>
+<meta name="mockup-label" content="pipeline">
+<meta name="mockup-reading" content="A precise track, not a board: every deal is one line running Watching → Contacted → Offer in → Bought → Sold, with Passed as a siding; real profit (sold minus paid) is the one big number, and every move can be undone.">
+<!--
+  Scene (cinematic-ui, Tower / Oblivion sky-tower table): the flight track.
+  Thesis: a deal is a craft on a route; its position is its stage. Money is only real at Sold.
+  Standout: the real-profit readout — it resolves digit by digit whenever a deal lands on Sold, and the track line fills cyan to that station.
+  Numbers: board.ts DEAL_STAGES + totals() (watching, working, tied up, real profit, paper spread) on sample deals.
+  Heavy: 1 (move on the track). Reveals: marker snap, digits resolving.
+-->
+<link rel="stylesheet" href="../tokens.css">
+<style>
+/* ---------- shared page chrome ---------- */
+.scene{position:relative;min-height:100vh;padding:14px 18px 18px;display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.scene>*,.main>*{min-width:0}
+.top{min-height:56px;grid-area:auto;gap:18px}
+.crumb{font-size:13px;color:var(--ink-2);text-decoration:none;white-space:nowrap}
+.crumb:hover{color:var(--ink)}
+.vsep{width:1px;height:24px;background:var(--hair);flex:none}
+.btn{height:42px;padding:0 14px;font-size:13.5px;font-weight:500;border:1px solid var(--hair);background:var(--glass-hi);transition:border-color .2s,background .2s;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;color:var(--ink);white-space:nowrap}
+.btn:hover{border-color:var(--cyan-line)}
+.btn.pri{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn.pri:hover{background:#0f171d}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.tag-sample{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;color:var(--amber);border:1px solid rgba(217,138,28,.45);padding:4px 7px;white-space:nowrap;text-transform:uppercase}
+.toasts{position:fixed;right:18px;bottom:18px;z-index:80;display:grid;gap:8px;max-width:min(380px,calc(100vw - 24px))}
+.toast{display:flex;align-items:center;gap:12px;padding:12px 14px;font-size:13.5px;background:rgba(255,255,255,.92);border:1px solid var(--hair);box-shadow:0 18px 40px -18px rgba(40,70,95,.45);backdrop-filter:blur(14px);border-left:2px solid var(--cyan);animation:tin .35s var(--snap) both}
+.toast button{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;color:var(--cyan);text-transform:uppercase;margin-left:auto;padding:4px 2px}
+@keyframes tin{from{opacity:0;translate:0 10px}}
+
+/* ---------- page ---------- */
+.main{display:grid;gap:12px;grid-template-columns:minmax(0,1fr) 330px;grid-template-areas:"sum sum" "track log"}
+
+/* summary strip */
+.sum{grid-area:sum;display:grid;grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(0,1fr)) auto}
+.sum>div{padding:14px 18px;min-width:0}
+.sum>div+div{border-left:1px solid var(--hair-2)}
+.real b.n{display:block;font-weight:200;font-size:78px;line-height:.86;letter-spacing:-.05em;margin-top:6px;white-space:nowrap}
+.real p{font-size:13.5px;color:var(--ink-2);margin-top:10px}
+.real p b{color:var(--ink);font-weight:500}
+.kpi b{display:block;font-weight:300;font-size:32px;margin-top:8px;letter-spacing:-.02em;white-space:nowrap}
+.kpi p{font-size:13px;color:var(--ink-2);margin-top:6px;line-height:1.4}
+.sum .ctl{display:flex;flex-direction:column;justify-content:space-between;gap:10px;align-items:flex-end}
+.tabs2{display:flex;border:1px solid var(--hair)}
+.tabs2 button{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;padding:8px 12px;color:var(--ink-2);text-transform:uppercase}
+.tabs2 button+button{border-left:1px solid var(--hair)}
+.tabs2 button[aria-selected=true]{background:var(--ink);color:#fff}
+
+/* the track — ledger rows on a route */
+.track{grid-area:track;display:flex;flex-direction:column;min-width:0}
+.grid{--deal:minmax(270px,1.9fr);--money:122px}
+.mark b{white-space:nowrap}
+.hd,.row{display:grid;grid-template-columns:var(--deal) repeat(5,minmax(0,1fr)) 14px minmax(0,1fr) var(--money);align-items:stretch}
+.hd{border-bottom:1px solid var(--hair);position:sticky;top:0}
+.hd>div{padding:10px 8px 9px;min-width:0}
+.hd .st{text-align:center}
+.hd .st b{display:block;font-family:var(--mono);font-weight:400;font-size:10.5px;letter-spacing:.14em;color:var(--ink);text-transform:uppercase;white-space:nowrap}
+.hd .st span{display:block;font-size:12px;color:var(--silver);margin-top:3px;line-height:1.25}
+.hd .st em{font-style:normal;font-family:var(--mono);font-size:10.5px;color:var(--cyan)}
+.hd .first{padding-left:16px}
+.hd .r{text-align:right;padding-right:16px}
+.hd .pass b{color:var(--silver)}
+.gap{background:repeating-linear-gradient(180deg,var(--hair) 0 4px,transparent 4px 8px);width:1px;justify-self:center}
+.rows{list-style:none}
+.row{border-bottom:1px solid var(--hair-2);min-height:66px;position:relative;transition:background .2s}
+.row:hover{background:rgba(255,255,255,.5)}
+.row.flash{animation:flash 1.1s var(--ease)}
+@keyframes flash{0%{background:var(--cyan-soft)}}
+.deal{padding:10px 8px 10px 16px;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:3px}
+.deal .t{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.deal .s{display:flex;gap:10px;align-items:center;font-size:12.5px;color:var(--ink-2);white-space:nowrap;overflow:hidden}
+.badge{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;color:var(--cyan);border:1px solid var(--cyan-line);padding:2px 5px;flex:none}
+.badge.thing{color:var(--ink-2);border-color:var(--hair)}
+.stn{position:relative;display:grid;place-items:center;min-width:0}
+.stn::before{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:var(--hair)}
+.stn.c0::before{left:50%}.stn.c4::before{right:50%}
+.stn.lit::before{background:var(--cyan);height:2px;translate:0 -.5px}
+.stn.half::before{background:linear-gradient(90deg,var(--cyan) 50%,var(--hair) 50%);height:2px}
+.stn.pass::before{display:none}
+.stn button{position:relative;z-index:1;width:40px;height:40px;display:grid;place-items:center}
+.stn button i{width:7px;height:7px;background:var(--silver-2);rotate:45deg;transition:background .2s,scale .2s}
+.stn button:hover i{background:var(--ink);scale:1.3}
+.stn.done button i{background:var(--cyan)}
+.stn.here button{outline:none}
+.stn.here button i{width:9px;height:9px;background:var(--ink);box-shadow:0 0 0 5px var(--cyan-soft)}
+.stn.here button::before,.stn.here button::after{content:"";position:absolute;width:10px;height:10px;border-color:var(--cyan);animation:snap .45s var(--snap)}
+.stn.here button::before{top:4px;left:4px;border-top:1.5px solid;border-left:1.5px solid}
+.stn.here button::after{bottom:4px;right:4px;border-bottom:1.5px solid;border-right:1.5px solid}
+.stn.here.ps button i{background:var(--silver);box-shadow:0 0 0 5px var(--hair-2)}
+.stn.here.ps button::before,.stn.here.ps button::after{border-color:var(--silver)}
+@keyframes snap{from{inset:-6px;opacity:0}}
+.stn button:focus-visible{outline:2px solid var(--cyan);outline-offset:-2px}
+.money{padding:10px 16px 10px 6px;display:flex;flex-direction:column;justify-content:center;align-items:flex-end;gap:2px;white-space:nowrap}
+.money b{font-weight:400;font-size:16px}
+.money b.real{color:var(--cyan);font-weight:500}
+.money span{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;color:var(--silver);text-transform:uppercase}
+.money b.dim{color:var(--silver);font-weight:300}
+.stepper{position:absolute;right:136px;top:50%;translate:0 -50%;display:none}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 16px;font-size:13px;color:var(--ink-2);flex-wrap:wrap}
+.mstage{display:none}
+
+/* log */
+.log{grid-area:log;display:flex;flex-direction:column;min-height:0}
+.bars{padding:12px 16px 6px;display:grid;gap:10px}
+.bar .l{display:flex;justify-content:space-between;font-size:13px;gap:8px}
+.bar .l b{font-weight:500}
+.bar .tr{height:8px;background:var(--hair-2);margin-top:5px;position:relative}
+.bar .tr i{position:absolute;left:0;top:0;bottom:0;background:var(--cyan);transition:width .6s var(--ease)}
+.bar .tr u{position:absolute;top:-3px;bottom:-3px;width:1px;background:var(--ink)}
+.events{list-style:none;padding:4px 0 8px;flex:1;min-height:0;overflow:auto}
+.events li{display:grid;grid-template-columns:12px minmax(0,1fr);gap:10px;padding:8px 16px;font-size:13px;line-height:1.4;border-top:1px solid var(--hair-2);color:var(--ink-2)}
+.events li::before{content:"";width:6px;height:6px;background:var(--silver-2);rotate:45deg;margin-top:6px}
+.events li.new::before{background:var(--cyan)}
+.events li b{color:var(--ink);font-weight:500}
+.events li span{display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;color:var(--silver);margin-top:2px}
+
+/* drawer: log a sale */
+.scrim{position:fixed;inset:0;background:rgba(215,227,236,.55);backdrop-filter:blur(3px);z-index:60;display:none}
+.drawer{position:fixed;z-index:61;right:18px;top:84px;bottom:18px;width:400px;max-width:calc(100vw - 24px);display:none;flex-direction:column;animation:din .45s var(--snap)}
+@keyframes din{from{translate:30px 0;opacity:0}}
+.open .scrim{display:block}.open .drawer{display:flex}
+.drawer .body{padding:16px 18px;display:grid;gap:14px;align-content:start}
+.drawer h3{font-weight:300;font-size:24px;line-height:1.15}
+.drawer label{display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;color:var(--silver);text-transform:uppercase;margin-bottom:6px}
+.drawer .f{display:flex;align-items:center;height:48px;border:1px solid var(--hair);background:var(--glass-hi)}
+.drawer .f span{padding-left:12px;color:var(--silver)}
+.drawer .f input{flex:1;min-width:0;border:0;background:none;outline:none;font:300 24px var(--sans);padding:0 10px;color:var(--ink)}
+.drawer .f:focus-within{border-color:var(--cyan-line);box-shadow:0 0 0 3px var(--cyan-soft)}
+.drawer .res{border-top:1px solid var(--hair);border-bottom:1px solid var(--hair);padding:12px 0;display:flex;justify-content:space-between;align-items:baseline}
+.drawer .res b{font-weight:200;font-size:46px;letter-spacing:-.03em;color:var(--cyan)}
+.drawer .err{font-size:13px;color:var(--amber);min-height:18px}
+.drawer .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:auto;padding:16px 18px}
+
+@media (max-width:1240px){.main{grid-template-columns:minmax(0,1fr)}.main{grid-template-areas:"sum" "track" "log"}.sum{grid-template-columns:minmax(0,1.4fr) repeat(3,minmax(0,1fr))}.sum .ctl{grid-column:1/-1;flex-direction:row;align-items:center;border-left:0 !important;border-top:1px solid var(--hair-2)}}
+@media (max-width:980px){
+  .scene{padding:10px 10px 18px;gap:10px}
+  .top{flex-wrap:wrap;padding:10px 12px;gap:10px}
+  .tabs{order:3;width:100%;margin-left:0;overflow-x:auto;scrollbar-width:none}
+  .tabs a{flex:1 0 auto;text-align:center;padding:9px 10px}
+  .loc{margin-left:0;gap:12px;flex-wrap:wrap;white-space:normal}
+  .loc .hide-s,.vsep{display:none}
+  .phead{flex-wrap:wrap}
+  .sum{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .sum .real{grid-column:1/-1}
+  .sum>div+div{border-left:0;border-top:1px solid var(--hair-2)}
+  .sum .kpi:nth-child(3){border-left:1px solid var(--hair-2)}
+  .sum .ctl{flex-wrap:wrap}
+  .real b.n{font-size:62px}
+  .hd{display:none}
+  .row{grid-template-columns:repeat(5,minmax(0,1fr)) 10px minmax(0,1fr);padding:4px 0 8px}
+  .row>.gap{grid-row:2}
+  .deal{grid-column:1/-1;padding:10px 12px 2px}
+  .money{grid-column:1/-1;grid-row:3;flex-direction:row;justify-content:space-between;align-items:baseline;padding:2px 12px 0}
+  .stn{grid-row:2}
+  .stn button{width:100%;height:38px}
+  .mstage{display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;color:var(--cyan);text-transform:uppercase}
+  .drawer{right:12px;left:12px;width:auto;top:auto;bottom:12px;max-height:88vh}
+  @keyframes din{from{translate:0 40px;opacity:0}}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none !important;transition:none !important}}
+</style>
+</head>
+<body>
+<div class="scene" id="scene">
+
+  <header class="top glass brk">
+    <a class="crumb" href="#studio" data-toast="Back to Money Agent Studio — in the app this opens /apps/money-agent-studio.">‹ Money Agent Studio</a>
+    <span class="vsep" aria-hidden="true"></span>
+    <div class="mark">
+      <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="9.5" fill="none" stroke="#1f2a33" stroke-width="1"/><circle cx="11" cy="11" r="4" fill="none" stroke="#0a9fc2" stroke-width="1.2"/><path d="M11 0v5M11 17v5M0 11h5M17 11h5" stroke="#1f2a33" stroke-width="1"/></svg>
+      <b>DEAL SCOUT</b>
+    </div>
+    <nav class="tabs" aria-label="Deal Scout" data-component="tabs">
+      <a href="property-scan.html">Property</a>
+      <a href="deals-scan.html">Deals</a>
+      <a href="pipeline.html" aria-current="page">Pipeline</a>
+      <a href="calendar.html">Calendar</a>
+      <a href="sources.html">Sources</a>
+    </nav>
+    <div class="loc">
+      <div><div class="k">Zip</div><div class="v">44105</div></div>
+      <div><div class="k">Area</div><div class="v">Cleveland · Cuyahoga County, OH</div></div>
+      <div class="hide-s"><div class="k">Synced</div><div class="v">phone + laptop</div></div>
+    </div>
+  </header>
+
+  <div class="main">
+    <!-- SUMMARY -->
+    <section class="sum glass brk" aria-label="Totals">
+      <div class="real" data-standout="real-profit">
+        <span class="mono">Real profit · sold minus paid</span>
+        <b class="n" id="real">$7,280</b>
+        <p id="realSub"></p>
+      </div>
+      <div class="kpi"><span class="mono">Tied up</span><b id="tied">$6,300</b><p id="tiedSub">in deals bought, not sold yet</p></div>
+      <div class="kpi"><span class="mono">On paper</span><b id="paper">$147,300</b><p>price vs value on deals still in play — not money yet</p></div>
+      <div class="kpi"><span class="mono">In play</span><b id="play">2 · 2</b><p>watching · working (contacted or offer in)</p></div>
+      <div class="ctl">
+        <div class="tabs2" role="tablist" aria-label="Show deals" data-component="tabs">
+          <button role="tab" aria-selected="true" data-k="all">All</button>
+          <button role="tab" aria-selected="false" data-k="property">Houses</button>
+          <button role="tab" aria-selected="false" data-k="thing">Things</button>
+        </div>
+        <button class="btn" id="undo" disabled>Undo last move</button>
+      </div>
+    </section>
+
+    <!-- TRACK -->
+    <section class="track glass brk grid" aria-label="Deal track">
+      <div class="hd" aria-hidden="true">
+        <div class="first"><span class="mono">Deal</span></div>
+        <div class="st"><b>Watching</b><span>worth a closer look</span><em id="c-watch"></em></div>
+        <div class="st"><b>Contacted</b><span>called or registered to bid</span><em id="c-contacted"></em></div>
+        <div class="st"><b>Offer in</b><span>bid placed or offer made</span><em id="c-offer"></em></div>
+        <div class="st"><b>Bought</b><span>it is yours — fix, rent or list</span><em id="c-won"></em></div>
+        <div class="st"><b>Sold</b><span>money back, profit logged</span><em id="c-sold"></em></div>
+        <div class="gap"></div>
+        <div class="st pass"><b>Passed</b><span>lost it or walked away</span><em id="c-passed"></em></div>
+        <div class="r"><span class="mono">Money</span></div>
+      </div>
+      <ol class="rows" id="rows"></ol>
+      <div class="foot"><span>Click any station on a deal's line to move it there. Moving to <b>Sold</b> asks what it really cost and sold for.</span><span class="tag-sample">Sample deals</span></div>
+    </section>
+
+    <!-- LOG -->
+    <aside class="log glass brk" aria-label="Profit and moves">
+      <div class="phead"><h2><i>02</i>Profit by deal</h2><span class="mono" id="soldN">2 sold</span></div>
+      <div class="bars" id="bars"></div>
+      <div class="phead" style="border-top:1px solid var(--hair-2)"><h2><i>03</i>Moves</h2><span class="mono">newest first</span></div>
+      <ol class="events" id="events"></ol>
+    </aside>
+  </div>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer glass brk" id="drawer" role="dialog" aria-modal="true" aria-labelledby="dTitle" data-component="vaul-drawer">
+  <div class="phead"><h2><i>✓</i>Log the sale</h2><button class="btn" id="dClose" style="height:30px;font-size:12.5px">Close</button></div>
+  <div class="body">
+    <h3 id="dTitle"></h3>
+    <div><label for="dPaid">What it really cost you — price plus every cost</label><div class="f"><span>$</span><input id="dPaid" inputmode="numeric"></div></div>
+    <div><label for="dSold">What it sold for</label><div class="f"><span>$</span><input id="dSold" inputmode="numeric"></div></div>
+    <div class="res"><span class="mono">Real profit</span><b id="dRes">$0</b></div>
+    <p class="err" id="dErr" aria-live="polite"></p>
+  </div>
+  <div class="acts"><button class="btn" id="dCancel">Keep it in Bought</button><button class="btn pri" id="dSave">Mark sold</button></div>
+</aside>
+<div class="toasts" id="toasts" aria-live="polite" data-component="sonner-toast"></div>
+
+<script>
+(function(){
+  var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function usd(n){return (n<0?'-':'')+'$'+Math.abs(Math.round(n)).toLocaleString('en-US');}
+  function toast(msg,undo){var t=document.createElement('div');t.className='toast';t.innerHTML='<span>'+msg+'</span>';
+    if(undo){var b=document.createElement('button');b.textContent='Undo';b.onclick=function(){undo();t.remove();};t.appendChild(b);}
+    document.getElementById('toasts').appendChild(t);setTimeout(function(){t.remove();},5600);}
+  document.querySelectorAll('[data-toast]').forEach(function(a){a.addEventListener('click',function(e){e.preventDefault();toast(a.dataset.toast);});});
+
+  /* board.ts DEAL_STAGES */
+  var ST=[['watch','Watching'],['contacted','Contacted'],['offer','Offer in'],['won','Bought'],['sold','Sold'],['passed','Passed']];
+  var IDX={};ST.forEach(function(s,i){IDX[s[0]]=i;});
+  /* sample deals */
+  var D=[
+    {id:'d1',kind:'property',t:'3417 E 116th St',badge:'LAND BANK',price:4500,value:61000,vs:'county',stage:'watch',paid:null,sold:null},
+    {id:'d8',kind:'thing',t:'Snapper riding mower',badge:'MARKETPLACE',price:350,value:950,vs:'sold comps',stage:'watch',paid:null,sold:null},
+    {id:'d2',kind:'property',t:'9811 Parkgate Ave',badge:'SHERIFF SALE',price:22000,value:74000,vs:'county',stage:'contacted',paid:null,sold:null,note:'registered with RealAuction · sale Jan 14'},
+    {id:'d3',kind:'property',t:'12507 Kinsman Rd',badge:'TAX DEED',price:9800,value:48000,vs:'county',stage:'offer',paid:null,sold:null},
+    {id:'d4',kind:'thing',t:'2016 Utility dry-van trailer',badge:'GOV SURPLUS',price:5000,value:20000,vs:'sold comps',stage:'won',paid:6300,sold:null},
+    {id:'d5',kind:'thing',t:'Bobcat S70 skid steer',badge:'EQUIPMENT',price:6800,value:14500,vs:'sold comps',stage:'sold',paid:7480,sold:14200},
+    {id:'d6',kind:'thing',t:'Craftsman tool chest + tools',badge:'ESTATE SALE',price:260,value:820,vs:'sold comps',stage:'sold',paid:260,sold:820},
+    {id:'d7',kind:'thing',t:'2012 Ford F-250 XL 4x4',badge:'CARS',price:3100,value:9500,vs:'sold comps',stage:'passed',paid:null,sold:null,note:'outbid at $4,900'}];
+  var EV=[{t:'<b>12507 Kinsman Rd</b> → Offer in',w:'Dec 27 · 9:12 AM'},{t:'<b>9811 Parkgate Ave</b> → Contacted',w:'Dec 26 · 4:40 PM'},{t:'<b>Bobcat S70 skid steer</b> → Sold for $14,200',w:'Dec 22 · 2:05 PM'},
+    {t:'<b>2016 Utility dry-van trailer</b> → Bought for $6,300',w:'Dec 20 · 11:30 AM'},{t:'<b>2012 Ford F-250 XL 4x4</b> → Passed',w:'Dec 18 · 3:15 PM'},{t:'<b>Craftsman tool chest + tools</b> → Sold for $820',w:'Dec 14 · 10:02 AM'}];
+  var hist=[],filter='all';
+
+  /* board.ts totals() */
+  function totals(){var tied=0,profit=0,sold=0,paper=0,bought=0,soldFor=0;
+    D.forEach(function(d){if(d.stage==='won')tied+=d.paid!=null?d.paid:d.price;
+      if(d.stage==='sold'&&d.paid!=null&&d.sold!=null){profit+=d.sold-d.paid;bought+=d.paid;soldFor+=d.sold;sold++;}
+      if(['watch','contacted','offer'].indexOf(d.stage)>=0&&d.value>d.price)paper+=d.value-d.price;});
+    return {watching:D.filter(function(d){return d.stage==='watch';}).length,working:D.filter(function(d){return d.stage==='contacted'||d.stage==='offer';}).length,
+      tied:tied,profit:profit,sold:sold,paper:paper,bought:bought,soldFor:soldFor,boughtN:D.filter(function(d){return d.stage==='won';}).length};}
+
+  function resolve(el,text){if(reduce){el.textContent=text;return;}clearInterval(el._iv);var n=0,steps=14;
+    el._iv=setInterval(function(){n++;var s=Math.floor(text.length*n/steps);el.textContent=text.split('').map(function(c,j){return j<s||!/\d/.test(c)?c:String(Math.floor(Math.random()*10));}).join('');
+      if(n>=steps){clearInterval(el._iv);el.textContent=text;}},34);}
+
+  function rowHTML(d){var i=IDX[d.stage],cells='';
+    for(var s=0;s<6;s++){if(s===5)cells+='<div class="gap" aria-hidden="true"></div>';
+      var cls='stn c'+s+(s===5?' pass':'')+(s===i?' here':'')+(s===i&&s===5?' ps':'')+(i<5&&s<i?' done':'')+(i<5&&s<4&&s<i?' lit':'')+(i<5&&s===i&&s<4?' half':'');
+      cells+='<div class="'+cls+'"><button data-id="'+d.id+'" data-s="'+s+'" aria-label="'+(s===i?d.t+' is at '+ST[s][1]:'Move '+d.t+' to '+ST[s][1])+'"'+(s===i?' aria-current="step"':'')+'><i></i></button></div>';}
+    var money;
+    if(d.stage==='sold')money='<b class="real">+'+usd(d.sold-d.paid)+'</b><span>real · sold '+usd(d.sold)+'</span>';
+    else if(d.stage==='won')money='<b>'+usd(d.paid!=null?d.paid:d.price)+'</b><span>tied up</span>';
+    else if(d.stage==='passed')money='<b class="dim">—</b><span>passed</span>';
+    else money='<b>+'+usd(d.value-d.price)+'</b><span>on paper</span>';
+    return '<li class="row" id="r-'+d.id+'"><div class="deal"><span class="t">'+d.t+'</span><span class="s"><span class="badge'+(d.kind==='thing'?' thing':'')+'">'+d.badge+'</span>'+usd(d.price)+' → '+usd(d.value)+' <span style="color:var(--silver)">('+d.vs+')</span></span>'+
+      (d.note?'<span class="s" style="color:var(--silver)">'+d.note+'</span>':'')+'<span class="mstage">'+ST[i][1]+'</span></div>'+cells+'<div class="money">'+money+'</div></li>';}
+
+  function draw(flashId,animReal){var list=D.filter(function(d){return filter==='all'||d.kind===filter;}).sort(function(a,b){return IDX[a.stage]-IDX[b.stage];});
+    document.getElementById('rows').innerHTML=list.length?list.map(rowHTML).join(''):'<li class="foot">No deals here yet — add one from Property or Deals.</li>';
+    if(flashId){var r=document.getElementById('r-'+flashId);if(r)r.classList.add('flash');}
+    ST.forEach(function(s){document.getElementById('c-'+s[0]).textContent=list.filter(function(d){return d.stage===s[0];}).length||'';});
+    var T=totals();
+    var re=document.getElementById('real');if(animReal)resolve(re,usd(T.profit));else re.textContent=usd(T.profit);
+    document.getElementById('realSub').innerHTML='Bought <b>'+usd(T.bought)+'</b> with costs · sold <b>'+usd(T.soldFor)+'</b> · '+T.sold+' deal'+(T.sold===1?'':'s');
+    document.getElementById('tied').textContent=usd(T.tied);document.getElementById('tiedSub').textContent='in '+T.boughtN+' deal'+(T.boughtN===1?'':'s')+' bought, not sold yet';
+    document.getElementById('paper').textContent=usd(T.paper);document.getElementById('play').textContent=T.watching+' · '+T.working;
+    var sold=D.filter(function(d){return d.stage==='sold';}),mx=Math.max.apply(null,sold.map(function(d){return d.sold;}).concat([1]));
+    document.getElementById('soldN').textContent=sold.length+' sold';
+    document.getElementById('bars').innerHTML=sold.length?sold.map(function(d){return '<div class="bar"><div class="l"><span>'+d.t+'</span><b>+'+usd(d.sold-d.paid)+'</b></div><div class="tr" title="paid vs sold"><i style="width:'+((d.sold-d.paid)/mx*100).toFixed(1)+'%;left:'+(d.paid/mx*100).toFixed(1)+'%"></i><u style="left:'+(d.paid/mx*100).toFixed(1)+'%"></u></div></div>';}).join('')+
+      '<p class="mono" style="letter-spacing:.08em">Line = what you paid · cyan = profit on top</p>':'<p style="font-size:13px;color:var(--ink-2)">Nothing sold yet — profit shows the day a deal lands on Sold.</p>';
+    document.getElementById('events').innerHTML=EV.map(function(e,i){return '<li class="'+(e.fresh?'new':'')+'"><div>'+e.t+'<span>'+e.w+'</span></div></li>';}).join('');
+    document.getElementById('undo').disabled=!hist.length;}
+
+  function snapshot(){return JSON.stringify({D:D,EV:EV});}
+  function restore(s){var o=JSON.parse(s);D=o.D;EV=o.EV;}
+  function move(id,s,extra){var d=D.filter(function(x){return x.id===id;})[0];if(!d||IDX[d.stage]===s)return;
+    if(ST[s][0]==='sold'&&!extra){openDrawer(d);return;}
+    hist.push(snapshot());var from=ST[IDX[d.stage]][1];d.stage=ST[s][0];
+    if(extra){d.paid=extra.paid;d.sold=extra.sold;}
+    if(d.stage==='won'&&d.paid==null)d.paid=d.price;
+    EV.unshift({t:'<b>'+d.t+'</b> → '+ST[s][1]+(extra?' for '+usd(extra.sold):''),w:'Just now',fresh:true});
+    draw(id,true);
+    toast(d.t+': '+from+' → '+ST[s][1]+(extra?' · real profit '+usd(extra.sold-extra.paid):'')+'.',undo);}
+  function undo(){if(!hist.length)return;restore(hist.pop());draw(null,true);toast('Undone — back where it was.');}
+  document.getElementById('undo').onclick=undo;
+  document.getElementById('rows').addEventListener('click',function(e){var b=e.target.closest('button[data-s]');if(b)move(b.dataset.id,+b.dataset.s);});
+
+  document.querySelector('.tabs2').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;filter=b.dataset.k;
+    document.querySelectorAll('.tabs2 button').forEach(function(o){o.setAttribute('aria-selected',o===b?'true':'false');});draw();});
+
+  /* drawer */
+  var cur=null,body=document.body,last=null;
+  function numv(id){return Number(document.getElementById(id).value.replace(/[^\d]/g,''));}
+  function upd(){var p=numv('dPaid'),s=numv('dSold');document.getElementById('dRes').textContent=(s&&p?usd(s-p):'$0');document.getElementById('dErr').textContent='';}
+  function openDrawer(d){cur=d;last=document.activeElement;document.getElementById('dTitle').textContent=d.t;
+    document.getElementById('dPaid').value=(d.paid!=null?d.paid:d.price).toLocaleString('en-US');document.getElementById('dSold').value=d.value.toLocaleString('en-US');
+    body.classList.add('open');upd();setTimeout(function(){document.getElementById('dSold').focus();document.getElementById('dSold').select();},60);}
+  function close(){body.classList.remove('open');if(last)last.focus();}
+  ['dPaid','dSold'].forEach(function(i){document.getElementById(i).addEventListener('input',upd);});
+  document.getElementById('dClose').onclick=close;document.getElementById('scrim').onclick=close;
+  document.getElementById('dCancel').onclick=function(){close();toast(cur.t+' stays where it was.');};
+  document.getElementById('dSave').onclick=function(){var p=numv('dPaid'),s=numv('dSold');
+    if(!p||!s){document.getElementById('dErr').textContent='Type both numbers — what it cost and what it sold for.';return;}
+    close();move(cur.id,IDX.sold,{paid:p,sold:s});};
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&body.classList.contains('open'))close();
+    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!body.classList.contains('open')&&document.activeElement.tagName!=='INPUT'){e.preventDefault();undo();}});
+
+  draw();
+  if(!reduce){var re=document.getElementById('real');re.textContent='$0';setTimeout(function(){resolve(re,usd(totals().profit));},400);}
+})();
+</script>
+</body>
+</html>

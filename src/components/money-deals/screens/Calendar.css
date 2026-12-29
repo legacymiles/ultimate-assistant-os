@@ -1,0 +1,212 @@
+/* Deal Scout › Calendar — the mission clock. Ported from design/pages/screens/calendar.html. */
+.ds .cal-page{position:relative;display:grid;gap:12px;grid-template-columns:316px minmax(0,1fr) 372px;
+  grid-template-areas:"left orbit right"}
+.ds .cal-note{font-size:13px;color:var(--ink-2);line-height:1.45}
+
+/* ===== LEFT ===== */
+.ds .cal-left{grid-area:left;display:flex;flex-direction:column;min-height:0;overflow:auto}
+.ds .cal-grp{padding:12px 16px;border-bottom:1px solid var(--hair-2);display:flex;flex-direction:column;gap:8px}
+.ds .cal-lanes{display:flex;flex-direction:column;border:1px solid var(--hair)}
+.ds .cal-lanes button{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:44px;padding:0 12px;text-align:left;font-size:13.5px}
+.ds .cal-lanes button+button{border-top:1px solid var(--hair-2)}
+.ds .cal-lanes button i{width:10px;height:10px;border:1.5px solid var(--cyan);display:block}
+.ds .cal-lanes button[aria-pressed=true] i{background:var(--cyan)}
+.ds .cal-lanes button[aria-pressed=false]{color:var(--silver)}
+.ds .cal-lanes button[aria-pressed=false] i{border-color:var(--silver-2)}
+.ds .cal-lanes button span:last-child{font-family:var(--mono);font-size:10.5px;color:var(--ink-2)}
+.ds .cal-lanes button:hover{background:rgba(255,255,255,.6)}
+.ds .cal-q{display:flex;flex-direction:column;counter-reset:q}
+.ds .cal-q li{font-size:13px;line-height:1.35;color:var(--ink-2);padding:7px 0 7px 26px;border-top:1px solid var(--hair-2);position:relative;counter-increment:q}
+.ds .cal-q li::before{content:counter(q,decimal-leading-zero);position:absolute;left:0;top:8px;font-family:var(--mono);font-size:10.5px;color:var(--cyan)}
+.ds .cal-q li b{font-weight:500;color:var(--ink)}
+.ds .cal-errbox{border-left:2px solid var(--amber);background:var(--amber-soft);padding:10px 12px;font-size:13.5px;line-height:1.45;display:flex;flex-direction:column;gap:8px}
+.ds .cal-errbox div{display:flex;gap:8px;flex-wrap:wrap}
+.ds .cal-pages{display:flex;flex-direction:column;gap:6px}
+.ds .cal-pages ul{border:1px solid var(--hair);max-height:260px;overflow:auto;background:rgba(255,255,255,.5)}
+.ds .cal-pages li+li{border-top:1px solid var(--hair-2)}
+.ds .cal-pages a{display:flex;flex-direction:column;gap:2px;padding:8px 10px;text-decoration:none;min-height:44px}
+.ds .cal-pages a b{font-weight:500;font-size:13px;line-height:1.3;color:var(--ink);overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.ds .cal-pages a span{font-size:13px;color:var(--cyan)}
+.ds .cal-pages a:hover b{text-decoration:underline}
+.ds .cal-needzip{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.ds .cal-needzip p{font-size:14px;line-height:1.45}
+
+/* ===== ORBIT ===== */
+.ds .cal-orbit{grid-area:orbit;display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden}
+.ds .cal-orbit .phead{flex-wrap:wrap}
+.ds .cal-hdr{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ds .cal-pager{display:flex;gap:4px}
+.ds .cal-pager .btn{width:44px;padding:0;font-size:18px}
+.ds .cal-vt{display:flex;border:1px solid var(--hair)}
+.ds .cal-vt button{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;min-height:44px;padding:0 12px;color:var(--ink-2);text-transform:uppercase}
+.ds .cal-vt button+button{border-left:1px solid var(--hair)}
+.ds .cal-vt button[aria-selected=true]{background:var(--ink);color:#fff}
+.ds .cal-view{flex:1;min-height:0;position:relative}
+.ds .cal-stagewrap{position:absolute;inset:10px;display:grid;align-items:start;justify-items:center;container-type:size}
+/* The orbit is the largest square the panel holds. */
+.ds .cal-stage{position:relative;width:min(100cqw,100cqh);height:min(100cqw,100cqh)}
+.ds .cal-stage svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.ds .cal-lane{fill:none;stroke:var(--hair);stroke-width:1}
+.ds .cal-lane.off{stroke-dasharray:2 5;opacity:.5}
+.ds .cal-rim{fill:none;stroke:var(--silver-2)}
+.ds .cal-hubc{fill:rgba(255,255,255,.55);stroke:var(--hair-2)}
+.ds .cal-dtick{stroke:var(--silver-2);stroke-width:1}
+.ds .cal-dtick.mon{stroke:var(--ink-2);stroke-width:1.2}
+.ds .cal-dtick.mo{stroke:var(--ink);stroke-width:1.6}
+.ds .cal-dnum{font-family:var(--mono);font-size:12px;fill:var(--ink-2);letter-spacing:.04em}
+.ds .cal-dnum.mo{fill:var(--ink)}
+.ds .cal-lname{font-family:var(--mono);font-size:12px;letter-spacing:.14em;fill:var(--silver)}
+.ds .cal-today{fill:var(--cyan)}
+.ds .cal-wedge{fill:var(--cyan-soft);stroke:none}
+.ds .cal-hand{stroke:var(--cyan);stroke-width:1.5}
+.ds .cal-handdot{fill:var(--cyan)}
+.ds .cal-selline{stroke:var(--amber);stroke-width:1.2;stroke-dasharray:3 4}
+.ds .cal-sweep{position:absolute;inset:3%;border-radius:50%;pointer-events:none;mix-blend-mode:multiply;opacity:0;
+  background:conic-gradient(from 0deg,transparent 0deg,transparent 312deg,var(--cyan-soft) 354deg,var(--cyan-line) 359.5deg,transparent 360deg)}
+.ds .cal-ev{position:absolute;width:44px;height:44px;translate:-50% -50%;display:grid;place-items:center;outline:none;z-index:2}
+.ds .cal-ev .b{position:absolute;inset:7px;transition:inset .4s var(--snap)}
+.ds .cal-ev .b i{position:absolute;width:9px;height:9px;border-color:var(--cyan)}
+.ds .cal-ev .b i:nth-child(1){top:0;left:0;border-top:1.5px solid;border-left:1.5px solid}
+.ds .cal-ev .b i:nth-child(2){top:0;right:0;border-top:1.5px solid;border-right:1.5px solid}
+.ds .cal-ev .b i:nth-child(3){bottom:0;left:0;border-bottom:1.5px solid;border-left:1.5px solid}
+.ds .cal-ev .b i:nth-child(4){bottom:0;right:0;border-bottom:1.5px solid;border-right:1.5px solid}
+.ds .cal-ev .d{width:7px;height:7px;background:var(--cyan);rotate:45deg;box-shadow:0 0 0 4px var(--cyan-soft)}
+.ds .cal-ev.own .d{background:#fff;border:1.5px solid var(--cyan)}
+.ds .cal-ev:hover .b{inset:3px}
+.ds .cal-ev:focus-visible .b{inset:0}
+.ds .cal-ev:focus-visible .b i{border-color:var(--ink)}
+.ds .cal-ev[aria-pressed=true] .b{inset:12px}
+.ds .cal-ev[aria-pressed=true] .b i{border-color:var(--amber)}
+.ds .cal-ev[aria-pressed=true] .d{background:var(--amber);box-shadow:0 0 0 4px var(--amber-soft),0 0 0 12px var(--amber-soft)}
+.ds .cal-tip{position:absolute;z-index:5;pointer-events:none;background:rgba(255,255,255,.95);border:1px solid var(--hair);padding:7px 10px;font-size:13px;max-width:260px;
+  box-shadow:0 12px 30px -16px rgba(40,70,95,.45);translate:-50% calc(-100% - 22px)}
+.ds .cal-tip .mono{display:block;color:var(--cyan)}
+.ds .cal-core{position:absolute;left:50%;top:50%;translate:-50% -50%;width:34%;text-align:center;pointer-events:none}
+.ds .cal-core .mono{display:block;color:var(--amber)}
+.ds .cal-core .n{font-weight:200;font-size:clamp(36px,11cqmin,92px);line-height:.9;letter-spacing:-.04em;margin:6px 0 2px}
+.ds .cal-core .n small{font-size:.28em;font-weight:400;letter-spacing:0;color:var(--ink-2);margin-left:4px}
+.ds .cal-core .t{font-size:13.5px;line-height:1.3;color:var(--ink);overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+.ds .cal-core .w{font-size:13px;color:var(--ink-2);margin-top:3px}
+.ds .cal-compass{position:absolute;left:12px;bottom:10px;display:flex;flex-direction:column;gap:3px}
+.ds .cal-compass span{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;color:var(--silver)}
+.ds .cal-empty{position:absolute;inset:0;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;padding:24px;text-align:center;font-size:15px;color:var(--ink-2)}
+
+/* agenda */
+.ds .cal-agenda{position:absolute;inset:0;overflow:auto;padding:4px 0 12px}
+.ds .cal-wk{font-family:var(--mono);font-size:10.5px;letter-spacing:.18em;color:var(--silver);padding:14px 16px 6px;text-transform:uppercase;display:flex;justify-content:space-between}
+.ds .cal-ag{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:0 16px 0 0;border-top:1px solid var(--hair-2)}
+.ds .cal-ag[aria-current=true]{background:var(--amber-soft);box-shadow:inset 2px 0 0 var(--amber)}
+.ds .cal-agpick{display:grid;grid-template-columns:96px 112px minmax(0,1fr) minmax(0,.7fr) 76px;gap:12px;align-items:center;padding:10px 0 10px 16px;text-align:left;font-size:13.5px;min-height:56px;min-width:0}
+.ds .cal-agpick:hover{background:rgba(255,255,255,.55)}
+.ds .cal-agpick .dt{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;color:var(--ink)}
+.ds .cal-agpick .dt b{display:block;font-family:var(--sans);font-weight:200;font-size:26px;letter-spacing:-.02em;line-height:1}
+.ds .cal-agpick .k{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;color:var(--cyan)}
+.ds .cal-agpick .tt{min-width:0}
+.ds .cal-agpick .tt b{font-weight:500;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.3}
+.ds .cal-agpick .tt span{color:var(--ink-2);font-size:13px}
+.ds .cal-agpick .src{font-size:13px;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ds .cal-agpick .cd{font-weight:300;font-size:18px;text-align:right}
+.ds .cal-agpick .cd small{font-size:12px;color:var(--ink-2)}
+.ds .cal-rb{font-size:13px}
+
+/* ===== RIGHT ===== */
+.ds .cal-right{grid-area:right;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.ds .cal-locked{color:var(--amber)}
+.ds .cal-dos{flex:1;min-height:0;overflow:auto;padding:12px 18px 16px;display:flex;flex-direction:column;gap:12px}
+.ds .cal-kind{font-family:var(--mono);font-size:10.5px;letter-spacing:.18em;color:var(--amber);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.ds .cal-kind em{font-style:normal;color:var(--silver)}
+.ds .cal-dos h3{font-weight:400;font-size:23px;letter-spacing:-.01em;line-height:1.15;overflow-wrap:anywhere}
+.ds .cal-dos h3 small{display:block;font-size:13.5px;color:var(--ink-2);margin-top:4px;letter-spacing:0}
+.ds .cal-cdbig{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--hair);border-bottom:1px solid var(--hair)}
+.ds .cal-cdbig div{padding:10px 0 10px 12px;min-width:0}
+.ds .cal-cdbig div:first-child{padding-left:0}
+.ds .cal-cdbig div+div{border-left:1px solid var(--hair-2)}
+.ds .cal-cdbig b{display:block;font-weight:200;font-size:46px;line-height:.9;letter-spacing:-.03em}
+.ds .cal-cdbig b.small{font-size:20px;font-weight:400;margin-top:10px;line-height:1.2}
+.ds .cal-honest{font-size:13.5px;line-height:1.45;padding:10px 12px;border:1px solid var(--cyan-line);background:var(--cyan-soft)}
+.ds .cal-honest b{font-weight:600}
+.ds .cal-from{border:1px solid var(--hair);background:rgba(255,255,255,.55)}
+.ds .cal-from .r{display:grid;grid-template-columns:92px minmax(0,1fr);gap:10px;padding:9px 12px;font-size:13px;align-items:baseline}
+.ds .cal-from .r+.r{border-top:1px solid var(--hair-2)}
+.ds .cal-from a{color:var(--cyan);text-decoration:none;font-weight:500;word-break:break-all}
+.ds .cal-from a:hover{text-decoration:underline}
+.ds .cal-from q{color:var(--ink);overflow-wrap:anywhere}
+.ds .cal-risk{border-left:2px solid var(--amber);background:var(--amber-soft);padding:9px 12px;font-size:13px;line-height:1.45}
+.ds .cal-risk .mono{color:var(--amber);display:block;margin-bottom:3px}
+.ds .cal-chk{border-top:1px solid var(--hair-2)}
+.ds .cal-chk li{display:grid;grid-template-columns:18px minmax(0,1fr);gap:8px;font-size:13px;color:var(--ink-2);padding:7px 0;border-bottom:1px solid var(--hair-2);line-height:1.4}
+.ds .cal-chk li::before{content:"";width:9px;height:9px;border:1px solid var(--silver);margin-top:4px}
+.ds .cal-remind{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.ds .cal-dd{position:relative}
+.ds .cal-dd>button{width:100%;min-height:44px;border:1px solid var(--hair);background:var(--glass-hi);display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-size:13px;gap:8px;text-align:left}
+.ds .cal-dd>button::after{content:"";width:6px;height:6px;border-right:1.2px solid var(--ink);border-bottom:1.2px solid var(--ink);rotate:45deg;translate:0 -2px;flex:none}
+.ds .cal-dd>button[aria-expanded=true]{border-color:var(--cyan-line);box-shadow:0 0 0 3px var(--cyan-soft)}
+.ds .cal-menu{position:absolute;left:0;right:0;bottom:calc(100% + 4px);z-index:30;background:rgba(255,255,255,.97);border:1px solid var(--hair);box-shadow:0 18px 40px -18px rgba(40,70,95,.45)}
+.ds .cal-menu button{width:100%;min-height:44px;padding:0 12px;font-size:13.5px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ds .cal-menu li[aria-selected=true] button,.ds .cal-menu button:hover{background:var(--cyan-soft)}
+.ds .cal-menu button span:last-child{color:var(--silver);font-size:13px}
+.ds .cal-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+
+/* drawer */
+.ds .cal-scrim{position:fixed;inset:0;background:color-mix(in srgb,var(--ink) 18%,transparent);opacity:0;pointer-events:none;z-index:40}
+.ds .cal-scrim.on{opacity:1;pointer-events:auto}
+.ds .cal-drawer{position:fixed;top:12px;left:12px;bottom:12px;width:min(420px,calc(100vw - 24px));z-index:50;translate:calc(-100% - 30px) 0;display:flex;flex-direction:column;background:rgba(255,255,255,.94);visibility:hidden}
+.ds .cal-drawer.on{translate:0 0;visibility:visible}
+.ds .cal-body{flex:1;overflow:auto;padding:14px 18px;display:flex;flex-direction:column;gap:14px}
+.ds .cal-body label{display:block;margin-bottom:6px}
+.ds .cal-inp{display:flex;align-items:center;border:1px solid var(--hair);background:var(--glass-hi);min-height:44px}
+.ds .cal-inp.tall{align-items:stretch}
+.ds .cal-inp.bad{border-color:var(--amber)}
+.ds .cal-inp:focus-within{border-color:var(--cyan-line);box-shadow:0 0 0 3px var(--cyan-soft)}
+.ds .cal-inp input,.ds .cal-inp select,.ds .cal-inp textarea{flex:1;min-width:0;border:0;background:none;font:400 15px var(--sans);padding:0 12px;color:var(--ink);outline:none;min-height:44px}
+.ds .cal-inp textarea{padding:10px 12px;resize:vertical}
+.ds .cal-err{font-size:13px;color:var(--ink);border-left:2px solid var(--amber);padding:4px 8px;background:var(--amber-soft);margin-top:6px}
+.ds .cal-foot{display:flex;gap:8px;padding-top:4px;margin-top:auto}
+.ds .cal-foot .btn{flex:1}
+
+@media (prefers-reduced-motion:no-preference){
+  .ds .cal-sweep{animation:cal-sw 2.4s var(--ease) .25s 1 both}
+  .ds .cal-ev{animation:cal-pop .5s var(--snap) both}
+  .ds .cal-ev .b{animation:cal-cl .6s var(--snap) both;animation-delay:inherit}
+  .ds .cal-drawer{transition:translate .45s var(--snap),visibility .45s}
+  .ds .cal-scrim{transition:opacity .3s}
+}
+@keyframes cal-sw{from{rotate:0deg;opacity:.95}88%{opacity:.9}to{rotate:360deg;opacity:0}}
+@keyframes cal-pop{from{opacity:0}to{opacity:1}}
+@keyframes cal-cl{from{inset:-12px;opacity:0}60%{opacity:1}}
+
+/* Sized by the screen's own width (data-size, StrategiesSize.ts), not the window's. */
+.ds .cal-page{height:calc(100dvh - 24px);min-height:720px;max-height:960px}
+.ds .cal-page[data-size=mid]{grid-template-columns:260px minmax(0,1fr) 320px}
+.ds .cal-page[data-size=mid] .cal-agpick{grid-template-columns:84px minmax(0,1fr) 64px;grid-template-areas:"dt tt cd" "dt k cd"}
+.ds .cal-page[data-size=mid] .cal-agpick .dt{grid-area:dt}
+.ds .cal-page[data-size=mid] .cal-agpick .tt{grid-area:tt}
+.ds .cal-page[data-size=mid] .cal-agpick .k{grid-area:k}
+.ds .cal-page[data-size=mid] .cal-agpick .cd{grid-area:cd}
+.ds .cal-page[data-size=mid] .cal-agpick .src{display:none}
+
+.ds .cal-page[data-size=narrow]{height:auto;max-height:none;min-height:0;grid-template-columns:minmax(0,1fr);grid-template-areas:"orbit" "right" "left";gap:10px}
+.ds .cal-page[data-size=narrow] .cal-view{flex:none}
+.ds .cal-page[data-size=narrow] .cal-view:has(.cal-stagewrap){aspect-ratio:1;max-height:720px}
+.ds .cal-page[data-size=narrow] .cal-view:has(.cal-empty){min-height:260px}
+.ds .cal-page[data-size=narrow] .cal-stagewrap{inset:6px}
+.ds .cal-page[data-size=narrow] .cal-agenda{position:static;overflow:visible}
+.ds .cal-page[data-size=narrow] .cal-ag{grid-template-columns:minmax(0,1fr);padding:0 12px 10px 0}
+.ds .cal-page[data-size=narrow] .cal-ag .cal-rb{justify-self:end}
+.ds .cal-page[data-size=narrow] .cal-agpick{grid-template-columns:72px minmax(0,1fr) auto;grid-template-areas:"dt tt tt" "dt k cd";gap:4px 10px;padding-left:12px}
+.ds .cal-page[data-size=narrow] .cal-agpick .dt{grid-area:dt}
+.ds .cal-page[data-size=narrow] .cal-agpick .tt{grid-area:tt}
+.ds .cal-page[data-size=narrow] .cal-agpick .k{grid-area:k}
+.ds .cal-page[data-size=narrow] .cal-agpick .cd{grid-area:cd}
+.ds .cal-page[data-size=narrow] .cal-agpick .src{display:none}
+.ds .cal-page[data-size=narrow] :is(.cal-left,.cal-right,.cal-dos){overflow:visible}
+/* A phone: the orbit's small print gives way so the numbers stay readable. */
+@media (max-width:600px){
+  .ds .cal-dnum{font-size:23px}
+  .ds .cal-dnum.minor{display:none}
+  .ds .cal-lname{display:none}
+  .ds .cal-compass{display:none}
+  .ds .cal-core .n{font-size:44px}
+  .ds .cal-core{width:44%}
+  .ds .cal-core .w{display:none}
+}

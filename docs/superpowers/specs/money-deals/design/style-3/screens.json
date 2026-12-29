@@ -1,0 +1,5 @@
+{ "project": "Deal Scout — style board, round 3 (futuristic, pick one)", "screens": [
+  { "id": "lane-1", "file": "screens/lane-1.html", "title": "1 · Tower — white-glass reconnaissance console, radar sweep locks onto deals (cinematic-ui)" },
+  { "id": "lane-2", "file": "screens/lane-2.html", "title": "2 · Hologram — a LiDAR point-cloud house the page orbits (interactive-web-studio)" },
+  { "id": "lane-3", "file": "screens/lane-3.html", "title": "3 · Liquid Chrome — one chrome form that reshapes for each strategy (awwwards)" }
+] }

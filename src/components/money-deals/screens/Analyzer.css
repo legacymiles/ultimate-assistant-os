@@ -1,0 +1,111 @@
+/* Analyze › paste a listing (Analyzer.tsx) — ported from design/pages/screens/analyzer.html.
+   Every rule starts with .ds .dan so nothing leaks into another screen. */
+.ds .dan{min-width:0;container-type:inline-size;container-name:dan}
+.ds .dan-main{display:grid;gap:12px;grid-template-columns:minmax(0,1fr) 420px;align-items:start}
+.ds .dan-main>*{min-width:0}
+.ds .dan .dan-amber{color:var(--amber)}
+.ds .dan .dan-err{font-size:13px;color:#7c2d12;line-height:1.4}
+.ds .dan-state.live::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--cyan);box-shadow:0 0 0 3px var(--cyan-soft);margin-right:8px;vertical-align:1px}
+
+/* 01 slit */
+.ds .dan-slit{display:flex;flex-direction:column;min-height:640px}
+.ds .dan-intake{padding:14px 16px 0;display:grid;gap:10px}
+.ds .dan-intake textarea{width:100%;min-height:150px;resize:vertical;border:1px solid var(--hair);background:var(--glass-hi);font:300 17px/1.5 var(--sans);color:var(--ink);padding:14px 16px;outline:none}
+.ds .dan-intake textarea::placeholder{color:var(--silver)}
+.ds .dan-intake textarea:focus{border-color:var(--cyan-line);box-shadow:0 0 0 3px var(--cyan-soft)}
+.ds .dan-intake textarea[aria-invalid="true"]{border-color:#c2410c}
+.ds .dan-row{display:flex;gap:8px;align-items:stretch;flex-wrap:wrap}
+.ds .dan-row .dsm{flex:none}
+.ds .dan-reader{position:relative;flex:1;min-height:300px;margin:14px 16px 16px;border:1px solid var(--hair);overflow:hidden;
+  background:linear-gradient(rgba(31,42,51,.035) 1px,transparent 1px) 0 28px/100% 40px,rgba(255,255,255,.55)}
+.ds .dan-reader .txt{position:relative;padding:28px 34px 28px 66px;font:300 24px/40px var(--sans);color:var(--ink);letter-spacing:.005em;white-space:pre-wrap;overflow-wrap:anywhere}
+.ds .dan-reader .gut{position:absolute;left:0;top:0;bottom:0;width:44px;border-right:1px solid var(--hair-2)}
+.ds .dan-reader .gut span{position:absolute;left:0;right:0;text-align:center;font-family:var(--mono);font-size:10.5px;color:var(--silver)}
+.ds .dan-reader .hit{position:relative;padding:0 2px}
+.ds .dan-reader .hit::before,.ds .dan-reader .hit::after{content:"";position:absolute;width:7px;height:9px}
+.ds .dan-reader .hit::before{left:-3px;top:2px;border-top:1.5px solid transparent;border-left:1.5px solid transparent}
+.ds .dan-reader .hit::after{right:-3px;bottom:2px;border-bottom:1.5px solid transparent;border-right:1.5px solid transparent}
+.ds .dan-reader .hit sup{position:absolute;top:-13px;left:-2px;font-family:var(--mono);font-size:10.5px;letter-spacing:.04em;color:transparent;line-height:1}
+.ds .dan-reader .hit.on{background:var(--cyan-soft)}
+.ds .dan-reader .hit.on::before,.ds .dan-reader .hit.on::after{border-color:var(--cyan)}
+.ds .dan-reader .hit.on sup{color:var(--cyan)}
+.ds .dan-reader .hit.flag.on{background:var(--amber-soft)}
+.ds .dan-reader .hit.flag.on::before,.ds .dan-reader .hit.flag.on::after{border-color:var(--amber)}
+.ds .dan-reader .hit.flag.on sup{color:var(--amber)}
+.ds .dan-reader .beam{position:absolute;left:44px;right:0;height:2px;top:0;background:var(--cyan);box-shadow:0 0 0 5px var(--cyan-soft),0 0 30px 10px rgba(10,159,194,.22);pointer-events:none;opacity:0}
+.ds .dan-reader .beam::after{content:"READING";position:absolute;right:10px;top:-18px;font-family:var(--mono);font-size:10.5px;letter-spacing:.22em;color:var(--cyan)}
+.ds .dan-empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;overflow:auto}
+.ds .dan-empty b{display:block;font-weight:200;font-size:44px;letter-spacing:-.02em;line-height:1.05;overflow-wrap:anywhere}
+.ds .dan-empty p{font-size:13.5px;color:var(--ink-2);margin:12px auto 0;max-width:460px;line-height:1.5}
+.ds .dan-empty .dan-url{font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;overflow-wrap:anywhere}
+.ds .dan-empty .sl{width:220px;max-width:70%;height:1px;background:var(--cyan-line);margin:22px auto 0;position:relative}
+.ds .dan-empty .sl::before,.ds .dan-empty .sl::after{content:"";position:absolute;top:-5px;width:1px;height:11px;background:var(--ink)}
+.ds .dan-empty .sl::before{left:0}.ds .dan-empty .sl::after{right:0}
+.ds .dan-empty-acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:16px}
+.ds .dan-reader[data-phase="reading"] .dan-empty b{font-size:32px}
+.ds .dan-status{display:flex;justify-content:space-between;gap:6px 14px;padding:0 16px 14px;font-size:13px;color:var(--ink-2);flex-wrap:wrap}
+
+/* 02 out */
+.ds .dan-out{display:flex;flex-direction:column;min-height:0}
+.ds .dan-sep{border-top:1px solid var(--hair-2)}
+.ds .dan-slots{padding:4px 0}
+.ds .dan-slot{display:grid;grid-template-columns:30px 112px minmax(0,1fr);gap:8px;align-items:baseline;padding:8px 16px;border-top:1px solid var(--hair-2)}
+.ds .dan-slot:first-child{border-top:0}
+.ds .dan-slot .n{font-family:var(--mono);font-size:10.5px;color:var(--silver)}
+.ds .dan-slot .k{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;color:var(--silver);text-transform:uppercase}
+.ds .dan-slot .v{font-size:15px;text-align:right;color:var(--silver-2);overflow-wrap:anywhere}
+.ds .dan-slot.got .n{color:var(--cyan)}
+.ds .dan-slot.got .v{color:var(--ink)}
+.ds .dan-slot .v small{display:block;font-size:12px;color:var(--ink-2)}
+.ds .dan-slot.big .v b{position:relative;font-weight:200;font-size:30px;line-height:1;letter-spacing:-.02em}
+.ds .dan-flags{padding:0 16px 10px;display:grid;gap:6px}
+.ds .dan-flags li{font-size:13.5px;line-height:1.45;border-left:2px solid var(--amber);background:var(--amber-soft);padding:7px 10px}
+.ds .dan-flags li .mono{margin-right:8px}
+.ds .dan-flags li.none{border-left-color:var(--hair);background:none;color:var(--silver)}
+.ds .dan-waiting{padding:6px 16px 16px;font-size:13.5px;color:var(--ink-2);line-height:1.5}
+.ds .dan-verdict{margin:4px 16px 12px;border:1px solid var(--hair);background:rgba(255,255,255,.5)}
+.ds .dan-verdict .vh{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:12px 14px;border-bottom:1px solid var(--hair-2)}
+.ds .dan-verdict .vh b{font-weight:300;font-size:24px;letter-spacing:-.01em;text-align:right}
+.ds .dan-verdict .vh b.good{color:var(--cyan)}
+.ds .dan-verdict .vh b.warn{color:var(--amber)}
+.ds .dan-verdict>p{font-size:13.5px;line-height:1.5;color:var(--ink-2);padding:10px 14px}
+.ds .dan-calc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--hair-2)}
+.ds .dan-calc div{padding:9px 12px;min-width:0}
+.ds .dan-calc div+div{border-left:1px solid var(--hair-2)}
+.ds .dan-calc b{display:block;font-weight:400;font-size:17px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ds .dan-rep{display:flex;align-items:center;gap:8px 10px;padding:10px 14px;border-top:1px solid var(--hair-2);font-size:13px;color:var(--ink-2);flex-wrap:wrap}
+.ds .dan-rep input{width:120px;height:44px;border:1px solid var(--hair);background:var(--glass-hi);font:400 16px var(--sans);padding:0 8px;outline:none}
+.ds .dan-rep input:focus{border-color:var(--cyan-line);box-shadow:0 0 0 3px var(--cyan-soft)}
+.ds .dan-rep b{color:var(--ink)}
+.ds .dan-check{display:inline-flex;align-items:center;min-height:44px;font-size:13px;color:var(--cyan);font-weight:500;text-decoration:none}
+.ds .dan-check:hover{text-decoration:underline}
+.ds .dan-acts{display:grid;gap:8px;padding:0 16px 16px;margin-top:auto}
+.ds .dan-acts .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ds .dan-acts .two .btn{white-space:normal;padding:8px 10px;line-height:1.2;text-align:center}
+.ds .dan-comps .dsm-btn{height:100%;justify-content:center;font-weight:500;font-size:14px}
+
+@media (prefers-reduced-motion:no-preference){
+  .ds .dan-reader .hit{transition:background .3s,color .3s}
+  .ds .dan-reader .hit::before,.ds .dan-reader .hit::after{transition:border-color .2s}
+  .ds .dan-reader .hit sup{transition:color .2s}
+  .ds .dan-reader .beam.loop{opacity:1;animation:dan-beam 2.2s var(--ease) infinite}
+  .ds .dan-reader .beam.once{animation:dan-beam-once 1.4s var(--ease) both}
+}
+@keyframes dan-beam{0%{top:0;opacity:0}8%{opacity:1}92%{opacity:1}100%{top:100%;opacity:0}}
+@keyframes dan-beam-once{0%{top:0;opacity:1}90%{opacity:1}100%{top:100%;opacity:0}}
+
+@container dan (max-width:1180px){.ds .dan-main{grid-template-columns:minmax(0,1fr) 360px}.ds .dan-slot{grid-template-columns:26px 96px minmax(0,1fr)}}
+@container dan (max-width:980px){
+  .ds .dan .phead{flex-wrap:wrap}
+  .ds .dan-main{grid-template-columns:minmax(0,1fr)}
+  .ds .dan-slit{min-height:0}
+  .ds .dan-row{display:grid;grid-template-columns:minmax(0,1fr) auto}
+  .ds .dan-row>:first-child{grid-column:1/-1}
+  .ds .dan-reader{min-height:260px;margin:12px 10px;background:linear-gradient(rgba(31,42,51,.035) 1px,transparent 1px) 0 24px/100% 38px,rgba(255,255,255,.55)}
+  .ds .dan-reader .txt{font-size:17px;line-height:38px;padding:24px 14px 22px 50px}
+  .ds .dan-reader .gut{width:36px}
+  .ds .dan-reader .beam{left:36px}
+  .ds .dan-empty b{font-size:30px}
+  .ds .dan-slot{grid-template-columns:24px minmax(0,1fr) auto}
+  .ds .dan-slot .v{max-width:62vw}
+}

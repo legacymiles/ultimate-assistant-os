@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deal Scout · Property — lane 1, As asked (map-first)</title>
+<meta name="mockup-label" content="As asked — the county map is the page">
+<meta name="mockup-reading" content="Map-first: the zip box sits on a contour map of the county, every lot is an ink pin with its price, the best spread is stamped BELOW MARKET in vermilion, a sale-bill rail lists the lots and the strategy scoreboard is a drawer docked at the bottom.">
+<link rel="stylesheet" href="../tokens.css">
+<style>
+:root {
+  --rail-w: 420px;
+  --map-h: 680px;
+  --overlap: 104px;
+  --gutter: var(--space-lg);
+  --pin-size: 34px;
+  --stamp-word: 40px;
+  --stamp-fig: 112px;
+  --dur-thud: 280ms;
+  --ease-thud: cubic-bezier(.3, 1.45, .5, 1);
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body { overflow-x: clip; }
+body { min-height: 100vh; }
+body::before {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 60;
+  opacity: calc(var(--grain, .08) * 2.4); mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1.3 -0.25'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+a { color: inherit; }
+button { font: inherit; color: inherit; }
+.wrap { max-width: 1680px; margin: 0 auto; padding: 0 var(--gutter); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.gain { color: var(--color-gain); }
+.below { color: var(--color-accent); }
+
+/* ---------- Header ---------- */
+.top { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: var(--space-lg); padding-top: var(--space-md); border-bottom: var(--rule-hair) solid var(--color-ink); }
+.back { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; text-decoration: none; }
+.back:hover { text-decoration: underline; text-underline-offset: 3px; }
+.mark { display: flex; align-items: flex-end; gap: var(--space-md); flex-wrap: wrap; }
+.wordmark { font-size: clamp(60px, 7.4vw, 108px); line-height: .8; white-space: nowrap; padding-bottom: var(--space-sm); }
+.mark-sub { font-size: var(--text-sm); color: var(--color-muted); padding-bottom: var(--space-md); max-width: 26ch; line-height: 1.3; }
+.tabs { display: flex; }
+.tab { position: relative; min-height: 64px; min-width: 150px; padding: var(--space-sm) var(--space-lg) var(--space-md); background: transparent; border: 0; border-left: var(--rule-hair) solid var(--color-ink); cursor: pointer; text-align: left; display: flex; flex-direction: column; justify-content: flex-end; }
+.tab:last-child { border-right: var(--rule-hair) solid var(--color-ink); }
+.tab b { font: 400 var(--text-lg)/1 var(--font-display-2); text-transform: uppercase; }
+.tab span { font-size: var(--text-xs); color: var(--color-muted); line-height: 1.25; margin-top: 4px; }
+.tab::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: var(--rule-bar); background: var(--color-ink); transform: scaleX(0); transform-origin: left; }
+.tab[aria-selected="true"]::after { transform: scaleX(1); }
+.tab[aria-selected="true"].from-left::after { animation: tab-in var(--dur-short) var(--ease-out); --from: -70%; }
+.tab[aria-selected="true"].from-right::after { animation: tab-in var(--dur-short) var(--ease-out); --from: 70%; }
+@keyframes tab-in { from { transform: translateX(var(--from)) scaleX(1); opacity: 0; } to { transform: none; opacity: 1; } }
+.tab:hover b { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+
+/* ---------- Property layout ---------- */
+.desk { display: grid; grid-template-columns: minmax(0, 1fr) var(--rail-w); grid-template-rows: auto 1fr; grid-template-areas: "map rail" "drawer rail"; align-items: start; border-left: var(--rule-hair) solid var(--color-ink); border-right: var(--rule-hair) solid var(--color-ink); }
+
+/* ---------- Map ---------- */
+.map { grid-area: map; position: relative; height: var(--map-h); border-right: var(--rule-hair) solid var(--color-ink); overflow: hidden; }
+.field { position: absolute; inset: 0; animation: jolt 140ms var(--ease-out) calc(900ms + var(--dur-thud) * .6) backwards; }
+.field svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.field svg * { vector-effect: non-scaling-stroke; }
+@keyframes jolt { 0% { transform: translateY(0); } 40% { transform: translateY(2px); } 100% { transform: translateY(0); } }
+.c-contour { fill: none; stroke: var(--color-rule); stroke-width: 1; }
+.c-contour.deep { stroke: var(--color-paper-3); }
+.c-lake { fill: var(--color-paper-2); stroke: var(--color-ink); stroke-width: 1; }
+.c-water { fill: none; stroke: var(--color-rule); stroke-width: 1; }
+.c-street { fill: none; stroke: var(--color-ink-2); stroke-opacity: .42; stroke-width: 1; }
+.c-road-o { fill: none; stroke: var(--color-ink-2); stroke-opacity: .55; stroke-width: 5; }
+.c-road-i { fill: none; stroke: var(--color-paper); stroke-width: 3; }
+.c-zip { fill: none; stroke: var(--color-ink); stroke-width: 1; stroke-dasharray: 7 4; }
+.c-zip.on { fill: url(#hatch); stroke-dasharray: none; }
+.c-hatch { stroke: var(--color-ink); stroke-opacity: .1; stroke-width: 1; }
+.c-parcel { fill: url(#hatch-dense); stroke: var(--color-ink); stroke-width: 1; }
+.c-hatch-d { stroke: var(--color-ink); stroke-opacity: .55; stroke-width: 1; }
+
+.lbl { position: absolute; left: var(--x); top: var(--y); transform: translate(-50%, -50%); pointer-events: none; white-space: nowrap; }
+.lbl.zip { font: 400 30px/1 var(--font-display); color: var(--color-ink-2); }
+.lbl.zip.on { color: var(--color-ink); }
+.lbl.lake { font-size: var(--text-sm); font-style: italic; color: var(--color-muted); }
+.scale { position: absolute; right: var(--space-lg); top: var(--space-md); display: flex; flex-direction: column; align-items: flex-end; gap: 4px; font-size: var(--text-xs); color: var(--color-ink-2); }
+.scale i { display: block; width: 96px; height: 7px; border: var(--rule-hair) solid var(--color-ink); border-top: 0; }
+
+/* pins */
+.pin { position: absolute; left: var(--x); top: var(--y); transform: translate(-50%, -100%); z-index: 3; padding: 0; border: 0; background: none; cursor: pointer; min-width: 44px; min-height: 44px; }
+.pin-in { display: flex; flex-direction: column; align-items: center; transition: transform var(--dur-micro) var(--ease-out), opacity var(--dur-micro) var(--ease-out); animation: land 300ms var(--ease-out) calc(var(--i) * 95ms + 150ms) backwards; }
+.pin-plate { display: flex; flex-direction: column; align-items: center; background: var(--color-ink); color: var(--color-paper); border: var(--rule-hair) solid var(--color-ink); padding: 5px 9px 3px; }
+.pin-plate small { font: 500 11px/1.1 var(--font-body); opacity: .8; }
+.pin-plate .num { font: 400 var(--pin-size)/.9 var(--font-display); white-space: nowrap; letter-spacing: var(--tracking-display); }
+.pin-stem { width: 1px; height: 16px; background: var(--color-ink); }
+.pin-dot { width: 7px; height: 7px; background: var(--color-ink); }
+.pin.best .pin-plate { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-accent-ink); }
+.pin.best .pin-stem, .pin.best .pin-dot { background: var(--color-accent); }
+.pin:hover .pin-in, .pin.hot .pin-in { transform: translateY(-3px); }
+.pin.on { z-index: 5; }
+.pin.on .pin-in { transform: translateY(-4px) scale(1.06); }
+.pin.on .pin-plate { box-shadow: inset 0 0 0 2px currentColor, inset 0 0 0 3px var(--color-ink); }
+.pin.best.on .pin-plate { box-shadow: inset 0 0 0 2px var(--color-accent-ink), inset 0 0 0 3px var(--color-accent); }
+.pin.dim .pin-in { opacity: .2; }
+@keyframes land { 0% { opacity: 0; transform: translateY(-16px) scale(1.14); } 70% { opacity: 1; transform: translateY(1px) scale(.97); } 100% { opacity: 1; transform: none; } }
+
+/* the stamp — the one standout */
+.stamp { position: absolute; left: 52%; top: 50%; z-index: 2; display: grid; grid-template-columns: auto auto; align-items: center; column-gap: 12px; padding: 12px 18px 10px; color: var(--color-accent); border: var(--rule-frame) solid var(--color-accent); background: color-mix(in oklch, var(--color-paper) 62%, transparent); mix-blend-mode: multiply; transform: translate(-50%, -50%) rotate(-7deg); animation: thud var(--dur-thud) var(--ease-thud) 900ms backwards; pointer-events: none; }
+.stamp::before { content: ""; position: absolute; inset: 5px; border: var(--rule-hair) solid var(--color-accent); }
+.stamp-word { font: 400 var(--stamp-word)/.86 var(--font-display); text-transform: uppercase; letter-spacing: var(--tracking-display); white-space: nowrap; }
+.stamp-fig { font: 400 var(--stamp-fig)/.8 var(--font-display); white-space: nowrap; }
+.stamp-foot { grid-column: 1 / -1; font-size: var(--text-xs); font-weight: 600; line-height: 1.2; border-top: var(--rule-hair) solid var(--color-accent); padding-top: 6px; margin-top: 6px; white-space: nowrap; }
+@keyframes thud { 0% { opacity: 0; transform: translate(-50%, -50%) rotate(-15deg) scale(1.75); } 62% { opacity: 1; transform: translate(-50%, -50%) rotate(-6deg) scale(.95); } 100% { opacity: 1; transform: translate(-50%, -50%) rotate(-7deg) scale(1); } }
+
+/* zip box on the map */
+.zipbox { position: absolute; top: var(--space-lg); left: var(--space-lg); z-index: 6; width: min(404px, calc(100% - 48px)); background: var(--color-paper); padding: var(--space-md) var(--space-lg) var(--space-md); }
+.zipbox label, .field-lab { display: block; font-size: var(--text-sm); font-weight: 600; margin-bottom: 4px; }
+.zip-row { display: flex; gap: var(--space-xs); }
+.zip-in { flex: 1; min-width: 0; height: 64px; padding: 4px 12px 0; border: var(--rule-hair) solid var(--color-ink); background: var(--color-paper-2); font: 400 58px/1 var(--font-display); letter-spacing: .06em; color: var(--color-ink); border-radius: var(--radius); }
+.zip-row .btn { min-height: 64px; padding: 0 var(--space-lg); }
+.btn:hover { background: var(--color-ink-2); }
+.btn--frame:hover { background: var(--color-paper-2); }
+.zip-err { margin: 6px 0 0; font-size: var(--text-sm); font-weight: 600; color: var(--color-loss); }
+.zip-meta { margin: var(--space-sm) 0 0; font-size: var(--text-sm); line-height: 1.35; color: var(--color-ink-2); }
+
+.cat { position: relative; margin-top: var(--space-sm); }
+.cat summary { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); min-height: 48px; padding: 0 var(--space-md); border: var(--rule-hair) solid var(--color-ink); cursor: pointer; font-size: var(--text-md); }
+.cat summary::-webkit-details-marker { display: none; }
+.cat summary span { color: var(--color-muted); }
+.cat summary b { font-weight: 600; margin-right: auto; }
+.cat summary::after { content: "▾"; font-size: var(--text-sm); transition: transform var(--dur-micro) var(--ease-out); }
+.cat[open] summary::after { transform: rotate(180deg); }
+.cat summary:hover { background: var(--color-paper-2); }
+.cat-list { position: absolute; left: 0; right: 0; top: calc(100% - 1px); z-index: 8; margin: 0; padding: var(--space-xs); list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 0 var(--space-xs); background: var(--color-paper); border: var(--rule-hair) solid var(--color-ink); animation: drop var(--dur-short) var(--ease-out); }
+@keyframes drop { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+.cat-opt { width: 100%; min-height: 44px; padding: 0 var(--space-sm); display: flex; align-items: center; justify-content: space-between; gap: 6px; border: 0; border-bottom: var(--rule-hair) solid var(--color-rule); background: transparent; cursor: pointer; text-align: left; font-size: var(--text-sm); }
+.cat-opt em { font-style: normal; color: var(--color-muted); font-variant-numeric: tabular-nums; }
+.cat-opt:hover { background: var(--color-paper-2); }
+.cat-opt[aria-selected="true"] { background: var(--color-ink); color: var(--color-paper); }
+.cat-opt[aria-selected="true"] em { color: var(--color-paper-3); }
+
+/* ---------- Rail: the sale bill ---------- */
+.rail { grid-area: rail; }
+.rail-head { padding: var(--space-lg) var(--space-lg) var(--space-md); border-bottom: var(--rule-bar) solid var(--color-ink); }
+.rail-head h2 { font-size: var(--text-xl); }
+.rail-head p { margin: 6px 0 0; font-size: var(--text-sm); color: var(--color-ink-2); line-height: 1.35; }
+.rail-head .honest { color: var(--color-muted); font-style: italic; }
+.bill { list-style: none; margin: 0; padding: 0; }
+.lot { position: relative; display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: var(--space-md); padding: var(--space-md) var(--space-lg) var(--space-lg); border-bottom: var(--rule-hair) solid var(--color-ink); cursor: pointer; transition: background-color var(--dur-micro) var(--ease-out), opacity var(--dur-micro) var(--ease-out); }
+.lot:hover { background: color-mix(in oklch, var(--color-paper-2) 55%, transparent); }
+.lot.on { background: var(--color-paper-2); }
+.lot.on::after { content: ""; position: absolute; inset: 3px; border: var(--rule-hair) solid var(--color-ink); pointer-events: none; }
+.lot.best::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: var(--rule-bar); background: var(--color-accent); }
+.lot.dim { opacity: .3; }
+.lot-no { font: 400 46px/.82 var(--font-display); padding-top: 2px; }
+.lot-body { min-width: 0; }
+.lot-top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); flex-wrap: wrap; }
+.badge { display: inline-block; padding: 5px 8px 4px; background: var(--color-ink); color: var(--color-paper); font-size: var(--text-xs); font-weight: 600; line-height: 1; }
+.best-note { font-size: var(--text-xs); font-weight: 600; color: var(--color-accent); }
+.lot-price { display: flex; align-items: baseline; gap: var(--space-sm); flex-wrap: wrap; margin-top: var(--space-xs); }
+.lot-price .num { font: 400 64px/.84 var(--font-display); letter-spacing: var(--tracking-display); white-space: nowrap; }
+.lot-price .below { font-weight: 600; font-size: var(--text-md); }
+.lot p { margin: 4px 0 0; font-size: var(--text-sm); line-height: 1.35; }
+.lot-value b, .lot-money dd { font-weight: 600; font-variant-numeric: tabular-nums; }
+.lot-value span, .lot-money dt span { color: var(--color-muted); }
+.lot-spec { color: var(--color-ink-2); }
+.lot-money { display: grid; grid-template-columns: 1fr 1fr; margin: var(--space-sm) 0 0; border-top: var(--rule-hair) solid var(--color-rule); }
+.lot-money div { padding-top: 6px; }
+.lot-money div + div { border-left: var(--rule-hair) solid var(--color-rule); padding-left: var(--space-sm); }
+.lot-money dt { font-size: var(--text-xs); line-height: 1.25; }
+.lot-money dd { margin: 2px 0 0; font-size: var(--text-lg); line-height: 1.1; }
+.lot-flip { font-weight: 600; }
+.lot-actions { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin-top: var(--space-md); }
+.lot-actions .btn { padding: 0 var(--space-md); min-height: 44px; }
+.btn[aria-pressed="true"] { background: var(--color-ink); color: var(--color-paper); box-shadow: none; }
+.math { margin-top: var(--space-md); border-top: var(--rule-bar) solid var(--color-ink); animation: drop var(--dur-short) var(--ease-out); }
+.math table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+.math td { padding: 6px 0; border-bottom: var(--rule-hair) solid var(--color-rule); }
+.math td:last-child { text-align: right; font-weight: 600; }
+.math tr.sum td { border-bottom: var(--rule-hair) solid var(--color-ink); font-weight: 600; }
+.math caption { text-align: left; font: 400 var(--text-md)/1.2 var(--font-display-2); text-transform: uppercase; padding: var(--space-sm) 0 4px; }
+
+/* ---------- Drawer: the strategy scoreboard ---------- */
+.drawer { grid-area: drawer; position: relative; z-index: 7; margin: calc(-1 * var(--overlap)) var(--space-lg) 0; background: var(--color-paper); border: var(--rule-hair) solid var(--color-ink); border-top: var(--rule-bar) solid var(--color-ink); border-bottom: 0; }
+.grip { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 44px; padding: 8px 0 4px; border: 0; background: transparent; cursor: pointer; font-size: var(--text-xs); color: var(--color-muted); }
+.grip i { display: block; width: 64px; height: var(--rule-bar); background: var(--color-ink); transition: transform var(--dur-micro) var(--ease-out); }
+.grip:hover i { transform: scaleX(1.25); }
+.drawer-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-md); flex-wrap: wrap; padding: 0 var(--space-lg) var(--space-md); border-bottom: var(--rule-hair) solid var(--color-ink); }
+.drawer-head h2 { font-size: clamp(1.5rem, 2.4vw, 2.25rem); }
+.drawer-head p { margin: 0; font-size: var(--text-sm); color: var(--color-muted); }
+.drawer-body { padding: var(--space-lg); }
+.budget-row { display: grid; grid-template-columns: 240px auto minmax(0, 1fr); align-items: center; gap: var(--space-xl); padding-bottom: var(--space-lg); border-bottom: var(--rule-hair) solid var(--color-ink); }
+.dial { width: 240px; aspect-ratio: 320 / 250; touch-action: none; cursor: grab; border-radius: 0; }
+.dial:active { cursor: grabbing; }
+.dial svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.d-ring { fill: none; stroke: var(--color-ink); stroke-width: 1; }
+.d-tick { stroke: var(--color-ink); stroke-width: 1; }
+.d-tick.on { stroke: var(--color-accent); stroke-width: 3; }
+.d-lab { font: 500 17px var(--font-body); fill: var(--color-ink-2); }
+.d-lab.on { fill: var(--color-accent); font-weight: 600; }
+.d-knob-face { fill: var(--color-paper-2); stroke: var(--color-ink); stroke-width: 1; }
+.d-knob-rule { fill: none; stroke: var(--color-ink); stroke-width: 1; }
+.d-knurl { stroke: var(--color-ink); stroke-opacity: .35; stroke-width: 1; }
+.d-ptr { fill: var(--color-ink); }
+.d-knob { transform-box: view-box; transform-origin: 120px 120px; transition: transform var(--dur-short) var(--ease-thud); }
+.cash { display: flex; flex-direction: column; gap: 4px; }
+.cash-lab { font-size: var(--text-sm); font-weight: 600; }
+.cash-fig { font: 400 96px/.82 var(--font-display); letter-spacing: var(--tracking-display); white-space: nowrap; overflow: hidden; height: 80px; }
+.cash-fig span { display: inline-block; }
+.cash-fig span.roll { animation: roll var(--dur-short) var(--ease-out); }
+@keyframes roll { from { transform: translateY(var(--roll, 60%)); opacity: 0; } to { transform: none; opacity: 1; } }
+.stepper { display: flex; gap: var(--space-xs); margin-top: var(--space-xs); }
+.stepper .btn { min-height: 44px; min-width: 52px; padding: 0 var(--space-sm); font-size: var(--text-lg); }
+.best-start { margin: 0; font: 400 var(--text-lg)/1.3 var(--font-body); max-width: 40ch; }
+.best-start b { font: 400 var(--text-xl)/1.05 var(--font-display-2); text-transform: uppercase; display: block; margin: 4px 0 6px; }
+.best-start small { display: block; font-size: var(--text-sm); color: var(--color-muted); margin-top: var(--space-xs); }
+
+.ranks { display: grid; grid-template-columns: 2fr 1fr 1fr; padding-top: var(--space-lg); }
+.rank { min-width: 0; padding: 0 var(--space-lg); }
+.rank:first-child { padding-left: 0; }
+.rank:last-child { padding-right: 0; }
+.rank + .rank { border-left: var(--rule-hair) solid var(--color-ink); }
+.rank h3 { font-size: var(--text-lg); padding-bottom: var(--space-xs); border-bottom: var(--rule-bar) solid var(--color-ink); }
+.rank h3 + p { margin: 6px 0 var(--space-xs); font-size: var(--text-xs); color: var(--color-muted); }
+.rank ol { list-style: none; margin: 0; padding: 0; }
+.r-row { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-xs); min-height: 36px; border-bottom: var(--rule-hair) solid var(--color-rule); font-size: var(--text-sm); }
+.rk { font: 400 26px/1 var(--font-display); }
+.tag { justify-self: start; font-size: var(--text-xs); font-weight: 600; line-height: 1; padding: 4px 6px 3px; white-space: nowrap; }
+.tag[data-s="fits"] { background: var(--color-ink); color: var(--color-paper); }
+.tag[data-s="stretch"] { border: var(--rule-hair) solid var(--color-ink); }
+.tag[data-s="out"] { display: none; }
+.r-row[data-s="out"] .nm { color: var(--color-muted); }
+
+.bars { --budget: 53.5%; }
+.bars .r-row { grid-template-columns: 26px 128px minmax(0, 1fr) 64px; }
+.bars .nm small { display: block; font-size: var(--text-xs); color: var(--color-muted); font-variant-numeric: tabular-nums; line-height: 1.2; }
+.track { position: relative; align-self: stretch; }
+.track::after { content: ""; position: absolute; top: 0; bottom: 0; left: var(--budget); width: 1px; background: var(--color-accent); transition: transform var(--dur-short) var(--ease-out); }
+.bar { position: absolute; top: 50%; left: var(--a); width: calc(var(--b) - var(--a)); height: var(--rule-bar); margin-top: -2.5px; background: var(--color-ink); }
+.bar::before, .bar::after { content: ""; position: absolute; top: -5px; width: 1px; height: 15px; background: var(--color-ink); }
+.bar::before { left: 0; }
+.bar::after { right: 0; }
+.bar.open::before { display: none; }
+.typ { position: absolute; top: 50%; left: var(--t); width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; background: var(--color-paper); border: var(--rule-hair) solid var(--color-ink); }
+.r-row[data-s="out"] .bar, .r-row[data-s="out"] .bar::before, .r-row[data-s="out"] .bar::after { background: var(--color-rule); }
+.r-row[data-s="out"] .typ { border-color: var(--color-rule); }
+.bars-top, .axis { display: grid; grid-template-columns: 26px 128px minmax(0, 1fr) 64px; column-gap: var(--space-xs); }
+.bars-top div, .axis div { grid-column: 3; position: relative; height: 22px; }
+.you { position: absolute; left: var(--budget); bottom: 2px; transform: translateX(-50%); font-size: var(--text-xs); font-weight: 600; color: var(--color-accent); white-space: nowrap; }
+.axis span { position: absolute; left: var(--p); top: 4px; transform: translateX(-50%); font-size: var(--text-xs); color: var(--color-muted); font-variant-numeric: tabular-nums; }
+.axis span:first-child { transform: none; }
+.axis span:last-child { transform: translateX(-80%); }
+.legend { margin: var(--space-sm) 0 0; font-size: var(--text-xs); color: var(--color-muted); }
+.legend i { display: inline-block; vertical-align: middle; }
+.legend .lg-bar { width: 22px; height: var(--rule-bar); background: var(--color-ink); }
+.legend .lg-typ { width: 9px; height: 9px; border: var(--rule-hair) solid var(--color-ink); background: var(--color-paper); }
+.legend .lg-you { width: 1px; height: 13px; background: var(--color-accent); }
+
+/* ---------- Footer strip ---------- */
+.strip { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); border: var(--rule-hair) solid var(--color-ink); border-top: var(--rule-bar) solid var(--color-ink); margin-bottom: var(--space-2xl); }
+.strip p { margin: 0; padding: var(--space-md) var(--space-lg); font-size: var(--text-sm); line-height: 1.45; display: flex; align-items: center; flex-wrap: wrap; gap: 4px var(--space-sm); }
+.strip p + p { border-left: var(--rule-hair) solid var(--color-ink); }
+.strip b { font-weight: 600; }
+.grade { display: inline-block; padding: 2px 7px 1px; border: var(--rule-hair) solid var(--color-ink); font-weight: 600; }
+.addsrc { min-height: 44px; display: inline-flex; align-items: center; font-weight: 600; text-underline-offset: 3px; }
+
+/* ---------- Other tabs ---------- */
+.panel-simple { border: var(--rule-hair) solid var(--color-ink); border-top: 0; padding: var(--space-xl) var(--space-lg); margin-bottom: var(--space-xl); }
+.panel-simple h2 { font-size: var(--text-xl); }
+.panel-simple p { max-width: 70ch; }
+.src-table { width: 100%; max-width: 900px; border-collapse: collapse; margin-top: var(--space-md); font-size: var(--text-sm); }
+.src-table th, .src-table td { text-align: left; padding: 10px var(--space-sm) 10px 0; border-bottom: var(--rule-hair) solid var(--color-rule); }
+.src-table th { font-weight: 600; border-bottom: var(--rule-bar) solid var(--color-ink); }
+
+/* ---------- Toast + phone handle ---------- */
+.toast { position: fixed; right: var(--space-lg); bottom: var(--space-lg); z-index: 40; display: flex; align-items: center; gap: var(--space-md); max-width: min(440px, calc(100vw - 32px)); padding: var(--space-sm) var(--space-sm) var(--space-sm) var(--space-lg); background: var(--color-ink); color: var(--color-paper); font-size: var(--text-sm); animation: toast-in var(--dur-short) var(--ease-out); }
+.toast .btn { min-height: 44px; padding: 0 var(--space-md); background: var(--color-paper); color: var(--color-ink); border-color: var(--color-paper); }
+@keyframes toast-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+.handle { display: none; }
+
+/* ---------- Tablet + phone ---------- */
+@media (max-width: 1199px) {
+  .desk { grid-template-columns: minmax(0, 1fr); grid-template-areas: "map" "rail" "drawer"; grid-template-rows: auto; }
+  .map { height: auto; border-right: 0; display: flex; flex-direction: column; background: var(--color-paper-2); }
+  .zipbox { position: relative; top: auto; left: auto; width: auto; margin: var(--space-md); }
+  .field { position: relative; inset: auto; height: 560px; border-top: var(--rule-hair) solid var(--color-ink); background: var(--color-paper); }
+  .rail { border-top: var(--rule-hair) solid var(--color-ink); }
+  .drawer { margin: 0; border-left: 0; border-right: 0; scroll-margin-top: 12px; }
+  .budget-row { grid-template-columns: 240px minmax(0, 1fr); }
+  .best-start { grid-column: 1 / -1; }
+  .ranks { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); row-gap: var(--space-xl); }
+  .rank.cost { grid-column: 1 / -1; padding: 0; }
+  .rank.safe { padding-left: 0; border-left: 0; }
+  .strip { grid-template-columns: minmax(0, 1fr); }
+  .strip p + p { border-left: 0; border-top: var(--rule-hair) solid var(--color-ink); }
+}
+@media (max-width: 760px) {
+  :root { --gutter: 12px; --pin-size: 24px; --stamp-word: 24px; --stamp-fig: 66px; }
+  .top { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .wordmark { font-size: 64px; }
+  .mark-sub { display: none; }
+  .tabs { width: 100%; }
+  .tab { flex: 1; min-width: 0; padding: var(--space-xs) var(--space-sm) var(--space-sm); }
+  .tab:first-child { border-left: 0; }
+  .tab:last-child { border-right: 0; }
+  .tab b { font-size: var(--text-md); }
+  .desk { border-left: 0; border-right: 0; margin: 0 calc(-1 * var(--gutter)); }
+  .zipbox { margin: var(--space-sm); padding: var(--space-sm) var(--space-md) var(--space-md); }
+  .zip-in { font-size: 50px; height: 58px; }
+  .zip-row .btn { min-height: 58px; padding: 0 var(--space-md); }
+  .field { height: 440px; }
+  .lbl { left: var(--mx, var(--x)); top: var(--my, var(--y)); }
+  .lbl.zip { font-size: 22px; }
+  .pin-plate { padding: 3px 6px 2px; }
+  .pin-plate small { font-size: 10px; }
+  .pin-stem { height: 10px; }
+  .stamp { top: 53%; padding: 8px 12px 7px; column-gap: 8px; }
+  .stamp::before { inset: 4px; }
+  .stamp-foot { display: none; }
+  .scale { top: auto; bottom: var(--space-sm); right: var(--space-sm); }
+  .scale i { width: 64px; }
+  .rail-head { padding: var(--space-md); }
+  .lot { grid-template-columns: 30px minmax(0, 1fr); column-gap: var(--space-sm); padding: var(--space-md) var(--space-md) var(--space-lg); }
+  .lot-no { font-size: 36px; }
+  .lot-price .num { font-size: 56px; }
+  .drawer-head, .drawer-body { padding-left: var(--space-md); padding-right: var(--space-md); }
+  .budget-row { grid-template-columns: minmax(0, 1fr); justify-items: start; gap: var(--space-md); }
+  .dial { width: min(240px, 70vw); justify-self: center; }
+  .cash-fig { font-size: 84px; height: 70px; }
+  .ranks { grid-template-columns: minmax(0, 1fr); }
+  .rank, .rank.safe, .rank.capital { padding: 0; border-left: 0; }
+  .rank + .rank { border-left: 0; }
+  .bars .r-row, .bars-top, .axis { grid-template-columns: 22px 104px minmax(0, 1fr) 56px; }
+  .handle { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 60px; padding: 8px var(--space-md) 10px; background: var(--color-paper); border-top: var(--rule-bar) solid var(--color-ink); text-decoration: none; font: 400 var(--text-md)/1.1 var(--font-display-2); text-transform: uppercase; transition: transform var(--dur-short) var(--ease-out); }
+  .handle i { width: 48px; height: var(--rule-bar); background: var(--color-ink); }
+  .handle small { font: 400 var(--text-xs)/1.2 var(--font-body); text-transform: none; color: var(--color-muted); }
+  .handle.away { transform: translateY(110%); }
+  .strip { margin-bottom: 96px; }
+  .toast { left: 12px; right: 12px; bottom: 72px; }
+  .panel-simple { border-left: 0; border-right: 0; margin: 0 calc(-1 * var(--gutter)); padding: var(--space-lg) var(--gutter); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .field, .pin-in, .stamp, .cat-list, .math, .toast, .cash-fig span { animation: none !important; }
+  .d-knob, .pin-in, .grip i, .handle { transition: none !important; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div>
+      <a class="back" href="#">← Money Agent Studio</a>
+      <div class="mark">
+        <h1 class="wordmark">Deal Scout</h1>
+        <p class="mark-sub">Free stuff, flips and houses under market, read off every free source.</p>
+      </div>
+    </div>
+    <div class="tabs" role="tablist" aria-label="Deal Scout" data-component="cult-ui direction-aware-tabs">
+      <button class="tab" role="tab" id="tab-deals" aria-selected="false" aria-controls="panel-deals" tabindex="-1"><b>Deals</b><span>Free stuff and flips</span></button>
+      <button class="tab" role="tab" id="tab-property" aria-selected="true" aria-controls="panel-property" tabindex="0"><b>Property</b><span>Houses by zip</span></button>
+      <button class="tab" role="tab" id="tab-sources" aria-selected="false" aria-controls="panel-sources" tabindex="-1"><b>Sources</b><span>182 places searched</span></button>
+    </div>
+  </header>
+
+  <!-- ================= PROPERTY (open) ================= -->
+  <main id="panel-property" role="tabpanel" aria-labelledby="tab-property">
+    <div class="desk">
+
+      <section class="map" aria-label="County map of the lots">
+        <form class="zipbox frame" id="zipform" novalidate data-component="cmdk">
+          <label for="zip">Zip code</label>
+          <div class="zip-row">
+            <input class="zip-in num" id="zip" name="zip" value="44108" inputmode="numeric" autocomplete="postal-code" maxlength="5" aria-describedby="zip-meta">
+            <button class="btn" type="submit">Search</button>
+          </div>
+          <p class="zip-err" id="zip-err" role="alert" hidden>Type a five-digit zip, like 44108.</p>
+          <details class="cat" id="cat" data-component="radix select">
+            <summary><span>Category</span><b id="cat-now">All</b></summary>
+            <ul class="cat-list" role="listbox" aria-label="Category">
+              <li><button type="button" class="cat-opt" role="option" aria-selected="true" data-cat="all">All <em>6</em></button></li>
+              <li><button type="button" class="cat-opt" role="option" aria-selected="false" data-cat="tax-lien">Tax lien <em>0</em></button></li>
+              <li><button type="button" class="cat-opt" role="option" aria-selected="false" data-cat="tax-deed">Tax deed <em>1</em></button></li>
+              <li><button type="button" class="cat-opt" role="option" aria-selected="false" data-cat="land-bank">Land bank <em>1</em></button></li>
+              <li><button type="button" class="cat-opt" role="option" aria-selected="false" data-cat="pre-foreclosure">Pre-foreclosure <em>0</em></button></li>
+              <li><button type="button" class="cat-opt" role="option" aria-selected="false" data-cat="probate">Probate <em>0</em></button></li>
+              <li><button type="button" class="cat-opt" role="option" aria-selected="false" data-cat="sheriff-sale">Sheriff sale <em>1</em></button></li>
+              <li><button type="button" class="cat-opt" role="option" aria-selected="false" data-cat="bank-seized">Bank seized <em>1</em></button></li>
+              <li><button type="button" class="cat-opt" role="option" aria-selected="false" data-cat="gov-seized">Gov seized <em>0</em></button></li>
+              <li><button type="button" class="cat-opt" role="option" aria-selected="false" data-cat="motivated-seller">Motivated seller <em>2</em></button></li>
+              <li><button type="button" class="cat-opt" role="option" aria-selected="false" data-cat="cashflowing">Cashflowing <em>6</em></button></li>
+              <li><button type="button" class="cat-opt" role="option" aria-selected="false" data-cat="fix-flip">Fix &amp; flip <em>1</em></button></li>
+            </ul>
+          </details>
+          <p class="zip-meta" id="zip-meta">Six lots for 44108 and the zips beside it. The vermilion pin is the best spread.</p>
+        </form>
+
+        <div class="field" id="field">
+          <svg viewBox="0 0 1000 700" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+            <defs>
+              <path id="blobA" d="M50 0 C50 24 34 46 8 50 C-20 54 -46 34 -50 6 C-54 -22 -30 -48 -2 -50 C26 -52 50 -26 50 0Z"/>
+              <path id="blobB" d="M46 -8 C52 18 30 44 4 46 C-26 48 -52 26 -48 -4 C-44 -30 -24 -52 4 -48 C30 -44 42 -30 46 -8Z"/>
+              <pattern id="hatch" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line class="c-hatch" x1="0" y1="0" x2="0" y2="9"/></pattern>
+              <pattern id="hatch-dense" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line class="c-hatch-d" x1="0" y1="0" x2="0" y2="4"/></pattern>
+            </defs>
+            <!-- contour lines -->
+            <g>
+              <use href="#blobA" class="c-contour" transform="translate(620 420) rotate(0) scale(.6)"/>
+              <use href="#blobA" class="c-contour" transform="translate(624 418) rotate(6) scale(1.3)"/>
+              <use href="#blobA" class="c-contour" transform="translate(628 414) rotate(12) scale(2.05)"/>
+              <use href="#blobA" class="c-contour deep" transform="translate(634 410) rotate(18) scale(2.85)"/>
+              <use href="#blobA" class="c-contour" transform="translate(640 404) rotate(24) scale(3.75)"/>
+              <use href="#blobA" class="c-contour" transform="translate(648 398) rotate(30) scale(4.75)"/>
+              <use href="#blobA" class="c-contour deep" transform="translate(656 392) rotate(36) scale(5.85)"/>
+              <use href="#blobA" class="c-contour" transform="translate(664 386) rotate(42) scale(7.05)"/>
+              <use href="#blobA" class="c-contour" transform="translate(672 380) rotate(48) scale(8.4)"/>
+              <use href="#blobB" class="c-contour" transform="translate(180 560) rotate(0) scale(.5)"/>
+              <use href="#blobB" class="c-contour" transform="translate(184 556) rotate(-8) scale(1.15)"/>
+              <use href="#blobB" class="c-contour deep" transform="translate(188 552) rotate(-16) scale(1.85)"/>
+              <use href="#blobB" class="c-contour" transform="translate(194 546) rotate(-24) scale(2.65)"/>
+              <use href="#blobB" class="c-contour" transform="translate(200 540) rotate(-32) scale(3.55)"/>
+              <use href="#blobA" class="c-contour" transform="translate(930 650) rotate(10) scale(.9)"/>
+              <use href="#blobA" class="c-contour" transform="translate(926 646) rotate(20) scale(1.75)"/>
+              <use href="#blobA" class="c-contour deep" transform="translate(922 642) rotate(30) scale(2.6)"/>
+            </g>
+            <!-- zip boundaries -->
+            <polygon class="c-zip" points="160,150 430,128 420,250 470,380 470,460 180,400 140,260"/>
+            <polygon class="c-zip on" points="430,128 760,94 800,180 760,300 640,360 470,380 420,250"/>
+            <polygon class="c-zip" points="760,94 1000,64 1000,330 880,420 760,300 800,180"/>
+            <polygon class="c-zip" points="470,380 640,360 760,300 880,420 820,450 560,440 470,460"/>
+            <polygon class="c-zip" points="560,440 820,450 880,420 1000,330 1000,700 600,700 540,560"/>
+            <polygon class="c-zip" points="180,400 470,460 540,560 600,700 120,700 100,520"/>
+            <!-- streets -->
+            <path class="c-street" d="M0 215 C300 205 600 196 1000 140"/>
+            <path class="c-street" d="M0 300 L460 330 L760 300 L1000 250"/>
+            <path class="c-street" d="M800 90 L740 700"/>
+            <path class="c-street" d="M330 140 L290 700"/>
+            <path class="c-street" d="M210 150 L190 700"/>
+            <path class="c-street" d="M180 440 C400 462 600 482 1000 560"/>
+            <path class="c-street" d="M560 120 C600 220 620 300 660 420"/>
+            <path class="c-street" d="M560 440 L1000 470"/>
+            <path class="c-street" d="M420 140 C440 260 480 300 520 420"/>
+            <path class="c-street" d="M470 248 L780 236"/>
+            <path class="c-street" d="M380 560 L700 600"/>
+            <path class="c-road-o" d="M0 178 C220 160 420 142 760 116 L1000 90"/>
+            <path class="c-road-i" d="M0 178 C220 160 420 142 760 116 L1000 90"/>
+            <!-- the stamped lot's parcel -->
+            <rect class="c-parcel" x="486" y="298" width="28" height="20"/>
+            <!-- Lake Erie -->
+            <path class="c-lake" d="M0 0 H1000 V64 C900 72 820 88 740 96 S560 112 470 124 S260 140 160 150 S40 156 0 160 Z"/>
+            <path class="c-water" d="M40 40 H300 M520 30 H900 M120 90 H380 M600 64 H760 M40 128 H140"/>
+          </svg>
+
+          <span class="lbl lake" style="--x:80%;--y:6%">Lake Erie</span>
+          <span class="lbl zip on" style="--x:52%;--y:27%;--mx:22%;--my:40%">44108</span>
+          <span class="lbl zip" style="--x:92%;--y:24%;--mx:92%;--my:14%">44112</span>
+          <span class="lbl zip" style="--x:74%;--y:58%;--mx:85%;--my:63%">44106</span>
+          <span class="lbl zip" style="--x:88%;--y:80%;--mx:86%;--my:84%">44120</span>
+          <span class="lbl zip" style="--x:20%;--y:62%;--mx:12%;--my:90%">44105</span>
+          <span class="lbl zip" style="--x:22%;--y:46%;--mx:12%;--my:24%">44103</span>
+          <div class="scale" aria-hidden="true"><span>N ↑ · 1 mile</span><i></i></div>
+
+          <!-- pins: one per lot -->
+          <button class="pin" type="button" data-lot="1" data-cat="tax-deed cashflowing" style="--x:78%;--y:32%;--i:1" aria-label="Lot 1, tax deed, $2,799, E 105th St"><span class="pin-in"><span class="pin-plate"><small>Lot 1</small><span class="num">$2,799</span></span><span class="pin-stem"></span><span class="pin-dot"></span></span></button>
+          <button class="pin best" type="button" data-lot="2" data-cat="motivated-seller cashflowing" style="--x:50%;--y:44%;--i:0" aria-label="Lot 2, motivated seller, $5,216, Ashbury Ave, best spread"><span class="pin-in"><span class="pin-plate"><small>Lot 2</small><span class="num">$5,216</span></span><span class="pin-stem"></span><span class="pin-dot"></span></span></button>
+          <button class="pin" type="button" data-lot="3" data-cat="land-bank cashflowing" style="--x:30%;--y:76%;--i:2" aria-label="Lot 3, land bank, $1,000, E 71st St"><span class="pin-in"><span class="pin-plate"><small>Lot 3</small><span class="num">$1,000</span></span><span class="pin-stem"></span><span class="pin-dot"></span></span></button>
+          <button class="pin" type="button" data-lot="4" data-cat="sheriff-sale cashflowing fix-flip" style="--x:70%;--y:76%;--i:3" aria-label="Lot 4, sheriff sale, $42,000, Kinsman Rd"><span class="pin-in"><span class="pin-plate"><small>Lot 4</small><span class="num">$42,000</span></span><span class="pin-stem"></span><span class="pin-dot"></span></span></button>
+          <button class="pin" type="button" data-lot="5" data-cat="bank-seized cashflowing" style="--x:86%;--y:46%;--i:4" aria-label="Lot 5, bank seized, $71,900, Hayden Ave"><span class="pin-in"><span class="pin-plate"><small>Lot 5</small><span class="num">$71,900</span></span><span class="pin-stem"></span><span class="pin-dot"></span></span></button>
+          <button class="pin" type="button" data-lot="6" data-cat="motivated-seller cashflowing" style="--x:60%;--y:26%;--i:5" aria-label="Lot 6, motivated seller, $8,082, Parkwood Dr"><span class="pin-in"><span class="pin-plate"><small>Lot 6</small><span class="num">$8,082</span></span><span class="pin-stem"></span><span class="pin-dot"></span></span></button>
+
+          <div class="stamp" data-standout aria-hidden="true">
+            <span class="stamp-word">Below<br>market</span>
+            <span class="stamp-fig">91%</span>
+            <span class="stamp-foot">Lot 2 · Ashbury Ave · $5,216 for a $59,272 house</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= Sale-bill rail ================= -->
+      <aside class="rail" aria-labelledby="bill-h">
+        <header class="rail-head">
+          <h2 id="bill-h">The bill</h2>
+          <p>Six lots, Cleveland, Ohio — best spread first on the map, in lot order here.</p>
+          <p class="honest">Sample lots for the mockup — the app fills these from the sources for your zip</p>
+        </header>
+        <ol class="bill">
+          <li class="lot" id="lot-1" data-lot="1" data-cat="tax-deed cashflowing">
+            <span class="lot-no">1</span>
+            <div class="lot-body">
+              <div class="lot-top"><span class="badge">Tax deed</span></div>
+              <div class="lot-price"><span class="num">$2,799</span><span class="below">98% below market</span></div>
+              <p class="lot-value">Est. value <b>$155,000</b> <span>· County</span></p>
+              <p class="lot-spec">2 bd · 1 ba · 980 sqft — E 105th St, 44108</p>
+              <dl class="lot-money"><div><dt>Est. rent <span>· HUD fair-market rent</span></dt><dd>$1,210/mo</dd></div><div><dt>Cash flow if bought cash</dt><dd class="gain">$964/mo</dd></div></dl>
+              <div class="lot-actions"><button class="btn run" type="button" aria-expanded="false" aria-controls="math-1">Run the numbers</button><button class="btn btn--frame watch" type="button" aria-pressed="false">Watch</button></div>
+              <div class="math" id="math-1" hidden></div>
+            </div>
+          </li>
+          <li class="lot best" id="lot-2" data-lot="2" data-cat="motivated-seller cashflowing">
+            <span class="lot-no">2</span>
+            <div class="lot-body">
+              <div class="lot-top"><span class="badge">Motivated seller</span><span class="best-note">Best spread — stamped on the map</span></div>
+              <div class="lot-price"><span class="num">$5,216</span><span class="below">91% below market</span></div>
+              <p class="lot-value">Est. value <b>$59,272</b> <span>· County</span></p>
+              <p class="lot-spec">3 bd · 1 ba · 1,080 sqft — Ashbury Ave, 44108</p>
+              <dl class="lot-money"><div><dt>Est. rent <span>· HUD fair-market rent</span></dt><dd>$1,561/mo</dd></div><div><dt>Cash flow if bought cash</dt><dd class="gain">$1,256/mo</dd></div></dl>
+              <div class="lot-actions"><button class="btn run" type="button" aria-expanded="false" aria-controls="math-2">Run the numbers</button><button class="btn btn--frame watch" type="button" aria-pressed="false">Watch</button></div>
+              <div class="math" id="math-2" hidden></div>
+            </div>
+          </li>
+          <li class="lot" id="lot-3" data-lot="3" data-cat="land-bank cashflowing">
+            <span class="lot-no">3</span>
+            <div class="lot-body">
+              <div class="lot-top"><span class="badge">Land bank</span></div>
+              <div class="lot-price"><span class="num">$1,000</span><span class="below">98% below market</span></div>
+              <p class="lot-value">Est. value <b>$64,000</b> <span>· Cuyahoga Land Bank</span></p>
+              <p class="lot-spec">3 bd · 1 ba · 1,150 sqft — E 71st St, 44105</p>
+              <dl class="lot-money"><div><dt>Est. rent <span>· HUD fair-market rent</span></dt><dd>$1,290/mo</dd></div><div><dt>Cash flow if bought cash</dt><dd class="gain">$1,033/mo</dd></div></dl>
+              <div class="lot-actions"><button class="btn run" type="button" aria-expanded="false" aria-controls="math-3">Run the numbers</button><button class="btn btn--frame watch" type="button" aria-pressed="false">Watch</button></div>
+              <div class="math" id="math-3" hidden></div>
+            </div>
+          </li>
+          <li class="lot" id="lot-4" data-lot="4" data-cat="sheriff-sale cashflowing fix-flip">
+            <span class="lot-no">4</span>
+            <div class="lot-body">
+              <div class="lot-top"><span class="badge">Sheriff sale</span></div>
+              <div class="lot-price"><span class="num">$42,000</span><span class="below">64% below market</span></div>
+              <p class="lot-value">Est. value <b>$118,000</b> <span>· County</span></p>
+              <p class="lot-spec">3 bd · 2 ba · 1,720 sqft — Kinsman Rd, 44120</p>
+              <dl class="lot-money"><div><dt>Est. rent <span>· HUD fair-market rent</span></dt><dd>$1,650/mo</dd></div><div><dt>Cash flow if bought cash</dt><dd class="gain">$1,294/mo</dd></div></dl>
+              <p class="lot-flip">Flip: max offer $54,600 · profit <span class="gain">$32,904</span></p>
+              <div class="lot-actions"><button class="btn run" type="button" aria-expanded="false" aria-controls="math-4">Run the numbers</button><button class="btn btn--frame watch" type="button" aria-pressed="false">Watch</button></div>
+              <div class="math" id="math-4" hidden></div>
+            </div>
+          </li>
+          <li class="lot" id="lot-5" data-lot="5" data-cat="bank-seized cashflowing">
+            <span class="lot-no">5</span>
+            <div class="lot-body">
+              <div class="lot-top"><span class="badge">Bank seized</span></div>
+              <div class="lot-price"><span class="num">$71,900</span><span class="below">28% below market</span></div>
+              <p class="lot-value">Est. value <b>$99,900</b> <span>· Realtor est.</span></p>
+              <p class="lot-spec">4 bd · 1 ba · 1,585 sqft — Hayden Ave, 44112</p>
+              <dl class="lot-money"><div><dt>Est. rent <span>· HUD fair-market rent</span></dt><dd>$1,480/mo</dd></div><div><dt>Cash flow if bought cash</dt><dd class="gain">$1,121/mo</dd></div></dl>
+              <div class="lot-actions"><button class="btn run" type="button" aria-expanded="false" aria-controls="math-5">Run the numbers</button><button class="btn btn--frame watch" type="button" aria-pressed="false">Watch</button></div>
+              <div class="math" id="math-5" hidden></div>
+            </div>
+          </li>
+          <li class="lot" id="lot-6" data-lot="6" data-cat="motivated-seller cashflowing">
+            <span class="lot-no">6</span>
+            <div class="lot-body">
+              <div class="lot-top"><span class="badge">Motivated seller</span></div>
+              <div class="lot-price"><span class="num">$8,082</span><span class="below">93% below market</span></div>
+              <p class="lot-value">Est. value <b>$123,000</b> <span>· County</span></p>
+              <p class="lot-spec">3 bd · 2 ba · 1,240 sqft — Parkwood Dr, 44108</p>
+              <dl class="lot-money"><div><dt>Est. rent <span>· HUD fair-market rent</span></dt><dd>$1,366/mo</dd></div><div><dt>Cash flow if bought cash</dt><dd class="gain">$1,089/mo</dd></div></dl>
+              <div class="lot-actions"><button class="btn run" type="button" aria-expanded="false" aria-controls="math-6">Run the numbers</button><button class="btn btn--frame watch" type="button" aria-pressed="false">Watch</button></div>
+              <div class="math" id="math-6" hidden></div>
+            </div>
+          </li>
+        </ol>
+      </aside>
+
+      <!-- ================= Drawer: strategy scoreboard ================= -->
+      <section class="drawer" id="fits" aria-labelledby="fits-h" data-component="vaul drawer">
+        <button class="grip" type="button" id="grip" aria-expanded="true" aria-controls="fits-body"><i></i><span id="grip-lab">Pull down to hide the scoreboard</span></button>
+        <div class="drawer-head">
+          <h2 id="fits-h">Which strategy fits <span class="js-budget">$5,000</span>?</h2>
+          <p>Cheaper, safer, and which needs more capital — all eleven, ranked.</p>
+        </div>
+        <div class="drawer-body" id="fits-body">
+          <div class="budget-row">
+            <div class="dial" id="dial" role="slider" tabindex="0" aria-label="Cash you have" aria-valuemin="1000" aria-valuemax="100000" aria-valuenow="5000" aria-valuetext="$5,000" data-component="kokonut detent-dial">
+              <svg viewBox="-40 -6 320 250" aria-hidden="true" focusable="false">
+                <path class="d-ring" d="M 48.97 161 A 82 82 0 1 1 191.03 161"/>
+                <line class="d-tick" data-i="0" x1="49" y1="161" x2="38.6" y2="167"/>
+                <line class="d-tick" data-i="1" x1="39.2" y1="105.7" x2="27.4" y2="103.6"/>
+                <line class="d-tick on" data-i="2" x1="67.3" y1="57.2" x2="59.6" y2="48"/>
+                <line class="d-tick" data-i="3" x1="120" y1="38" x2="120" y2="26"/>
+                <line class="d-tick" data-i="4" x1="172.7" y1="57.2" x2="180.4" y2="48"/>
+                <line class="d-tick" data-i="5" x1="200.8" y1="105.7" x2="212.6" y2="103.6"/>
+                <line class="d-tick" data-i="6" x1="191" y1="161" x2="201.4" y2="167"/>
+                <text class="d-lab" data-i="0" x="30" y="186" text-anchor="end">$1k</text>
+                <text class="d-lab" data-i="1" x="18" y="108" text-anchor="end">$2.5k</text>
+                <text class="d-lab on" data-i="2" x="52" y="40" text-anchor="end">$5k</text>
+                <text class="d-lab" data-i="3" x="120" y="16" text-anchor="middle">$10k</text>
+                <text class="d-lab" data-i="4" x="188" y="40" text-anchor="start">$25k</text>
+                <text class="d-lab" data-i="5" x="222" y="108" text-anchor="start">$50k</text>
+                <text class="d-lab" data-i="6" x="210" y="186" text-anchor="start">$100k</text>
+                <g class="d-knob" id="knob" style="transform: rotate(-40deg)">
+                  <circle class="d-knob-face" cx="120" cy="120" r="62"/>
+                  <circle class="d-knob-rule" cx="120" cy="120" r="56"/>
+                  <g class="d-knurl">
+                    <line x1="120" y1="64" x2="120" y2="70"/><line x1="148" y1="71.5" x2="145" y2="76.7"/><line x1="168.5" y1="92" x2="163.3" y2="95"/><line x1="176" y1="120" x2="170" y2="120"/><line x1="168.5" y1="148" x2="163.3" y2="145"/><line x1="148" y1="168.5" x2="145" y2="163.3"/><line x1="120" y1="176" x2="120" y2="170"/><line x1="92" y1="168.5" x2="95" y2="163.3"/><line x1="71.5" y1="148" x2="76.7" y2="145"/><line x1="64" y1="120" x2="70" y2="120"/><line x1="71.5" y1="92" x2="76.7" y2="95"/><line x1="92" y1="71.5" x2="95" y2="76.7"/>
+                  </g>
+                  <rect class="d-ptr" x="117.5" y="72" width="5" height="34"/>
+                  <rect class="d-ptr" x="116" y="116" width="8" height="8"/>
+                </g>
+              </svg>
+            </div>
+            <div class="cash">
+              <span class="cash-lab" id="cash-lab">Cash you have</span>
+              <div class="cash-fig num" aria-live="polite" data-component="number-flow"><span id="cash-fig">$5,000</span></div>
+              <div class="stepper">
+                <button class="btn btn--frame" type="button" id="less" aria-label="Less cash">−</button>
+                <button class="btn btn--frame" type="button" id="more" aria-label="More cash">+</button>
+              </div>
+            </div>
+            <p class="best-start" id="best-start">Best start for <span class="js-budget">$5,000</span>:
+              <b id="best-name">Land bank</b>
+              <span id="best-why">low risk, the house costs little, the rehab is the cost</span>
+              <small id="best-also">Also fits: Tax lien. A stretch: Tax deed.</small>
+            </p>
+          </div>
+
+          <div class="ranks">
+            <div class="rank cost">
+              <h3>Cheapest to start</h3>
+              <p>Cash to get in the door, price plus the rehab to rent it — ruled from the least to the most.</p>
+              <div class="bars" id="bars">
+                <div class="bars-top" aria-hidden="true"><div><span class="you" id="you">Your $5,000</span></div></div>
+                <ol>
+                  <li class="r-row" data-id="lien" data-s="fits" style="--a:0%;--t:37%;--b:53.5%"><span class="rk">1</span><span class="nm">Tax lien<small>$100–$5,000</small></span><span class="track"><span class="bar"></span><span class="typ"></span></span><span class="tag" data-s="fits">Fits</span></li>
+                  <li class="r-row" data-id="land" data-s="fits" style="--a:0%;--t:44%;--b:68.5%"><span class="rk">2</span><span class="nm">Land bank<small>$1–$15,000</small></span><span class="track"><span class="bar open"></span><span class="typ"></span></span><span class="tag" data-s="fits">Fits</span></li>
+                  <li class="r-row" data-id="deed" data-s="stretch" style="--a:22%;--t:56%;--b:75.5%"><span class="rk">3</span><span class="nm">Tax deed<small>$500–$25,000</small></span><span class="track"><span class="bar"></span><span class="typ"></span></span><span class="tag" data-s="stretch">Stretch</span></li>
+                  <li class="r-row" data-id="gov" data-s="out" style="--a:56%;--t:65.5%;--b:81.9%"><span class="rk">4</span><span class="nm">Gov seized<small>$6,000–$40,000</small></span><span class="track"><span class="bar"></span><span class="typ"></span></span><span class="tag" data-s="out"></span></li>
+                  <li class="r-row" data-id="motivated" data-s="out" style="--a:59.9%;--t:68.5%;--b:87.5%"><span class="rk">5</span><span class="nm">Motivated seller<small>$8,000–$60,000</small></span><span class="track"><span class="bar"></span><span class="typ"></span></span><span class="tag" data-s="out"></span></li>
+                  <li class="r-row" data-id="probate" data-s="out" style="--a:63%;--t:72.4%;--b:91.4%"><span class="rk">6</span><span class="nm">Probate<small>$10,000–$80,000</small></span><span class="track"><span class="bar"></span><span class="typ"></span></span><span class="tag" data-s="out"></span></li>
+                  <li class="r-row" data-id="prefc" data-s="out" style="--a:65.5%;--t:75.5%;--b:93%"><span class="rk">7</span><span class="nm">Pre-foreclosure<small>$12,000–$90,000</small></span><span class="track"><span class="bar"></span><span class="typ"></span></span><span class="tag" data-s="out"></span></li>
+                  <li class="r-row" data-id="sheriff" data-s="out" style="--a:68.5%;--t:80.1%;--b:94.5%"><span class="rk">8</span><span class="nm">Sheriff sale<small>$15,000–$100,000</small></span><span class="track"><span class="bar"></span><span class="typ"></span></span><span class="tag" data-s="out"></span></li>
+                  <li class="r-row" data-id="bank" data-s="out" style="--a:71%;--t:83.6%;--b:95.8%"><span class="rk">9</span><span class="nm">Bank seized<small>$18,000–$110,000</small></span><span class="track"><span class="bar"></span><span class="typ"></span></span><span class="tag" data-s="out"></span></li>
+                  <li class="r-row" data-id="cash" data-s="out" style="--a:71%;--t:85%;--b:98%"><span class="rk">10</span><span class="nm">Cashflowing<small>$18,000–$130,000</small></span><span class="track"><span class="bar"></span><span class="typ"></span></span><span class="tag" data-s="out"></span></li>
+                  <li class="r-row" data-id="flip" data-s="out" style="--a:72.4%;--t:87.5%;--b:96.9%"><span class="rk">11</span><span class="nm">Fix &amp; flip<small>$20,000–$120,000</small></span><span class="track"><span class="bar"></span><span class="typ"></span></span><span class="tag" data-s="out"></span></li>
+                </ol>
+                <div class="axis" aria-hidden="true"><div><span style="--p:0%">$100</span><span style="--p:31.5%">$1k</span><span style="--p:63%">$10k</span><span style="--p:94.5%">$100k</span></div></div>
+              </div>
+              <p class="legend"><i class="lg-bar"></i> range from the lowest to the highest entry · <i class="lg-typ"></i> typical · <i class="lg-you"></i> your cash. Ranges are sample figures for the mockup.</p>
+            </div>
+
+            <div class="rank safe">
+              <h3>Safest</h3>
+              <p>Clean title and least to lose, first.</p>
+              <ol id="safe-list">
+                <li class="r-row" data-id="gov" data-s="out"><span class="rk">1</span><span class="nm">Gov seized</span><span class="tag" data-s="out"></span></li>
+                <li class="r-row" data-id="land" data-s="fits"><span class="rk">2</span><span class="nm">Land bank</span><span class="tag" data-s="fits">Fits</span></li>
+                <li class="r-row" data-id="lien" data-s="fits"><span class="rk">3</span><span class="nm">Tax lien</span><span class="tag" data-s="fits">Fits</span></li>
+                <li class="r-row" data-id="motivated" data-s="out"><span class="rk">4</span><span class="nm">Motivated seller</span><span class="tag" data-s="out"></span></li>
+                <li class="r-row" data-id="probate" data-s="out"><span class="rk">5</span><span class="nm">Probate</span><span class="tag" data-s="out"></span></li>
+                <li class="r-row" data-id="bank" data-s="out"><span class="rk">6</span><span class="nm">Bank seized</span><span class="tag" data-s="out"></span></li>
+                <li class="r-row" data-id="cash" data-s="out"><span class="rk">7</span><span class="nm">Cashflowing</span><span class="tag" data-s="out"></span></li>
+                <li class="r-row" data-id="prefc" data-s="out"><span class="rk">8</span><span class="nm">Pre-foreclosure</span><span class="tag" data-s="out"></span></li>
+                <li class="r-row" data-id="deed" data-s="stretch"><span class="rk">9</span><span class="nm">Tax deed</span><span class="tag" data-s="stretch">Stretch</span></li>
+                <li class="r-row" data-id="flip" data-s="out"><span class="rk">10</span><span class="nm">Fix &amp; flip</span><span class="tag" data-s="out"></span></li>
+                <li class="r-row" data-id="sheriff" data-s="out"><span class="rk">11</span><span class="nm">Sheriff sale</span><span class="tag" data-s="out"></span></li>
+              </ol>
+            </div>
+
+            <div class="rank capital">
+              <h3>Needs the most capital</h3>
+              <p>All-in money to finish the deal, the most first.</p>
+              <ol id="cap-list">
+                <li class="r-row" data-id="flip" data-s="out"><span class="rk">1</span><span class="nm">Fix &amp; flip</span><span class="tag" data-s="out"></span></li>
+                <li class="r-row" data-id="sheriff" data-s="out"><span class="rk">2</span><span class="nm">Sheriff sale</span><span class="tag" data-s="out"></span></li>
+                <li class="r-row" data-id="cash" data-s="out"><span class="rk">3</span><span class="nm">Cashflowing</span><span class="tag" data-s="out"></span></li>
+                <li class="r-row" data-id="bank" data-s="out"><span class="rk">4</span><span class="nm">Bank seized</span><span class="tag" data-s="out"></span></li>
+                <li class="r-row" data-id="prefc" data-s="out"><span class="rk">5</span><span class="nm">Pre-foreclosure</span><span class="tag" data-s="out"></span></li>
+                <li class="r-row" data-id="probate" data-s="out"><span class="rk">6</span><span class="nm">Probate</span><span class="tag" data-s="out"></span></li>
+                <li class="r-row" data-id="motivated" data-s="out"><span class="rk">7</span><span class="nm">Motivated seller</span><span class="tag" data-s="out"></span></li>
+                <li class="r-row" data-id="gov" data-s="out"><span class="rk">8</span><span class="nm">Gov seized</span><span class="tag" data-s="out"></span></li>
+                <li class="r-row" data-id="land" data-s="fits"><span class="rk">9</span><span class="nm">Land bank</span><span class="tag" data-s="fits">Fits</span></li>
+                <li class="r-row" data-id="deed" data-s="stretch"><span class="rk">10</span><span class="nm">Tax deed</span><span class="tag" data-s="stretch">Stretch</span></li>
+                <li class="r-row" data-id="lien" data-s="fits"><span class="rk">11</span><span class="nm">Tax lien</span><span class="tag" data-s="fits">Fits</span></li>
+              </ol>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- ================= DEALS (closed) ================= -->
+  <section id="panel-deals" role="tabpanel" aria-labelledby="tab-deals" class="panel-simple" hidden>
+    <h2>Deals — free stuff and flips</h2>
+    <p>The same bill for things: auctions, surplus and curb-free finds, each with what it sells for after fees.</p>
+    <p><b>Tractor trailer</b>, $5,000 at auction → sells for $20,000 — <span class="gain">$13,700 profit</span> after 10% buyer's premium and $800 transport · <span class="grade">grade A</span></p>
+    <p class="rail-head honest" style="padding:0;border:0">Sample lot for the mockup — the app fills these from the sources for your zip</p>
+  </section>
+
+  <!-- ================= SOURCES (closed) ================= -->
+  <section id="panel-sources" role="tabpanel" aria-labelledby="tab-sources" class="panel-simple" hidden>
+    <h2>Sources — 182 places searched</h2>
+    <p>Every free place Deal Scout reads. 44 are open and were already searched for 44108. Add a better one and it joins the next search.</p>
+    <table class="src-table">
+      <thead><tr><th>Source</th><th>What it gives</th><th>Kind</th></tr></thead>
+      <tbody>
+        <tr><td>Cuyahoga County Fiscal Officer</td><td>Assessed values, tax delinquency</td><td>Tax lien · Tax deed</td></tr>
+        <tr><td>Cuyahoga County Sheriff's sales</td><td>Foreclosure auction list</td><td>Sheriff sale</td></tr>
+        <tr><td>Cuyahoga Land Bank</td><td>Homes for sale with rehab terms</td><td>Land bank</td></tr>
+        <tr><td>HUD Fair Market Rents</td><td>Rent by zip and bedrooms</td><td>Every lot's rent</td></tr>
+        <tr><td>GovDeals</td><td>Government surplus auctions</td><td>Deals</td></tr>
+      </tbody>
+    </table>
+    <p class="rail-head honest" style="padding:0;border:0;margin-top:12px">Five of the 182 shown for the mockup.</p>
+    <p><button class="btn" type="button">Add a source</button></p>
+  </section>
+
+  <footer class="strip">
+    <p><b>On the Deals side today:</b> Tractor trailer, $5,000 at auction → sells for $20,000 — <span class="gain">$13,700 profit</span> after 10% buyer's premium and $800 transport · <span class="grade">grade A</span></p>
+    <p><span>182 free sources · 44 open already searched for 44108 ·</span> <a class="addsrc" href="#panel-sources" id="addsrc">Add a source</a></p>
+  </footer>
+</div>
+
+<a class="handle" href="#fits" id="handle"><i></i><span>Which strategy fits <span class="js-budget">$5,000</span>?</span><small>Best start: <span class="js-best">Land bank</span></small></a>
+<div id="toasts" aria-live="polite" data-component="sonner"></div>
+
+<script>
+(() => {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const money = n => '$' + Math.round(n).toLocaleString('en-US');
+
+  /* ---- tabs (direction-aware) ---- */
+  const tabs = $$('[role=tab]');
+  function openTab(t) {
+    const cur = tabs.findIndex(x => x.getAttribute('aria-selected') === 'true');
+    const next = tabs.indexOf(t);
+    tabs.forEach(x => { x.setAttribute('aria-selected', 'false'); x.tabIndex = -1; x.classList.remove('from-left', 'from-right'); $('#' + x.getAttribute('aria-controls')).hidden = true; });
+    t.setAttribute('aria-selected', 'true'); t.tabIndex = 0;
+    t.classList.add(next > cur ? 'from-left' : 'from-right');
+    $('#' + t.getAttribute('aria-controls')).hidden = false;
+    $('#handle').hidden = t.id !== 'tab-property';
+  }
+  tabs.forEach((t, i) => {
+    t.addEventListener('click', () => openTab(t));
+    t.addEventListener('keydown', e => {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      const n = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+      openTab(n); n.focus();
+    });
+  });
+  $('#addsrc').addEventListener('click', e => { e.preventDefault(); openTab($('#tab-sources')); $('#tab-sources').focus(); });
+
+  /* ---- pins <-> bill ---- */
+  const pins = $$('.pin'), lots = $$('.lot');
+  function select(n, scroll) {
+    pins.forEach(p => p.classList.toggle('on', p.dataset.lot === n));
+    lots.forEach(l => l.classList.toggle('on', l.dataset.lot === n));
+    if (scroll) $('#lot-' + n).scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
+  }
+  pins.forEach(p => {
+    p.addEventListener('click', () => select(p.dataset.lot, true));
+  });
+  lots.forEach(l => {
+    const pin = $(`.pin[data-lot="${l.dataset.lot}"]`);
+    l.addEventListener('mouseenter', () => pin.classList.add('hot'));
+    l.addEventListener('mouseleave', () => pin.classList.remove('hot'));
+    l.addEventListener('click', e => { if (!e.target.closest('button')) select(l.dataset.lot, false); });
+  });
+
+  /* ---- run the numbers ---- */
+  const LOT = {
+    1: { price: 2799, value: 155000, rent: 1210, cf: 964, rehab: 18000 },
+    2: { price: 5216, value: 59272, rent: 1561, cf: 1256, rehab: 9500 },
+    3: { price: 1000, value: 64000, rent: 1290, cf: 1033, rehab: 14000 },
+    4: { price: 42000, value: 118000, rent: 1650, cf: 1294, rehab: 28000, flip: true },
+    5: { price: 71900, value: 99900, rent: 1480, cf: 1121, rehab: 6000 },
+    6: { price: 8082, value: 123000, rent: 1366, cf: 1089, rehab: 16000 }
+  };
+  function mathHTML(n) {
+    const d = LOT[n], e = d.rent - d.cf, tax = Math.round(e * .42), ins = Math.round(e * .25), res = e - tax - ins;
+    let h = `<table><caption>If you buy it cash</caption>
+      <tr><td>Est. rent · HUD fair-market rent</td><td>${money(d.rent)}/mo</td></tr>
+      <tr><td>Property tax</td><td>−${money(tax)}</td></tr>
+      <tr><td>Insurance</td><td>−${money(ins)}</td></tr>
+      <tr><td>Vacancy and repairs</td><td>−${money(res)}</td></tr>
+      <tr class="sum"><td>Cash flow</td><td class="gain">${money(d.cf)}/mo</td></tr>
+      <tr><td>Price plus a sample rehab of ${money(d.rehab)}</td><td>${money(d.price + d.rehab)}</td></tr>
+      <tr><td>Paid back in</td><td>${Math.ceil((d.price + d.rehab) / d.cf)} months</td></tr></table>`;
+    if (d.flip) h += `<table><caption>If you flip it</caption>
+      <tr><td>After-repair value ${money(d.value)} × 70%</td><td>${money(d.value * .7)}</td></tr>
+      <tr><td>Rehab</td><td>−${money(d.rehab)}</td></tr>
+      <tr class="sum"><td>Max offer</td><td>$54,600</td></tr>
+      <tr><td>Sell ${money(d.value)} − buy ${money(d.price)} − rehab − $15,096 costs</td><td class="gain">$32,904</td></tr></table>`;
+    return h;
+  }
+  $$('.run').forEach(b => b.addEventListener('click', () => {
+    const box = $('#' + b.getAttribute('aria-controls')), open = b.getAttribute('aria-expanded') === 'true';
+    if (!open && !box.innerHTML) box.innerHTML = mathHTML(b.closest('.lot').dataset.lot);
+    box.hidden = open; b.setAttribute('aria-expanded', String(!open));
+    b.textContent = open ? 'Run the numbers' : 'Hide the numbers';
+    select(b.closest('.lot').dataset.lot, false);
+  }));
+
+  /* ---- watch + toast ---- */
+  function toast(msg, undo) {
+    const host = $('#toasts'); host.innerHTML = '';
+    const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status');
+    t.innerHTML = `<span>${msg}</span>`;
+    if (undo) { const u = document.createElement('button'); u.className = 'btn'; u.type = 'button'; u.textContent = 'Undo'; u.onclick = () => { undo(); t.remove(); }; t.append(u); }
+    host.append(t); setTimeout(() => t.remove(), 5000);
+  }
+  $$('.watch').forEach(b => b.addEventListener('click', () => {
+    const on = b.getAttribute('aria-pressed') !== 'true', street = $('.lot-spec', b.closest('.lot')).textContent.split('— ')[1];
+    const set = v => { b.setAttribute('aria-pressed', String(v)); b.textContent = v ? 'Watching' : 'Watch'; };
+    set(on);
+    toast(on ? `Watching ${street}. You hear the moment the price moves.` : `Stopped watching ${street}.`, () => set(!on));
+  }));
+
+  /* ---- category filter ---- */
+  const cat = $('#cat');
+  $$('.cat-opt').forEach(o => o.addEventListener('click', () => {
+    const c = o.dataset.cat, name = o.firstChild.textContent.trim();
+    $$('.cat-opt').forEach(x => x.setAttribute('aria-selected', String(x === o)));
+    $('#cat-now').textContent = name; cat.open = false;
+    let shown = 0;
+    [...pins, ...lots].forEach(el => { const hit = c === 'all' || el.dataset.cat.split(' ').includes(c); el.classList.toggle('dim', !hit); if (hit && el.classList.contains('lot')) shown++; });
+    $('#zip-meta').textContent = c === 'all' ? 'Six lots for 44108 and the zips beside it. The vermilion pin is the best spread.'
+      : shown ? `${shown} of the six lots ${shown > 1 ? 'are' : 'is'} ${name.toLowerCase()}. The rest are faded, not gone.`
+      : `None of the six sample lots is ${name.toLowerCase()}. The app reads that list for 44108 when you search.`;
+    $('#cat summary').focus();
+  }));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && cat.open) { cat.open = false; $('#cat summary').focus(); } });
+  document.addEventListener('click', e => { if (cat.open && !cat.contains(e.target)) cat.open = false; });
+
+  /* ---- zip search: validate, then the pins stamp down again ---- */
+  $('#zipform').addEventListener('submit', e => {
+    e.preventDefault();
+    const z = $('#zip').value.trim(), ok = /^\d{5}$/.test(z);
+    $('#zip-err').hidden = ok; $('#zip').setAttribute('aria-invalid', String(!ok));
+    if (!ok) { $('#zip').focus(); return; }
+    if (!reduce) [$('#field'), ...$$('.pin-in'), $('.stamp')].forEach(el => { el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; });
+    $('#zip-meta').textContent = z === '44108' ? 'Six lots for 44108 and the zips beside it. The vermilion pin is the best spread.'
+      : `Showing the sample lots — in the app, ${z} is read from all 182 sources.`;
+  });
+
+  /* ---- drawer grip ---- */
+  $('#grip').addEventListener('click', () => {
+    const body = $('#fits-body'), open = !body.hidden;
+    body.hidden = open; $('#grip').setAttribute('aria-expanded', String(!open));
+    $('#grip-lab').textContent = open ? 'Pull up the scoreboard' : 'Pull down to hide the scoreboard';
+  });
+
+  /* ---- the budget dial re-ranks every strategy ---- */
+  const STEPS = [1000, 2500, 5000, 10000, 25000, 50000, 100000];
+  const S = {
+    lien: { name: 'Tax lien', min: 100, typ: 1500, why: 'the smallest cheque on the bill, and the county pays your interest while you wait' },
+    land: { name: 'Land bank', min: 1, typ: 2500, why: 'low risk, the house costs little, the rehab is the cost' },
+    deed: { name: 'Tax deed', min: 500, typ: 6000, why: 'you own the house outright, but check the title before you bid' },
+    gov: { name: 'Gov seized', min: 6000, typ: 12000, why: 'the safest on the bill — a government sale with a clean title' },
+    motivated: { name: 'Motivated seller', min: 8000, typ: 15000, why: 'a normal closing at a price the owner needs gone' },
+    probate: { name: 'Probate', min: 10000, typ: 20000, why: 'heirs who want cash, and a court that keeps it tidy' },
+    prefc: { name: 'Pre-foreclosure', min: 12000, typ: 25000, why: 'buy before the auction, with the owner still at the table' },
+    sheriff: { name: 'Sheriff sale', min: 15000, typ: 35000, why: 'deep discounts, sold as-is, no inside look' },
+    bank: { name: 'Bank seized', min: 18000, typ: 45000, why: 'a bank that wants it off the books, with an inspection allowed' },
+    cash: { name: 'Cashflowing', min: 18000, typ: 50000, why: 'rent from day one, so it pays you back every month' },
+    flip: { name: 'Fix & flip', min: 20000, typ: 60000, why: 'the most capital, and the biggest single cheque at the end' }
+  };
+  const SAFE = ['gov', 'land', 'lien', 'motivated', 'probate', 'bank', 'cash', 'prefc', 'deed', 'flip', 'sheriff'];
+  const pos = v => Math.max(0, (Math.log10(v) - 2) / (Math.log10(150000) - 2) * 100);
+  let idx = 2;
+  function setBudget(i, dir) {
+    idx = Math.max(0, Math.min(STEPS.length - 1, i));
+    const B = STEPS[idx], label = money(B), st = {};
+    Object.entries(S).forEach(([k, s]) => st[k] = B >= s.typ ? 'fits' : B >= s.min ? 'stretch' : 'out');
+    $$('.r-row[data-id]').forEach(r => { const s = st[r.dataset.id]; r.dataset.s = s; const t = $('.tag', r); t.dataset.s = s; t.textContent = s === 'fits' ? 'Fits' : s === 'stretch' ? 'Stretch' : ''; });
+    $('#bars').style.setProperty('--budget', pos(B).toFixed(1) + '%');
+    $('#you').textContent = 'Your ' + label;
+    $$('.js-budget').forEach(el => el.textContent = label);
+    const fig = $('#cash-fig'); fig.textContent = label;
+    if (!reduce && dir) { fig.style.setProperty('--roll', dir > 0 ? '60%' : '-60%'); fig.classList.remove('roll'); void fig.offsetWidth; fig.classList.add('roll'); }
+    const dial = $('#dial'); dial.setAttribute('aria-valuenow', B); dial.setAttribute('aria-valuetext', label);
+    $('#knob').style.transform = `rotate(${-120 + 40 * idx}deg)`;
+    $$('.d-tick, .d-lab').forEach(el => el.classList.toggle('on', +el.dataset.i === idx));
+    const best = SAFE.find(k => st[k] === 'fits'), stretch = SAFE.find(k => st[k] === 'stretch'), pick = best || stretch;
+    $('#best-start').firstChild.textContent = (best ? 'Best start for ' : 'Best stretch for ');
+    $('#best-name').textContent = S[pick].name; $('#best-why').textContent = S[pick].why;
+    $$('.js-best').forEach(el => el.textContent = S[pick].name);
+    const also = SAFE.filter(k => st[k] === 'fits' && k !== pick).map(k => S[k].name), str = SAFE.filter(k => st[k] === 'stretch' && k !== pick).map(k => S[k].name);
+    $('#best-also').textContent = [also.length ? 'Also fits: ' + also.join(', ') + '.' : '', str.length ? 'A stretch: ' + str.join(', ') + '.' : ''].join(' ').trim() || 'Every strategy on the bill fits.';
+  }
+  $('#less').addEventListener('click', () => setBudget(idx - 1, -1));
+  $('#more').addEventListener('click', () => setBudget(idx + 1, 1));
+  const dial = $('#dial');
+  dial.addEventListener('keydown', e => {
+    const m = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
+    if (m) { e.preventDefault(); setBudget(idx + m, m); }
+    if (e.key === 'Home') { e.preventDefault(); setBudget(0, -1); }
+    if (e.key === 'End') { e.preventDefault(); setBudget(STEPS.length - 1, 1); }
+  });
+  function fromPointer(e) {
+    const r = dial.getBoundingClientRect();
+    const cx = r.left + r.width * (160 / 320), cy = r.top + r.height * (126 / 250);
+    let a = Math.atan2(e.clientX - cx, cy - e.clientY) * 180 / Math.PI;
+    a = Math.max(-120, Math.min(120, a));
+    const i = Math.round((a + 120) / 40);
+    if (i !== idx) setBudget(i, i > idx ? 1 : -1);
+  }
+  let drag = false;
+  dial.addEventListener('pointerdown', e => { drag = true; dial.setPointerCapture(e.pointerId); fromPointer(e); });
+  dial.addEventListener('pointermove', e => { if (drag) fromPointer(e); });
+  dial.addEventListener('pointerup', () => { drag = false; });
+
+  /* ---- phone: the sheet handle steps aside when the drawer is on screen ---- */
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(([en]) => $('#handle').classList.toggle('away', en.isIntersecting), { threshold: 0 }).observe($("#fits"));
+  }
+})();
+</script>
+</body>
+</html>

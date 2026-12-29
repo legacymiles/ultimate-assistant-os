@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deal Scout — Deals · flip finder</title>
+<meta name="mockup-label" content="deals-scan">
+<meta name="mockup-reading" content="The flip finder: a spread field plots every lot by what it costs against how many times over it resells; a sweep resolves each lot, grade A lots sit in the cyan band.">
+<!--
+  Scene (cinematic-ui, Tower / Oblivion sky-tower table): the yield field.
+  Thesis: a lot is a coordinate, not a card — cost on one axis, resale multiple on the other.
+  Standout: the spread field — a vertical scan line crosses the field and each lot resolves as it passes; grade bands are exact
+  (local sale, no fees: multiple ≥ 2× = ROI ≥ 100% = grade A, per math.ts itemFlip).
+  Heavy interaction: 1 (scan + select). Reveals: bracket snap, digits resolving.
+-->
+<link rel="stylesheet" href="../tokens.css">
+<style>
+/* ---------- shared page chrome (top bar, buttons, toast) ---------- */
+.scene{position:relative;min-height:100vh;padding:14px 18px 18px;display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.scene>*,.main>*{min-width:0}
+.top{min-height:56px;grid-area:auto}
+.crumb{font-size:13px;color:var(--ink-2);text-decoration:none;white-space:nowrap}
+.crumb:hover{color:var(--ink)}
+.mark b{white-space:nowrap}
+.vsep{width:1px;height:24px;background:var(--hair);flex:none}
+.btn{height:40px;padding:0 14px;font-size:13.5px;font-weight:500;border:1px solid var(--hair);background:var(--glass-hi);transition:border-color .2s,background .2s;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;color:var(--ink);white-space:nowrap}
+.btn:hover{border-color:var(--cyan-line)}
+.btn.pri{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn.pri:hover{background:#0f171d}
+.tag-sample{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;color:var(--amber);border:1px solid rgba(217,138,28,.45);padding:4px 7px;white-space:nowrap;text-transform:uppercase}
+.toasts{position:fixed;right:18px;bottom:18px;z-index:80;display:grid;gap:8px;max-width:min(380px,calc(100vw - 24px))}
+.toast{display:flex;align-items:center;gap:12px;padding:12px 14px;font-size:13.5px;background:rgba(255,255,255,.92);border:1px solid var(--hair);box-shadow:0 18px 40px -18px rgba(40,70,95,.45);backdrop-filter:blur(14px);border-left:2px solid var(--cyan);animation:tin .35s var(--snap) both}
+.toast button{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;color:var(--cyan);text-transform:uppercase;margin-left:auto;padding:4px 2px}
+@keyframes tin{from{opacity:0;translate:0 10px}}
+
+/* ---------- page ---------- */
+.scene{grid-template-rows:auto minmax(0,1fr);height:100vh;min-height:880px;max-height:980px}
+.main{display:grid;gap:12px;min-height:0;grid-template-columns:272px minmax(0,1fr) 330px;grid-template-areas:"band field read" "band feed read";grid-template-rows:minmax(300px,.82fr) minmax(0,1fr)}
+
+/* band selector */
+.band{grid-area:band;display:flex;flex-direction:column;min-height:0}
+.bands{list-style:none;flex:1;min-height:0;overflow:auto;padding:4px 0}
+.bands button{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 10px;text-align:left;padding:9px 14px 9px 18px;border-top:1px solid var(--hair-2);position:relative;transition:background .2s}
+.bands li:first-child button{border-top:0}
+.bands button::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:2px;background:transparent;transition:background .25s}
+.bands button:hover{background:rgba(255,255,255,.55)}
+.bands button[aria-pressed=true]{background:rgba(255,255,255,.8)}
+.bands button[aria-pressed=true]::before{background:var(--cyan)}
+.bands .nm{font-size:14px;font-weight:500}
+.bands .ct{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;color:var(--cyan);align-self:center}
+.bands .sub{grid-column:1/-1;display:flex;gap:12px;font-size:12px;color:var(--ink-2);align-items:center}
+.pips{display:inline-flex;gap:2px;align-items:center}
+.pips i{width:4px;height:9px;background:var(--hair)}
+.pips i.on{background:var(--ink)}
+.band .what{padding:10px 14px;border-top:1px solid var(--hair);font-size:13px;line-height:1.45;color:var(--ink-2);min-height:72px}
+.band .ctl{padding:12px 14px 14px;border-top:1px solid var(--hair-2);display:grid;gap:8px}
+
+/* dropdown */
+.dd{position:relative}
+.dd>button{width:100%;height:42px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 12px;border:1px solid var(--hair);background:var(--glass-hi);font-size:13.5px}
+.dd>button .mono{color:var(--silver)}
+.dd>button svg{transition:rotate .25s var(--ease)}
+.dd>button[aria-expanded=true]{border-color:var(--cyan-line);box-shadow:0 0 0 3px var(--cyan-soft)}
+.dd>button[aria-expanded=true] svg{rotate:180deg}
+.dd [role=menu]{position:absolute;left:0;right:0;bottom:calc(100% + 4px);z-index:30;background:rgba(255,255,255,.96);border:1px solid var(--hair);box-shadow:0 18px 40px -18px rgba(40,70,95,.4);display:none;backdrop-filter:blur(14px)}
+.dd [role=menu].open{display:block;animation:tin .25s var(--snap)}
+.dd [role=menuitemradio]{width:100%;display:flex;justify-content:space-between;gap:10px;padding:11px 12px;font-size:13.5px;text-align:left}
+.dd [role=menuitemradio]:hover,.dd [role=menuitemradio]:focus-visible{background:var(--cyan-soft)}
+.dd [role=menuitemradio] span:last-child{font-size:12px;color:var(--silver)}
+.dd [aria-checked=true]{font-weight:500}
+.dd [aria-checked=true] span:first-child::before{content:"";display:inline-block;width:6px;height:6px;background:var(--cyan);rotate:45deg;margin-right:9px;translate:0 -1px}
+
+/* spread field */
+.field2{grid-area:field;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.readouts{display:flex;gap:16px;align-items:center}
+.stage{position:relative;flex:1;min-height:0;margin:12px 14px 30px 58px;border-left:1px solid var(--ink);border-bottom:1px solid var(--ink)}
+.stage svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.stage .gl{stroke:rgba(31,42,51,.08);stroke-width:1;vector-effect:non-scaling-stroke}
+.stage .iso{fill:none;stroke:rgba(31,42,51,.28);stroke-width:1;stroke-dasharray:3 4;vector-effect:non-scaling-stroke}
+.axl{position:absolute;font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;color:var(--silver);white-space:nowrap}
+.axl.y{left:-8px;translate:-100% -50%}
+.axl.x{bottom:-8px;translate:-50% 100%}
+.gband{position:absolute;left:0;right:0;pointer-events:none}
+.gband span{position:absolute;right:8px;top:6px;font-family:var(--mono);font-size:10.5px;letter-spacing:.14em}
+.gA{background:linear-gradient(180deg,rgba(10,159,194,.14),rgba(10,159,194,.06));border-bottom:1px solid var(--cyan-line)}
+.gA span{color:var(--cyan)}
+.gB{border-bottom:1px dashed rgba(31,42,51,.25)}
+.gB span,.gC span{color:var(--ink-2);right:auto;left:8px}
+.isol{position:absolute;font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;color:var(--ink-2);background:rgba(247,249,251,.8);padding:1px 4px;translate:-50% -50%;pointer-events:none}
+.scan{position:absolute;top:-6px;bottom:0;width:1px;background:var(--cyan);box-shadow:0 0 0 4px var(--cyan-soft),0 0 24px 6px rgba(10,159,194,.25);left:0;opacity:0;pointer-events:none}
+.scan::before{content:"SCAN";position:absolute;top:-14px;left:6px;font-family:var(--mono);font-size:10.5px;letter-spacing:.2em;color:var(--cyan)}
+.pt{position:absolute;width:34px;height:34px;translate:-50% -50%;display:grid;place-items:center;opacity:0;transition:opacity .25s}
+.pt.on{opacity:1}
+.pt .b{position:absolute;inset:6px;transition:inset .4s var(--snap)}
+.pt .b i{position:absolute;width:7px;height:7px;border-color:var(--cyan)}
+.pt .b i:nth-child(1){top:0;left:0;border-top:1.5px solid;border-left:1.5px solid}
+.pt .b i:nth-child(2){top:0;right:0;border-top:1.5px solid;border-right:1.5px solid}
+.pt .b i:nth-child(3){bottom:0;left:0;border-bottom:1.5px solid;border-left:1.5px solid}
+.pt .b i:nth-child(4){bottom:0;right:0;border-bottom:1.5px solid;border-right:1.5px solid}
+.pt.on .b{animation:close .5s var(--snap) both}
+@keyframes close{from{inset:-12px;opacity:0}}
+.pt .d{width:6px;height:6px;background:var(--ink);rotate:45deg}
+.pt.a .d{background:var(--cyan)}
+.pt:hover .b{inset:2px}
+.pt[aria-pressed=true] .b{inset:0}
+.pt[aria-pressed=true] .b i{border-color:var(--amber)}
+.pt[aria-pressed=true] .d{background:var(--amber);box-shadow:0 0 0 5px var(--amber-soft)}
+.pt .pl{position:absolute;left:calc(100% - 2px);top:50%;translate:0 -50%;font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;color:var(--ink-2);white-space:nowrap;pointer-events:none}
+.pt.flipl .pl{left:auto;right:calc(100% - 2px)}
+.pt[aria-pressed=true] .pl{color:var(--amber)}
+.pt.dim{opacity:.18 !important}
+
+/* lot feed ledger */
+.feed{grid-area:feed;display:flex;flex-direction:column;min-height:0}
+.colh,.lot{display:grid;grid-template-columns:92px minmax(0,1fr) 118px 58px 76px 78px 84px 30px;gap:8px;align-items:center;padding:0 14px}
+.colh{height:30px;border-bottom:1px solid var(--hair-2)}
+.colh span{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;color:var(--silver);text-transform:uppercase;white-space:nowrap}
+.r{text-align:right}
+.lots{list-style:none;flex:1;min-height:0;overflow-y:auto;overflow-x:hidden}
+.lot{width:100%;min-height:38px;text-align:left;border-bottom:1px solid var(--hair-2);font-size:13.5px;transition:background .2s;animation:rowin .45s var(--ease) both}
+@keyframes rowin{from{opacity:0;translate:-8px 0}}
+.lot:hover{background:rgba(255,255,255,.55)}
+.lot[aria-pressed=true]{background:rgba(255,255,255,.86);box-shadow:inset 2px 0 0 var(--amber)}
+.lot .id{font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;color:var(--silver);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lot .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500}
+.lot .w{color:var(--ink-2);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lot .e{color:var(--ink-2);font-size:13px;white-space:nowrap}
+.lot .p{font-weight:500}
+.gr{font-family:var(--mono);font-size:12px;letter-spacing:.06em;width:28px;height:24px;display:grid;place-items:center;border:1px solid var(--hair);justify-self:end}
+.gr.A{border-color:var(--cyan);color:var(--cyan);background:var(--cyan-soft)}
+.gr.F{color:var(--silver)}
+.empty{padding:28px 16px;font-size:13.5px;color:var(--ink-2)}
+
+/* read-out */
+.read{grid-area:read;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.rd{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:12px 18px 16px;display:flex;flex-direction:column;gap:12px}
+.rd .kind{display:flex;justify-content:space-between;gap:8px;font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;color:var(--amber)}
+.rd .kind em{font-style:normal;color:var(--silver)}
+.rd h3{font-weight:400;font-size:22px;line-height:1.15;letter-spacing:-.01em}
+.rd h3 small{display:block;font-size:13px;color:var(--ink-2);margin-top:4px;letter-spacing:0}
+.big{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--hair);border-bottom:1px solid var(--hair)}
+.big b{display:block;font-weight:200;font-size:58px;line-height:.86;letter-spacing:-.04em;white-space:nowrap}
+.big .g{text-align:right}
+.big .g b{font-size:46px;color:var(--cyan)}
+.big .g.notA b{color:var(--ink)}
+.eqn{list-style:none;border:1px solid var(--hair)}
+.eqn li{display:flex;justify-content:space-between;gap:10px;padding:8px 12px;font-size:13.5px;border-top:1px solid var(--hair-2)}
+.eqn li:first-child{border-top:0}
+.eqn li span:first-child{color:var(--ink-2)}
+.eqn li.tot{background:var(--cyan-soft);font-weight:500}
+.eqn li.tot span:first-child{color:var(--ink)}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--hair)}
+.facts div{padding:8px 10px;min-width:0}
+.facts div+div{border-left:1px solid var(--hair-2)}
+.facts b{display:block;font-weight:400;font-size:16px;margin-top:3px;white-space:nowrap}
+.note{font-size:13px;line-height:1.45;color:var(--ink-2);border-left:2px solid var(--amber);background:var(--amber-soft);padding:9px 12px}
+.acts{display:grid;gap:8px;margin-top:auto}
+.acts .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.acts .two .btn{white-space:normal;height:auto;min-height:40px;padding:8px 10px;text-align:center;line-height:1.2}
+
+/* ---------- 980 and down: one clean stack ---------- */
+@media (max-width:1320px) and (min-width:981px){.colh,.lot{grid-template-columns:minmax(0,1fr) 110px 56px 74px 76px 80px 30px}.lot .id,.colh span:first-child{display:none}}
+@media (max-width:980px){
+  .phead{flex-wrap:wrap}.readouts{flex-wrap:wrap;gap:8px 12px}
+  .scene{height:auto;min-height:0;max-height:none;padding:10px 10px 18px;gap:10px}
+  .top{flex-wrap:wrap;padding:10px 12px;gap:10px}
+  .tabs{order:3;width:100%;margin-left:0;overflow-x:auto;scrollbar-width:none}
+  .tabs a{flex:1 0 auto;text-align:center;padding:9px 10px}
+  .loc{margin-left:0;gap:12px;flex-wrap:wrap;white-space:normal}
+  .loc .hide-s,.vsep{display:none}
+  .main{grid-template-columns:minmax(0,1fr);grid-template-rows:auto;grid-template-areas:"band" "field" "read" "feed"}
+  .bands{display:flex;overflow-x:auto;padding:0;scrollbar-width:thin}
+  .bands li{flex:0 0 auto}
+  .bands button{width:auto;min-width:170px;border-top:0;border-right:1px solid var(--hair-2)}
+  .field2{min-height:0}
+  .stage{flex:none;height:300px;margin-left:46px}
+  .pt .pl{display:none}
+  .pt[aria-pressed=true] .pl{display:block}
+  .isol{display:none}
+  .colh{display:none}
+  .lot{grid-template-columns:minmax(0,1fr) auto 36px;grid-template-areas:"t p g" "w e g";gap:2px 10px;padding:9px 12px}
+  .lot .id,.lot .b2,.lot .rs{display:none}
+  .lot .t{grid-area:t}.lot .w{grid-area:w}.lot .e{grid-area:e;text-align:right}.lot .p{grid-area:p}.lot .gr{grid-area:g}
+  .lots{overflow:visible}
+  .big b{font-size:50px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none !important;transition:none !important}
+  .pt{opacity:1}
+  .scan{display:none}
+}
+</style>
+</head>
+<body>
+<div class="scene">
+
+  <header class="top glass brk">
+    <a class="crumb" href="#studio" data-toast="Back to Money Agent Studio — in the app this opens /apps/money-agent-studio.">‹ Money Agent Studio</a>
+    <span class="vsep" aria-hidden="true"></span>
+    <div class="mark">
+      <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="9.5" fill="none" stroke="#1f2a33" stroke-width="1"/><circle cx="11" cy="11" r="4" fill="none" stroke="#0a9fc2" stroke-width="1.2"/><path d="M11 0v5M11 17v5M0 11h5M17 11h5" stroke="#1f2a33" stroke-width="1"/></svg>
+      <b>DEAL SCOUT</b>
+    </div>
+    <nav class="tabs" aria-label="Deal Scout" data-component="tabs">
+      <a href="property-scan.html">Property</a>
+      <a href="deals-scan.html" aria-current="page">Deals</a>
+      <a href="pipeline.html">Pipeline</a>
+      <a href="calendar.html">Calendar</a>
+      <a href="sources.html">Sources</a>
+    </nav>
+    <div class="loc">
+      <div><div class="k">Zip</div><div class="v">44105</div></div>
+      <div><div class="k">Area</div><div class="v">Cleveland · Cuyahoga County, OH</div></div>
+      <div class="hide-s"><div class="k">Radius</div><div class="v">60 mi</div></div>
+    </div>
+  </header>
+
+  <div class="main">
+
+    <!-- BAND: kind of deal -->
+    <section class="band glass brk" aria-label="Kind of deal">
+      <div class="phead"><h2><i>01</i>Kind of deal</h2><span class="mono">9 kinds</span></div>
+      <ul class="bands" id="bands" role="group" aria-label="Show lots of this kind" data-component="toggle-group"></ul>
+      <p class="what" id="what" aria-live="polite"></p>
+      <div class="ctl">
+        <div class="dd" data-component="dropdown">
+          <button id="ddBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="ddMenu"><span><span class="mono">Rank by&nbsp;</span> <span id="ddVal">Profit per day</span></span>
+            <svg width="12" height="8" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1l5 5 5-5" fill="none" stroke="#1f2a33" stroke-width="1.3"/></svg></button>
+          <div role="menu" id="ddMenu" aria-label="Rank lots by">
+            <button role="menuitemradio" aria-checked="true" data-sort="ppd"><span>Profit per day</span><span>money ÷ days tied up</span></button>
+            <button role="menuitemradio" aria-checked="false" data-sort="profit"><span>Biggest profit</span><span>after all costs</span></button>
+            <button role="menuitemradio" aria-checked="false" data-sort="ends"><span>Ends soonest</span><span>bid before it closes</span></button>
+            <button role="menuitemradio" aria-checked="false" data-sort="bid"><span>Lowest bid</span><span>cheapest to get in</span></button>
+          </div>
+        </div>
+        <button class="btn" id="watch">Watch this search</button>
+      </div>
+    </section>
+
+    <!-- FIELD: the standout -->
+    <section class="field2 glass brk" aria-label="Spread field">
+      <div class="phead">
+        <h2><i>02</i>Spread field</h2>
+        <div class="readouts"><span class="mono" id="nLots">11 lots</span><span class="mono" id="nA" style="color:var(--cyan)">7 grade A</span><span class="tag-sample">Sample lots</span><button class="btn" id="rescan" style="height:30px;font-size:12.5px">Scan again</button></div>
+      </div>
+      <div class="stage" id="stage" data-standout="spread-field" aria-describedby="fieldHelp">
+        <svg id="grid" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <div class="scan" id="scan" aria-hidden="true"></div>
+      </div>
+      <p id="fieldHelp" class="mono" style="padding:0 14px 10px 58px;letter-spacing:.1em">Across: all-in cost · Up: times it resells for · dashed: same profit</p>
+    </section>
+
+    <!-- FEED -->
+    <section class="feed glass brk" aria-label="Live lot feed">
+      <div class="phead"><h2><i>03</i>Lot feed · <span id="feedName">All kinds</span></h2><span class="mono">updated 2 min ago · GSA feed + 26 sites</span></div>
+      <div class="colh" aria-hidden="true"><span>Lot</span><span>Item</span><span>Where</span><span>Ends</span><span class="r">High bid</span><span class="r">Resells ~</span><span class="r">Profit</span><span class="r">Grade</span></div>
+      <ol class="lots" id="lots"></ol>
+    </section>
+
+    <!-- READ-OUT -->
+    <aside class="read glass brk" aria-label="Selected lot" aria-live="polite">
+      <div class="phead"><h2><i>04</i>Lot read-out</h2><span class="mono" style="color:var(--amber)">Locked</span></div>
+      <div class="rd" id="rd"></div>
+    </aside>
+  </div>
+</div>
+<div class="toasts" id="toasts" aria-live="polite" data-component="sonner-toast"></div>
+
+<script>
+(function(){
+  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function usd(n){return (n<0?'-':'')+'$'+Math.abs(Math.round(n)).toLocaleString('en-US');}
+  function k(n){return n>=1000?'$'+(n/1000).toFixed(n>=10000?1:1).replace(/\.0$/,'')+'k':'$'+Math.round(n);}
+  function toast(msg,undo){var t=document.createElement('div');t.className='toast';t.innerHTML='<span>'+msg+'</span>';
+    if(undo){var b=document.createElement('button');b.textContent='Undo';b.onclick=function(){undo();t.remove();toast('Undone.');};t.appendChild(b);}
+    document.getElementById('toasts').appendChild(t);setTimeout(function(){t.remove();},5200);}
+  document.querySelectorAll('[data-toast]').forEach(function(a){a.addEventListener('click',function(e){e.preventDefault();toast(a.dataset.toast);});});
+
+  /* categories.ts DEAL_CATEGORIES — real wording and numbers */
+  var CATS=[
+    {id:'free',label:'Free stuff',what:'Given away — curb alerts, Buy Nothing, Freecycle. Your cost is the pickup.',entry:[0,50],up:[10,100],risk:1},
+    {id:'gov-surplus',label:'Government surplus',what:'Cities, schools, police and federal agencies auction trucks, tools and gear, often far below value.',entry:[50,25000],up:[1.5,4],risk:2},
+    {id:'equipment',label:'Trucks & heavy equipment',what:'Tractor trailers, tractors, skid steers, trailers — big tickets with big spreads (the $5k trailer that sells for $20k).',entry:[2000,80000],up:[1.3,4],risk:3},
+    {id:'vehicles',label:'Cars & salvage',what:'Insurance, police and repo auctions; clean-title cars under book and repairable salvage.',entry:[500,20000],up:[1.2,2.5],risk:4},
+    {id:'liquidation',label:'Liquidation & returns',what:'Pallets and truckloads of store returns and overstock sold by the lot.',entry:[200,10000],up:[1.5,3],risk:3},
+    {id:'estate',label:'Estate sales & auctions',what:'Whole households sold in a weekend; tools, antiques and collectibles priced to go.',entry:[5,2000],up:[2,10],risk:2},
+    {id:'storage',label:'Storage auctions',what:'Abandoned units sold sight-unseen by the lot.',entry:[50,2000],up:[.5,5],risk:4},
+    {id:'marketplace',label:'Underpriced listings',what:'Marketplace, Craigslist and OfferUp listings priced well under what the same thing sold for.',entry:[20,20000],up:[1.3,3],risk:2},
+    {id:'clearance',label:'Clearance & price errors',what:'Store clearance, penny deals and price mistakes to buy and resell.',entry:[1,500],up:[1.5,5],risk:2}];
+
+  /* sample lots — illustrations, sources are real seed names */
+  var LOTS=[
+    {id:'GSA 71QSCI26-103',t:'2016 Utility dry-van trailer, 53 ft',src:'GSA Auctions',cat:'gov-surplus',w:'Cleveland, OH',ends:'Jan 9',e:13,bid:5000,bidders:7,resale:20000,prem:10,trans:800,days:30,note:'Sold as-is from a federal fleet. Inspect the floor and the tyres at the yard before you bid; pickup within 10 business days.'},
+    {id:'GD 8841-22',t:'2012 Ford F-250 XL 4x4 pickup',src:'GovDeals',cat:'vehicles',w:'Parma, OH',ends:'Jan 3',e:7,bid:3100,bidders:12,resale:9500,prem:10,trans:0,days:21,note:'City fleet truck, 141k miles. Resale is from sold comps, not asking prices. Title is mailed after payment.'},
+    {id:'PS 3170455',t:'Bobcat S70 skid steer, 1,900 hrs',src:'Public Surplus',cat:'equipment',w:'Akron, OH',ends:'Jan 6',e:10,bid:6800,bidders:5,resale:14500,prem:10,trans:450,days:30,note:'County roads department. Hours are the seller\u2019s reading — ask for a video of a cold start.'},
+    {id:'GSA 51QSCI26-018',t:'Generac 20 kW standby generator',src:'GSA Auctions',cat:'gov-surplus',w:'Columbus, OH',ends:'Dec 30',e:3,bid:900,bidders:3,resale:3200,prem:10,trans:220,days:14,note:'Removed from a federal building. Needs a forklift or two people and a liftgate to load.'},
+    {id:'LQ 11902',t:'Pallet — electronics returns, 38 units',src:'Liquidation.com',cat:'liquidation',w:'Brook Park, OH',ends:'Jan 2',e:6,bid:640,bidders:9,resale:1450,prem:0,trans:180,days:21,note:'Customer returns, untested. Expect a third to be parts-only; resale assumes that.'},
+    {id:'FB free',t:'Solid oak dresser, curb pickup',src:'Facebook Marketplace (free)',cat:'free',w:'Cleveland Heights, OH',ends:'Today',e:0,bid:0,bidders:0,resale:180,prem:0,trans:40,days:5,note:'Free — first to pick up. Your cost is the van and the gas.'},
+    {id:'ST 2290-14',t:'10×15 storage unit, sight unseen',src:'StorageTreasures',cat:'storage',w:'Garfield Heights, OH',ends:'Dec 31',e:4,bid:310,bidders:14,resale:700,prem:10,trans:120,days:14,note:'You see one photo from the door. Resale is a guess — storage is the riskiest kind on this page.'},
+    {id:'ES 4471',t:'Craftsman tool chest + hand tools',src:'EstateSales.net',cat:'estate',w:'Shaker Heights, OH',ends:'Dec 29',e:2,bid:260,bidders:0,resale:820,prem:0,trans:0,days:10,note:'Fixed price at a weekend estate sale; doors open 9 AM Saturday. Fits in a hatchback.'},
+    {id:'BS clr',t:'DeWalt 20V combo kit, clearance',src:'BrickSeek',cat:'clearance',w:'Mayfield Heights, OH',ends:'Stock',e:1,bid:99,bidders:0,resale:189,prem:0,tax:8,trans:0,days:7,note:'Shelf clearance price at one store. Call ahead — clearance stock is often one or two units.'},
+    {id:'PR 1180774',t:'2009 Toyota Camry, clean title',src:'PropertyRoom',cat:'vehicles',w:'Cleveland, OH',ends:'Jan 4',e:8,bid:2400,bidders:18,resale:4800,prem:10,trans:150,days:21,note:'Police impound sale, 162k miles, runs and drives per the listing. No test drive.'},
+    {id:'FB 7731',t:'Snapper riding mower, priced low',src:'Facebook Marketplace',cat:'marketplace',w:'Euclid, OH',ends:'Listed 1 d',e:5,bid:350,bidders:0,resale:950,prem:0,trans:60,days:10,note:'Asking $350; the same model sold for $900–$1,000 locally this season. Off-season — sell it in April.'}];
+
+  /* math.ts itemFlip, local cash sale (no fees) */
+  function itemFlip(i,target){target=target||30;var prem=i.bid*(i.prem||0)/100,tax=(i.bid+prem)*(i.tax||0)/100,extras=(i.trans||0);
+    var cost=i.bid+prem+tax+extras,fees=0,profit=i.resale-fees-cost,roi=cost>0?profit/cost*100:(profit>0?Infinity:0),days=Math.max(1,i.days||30);
+    var kk=(1+(i.prem||0)/100)*(1+(i.tax||0)/100),maxBid=Math.max(0,((i.resale-fees)/(1+target/100)-extras)/kk);
+    return {cost:Math.round(cost),prem:prem,tax:tax,profit:Math.round(profit),roi:isFinite(roi)?Math.round(roi):9999,ppd:Math.round(profit/days*100)/100,maxBid:Math.round(maxBid),
+      grade:profit<=0?'F':roi>=100?'A':roi>=50?'B':roi>=25?'C':'D'};}
+  LOTS.forEach(function(l){l.m=itemFlip(l);l.mult=l.resale/l.m.cost;});
+
+  var cat='all',sort='ppd',sel=0;
+  function pips(n){var s='';for(var i=1;i<=5;i++)s+='<i'+(i<=n?' class="on"':'')+'></i>';return '<span class="pips" aria-label="risk '+n+' of 5">'+s+'</span>';}
+  function count(id){return LOTS.filter(function(l){return id==='all'||l.cat===id;}).length;}
+
+  /* band list */
+  var bands=document.getElementById('bands');
+  bands.innerHTML='<li><button aria-pressed="true" data-cat="all"><span class="nm">All kinds</span><span class="ct">'+LOTS.length+'</span><span class="sub">Every lot near 44105, ranked</span></button></li>'+
+    CATS.map(function(c){var up=c.up[0]+'–'+c.up[1]+'×';return '<li><button aria-pressed="false" data-cat="'+c.id+'"><span class="nm">'+c.label.replace('&','&amp;')+'</span><span class="ct">'+count(c.id)+'</span><span class="sub"><span>'+usd(c.entry[0])+' – '+usd(c.entry[1])+'</span><span>'+up+'</span>'+pips(c.risk)+'</span></button></li>';}).join('');
+  bands.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;cat=b.dataset.cat;
+    bands.querySelectorAll('button').forEach(function(o){o.setAttribute('aria-pressed',o===b?'true':'false');});draw(true);});
+
+  /* field geometry: x = log10 cost $10..$100k, y = log multiple 1x..6x */
+  function X(cost){var v=Math.log10(Math.max(10,cost));return (v-1)/4*100;}
+  function Y(m){var v=Math.log(Math.max(1,Math.min(6,m)));return 100-v/Math.log(6)*100;}
+  var stage=document.getElementById('stage'),grid=document.getElementById('grid');
+  (function(){var s='';[1,2,3,4,5].forEach(function(p){var x=(p-1)/4*1000;s+='<line class="gl" x1="'+x+'" y1="0" x2="'+x+'" y2="1000"/>';});
+    [1.25,1.5,2,3,4,6].forEach(function(m){var y=Y(m)*10;s+='<line class="gl" x1="0" y1="'+y+'" x2="1000" y2="'+y+'"/>';});
+    /* iso-profit curves: m = 1 + P / cost */
+    [500,2000,10000].forEach(function(P){var d='';for(var i=0;i<=60;i++){var c=Math.pow(10,1+i/60*4),m=1+P/c;if(m>6)continue;d+=(d?'L':'M')+(X(c)*10).toFixed(1)+' '+(Y(m)*10).toFixed(1);}s+='<path class="iso" d="'+d+'"/>';});
+    grid.innerHTML=s;
+    var h='';['$10','$100','$1k','$10k','$100k'].forEach(function(t,i){h+='<span class="axl x" style="left:'+(i*25)+'%">'+t+'</span>';});
+    [1,1.5,2,3,6].forEach(function(m){h+='<span class="axl y" style="top:'+Y(m)+'%">'+m+'×</span>';});
+    h+='<div class="gband gA" style="top:0;height:'+Y(2)+'%"><span>GRADE A · DOUBLES OR BETTER</span></div>';
+    h+='<div class="gband gB" style="top:'+Y(2)+'%;height:'+(Y(1.5)-Y(2))+'%"><span>B · 50%+</span></div>';
+    h+='<div class="gband gC" style="top:'+Y(1.5)+'%;height:'+(Y(1.25)-Y(1.5))+'%"><span>C</span></div>';
+    [[500,'+$500 profit',120],[2000,'+$2k profit',450],[10000,'+$10k profit',20000]].forEach(function(a){var c=a[2],m=1+a[0]/c;h+='<span class="isol" style="left:'+X(c)+'%;top:'+Y(m)+'%">'+a[1]+'</span>';});
+    stage.insertAdjacentHTML('beforeend',h);})();
+  var pts=LOTS.map(function(l,i){var b=document.createElement('button');b.className='pt'+(l.m.grade==='A'?' a':'')+(X(l.m.cost)>78?' flipl':'');
+    b.style.left=X(l.m.cost)+'%';b.style.top=Y(l.mult)+'%';b.setAttribute('aria-pressed','false');
+    b.setAttribute('aria-label',l.t+', costs '+usd(l.m.cost)+', resells about '+usd(l.resale)+', grade '+l.m.grade);
+    b.innerHTML='<span class="b"><i></i><i></i><i></i><i></i></span><span class="d"></span><span class="pl">+'+k(l.m.profit)+'</span>';
+    b.onclick=function(){select(i);};stage.appendChild(b);return b;});
+
+  function scan(){var sc=document.getElementById('scan');
+    if(reduce){pts.forEach(function(p){p.classList.add('on');});return;}
+    pts.forEach(function(p){p.classList.remove('on');});
+    var t0=null,dur=1500;sc.style.opacity=1;
+    function f(t){if(!t0)t0=t;var p=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-p,2);sc.style.left=(e*100)+'%';
+      LOTS.forEach(function(l,i){if(X(l.m.cost)<=e*100+0.5)pts[i].classList.add('on');});
+      if(p<1)requestAnimationFrame(f);else{sc.style.opacity=0;pts.forEach(function(q){q.classList.add('on');});}}
+    requestAnimationFrame(f);setTimeout(function(){sc.style.opacity=0;pts.forEach(function(q){q.classList.add('on');});},dur+300);}
+
+  /* digits resolving */
+  function resolve(el,text){if(reduce){el.textContent=text;return;}var n=0,steps=12;
+    var iv=setInterval(function(){n++;var settle=Math.floor(text.length*n/steps);
+      el.textContent=text.split('').map(function(ch,j){return j<settle||!/\d/.test(ch)?ch:String(Math.floor(Math.random()*10));}).join('');
+      if(n>=steps){clearInterval(iv);el.textContent=text;}},34);}
+
+  function ordered(){var a=LOTS.map(function(l,i){return i;}).filter(function(i){return cat==='all'||LOTS[i].cat===cat;});
+    a.sort(function(x,y){var A=LOTS[x],B=LOTS[y];
+      if(sort==='ppd')return B.m.ppd-A.m.ppd;if(sort==='profit')return B.m.profit-A.m.profit;if(sort==='ends')return A.e-B.e;return A.bid-B.bid;});return a;}
+
+  function draw(rescan){var a=ordered(),c=CATS.filter(function(x){return x.id===cat;})[0];
+    document.getElementById('what').textContent=c?c.what:'Every kind at once — free stuff, government surplus, equipment, vehicles, liquidation, estate, storage, marketplace and clearance — ranked by the money each lot leaves you.';
+    document.getElementById('feedName').textContent=c?c.label:'All kinds';
+    document.getElementById('nLots').textContent=a.length+' lot'+(a.length===1?'':'s');
+    document.getElementById('nA').textContent=a.filter(function(i){return LOTS[i].m.grade==='A';}).length+' grade A';
+    pts.forEach(function(p,i){p.classList.toggle('dim',a.indexOf(i)<0);});
+    var ol=document.getElementById('lots');
+    ol.innerHTML=a.length?a.map(function(i,n){var l=LOTS[i];return '<li><button class="lot" style="animation-delay:'+(reduce?0:n*45)+'ms" data-i="'+i+'" aria-pressed="'+(i===sel)+'">'+
+      '<span class="id">'+l.id+'</span><span class="t">'+l.t+'</span><span class="w">'+l.w+'</span><span class="e">'+l.ends+'</span>'+
+      '<span class="r b2">'+(l.bid?usd(l.bid):'Free')+'</span><span class="r rs">'+usd(l.resale)+'</span><span class="r p">+'+usd(l.m.profit)+'</span><span class="gr '+l.m.grade+'">'+l.m.grade+'</span></button></li>';}).join('')
+      :'<li class="empty">Nothing of this kind near 44105 right now. <button class="btn" id="watch2" style="margin-left:8px">Watch this kind</button></li>';
+    if(a.length&&a.indexOf(sel)<0)select(a[0],true);
+    if(rescan)scan();}
+  document.getElementById('lots').addEventListener('click',function(e){var b=e.target.closest('.lot');if(b)select(+b.dataset.i);if(e.target.id==='watch2')watch();});
+
+  function select(i,quiet){sel=i;var l=LOTS[i],m=l.m;
+    pts.forEach(function(p,j){p.setAttribute('aria-pressed',j===i?'true':'false');});
+    document.querySelectorAll('.lot').forEach(function(r){r.setAttribute('aria-pressed',+r.dataset.i===i?'true':'false');});
+    var cl=CATS.filter(function(c){return c.id===l.cat;})[0].label;
+    var rows='<li><span>Sells around</span><span>'+usd(l.resale)+'</span></li>'+
+      '<li><span>'+(l.bid?'High bid':'Price')+'</span><span>− '+(l.bid?usd(l.bid):'$0')+'</span></li>'+
+      (l.prem?'<li><span>'+l.prem+'% buyer\u2019s premium</span><span>− '+usd(m.prem)+'</span></li>':'')+
+      (l.tax?'<li><span>'+l.tax+'% sales tax</span><span>− '+usd(m.tax)+'</span></li>':'')+
+      (l.trans?'<li><span>Transport</span><span>− '+usd(l.trans)+'</span></li>':'')+
+      '<li class="tot"><span>Profit, local cash sale</span><span>'+usd(m.profit)+'</span></li>';
+    document.getElementById('rd').innerHTML=
+      '<div class="kind"><span>'+cl.toUpperCase()+' · '+l.src.toUpperCase()+'</span><em>SAMPLE LOT</em></div>'+
+      '<h3>'+l.t+'<small>Lot '+l.id+' · '+l.w+' · ends '+l.ends+'</small></h3>'+
+      '<div class="big"><div><span class="mono">Profit</span><b id="bp">'+usd(m.profit)+'</b></div><div class="g'+(m.grade==='A'?'':' notA')+'"><span class="mono">Grade</span><b>'+m.grade+'</b></div></div>'+
+      '<ul class="eqn">'+rows+'</ul>'+
+      '<div class="facts"><div><span class="mono">ROI</span><b>'+(m.roi>=9999?'∞':m.roi+'%')+'</b></div><div><span class="mono">Per day</span><b>'+usd(m.ppd)+'</b></div><div><span class="mono">Max bid</span><b>'+usd(m.maxBid)+'</b></div></div>'+
+      '<p class="note">'+l.note+'</p>'+
+      '<div class="acts"><a class="btn pri" href="deal-flip.html">Open the flip sheet</a><div class="two"><button class="btn" id="add">Add to my pipeline</button><button class="btn" id="open">Open on '+l.src.split(' (')[0]+'</button></div></div>';
+    if(!quiet)resolve(document.getElementById('bp'),usd(m.profit));
+    document.getElementById('add').onclick=function(){toast('Added “'+l.t+'” to Watching in your pipeline.',function(){});};
+    document.getElementById('open').onclick=function(){toast('Sample lot — in the app this opens the listing on '+l.src+'.');};}
+
+  /* dropdown */
+  var ddb=document.getElementById('ddBtn'),ddm=document.getElementById('ddMenu');
+  function dd(open){ddm.classList.toggle('open',open);ddb.setAttribute('aria-expanded',open);if(open)ddm.querySelector('[aria-checked=true]').focus();}
+  ddb.onclick=function(){dd(ddm.className.indexOf('open')<0);};
+  ddm.addEventListener('click',function(e){var b=e.target.closest('[role=menuitemradio]');if(!b)return;sort=b.dataset.sort;
+    ddm.querySelectorAll('[role=menuitemradio]').forEach(function(o){o.setAttribute('aria-checked',o===b?'true':'false');});
+    document.getElementById('ddVal').textContent=b.firstElementChild.textContent;dd(false);ddb.focus();draw(false);});
+  ddm.addEventListener('keydown',function(e){var it=[].slice.call(ddm.children),i=it.indexOf(document.activeElement);
+    if(e.key==='ArrowDown'){it[(i+1)%it.length].focus();e.preventDefault();}if(e.key==='ArrowUp'){it[(i-1+it.length)%it.length].focus();e.preventDefault();}if(e.key==='Escape'){dd(false);ddb.focus();}});
+  document.addEventListener('click',function(e){if(!e.target.closest('.dd'))dd(false);});
+
+  function watch(){var c=CATS.filter(function(x){return x.id===cat;})[0];toast('Watching '+(c?c.label:'every kind')+' near 44105 — new lots are counted on your Watchlist.',function(){});}
+  document.getElementById('watch').onclick=watch;
+  document.getElementById('rescan').onclick=function(){scan();toast('Scanned again — 11 lots, nothing new since 2 min ago.');};
+
+  draw(false);select(0,true);setTimeout(scan,reduce?0:350);
+})();
+</script>
+</body>
+</html>

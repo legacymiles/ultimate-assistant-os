@@ -383,3 +383,23 @@ export const tdaMono = localFont({
   variable: "--font-tda-mono",
   fallback: ["ui-monospace", "SFMono-Regular", "Menlo", "Consolas", "monospace"],
 });
+
+// --- Deal Scout (Money Agent Studio › Property / Deals) ----------------------
+//     The Tower look: Inter Tight for reading and figures, Michroma for the
+//     small wide readouts. Picked by the owner on 2026-12-27.
+
+export const dealScoutSans = localFont({
+  src: "../../../public/fonts/inter-tight-variable.woff2",
+  weight: "100 900",
+  display: "swap",
+  variable: "--font-ds-sans",
+  fallback: ["system-ui", "-apple-system", "Segoe UI", "Roboto", "Helvetica Neue", "Arial", "sans-serif"],
+});
+
+export const dealScoutWide = localFont({
+  src: "../../../public/fonts/michroma-400.woff2",
+  weight: "400",
+  display: "swap",
+  variable: "--font-ds-wide",
+  fallback: ["system-ui", "-apple-system", "Segoe UI", "Roboto", "Helvetica Neue", "Arial", "sans-serif"],
+});

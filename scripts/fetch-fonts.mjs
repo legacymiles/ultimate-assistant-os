@@ -55,12 +55,14 @@ const FONTS = [
   { file: "syne-variable.woff2", family: "Syne", axis: "400..800", weight: "400 800" },
   { file: "inter-variable.woff2", family: "Inter", axis: "100..900", weight: "100 900" },
   { file: "space-grotesk-variable.woff2", family: "Space Grotesk", axis: "300..700", weight: "300 700" },
+  { file: "inter-tight-variable.woff2", family: "Inter Tight", axis: "100..900", weight: "100 900" },
 
   // Static only upstream. Chakra Petch is used at 500/600/700, so three files.
   { file: "chakra-petch-500.woff2", family: "Chakra Petch", axis: "500", weight: "500" },
   { file: "chakra-petch-600.woff2", family: "Chakra Petch", axis: "600", weight: "600" },
   { file: "chakra-petch-700.woff2", family: "Chakra Petch", axis: "700", weight: "700" },
   { file: "archivo-black-400.woff2", family: "Archivo Black", axis: "400", weight: "400" },
+  { file: "michroma-400.woff2", family: "Michroma", axis: "400", weight: "400" },
   { file: "instrument-serif-400.woff2", family: "Instrument Serif", axis: "400", weight: "400" },
   // Cook Connect's editorial Cookbook side: display serif, its italic, and the UI sans.
   { file: "dm-serif-display-400.woff2", family: "DM Serif Display", axis: "400", weight: "400" },

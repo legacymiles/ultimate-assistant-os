@@ -1,0 +1,6 @@
+{ "project": "Deal Scout — style board, round 2 (four different worlds, pick one)", "screens": [
+  { "id": "lane-1", "file": "screens/lane-1.html", "title": "1 · Claim Country — a 3D clay model town of your zip; underpriced houses rise and glow (interactive-web-studio)" },
+  { "id": "lane-2", "file": "screens/lane-2.html", "title": "2 · The Heist Board — a cork planning wall: polaroid targets, red string to the payout (cinematic-ui)" },
+  { "id": "lane-3", "file": "screens/lane-3.html", "title": "3 · Day-Glo Yard Sale — neon price stickers you peel to see what it's really worth (awwwards)" },
+  { "id": "lane-4", "file": "screens/lane-4.html", "title": "4 · Deal Terminal — an industrial field console; type scan 44105 and deals stream in (brutalist-skill)" }
+] }

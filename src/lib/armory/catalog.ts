@@ -354,6 +354,24 @@ export const CAPABILITIES: Capability[] = [
 
   // --- the world -----------------------------------------------------------
   {
+    id: "deal-rents",
+    name: "Fair rents for property deals",
+    what: "Deal Scout shows HUD fair-market rent for each property, so the cash-flow number uses the real area rent.",
+    category: "world",
+    via: "key",
+    needs: ["HUD_API_TOKEN"],
+    without: "Deal Scout asks you to type the rent before it can work out cash flow.",
+  },
+  {
+    id: "gov-surplus",
+    name: "Government surplus auctions",
+    what: "Deal Scout reads every live GSA auction lot (trucks, trailers, equipment) for flips, as often as you like.",
+    category: "world",
+    via: "key",
+    needs: ["GSA_API_KEY"],
+    without: "The flip finder uses the shared demo key, which runs out after a few looks an hour.",
+  },
+  {
     id: "youtube",
     name: "YouTube picks",
     what: "Real YouTube videos in YouTube videos › For you, picked from what you save.",

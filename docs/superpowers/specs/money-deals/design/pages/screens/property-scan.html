@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deal Scout — Property scan · 44105</title>
+<meta name="mockup-label" content="property-scan">
+<meta name="mockup-reading" content="Home. The zip is a contour map seen from altitude; a sweep crosses it and brackets lock onto underpriced houses. Turn the cash dial and only the targets you can reach stay lit.">
+<!--
+  Scene thesis (cinematic-ui, Tower, page 1 of the Property arc): reconnaissance from altitude.
+  Signature composition: control-room — instrument column / central scan table / target ledger, one sweep strip below.
+  Standout: the reach lock — the cash dial decides which brackets stay solid; out-of-reach targets go to dashed silver.
+  Motion budget: 1 heavy (sweep + lock-on), 2 reveals (bracket snap, digits resolving). Off under reduced motion.
+-->
+<link rel="stylesheet" href="../tokens.css">
+<style>
+/* ============ PAGE SHELL ============ */
+.scene{position:relative;display:grid;gap:12px;padding:14px 18px 16px;min-height:100vh;
+  grid-template-columns:340px minmax(0,1fr) 384px;
+  grid-template-rows:52px minmax(640px,1fr) 128px;
+  grid-template-areas:"top top top" "left table right" "strip strip strip"}
+.crumb{font-size:13px;color:var(--ink-2);text-decoration:none;white-space:nowrap}
+.crumb:hover{color:var(--ink)}
+.top .sep{width:1px;height:22px;background:var(--hair)}
+
+/* ============ LEFT INSTRUMENTS ============ */
+.left{grid-area:left;display:flex;flex-direction:column;gap:12px;min-height:0;min-width:0}
+.cmd{padding:12px 14px}
+.cmd label{display:block;margin-bottom:8px}
+.cmd .go{width:100%;margin-top:8px}
+.field kbd{font-size:10.5px;letter-spacing:.08em}
+.dialp{padding:12px 14px;display:grid;grid-template-columns:150px minmax(0,1fr);gap:14px;align-items:center}
+.dial{position:relative;width:150px;height:96px;outline:none;cursor:grab;touch-action:none}
+.dial svg{display:block}
+.dial .cap{position:absolute;left:0;right:0;bottom:0;text-align:center}
+.dial:focus-visible{outline:2px solid var(--cyan);outline-offset:4px}
+.cashBig{font-weight:200;font-size:34px;line-height:1;letter-spacing:-.02em}
+.dialside p{font-size:13px;line-height:1.45;color:var(--ink-2);margin-top:6px}
+.dialside p b{color:var(--ink);font-weight:500}
+.steps{display:flex;gap:6px;margin-top:8px}
+.steps button{width:34px;height:30px;border:1px solid var(--hair);background:var(--glass-hi);font-size:16px}
+.steps button:hover{border-color:var(--cyan-line)}
+
+.filt{padding:12px 14px;display:flex;flex-direction:column;gap:12px}
+.dd{position:relative}
+.dd-btn{width:100%;height:46px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 14px;
+  border:1px solid var(--hair);background:var(--glass-hi);font-size:15px;text-align:left}
+.dd-btn:hover,.dd-btn[aria-expanded=true]{border-color:var(--cyan-line)}
+.dd-btn .chev{width:9px;height:9px;border-right:1.2px solid var(--ink);border-bottom:1.2px solid var(--ink);rotate:45deg;translate:0 -3px;transition:rotate .25s var(--snap)}
+.dd-btn[aria-expanded=true] .chev{rotate:225deg;translate:0 2px}
+.dd-list{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:30;list-style:none;background:rgba(255,255,255,.96);border:1px solid var(--hair);
+  box-shadow:0 18px 40px -18px rgba(40,70,95,.4);backdrop-filter:blur(14px);display:none;max-height:340px;overflow:auto}
+.dd-list.open{display:block;animation:drop .22s var(--snap)}
+@keyframes drop{from{opacity:0;translate:0 -6px}}
+.dd-list li{display:flex;justify-content:space-between;gap:10px;padding:10px 14px;font-size:14px;cursor:pointer;border-top:1px solid var(--hair-2)}
+.dd-list li:first-child{border-top:0}
+.dd-list li span:last-child{color:var(--silver);font-size:13px}
+.dd-list li[aria-selected=true]{background:var(--cyan-soft)}
+.dd-list li:hover,.dd-list li.act{background:rgba(10,159,194,.07)}
+.tg{display:flex;border:1px solid var(--hair);width:max-content}
+.tg button{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;padding:9px 14px;color:var(--ink-2)}
+.tg button+button{border-left:1px solid var(--hair)}
+.tg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--hair-2);margin:0 -14px -12px}
+.sum div{padding:10px 14px}
+.sum div+div{border-left:1px solid var(--hair-2)}
+.sum b{display:block;font-weight:200;font-size:30px;line-height:1;margin-top:5px;letter-spacing:-.02em}
+.sum b.amb{color:var(--amber)}
+
+/* ============ SCAN TABLE ============ */
+.table{grid-area:table;display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden}
+.readouts{display:flex;gap:18px;align-items:center}
+.stage{position:relative;flex:1;min-height:0;margin:12px;border:1px solid var(--hair);overflow:hidden;
+  background:
+    linear-gradient(rgba(31,42,51,.045) 1px,transparent 1px) 0 0/40px 40px,
+    linear-gradient(90deg,rgba(31,42,51,.045) 1px,transparent 1px) 0 0/40px 40px,
+    radial-gradient(70% 70% at 50% 45%,rgba(255,255,255,.85),rgba(232,239,244,.6))}
+.stage svg.topo{position:absolute;inset:0;width:100%;height:100%}
+.topo .c{fill:none;stroke:rgba(31,42,51,.2);stroke-width:.7;vector-effect:non-scaling-stroke}
+.topo .c.idx{stroke:rgba(31,42,51,.4);stroke-width:1}
+.topo .st{stroke:rgba(10,159,194,.5);stroke-width:1.1;fill:none;stroke-dasharray:2 4;vector-effect:non-scaling-stroke}
+.topo .stl{font:400 11px var(--mono);letter-spacing:.14em;fill:var(--cyan);text-transform:uppercase}
+.topo .zipline{fill:rgba(10,159,194,.035);stroke:rgba(31,42,51,.5);stroke-width:1.2;stroke-dasharray:8 5;vector-effect:non-scaling-stroke}
+.sweep{position:absolute;left:50%;top:50%;width:150%;aspect-ratio:1;translate:-50% -50%;pointer-events:none;border-radius:50%;
+  background:conic-gradient(from 0deg,rgba(10,159,194,0) 0deg,rgba(10,159,194,0) 300deg,rgba(10,159,194,.16) 352deg,rgba(10,159,194,.55) 359.5deg,rgba(10,159,194,0) 360deg);
+  animation:sweep 2.6s var(--ease) .3s 1 both, idle 9s linear 2.9s infinite;opacity:.9;mix-blend-mode:multiply}
+.stage.rescan .sweep{animation:sweep 2.2s var(--ease) 0s 1 both, idle 9s linear 2.2s infinite}
+@keyframes sweep{from{rotate:-90deg;opacity:0}12%{opacity:.95}to{rotate:270deg;opacity:.9}}
+@keyframes idle{from{rotate:270deg}to{rotate:630deg}}
+.ring{position:absolute;left:50%;top:50%;translate:-50% -50%;border:1px solid rgba(31,42,51,.12);border-radius:50%;pointer-events:none}
+.ring span{position:absolute;top:-8px;left:50%;translate:-50% 0;font-family:var(--mono);font-size:10.5px;color:var(--silver);background:rgba(244,247,250,.9);padding:0 5px}
+.cross{position:absolute;background:rgba(31,42,51,.12);pointer-events:none}
+.ticks{position:absolute;font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;color:var(--silver)}
+.north{position:absolute;right:16px;top:14px;text-align:center}
+.north span{display:block;font-family:var(--mono);font-size:10.5px;color:var(--ink-2);margin-top:2px}
+
+.tgt{position:absolute;width:80px;height:80px;translate:-50% -50%;display:grid;place-items:center;outline:none;z-index:2}
+.tgt .b{position:absolute;inset:0;transition:inset .45s var(--snap)}
+.tgt .b i{position:absolute;width:14px;height:14px;border-color:var(--cyan);transition:border-color .3s}
+.tgt .b i:nth-child(1){top:0;left:0;border-top:1.5px solid;border-left:1.5px solid}
+.tgt .b i:nth-child(2){top:0;right:0;border-top:1.5px solid;border-right:1.5px solid}
+.tgt .b i:nth-child(3){bottom:0;left:0;border-bottom:1.5px solid;border-left:1.5px solid}
+.tgt .b i:nth-child(4){bottom:0;right:0;border-bottom:1.5px solid;border-right:1.5px solid}
+.tgt .dot{width:7px;height:7px;background:var(--cyan);rotate:45deg;box-shadow:0 0 0 5px var(--cyan-soft);transition:background .3s,box-shadow .3s}
+.tgt .tag{position:absolute;left:calc(100% + 6px);top:2px;white-space:nowrap;text-align:left;pointer-events:none;transition:opacity .3s}
+.tgt .tag .pct{display:block;font-weight:200;font-size:30px;line-height:1;letter-spacing:-.02em;color:var(--ink)}
+.tgt .tag .pct small{font-size:13px;font-weight:400;letter-spacing:0;margin-left:3px;color:var(--ink-2)}
+.tgt .tag .kind{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;color:var(--cyan);display:block;margin-top:5px}
+.tgt .tag .addr{font-size:13px;color:var(--ink-2);display:block;margin-top:2px}
+.tgt.flip .tag{left:auto;right:calc(100% + 6px);text-align:right}
+.tgt:hover .b{inset:-4px}
+.tgt:focus-visible .b{inset:-6px}
+.tgt[aria-pressed=true]{z-index:3}
+.tgt[aria-pressed=true] .b{inset:10px}
+.tgt[aria-pressed=true] .b i{border-color:var(--amber)}
+.tgt[aria-pressed=true] .dot{background:var(--amber);box-shadow:0 0 0 5px var(--amber-soft),0 0 0 14px rgba(217,138,28,.07)}
+.tgt[aria-pressed=true] .tag .kind{color:var(--amber)}
+.tgt[aria-pressed=true]::after{content:"LOCK";position:absolute;bottom:-18px;left:50%;translate:-50% 0;font-family:var(--mono);font-size:10.5px;letter-spacing:.28em;color:var(--amber)}
+/* out of reach for the cash on the dial: dashed silver, quieter tag */
+.tgt.far .b i{border-color:var(--silver-2);border-style:dashed}
+.tgt.far .dot{background:var(--silver-2);box-shadow:0 0 0 5px rgba(183,194,203,.25)}
+.tgt.far .tag{opacity:.55}
+.tgt.far .tag .kind{color:var(--silver)}
+.tgt.far[aria-pressed=true] .b i{border-color:var(--amber);border-style:solid}
+.tgt.hide{display:none}
+.tgt{opacity:0;animation:snapin .55s var(--snap) both}
+.tgt .b{animation:close .7s var(--snap) both;animation-delay:inherit}
+@keyframes snapin{from{opacity:0}to{opacity:1}}
+@keyframes close{from{inset:-26px;opacity:0}60%{opacity:1}}
+
+.legend{position:absolute;left:12px;bottom:10px;display:flex;gap:14px;align-items:center;background:rgba(255,255,255,.72);border:1px solid var(--hair-2);padding:7px 10px}
+.legend span{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;color:var(--ink-2);display:inline-flex;align-items:center;gap:6px}
+.legend .sw{width:14px;height:14px;border:1.5px solid var(--cyan)}
+.legend .sw2{width:14px;height:14px;border:1.5px dashed var(--silver-2)}
+.legend .sw3{width:16px;height:0;border-top:1.2px dashed rgba(31,42,51,.5)}
+.sample{position:absolute;right:12px;bottom:10px;font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;color:var(--amber);border:1px solid rgba(217,138,28,.4);background:rgba(255,255,255,.72);padding:7px 9px}
+
+/* ledger view of the same deals */
+.ledger{display:none;flex:1;min-height:0;overflow:auto;margin:12px;border:1px solid var(--hair);background:rgba(255,255,255,.5)}
+.table.as-ledger .stage{display:none}
+.table.as-ledger .ledger{display:block}
+.ledger table{width:100%;border-collapse:collapse;font-size:14px}
+.ledger th{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;color:var(--silver);font-weight:400;text-align:left;padding:12px 12px 8px;border-bottom:1px solid var(--hair);white-space:nowrap}
+.ledger td{padding:12px;border-bottom:1px solid var(--hair-2);white-space:nowrap}
+.ledger td.r,.ledger th.r{text-align:right}
+.ledger tr{cursor:pointer}
+.ledger tbody tr:hover{background:rgba(255,255,255,.7)}
+.ledger tr.sel{background:var(--amber-soft)}
+.ledger .pct{font-weight:200;font-size:24px}
+.badge{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;color:var(--cyan);border:1px solid var(--cyan-line);padding:4px 6px;white-space:nowrap}
+tr.far .badge,.lrow.far .badge{color:var(--silver);border-color:var(--hair)}
+
+/* ============ RIGHT: FOUND LEDGER + PREVIEW ============ */
+.right{grid-area:right;display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden}
+.list{list-style:none;overflow:auto;flex:1;min-height:0}
+.lrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:11px 16px;border-top:1px solid var(--hair-2);cursor:pointer;position:relative;transition:background .2s}
+.lrow:first-child{border-top:0}
+.lrow:hover{background:rgba(255,255,255,.6)}
+.lrow[aria-selected=true]{background:var(--amber-soft)}
+.lrow[aria-selected=true]::before{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--amber)}
+.lrow[aria-selected=true] .badge{color:var(--amber);border-color:rgba(217,138,28,.5)}
+.lrow .a{font-size:15px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.lrow .p{font-weight:200;font-size:26px;line-height:1;text-align:right;grid-row:span 2;align-self:center;letter-spacing:-.02em}
+.lrow .p small{font-size:13px;font-weight:400;color:var(--ink-2);margin-left:2px}
+.lrow .m{display:flex;gap:10px;align-items:center;font-size:13px;color:var(--ink-2);min-width:0;flex-wrap:wrap}
+.lrow.far .a,.lrow.far .p{color:var(--ink-2)}
+.lrow .need{font-size:13px;color:var(--silver)}
+.lrow .ok{font-size:13px;color:var(--cyan);font-weight:500}
+.lrow.hide{display:none}
+.prev{border-top:1px solid var(--hair);padding:14px 16px;display:flex;flex-direction:column;gap:10px;background:rgba(255,255,255,.4)}
+.prev .k{display:flex;justify-content:space-between;align-items:center}
+.prev .k .mono{color:var(--amber)}
+.prev h3{font-weight:400;font-size:20px;letter-spacing:-.01em}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--hair)}
+.figs div{padding:8px 10px;min-width:0}
+.figs div+div{border-left:1px solid var(--hair-2)}
+.figs b{display:block;font-weight:400;font-size:17px;margin-top:3px;white-space:nowrap}
+.figs b.cy{color:var(--cyan);font-weight:500}
+.risk{border-left:2px solid var(--amber);background:var(--amber-soft);padding:9px 12px;font-size:13px;line-height:1.45}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btn{height:42px;padding:0 12px;font-size:14px;font-weight:500;border:1px solid var(--hair);background:var(--glass-hi);transition:border-color .2s,background .2s;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:var(--ink);white-space:nowrap}
+.btn:hover{border-color:var(--cyan-line)}
+.btn.pri{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn.pri:hover{background:#0f171d}
+
+/* ============ SWEEP LOG STRIP ============ */
+.strip{grid-area:strip;display:grid;grid-template-columns:230px minmax(0,1fr) 300px;min-width:0}
+.strip .lab{padding:14px 16px;border-right:1px solid var(--hair-2);display:flex;flex-direction:column;justify-content:space-between;gap:8px}
+.strip .lab b{font-weight:200;font-size:40px;line-height:.9;letter-spacing:-.02em}
+.strip .lab p{font-size:13px;color:var(--ink-2);line-height:1.35}
+.log{list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px;padding:12px 18px;align-content:center;min-width:0}
+.log li{display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:8px;align-items:center;height:24px;font-size:13px;color:var(--ink-2);min-width:0}
+.log li .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.log li .st{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;color:var(--silver);white-space:nowrap}
+.log li.done .st{color:var(--cyan)}
+.log li.hit .st{color:var(--amber)}
+.log li i{width:9px;height:9px;border:1px solid var(--silver-2);display:block}
+.log li.done i{border-color:var(--cyan);background:var(--cyan-soft)}
+.log li.run i{border-color:var(--cyan);animation:blink .6s steps(2) infinite}
+@keyframes blink{50%{opacity:.2}}
+.strip .end{border-left:1px solid var(--hair-2);padding:14px 16px;display:flex;flex-direction:column;gap:8px;justify-content:center}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px}
+.sw-t{position:relative;width:44px;height:24px;border:1px solid var(--hair);background:var(--glass-hi);flex:none}
+.sw-t::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;background:var(--silver);transition:left .25s var(--snap),background .25s}
+.sw-t[aria-checked=true]{border-color:var(--cyan-line)}
+.sw-t[aria-checked=true]::after{left:23px;background:var(--cyan)}
+.link{color:var(--cyan);font-size:14px;text-decoration:none;font-weight:500}
+.link:hover{text-decoration:underline}
+
+/* ============ TOAST (sonner-style) ============ */
+.toasts{position:fixed;right:20px;bottom:20px;z-index:80;display:flex;flex-direction:column;gap:8px;align-items:flex-end;pointer-events:none}
+.toast{pointer-events:auto;display:flex;align-items:center;gap:14px;min-width:300px;max-width:calc(100vw - 40px);padding:12px 14px;font-size:14px;
+  background:rgba(255,255,255,.95);border:1px solid var(--hair);box-shadow:0 18px 40px -16px rgba(40,70,95,.45);backdrop-filter:blur(14px);animation:tin .35s var(--snap)}
+.toast::before{content:"";width:3px;align-self:stretch;background:var(--cyan)}
+.toast button,.toast a{margin-left:auto;font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;color:var(--cyan);text-decoration:none;text-transform:uppercase}
+@keyframes tin{from{opacity:0;translate:0 10px}}
+
+/* ============ RESPONSIVE ============ */
+@media (max-width:1240px){.scene{grid-template-columns:300px minmax(0,1fr) 340px}}
+@media (max-width:980px){
+  .scene{grid-template-columns:minmax(0,1fr);grid-template-rows:auto;grid-template-areas:"top" "left" "table" "right" "strip";padding:10px 12px 18px;gap:10px}
+  .top{flex-wrap:wrap;padding:10px 12px;gap:10px;height:auto}
+  .top .sep{display:none}
+  .tabs{margin-left:0;order:3;width:100%;overflow-x:auto;scrollbar-width:none}
+  .tabs a{flex:none;padding:9px 10px}
+  .loc{margin-left:0;gap:14px;flex-wrap:wrap;white-space:normal;order:4;width:100%}
+  .loc .hide-s{display:none}
+  .stage{flex:none;aspect-ratio:4/5;margin:10px}
+  .table{min-height:0}
+  .readouts .hide-s{display:none}
+  .tgt{width:56px;height:56px}
+  .tgt .tag .pct{font-size:20px}
+  .tgt .tag .addr{display:none}
+  .tgt .tag{left:calc(100% + 2px)}
+  .tgt.flip .tag{right:calc(100% + 2px)}
+  .legend{display:none}
+  .dialp{grid-template-columns:150px minmax(0,1fr)}
+  .list{overflow:visible}
+  .strip{grid-template-columns:minmax(0,1fr)}
+  .strip .lab{border-right:0;border-bottom:1px solid var(--hair-2)}
+  .log{grid-template-columns:minmax(0,1fr)}
+  .strip .end{border-left:0;border-top:1px solid var(--hair-2)}
+  .ledger{max-height:520px}
+  .toasts{left:12px;right:12px;bottom:12px;align-items:stretch}
+  .toast{min-width:0}
+}
+@media (max-width:420px){
+  .dialp{grid-template-columns:1fr}
+  .dial{margin:0 auto}
+  .tgt .tag .kind{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none !important;transition:none !important}
+  .tgt{opacity:1}
+  .sweep{opacity:.5;rotate:200deg}
+}
+</style>
+</head>
+<body>
+<div class="scene">
+
+  <header class="top glass brk">
+    <a class="crumb" href="../index.html">‹ Money Agent Studio</a>
+    <span class="sep" aria-hidden="true"></span>
+    <div class="mark">
+      <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="9.5" fill="none" stroke="#1f2a33" stroke-width="1"/><circle cx="11" cy="11" r="4" fill="none" stroke="#0a9fc2" stroke-width="1.2"/><path d="M11 0v5M11 17v5M0 11h5M17 11h5" stroke="#1f2a33" stroke-width="1"/></svg>
+      <b>DEAL SCOUT</b>
+    </div>
+    <nav class="tabs" aria-label="Deal Scout" data-component="tabs">
+      <a href="property-scan.html" aria-current="page">Property</a>
+      <a href="deals-scan.html">Deals</a>
+      <a href="pipeline.html">Pipeline</a>
+      <a href="calendar.html">Calendar</a>
+      <a href="sources.html">Sources</a>
+    </nav>
+    <div class="loc">
+      <div><div class="k">Zip</div><div class="v" id="topZip">44105</div></div>
+      <div><div class="k">Area</div><div class="v">Cleveland · Cuyahoga County, OH</div></div>
+      <div class="hide-s"><div class="k">Cash I have</div><div class="v" id="topCash">$5,000</div></div>
+    </div>
+  </header>
+
+  <!-- LEFT: command, cash dial, strategy filter -->
+  <section class="left" aria-label="Scan controls">
+    <div class="cmd glass brk">
+      <label class="mono" for="zip">Zip to scan</label>
+      <div class="field" data-component="cmdk-command">
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5.2" fill="none" stroke="#4a5864" stroke-width="1.2"/><path d="M11 11l4 4" stroke="#4a5864" stroke-width="1.2"/></svg>
+        <input id="zip" value="44105" inputmode="numeric" maxlength="5" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="ziplist" aria-label="Zip code">
+        <kbd>CTRL K</kbd>
+        <div class="cmd-list" id="ziplist" role="listbox">
+          <div role="option" aria-selected="true" data-zip="44105"><span>44105 — Cleveland, OH</span><span>Cuyahoga County</span></div>
+          <div role="option" aria-selected="false" data-zip="44102"><span>44102 — Cleveland, OH</span><span>Cuyahoga County</span></div>
+          <div role="option" aria-selected="false" data-zip="44128"><span>44128 — Garfield Heights, OH</span><span>Cuyahoga County</span></div>
+        </div>
+      </div>
+      <button class="go" id="go"><span id="goTxt">Find deals in 44105</span><svg width="16" height="10" viewBox="0 0 16 10" aria-hidden="true"><path d="M0 5h14M10 1l4 4-4 4" fill="none" stroke="#fff" stroke-width="1.2"/></svg></button>
+    </div>
+
+    <div class="dialp glass brk">
+      <div class="dial" id="dial" tabindex="0" role="slider" aria-label="Cash I have" aria-valuemin="1000" aria-valuemax="100000" aria-valuenow="5000" aria-valuetext="$5,000" data-component="detent-dial">
+        <svg width="150" height="96" viewBox="0 0 150 96" aria-hidden="true">
+          <g id="notches"></g>
+          <path d="M15 82 A60 60 0 0 1 135 82" fill="none" stroke="rgba(31,42,51,.14)" stroke-width="2"/>
+          <path id="arcFill" d="M15 82 A60 60 0 0 1 135 82" fill="none" stroke="#0a9fc2" stroke-width="2" pathLength="100" stroke-dasharray="33 100"/>
+          <line id="needle" x1="75" y1="82" x2="75" y2="30" stroke="#1f2a33" stroke-width="1.2"/>
+          <circle cx="75" cy="82" r="3" fill="#1f2a33"/>
+        </svg>
+        <div class="cap"><span class="mono">Cash I have</span></div>
+      </div>
+      <div class="dialside">
+        <div class="cashBig" id="cashBig">$5,000</div>
+        <p id="reachTxt">1 of 6 targets in reach.</p>
+        <div class="steps"><button id="dn" aria-label="Less cash">−</button><button id="up" aria-label="More cash">+</button></div>
+      </div>
+    </div>
+
+    <div class="filt glass brk">
+      <span class="mono">Strategy</span>
+      <div class="dd" data-component="dropdown">
+        <button class="dd-btn" id="ddBtn" aria-haspopup="listbox" aria-expanded="false" aria-controls="ddList"><span id="ddVal">All strategies · 6</span><i class="chev" aria-hidden="true"></i></button>
+        <ul class="dd-list" id="ddList" role="listbox" aria-label="Filter by strategy"></ul>
+      </div>
+      <span class="mono">View</span>
+      <div class="tg" role="group" aria-label="View" data-component="toggle-group">
+        <button aria-pressed="true" data-view="map">MAP</button>
+        <button aria-pressed="false" data-view="ledger">LEDGER</button>
+      </div>
+      <div class="sum">
+        <div><span class="mono">Found</span><b id="sFound">6</b></div>
+        <div><span class="mono">In reach</span><b id="sReach" class="amb">1</b></div>
+        <div><span class="mono">Best below</span><b id="sBest">93%</b></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CENTER: scan table -->
+  <section class="table glass brk" id="table" aria-label="Scan table for zip 44105">
+    <div class="phead">
+      <h2><i>02</i><span id="scanTitle">Scan · 44105</span></h2>
+      <div class="readouts">
+        <span class="mono" id="tCount">6 targets</span>
+        <span class="mono hide-s">Grid 0.25 mi</span>
+      </div>
+    </div>
+    <div class="stage" id="stage">
+      <svg class="topo" viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <g id="contours"></g>
+        <path class="zipline" d="M150 120 L470 70 L700 110 L860 220 L900 420 L820 600 L560 650 L300 620 L170 500 L110 300 Z"/>
+        <path class="st" d="M300 -10 L300 720"/>
+        <text class="stl" x="306" y="40">E 116th St</text>
+        <path class="st" d="M-10 540 L1010 330"/>
+        <text class="stl" x="40" y="520" transform="rotate(-11.6 40 520)">Kinsman Rd</text>
+        <path class="st" d="M520 -10 C560 220 600 420 640 720"/>
+        <text class="stl" x="590" y="670" transform="rotate(80 590 670)">Parkgate Ave</text>
+        <path class="st" d="M-10 200 C300 230 700 170 1010 150"/>
+        <text class="stl" x="700" y="160" transform="rotate(-3 700 160)">Union Ave</text>
+      </svg>
+      <div class="ring" style="width:34%;aspect-ratio:1"><span>½ MI</span></div>
+      <div class="ring" style="width:64%;aspect-ratio:1"><span>1 MI</span></div>
+      <div class="ring" style="width:94%;aspect-ratio:1"></div>
+      <div class="cross" style="left:50%;top:0;bottom:0;width:1px"></div>
+      <div class="cross" style="top:50%;left:0;right:0;height:1px"></div>
+      <div class="sweep" aria-hidden="true"></div>
+      <span class="ticks" style="left:10px;top:10px">41.4508 N · 81.6012 W</span>
+      <span class="ticks" style="left:10px;top:28px">ZIP 44105 BOUNDARY</span>
+      <div class="north" aria-hidden="true"><svg width="14" height="18" viewBox="0 0 14 18"><path d="M7 0 L13 17 L7 13 L1 17 Z" fill="none" stroke="#1f2a33" stroke-width="1"/><path d="M7 0 L7 13 L1 17 Z" fill="#1f2a33"/></svg><span>N</span></div>
+      <div id="targets"></div>
+      <div class="legend"><span><i class="sw"></i>In reach</span><span><i class="sw2"></i>Needs more cash</span><span><i class="sw3"></i>Zip line</span></div>
+      <div class="sample">SAMPLE LISTINGS — ILLUSTRATIONS</div>
+    </div>
+    <div class="ledger" id="ledger">
+      <table>
+        <thead><tr><th>Strategy</th><th>Address</th><th class="r">Price</th><th class="r">Est. value</th><th class="r">Below</th><th>Home</th><th class="r">HUD rent</th><th>When</th></tr></thead>
+        <tbody id="lbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- RIGHT: found ledger + preview -->
+  <aside class="right glass brk" aria-label="Deals found">
+    <div class="phead"><h2><i>03</i>Found in <span id="foundZip">44105</span></h2><span class="mono">% below market</span></div>
+    <ul class="list" id="list" role="listbox" aria-label="Deals found"></ul>
+    <div class="prev" id="prev" aria-live="polite"></div>
+  </aside>
+
+  <!-- STRIP: sweep log -->
+  <section class="strip glass brk" aria-label="Sources searched">
+    <div class="lab">
+      <span class="mono">Sources searched</span>
+      <b id="srcN">0</b>
+      <p>of 182 free sources · 44 search by zip on their own</p>
+    </div>
+    <ul class="log" id="log"></ul>
+    <div class="end">
+      <div class="switch"><span>Watch 44105 and tell me when a new deal lands</span><button class="sw-t" id="watch" role="switch" aria-checked="false" aria-label="Watch this zip" data-component="switch"></button></div>
+      <a class="link" href="sources.html">See every source →</a>
+    </div>
+  </section>
+</div>
+<div class="toasts" id="toasts" aria-live="polite" data-component="sonner-toast"></div>
+
+<script>
+(function(){
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function $(n){return '$'+Math.round(n).toLocaleString('en-US');}
+  function el(id){return document.getElementById(id);}
+
+  /* ---------- contours: marching squares over a seeded height field ---------- */
+  var W=1000,H=700,S=12,cols=Math.ceil(W/S)+1,rows=Math.ceil(H/S)+1;
+  var hills=[[300,250,170,1],[640,460,210,.9],[800,190,120,.7],[140,560,150,.55],[520,120,110,-.45],[900,600,160,.5]];
+  function h(x,y){var v=0;for(var i=0;i<hills.length;i++){var k=hills[i],dx=x-k[0],dy=y-k[1];v+=k[3]*Math.exp(-(dx*dx+dy*dy)/(2*k[2]*k[2]));}
+    return v+.06*Math.sin(x/53)*Math.cos(y/41)+.04*Math.sin((x+y)/29);}
+  var g=[];for(var j=0;j<rows;j++){g[j]=[];for(var i=0;i<cols;i++)g[j][i]=h(i*S,j*S);}
+  function t(lv,p,q){return (lv-p)/(q-p);}
+  var out='';
+  for(var L=0;L<16;L++){var lv=-.3+L*.085,d='';
+    for(var j2=0;j2<rows-1;j2++)for(var i2=0;i2<cols-1;i2++){
+      var a=g[j2][i2],b=g[j2][i2+1],c=g[j2+1][i2+1],e=g[j2+1][i2];
+      var idx=(a>lv?8:0)|(b>lv?4:0)|(c>lv?2:0)|(e>lv?1:0);if(idx===0||idx===15)continue;
+      var x=i2*S,y=j2*S;
+      var T=[x+S*t(lv,a,b),y],R=[x+S,y+S*t(lv,b,c)],B=[x+S*t(lv,e,c),y+S],Lf=[x,y+S*t(lv,a,e)];
+      var segs={1:[[Lf,B]],2:[[B,R]],3:[[Lf,R]],4:[[T,R]],5:[[T,Lf],[B,R]],6:[[T,B]],7:[[T,Lf]],8:[[T,Lf]],9:[[T,B]],10:[[T,R],[Lf,B]],11:[[T,R]],12:[[Lf,R]],13:[[B,R]],14:[[Lf,B]]}[idx];
+      for(var s=0;s<segs.length;s++){var p=segs[s];d+='M'+p[0][0].toFixed(1)+' '+p[0][1].toFixed(1)+'L'+p[1][0].toFixed(1)+' '+p[1][1].toFixed(1);}
+    }
+    out+='<path class="c'+(L%4===0?' idx':'')+'" d="'+d+'"/>';}
+  el('contours').innerHTML=out;
+
+  /* ---------- deals (sample listings; badges + risk from categories.ts) ---------- */
+  var deals=[
+    {id:'land-bank',kind:'LAND BANK',addr:'3417 E 116th St',price:4500,value:61000,home:'3 bd · 1 ba · 1,240 sqft',rent:1150,cf:'+$412/mo',when:'Land bank listing',x:30,y:36,mx:30,my:40,
+      risk:'Title may carry liens — get a title search, about $250.'},
+    {id:'sheriff-sale',kind:'SHERIFF SALE',addr:'9811 Parkgate Ave',price:22000,value:74000,home:'4 bd · 1.5 ba · 1,610 sqft',rent:1390,cf:'+$288/mo',when:'Auction Jan 14',x:63,y:68,mx:62,my:76,flip:1,
+      risk:'No inspection and often occupied. Deposit (often 10%) on the day, balance in about 30 days — cash only.'},
+    {id:'tax-deed',kind:'TAX DEED',addr:'12507 Kinsman Rd',price:9800,value:48000,home:'2 bd · 1 ba · 980 sqft',rent:1020,cf:'+$351/mo',when:'Tax deed sale',x:79,y:30,mx:74,my:20,flip:1,
+      risk:'Occupied — check before bidding.'},
+    {id:'gov-owned',kind:'GOV SEIZED',addr:'4412 E 131st St',price:52000,value:64000,home:'3 bd · 1 ba · 1,180 sqft',rent:1150,cf:'run the math',when:'HUD investor bids open',x:46,y:20,mx:44,my:12,
+      risk:'Owner-occupants often get first pick; investors bid after that window.'},
+    {id:'bank-owned',kind:'BANK SEIZED',addr:'8907 Union Ave',price:55000,value:66000,home:'3 bd · 2 ba · 1,420 sqft',rent:1390,cf:'run the math',when:'Listed REO',x:22,y:70,mx:28,my:88,
+      risk:'Sold as-is; banks rarely fix anything.'},
+    {id:'pre-foreclosure',kind:'PRE-FORECLOSURE',addr:'5210 Fleet Ave',price:48000,value:71000,home:'4 bd · 1 ba · 1,560 sqft',rent:1390,cf:'run the math',when:'Notice of default filed',x:78,y:52,mx:80,my:58,flip:1,
+      risk:'The loan balance plus arrears may leave little equity.'}
+  ];
+  deals.forEach(function(d){d.pct=Math.round((d.value-d.price)/d.value*100);});
+  var cash=5000, sel=0, filter='all';
+  var small=window.matchMedia('(max-width:980px)');
+
+  var tw=el('targets');
+  tw.innerHTML=deals.map(function(d,i){
+    return '<button class="tgt'+(d.flip?' flip':'')+'" data-i="'+i+'" style="animation-delay:'+(1.05+i*.32).toFixed(2)+'s" aria-pressed="false" aria-label="'+d.kind+', '+d.addr+', '+d.pct+'% below market">'+
+      '<span class="b"><i></i><i></i><i></i><i></i></span><span class="dot"></span>'+
+      '<span class="tag"><span class="pct"><span data-count="'+d.pct+'">0</span><small>% below</small></span><span class="kind">'+d.kind+'</span><span class="addr">'+d.addr+' · '+$(d.price)+'</span></span></button>';}).join('');
+  var tg=[].slice.call(tw.querySelectorAll('.tgt'));
+  function place(){tg.forEach(function(b,i){var d=deals[i];b.style.left=(small.matches?d.mx:d.x)+'%';b.style.top=(small.matches?d.my:d.y)+'%';});}
+  place(); small.addEventListener('change',place);
+
+  function count(node,to,ms){if(reduce){node.textContent=to;return;}var t0=null;
+    function f(ts){if(!t0)t0=ts;var p=Math.min(1,(ts-t0)/ms);node.textContent=Math.round(to*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(f);}requestAnimationFrame(f);setTimeout(function(){node.textContent=to;},ms+400);}
+  function countAll(){[].slice.call(tw.querySelectorAll('[data-count]')).forEach(function(n,i){n.textContent=reduce?n.dataset.count:'0';setTimeout(function(){count(n,+n.dataset.count,800);},reduce?0:1250+i*320);});}
+
+  function inReach(d){return d.price<=cash;}
+  function shown(d){return filter==='all'||filter===d.id;}
+
+  function render(){
+    var list=el('list'),lb=el('lbody'),order=deals.map(function(d,i){return i;}).sort(function(a,b){return deals[b].pct-deals[a].pct;});
+    list.innerHTML=order.map(function(i){var d=deals[i],r=inReach(d);
+      return '<li class="lrow'+(r?'':' far')+(shown(d)?'':' hide')+'" role="option" tabindex="0" data-i="'+i+'" aria-selected="'+(i===sel)+'">'+
+        '<span class="a">'+d.addr+'</span><span class="p">'+d.pct+'<small>%</small></span>'+
+        '<span class="m"><span class="badge">'+d.kind+'</span><span>'+$(d.price)+'</span>'+(r?'<span class="ok">In reach</span>':'<span class="need">needs '+$(d.price-cash)+' more</span>')+'</span></li>';}).join('');
+    lb.innerHTML=order.map(function(i){var d=deals[i];
+      return '<tr class="'+(inReach(d)?'':'far')+(i===sel?' sel':'')+'" data-i="'+i+'" tabindex="0" style="'+(shown(d)?'':'display:none')+'"><td><span class="badge">'+d.kind+'</span></td><td>'+d.addr+'</td><td class="r">'+$(d.price)+'</td><td class="r">'+$(d.value)+'</td><td class="r"><span class="pct">'+d.pct+'%</span></td><td>'+d.home+'</td><td class="r">'+$(d.rent)+'/mo</td><td>'+d.when+'</td></tr>';}).join('');
+    tg.forEach(function(b,i){var d=deals[i];b.classList.toggle('far',!inReach(d));b.classList.toggle('hide',!shown(d));b.setAttribute('aria-pressed',i===sel?'true':'false');
+      if(i===sel)b.setAttribute('data-standout','reach-lock');else b.removeAttribute('data-standout');});
+    var vis=deals.filter(shown),rc=vis.filter(inReach).length;
+    el('sFound').textContent=vis.length; el('sReach').textContent=rc;
+    el('sBest').textContent=(vis.length?Math.max.apply(null,vis.map(function(d){return d.pct;})):0)+'%';
+    el('tCount').textContent=vis.length+' target'+(vis.length===1?'':'s');
+    el('reachTxt').innerHTML='<b>'+rc+' of '+vis.length+'</b> targets in reach with '+$(cash)+'.';
+    preview();
+    [].slice.call(list.querySelectorAll('.lrow')).forEach(function(li){li.addEventListener('click',function(){pick(+li.dataset.i);});
+      li.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(+li.dataset.i);}});});
+    [].slice.call(lb.querySelectorAll('tr')).forEach(function(tr){tr.addEventListener('click',function(){pick(+tr.dataset.i);});
+      tr.addEventListener('keydown',function(e){if(e.key==='Enter'){pick(+tr.dataset.i);}});});
+  }
+  function preview(){var d=deals[sel],r=inReach(d);
+    el('prev').innerHTML='<div class="k"><span class="mono">'+d.kind+' · '+d.when+'</span><span class="mono" style="color:var(--silver)">Sample listing</span></div>'+
+      '<h3>'+d.addr+'</h3>'+
+      '<div class="figs"><div><span class="mono">Price</span><b>'+$(d.price)+'</b></div><div><span class="mono">Est. value</span><b>'+$(d.value)+'</b></div><div><span class="mono">Cash flow</span><b class="cy">'+d.cf+'</b></div></div>'+
+      '<div class="risk">'+d.risk+'</div>'+
+      '<div class="acts"><button class="btn pri" id="addP">Add to my pipeline</button><a class="btn" href="deal-dossier.html">Run the offer math</a></div>'+
+      (r?'':'<span class="mono" style="color:var(--silver)">Needs '+$(d.price-cash)+' more than the dial</span>');
+    el('addP').onclick=function(){toast('Added '+d.addr+' to Pipeline · Watch','<a href="pipeline.html">Open</a>');};
+  }
+  function pick(i){sel=i;render();}
+  tg.forEach(function(b){b.addEventListener('click',function(){pick(+b.dataset.i);});});
+
+  /* ---------- strategy dropdown ---------- */
+  var ddBtn=el('ddBtn'),ddList=el('ddList');
+  var opts=[{id:'all',label:'All strategies'}].concat(deals.map(function(d){return {id:d.id,label:d.kind.charAt(0)+d.kind.slice(1).toLowerCase()};}));
+  ddList.innerHTML=opts.map(function(o){var n=o.id==='all'?deals.length:deals.filter(function(d){return d.id===o.id;}).length;
+    return '<li role="option" data-id="'+o.id+'" aria-selected="'+(o.id===filter)+'"><span>'+o.label+'</span><span>'+n+'</span></li>';}).join('');
+  var items=[].slice.call(ddList.querySelectorAll('li')),act=0;
+  function openDD(v){ddList.classList.toggle('open',v);ddBtn.setAttribute('aria-expanded',v);if(v){act=Math.max(0,items.findIndex(function(li){return li.dataset.id===filter;}));mark();}}
+  function mark(){items.forEach(function(li,i){li.classList.toggle('act',i===act);});}
+  function choose(id){filter=id;items.forEach(function(li){li.setAttribute('aria-selected',li.dataset.id===id);});
+    var o=opts.filter(function(x){return x.id===id;})[0];var n=id==='all'?deals.length:1;el('ddVal').textContent=o.label+' · '+n;
+    if(id!=='all'){var k=deals.findIndex(function(d){return d.id===id;});sel=k;}
+    openDD(false);render();ddBtn.focus();}
+  ddBtn.addEventListener('click',function(){openDD(!ddList.classList.contains('open'));});
+  ddBtn.addEventListener('keydown',function(e){var o=ddList.classList.contains('open');
+    if(e.key==='ArrowDown'){e.preventDefault();if(!o)openDD(true);else{act=Math.min(items.length-1,act+1);mark();}}
+    if(e.key==='ArrowUp'&&o){e.preventDefault();act=Math.max(0,act-1);mark();}
+    if(e.key==='Enter'&&o){e.preventDefault();choose(items[act].dataset.id);}
+    if(e.key==='Escape'){openDD(false);}});
+  items.forEach(function(li){li.addEventListener('click',function(){choose(li.dataset.id);});});
+  document.addEventListener('click',function(e){if(!e.target.closest('.dd'))openDD(false);});
+
+  /* ---------- view toggle ---------- */
+  var vb=[].slice.call(document.querySelectorAll('[data-view]'));
+  vb.forEach(function(b){b.addEventListener('click',function(){vb.forEach(function(o){o.setAttribute('aria-pressed',o===b);});
+    el('table').classList.toggle('as-ledger',b.dataset.view==='ledger');});});
+
+  /* ---------- detent dial ---------- */
+  var det=[1000,2500,5000,10000,25000,50000,100000],di=2,dial=el('dial');
+  var notches='';for(var n=0;n<det.length;n++){var ang=Math.PI*(1-n/(det.length-1));
+    notches+='<line x1="'+(75+66*Math.cos(ang)).toFixed(1)+'" y1="'+(82-66*Math.sin(ang)).toFixed(1)+'" x2="'+(75+72*Math.cos(ang)).toFixed(1)+'" y2="'+(82-72*Math.sin(ang)).toFixed(1)+'" stroke="#1f2a33" stroke-width="1.2"/>';}
+  for(var m=0;m<=24;m++){var a2=Math.PI*(1-m/24);notches+='<line x1="'+(75+62*Math.cos(a2)).toFixed(1)+'" y1="'+(82-62*Math.sin(a2)).toFixed(1)+'" x2="'+(75+64.5*Math.cos(a2)).toFixed(1)+'" y2="'+(82-64.5*Math.sin(a2)).toFixed(1)+'" stroke="rgba(31,42,51,.3)" stroke-width=".8"/>';}
+  el('notches').innerHTML=notches;
+  function setDial(i){di=Math.max(0,Math.min(det.length-1,i));cash=det[di];var f=di/(det.length-1),ang=Math.PI*(1-f);
+    el('needle').setAttribute('x2',(75+52*Math.cos(ang)).toFixed(1));el('needle').setAttribute('y2',(82-52*Math.sin(ang)).toFixed(1));
+    el('arcFill').setAttribute('stroke-dasharray',(f*100).toFixed(1)+' 100');
+    dial.setAttribute('aria-valuenow',cash);dial.setAttribute('aria-valuetext',$(cash));
+    el('cashBig').textContent=$(cash);el('topCash').textContent=$(cash);render();}
+  dial.addEventListener('keydown',function(e){if(e.key==='ArrowRight'||e.key==='ArrowUp'){setDial(di+1);e.preventDefault();}if(e.key==='ArrowLeft'||e.key==='ArrowDown'){setDial(di-1);e.preventDefault();}});
+  function fromPointer(e){var r=dial.getBoundingClientRect(),cx=r.left+75,cy=r.top+82;var a=Math.atan2(cy-e.clientY,e.clientX-cx);a=Math.max(0,Math.min(Math.PI,a));
+    setDial(Math.round((1-a/Math.PI)*(det.length-1)));}
+  var drag=false;dial.addEventListener('pointerdown',function(e){drag=true;dial.setPointerCapture(e.pointerId);fromPointer(e);});
+  dial.addEventListener('pointermove',function(e){if(drag)fromPointer(e);});
+  dial.addEventListener('pointerup',function(){drag=false;});
+  el('up').onclick=function(){setDial(di+1);};el('dn').onclick=function(){setDial(di-1);};
+
+  /* ---------- sweep log (sample run over real seed sources) ---------- */
+  var srcs=[['Cuyahoga Land Bank','1 found'],['Ohio Sheriff Sale Auction (Cuyahoga)','1 found'],['HUD Home Store','1 found'],['County recorder — notice of default','1 found'],
+            ['RealAuction client directory','searched'],['LandBankSearch.com','searched'],['HUD Small Area FMR (zip-level)','rents read'],['FEMA National Flood Hazard Layer','flood zones read']];
+  var log=el('log');
+  function runLog(){log.innerHTML=srcs.map(function(s){return '<li><i></i><span class="nm">'+s[0]+'</span><span class="st">queued</span></li>';}).join('');
+    var lis=[].slice.call(log.children),k=0;el('srcN').textContent='0';
+    function step(){if(k>0){var p=lis[k-1];p.className=/found/.test(srcs[k-1][1])?'done hit':'done';p.querySelector('.st').textContent=srcs[k-1][1];}
+      if(k<lis.length){lis[k].className='run';lis[k].querySelector('.st').textContent='searching';}
+      el('srcN').textContent=Math.round(182*Math.min(1,k/lis.length));
+      k++;if(k<=lis.length)setTimeout(step,reduce?0:340);}
+    step();}
+  runLog();
+
+  /* ---------- command field + rescan ---------- */
+  var zip=el('zip');
+  zip.addEventListener('focus',function(){zip.setAttribute('aria-expanded','true');});
+  zip.addEventListener('blur',function(){zip.setAttribute('aria-expanded','false');});
+  zip.addEventListener('input',function(){zip.value=zip.value.replace(/\D/g,'').slice(0,5);el('goTxt').textContent='Find deals in '+(zip.value||'…');});
+  [].slice.call(document.querySelectorAll('#ziplist [role=option]')).forEach(function(o){o.addEventListener('mousedown',function(e){e.preventDefault();zip.value=o.dataset.zip;el('goTxt').textContent='Find deals in '+o.dataset.zip;zip.blur();});});
+  document.addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();zip.focus();zip.select();}});
+  zip.addEventListener('keydown',function(e){if(e.key==='Enter')el('go').click();});
+  el('go').addEventListener('click',function(){
+    if(!/^\d{5}$/.test(zip.value)){toast('A zip is five numbers — try 44105.');zip.focus();return;}
+    var z=zip.value;['topZip','foundZip'].forEach(function(id){el(id).textContent=z;});el('scanTitle').textContent='Scan · '+z;
+    var st=el('stage');st.classList.remove('rescan');void st.offsetWidth;st.classList.add('rescan');
+    tg.forEach(function(b,i){b.style.animation='none';void b.offsetWidth;b.style.animation='';b.style.animationDelay=(.3+i*.32).toFixed(2)+'s';});
+    countAll();runLog();
+    if(z!=='44105')toast('Scanning '+z+' — the sample shows 44105 listings.');
+  });
+
+  /* ---------- watch switch + toast ---------- */
+  el('watch').addEventListener('click',function(){var on=this.getAttribute('aria-checked')!=='true';this.setAttribute('aria-checked',on);
+    toast(on?'Watching '+zip.value+' — new deals land in your watchlist.':'Stopped watching '+zip.value+'.',on?'<a href="watchlist.html">Watchlist</a>':'');});
+  function toast(msg,extra){var t=document.createElement('div');t.className='toast';t.innerHTML='<span>'+msg+'</span>'+(extra||'<button type="button">Close</button>');
+    el('toasts').appendChild(t);var b=t.querySelector('button');if(b)b.onclick=function(){t.remove();};setTimeout(function(){t.remove();},4800);}
+
+  setDial(2); countAll();
+})();
+</script>
+</body>
+</html>

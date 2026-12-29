@@ -768,7 +768,12 @@ export const PROJECTS: CatalogProject[] = [
       "lucrative plays (big IPOs, CPI/jobs/Fed releases, gold, crypto adoption) with why each could pay, " +
       "how it loses, how you'd actually get in and whether you're early or late; a release calendar; smart " +
       "companies by margin, dividend and growth; and a move bot that alerts on big moves and scores what " +
-      "following its catches would have paid.",
+      "following its catches would have paid. Its Deal Scout tabs find things priced under what they " +
+      "are worth: Property deals by zip (tax sales, tax deeds, land banks, pre-foreclosure, probate, " +
+      "sheriff sales, bank-seized, motivated sellers, cash-flowing rentals, fix-and-flips — which is " +
+      "cheapest, safest and needs the most capital) and Flip deals (government surplus, free stuff and " +
+      "clearance priced against resale), with one pipeline to real profit, a county auction calendar, " +
+      "watched searches and an editable list of every free source searched.",
     status: "live",
     appUrl: "/apps/money-agent-studio",
     iconStyle: "pulse",

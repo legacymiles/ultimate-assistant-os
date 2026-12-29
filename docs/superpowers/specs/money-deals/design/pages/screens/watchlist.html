@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deal Scout — Watchlist · saved searches that watch</title>
+<meta name="mockup-label" content="watchlist">
+<meta name="mockup-reading" content="Saved searches as a relay rack of listening channels: each one keeps a signal trace of its checks, a scan bar passes down the rack on Check all, and only what is new since your last look lights up.">
+<!--
+  Scene thesis (cinematic-ui, Tower): the listening post. A saved search is a channel the tower keeps open; you do not
+  browse it, you hear from it. Signature composition: a full-height relay rack (one ruled channel strip per watch,
+  each with a 14-check signal trace) beside a receiver panel for the tuned channel. Heavy interaction: the Check-all
+  scan bar travelling down the rack while each counter resolves (1). Reveals: trace draw-in, counter roll.
+  Real: SavedSearch fields from board.ts (label, app, zip, q, category, seen, newCount, checkedAt, createdAt),
+  category labels from categories.ts. Watches, counts and listings are SAMPLE.
+-->
+<link rel="stylesheet" href="../tokens.css">
+<style>
+.mono{font-size:10.5px}
+.page{position:relative;display:grid;gap:12px;padding:14px 18px 16px;grid-template-columns:minmax(0,1fr) 400px;
+  grid-template-rows:52px auto minmax(0,1fr);grid-template-areas:"top top" "head head" "rack recv";height:100vh;min-height:860px;max-height:1000px}
+.crumb{font-size:13px;color:var(--ink-2);text-decoration:none;white-space:nowrap}
+.crumb:hover{color:var(--ink)}
+.crumb b{font-weight:500;color:var(--ink)}
+.btn{height:40px;padding:0 14px;font-size:13px;font-weight:500;border:1px solid var(--hair);background:var(--glass-hi);transition:border-color .2s,background .2s;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:8px;color:var(--ink);text-decoration:none}
+.btn:hover{border-color:var(--cyan-line)}
+.btn.pri{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn.pri:hover{background:#0f171d}
+.btn[disabled]{opacity:.5;cursor:default}
+
+/* ===== HEAD ===== */
+.head{grid-area:head;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:28px;padding:14px 20px}
+.big{display:flex;align-items:flex-end;gap:14px}
+.big b{font-weight:200;font-size:78px;line-height:.82;letter-spacing:-.05em}
+.big p{font-size:13.5px;color:var(--ink-2);line-height:1.35;padding-bottom:4px}
+.big p em{font-style:normal;color:var(--ink);font-weight:500}
+.meter{min-width:0;display:flex;flex-direction:column;gap:8px}
+.meter .rule{position:relative;height:30px;border-left:1px solid var(--hair);border-right:1px solid var(--hair)}
+.meter .rule::before{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:var(--hair)}
+.meter .rule i{position:absolute;top:8px;bottom:8px;width:1px;background:var(--silver-2)}
+.meter .rule .cur{position:absolute;top:0;bottom:0;width:2px;background:var(--cyan);left:0;opacity:0;transition:left .2s linear}
+.meter .row{display:flex;justify-content:space-between;gap:12px}
+.hacts{display:flex;gap:8px}
+
+/* ===== RACK ===== */
+.rack{grid-area:rack;display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden}
+.colh,.ch{display:grid;grid-template-columns:46px minmax(0,1.6fr) minmax(0,1.25fr) 112px 104px 116px;gap:14px;align-items:center;padding:0 16px}
+.colh{height:32px;border-bottom:1px solid var(--hair)}
+.colh span{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;color:var(--silver);text-transform:uppercase;white-space:nowrap}
+.chs{list-style:none;flex:1;min-height:0;overflow:auto;position:relative}
+.ch{position:relative;min-height:84px;padding-top:10px;padding-bottom:10px;border-bottom:1px solid var(--hair-2);cursor:pointer;transition:background .2s,opacity .3s}
+.ch:hover{background:rgba(255,255,255,.5)}
+.ch[aria-current=true]{background:rgba(255,255,255,.78);box-shadow:inset 3px 0 0 var(--cyan)}
+.ch.paused{opacity:.45}
+.ch .no{font-family:var(--mono);font-size:10.5px;color:var(--ink-2);display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.ch .no i{width:8px;height:8px;border-radius:50%;background:var(--cyan);box-shadow:0 0 0 3px var(--cyan-soft)}
+.ch.paused .no i{background:var(--silver-2);box-shadow:none}
+.ch.hot .no i{background:var(--amber);box-shadow:0 0 0 3px var(--amber-soft);animation:beat 1.6s var(--ease) infinite}
+@keyframes beat{50%{box-shadow:0 0 0 7px rgba(217,138,28,.05)}}
+.ch .lb b{display:block;font-weight:500;font-size:15px;line-height:1.25}
+.ch .lb span{display:block;font-size:13px;color:var(--ink-2);margin-top:3px;line-height:1.35}
+.ch .lb span em{font-style:normal;font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;color:var(--cyan);margin-right:6px}
+.trace{width:100%;height:46px;display:block;overflow:visible}
+.trace .base{stroke:var(--hair);stroke-width:1}
+.trace .ln{fill:none;stroke:var(--ink);stroke-width:1.2;stroke-linejoin:round;stroke-dasharray:400;stroke-dashoffset:400;animation:draw 1.2s var(--ease) forwards}
+.trace .ar{fill:var(--cyan-soft)}
+.trace .pk{fill:var(--cyan)}
+.trace .last{fill:var(--amber)}
+@keyframes draw{to{stroke-dashoffset:0}}
+.ch .lc{font-size:13px;color:var(--ink-2);line-height:1.35}
+.ch .lc b{display:block;color:var(--ink);font-weight:500}
+.ch .nw{text-align:right}
+.ch .nw b{display:block;font-weight:200;font-size:44px;line-height:.85;letter-spacing:-.03em}
+.ch .nw span{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;color:var(--silver)}
+.ch.hot .nw span{color:var(--amber)}
+.ch .go{display:flex;flex-direction:column;gap:6px;align-items:stretch}
+.ch .go .btn{height:34px}
+.ch .go small{font-size:13px;color:var(--ink-2);text-align:center}
+.scanbar{position:absolute;left:0;right:0;height:2px;background:var(--cyan);box-shadow:0 0 0 6px var(--cyan-soft),0 0 24px 6px rgba(10,159,194,.25);pointer-events:none;opacity:0;z-index:3}
+.ch .rowsweep{position:absolute;top:0;bottom:0;left:0;width:30%;pointer-events:none;opacity:0;
+  background:linear-gradient(90deg,rgba(10,159,194,0),rgba(10,159,194,.16) 80%,rgba(10,159,194,.6) 99%,rgba(10,159,194,0))}
+.ch.checking .rowsweep{animation:rs .9s var(--snap) both}
+@keyframes rs{from{opacity:1;left:-30%}to{opacity:1;left:100%}}
+.empty{padding:40px;text-align:center;font-size:14px;color:var(--ink-2)}
+
+/* ===== RECEIVER ===== */
+.recv{grid-area:recv;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.rbody{flex:1;min-height:0;overflow:auto;padding:10px 18px 16px;display:flex;flex-direction:column;gap:14px}
+.rbody h3{font-weight:400;font-size:23px;line-height:1.15;letter-spacing:-.01em}
+.rbody h3 small{display:block;font-size:13.5px;color:var(--ink-2);margin-top:4px;letter-spacing:0}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--hair)}
+.facts div{padding:8px 10px;min-width:0}
+.facts div+div{border-left:1px solid var(--hair-2)}
+.facts b{display:block;font-weight:400;font-size:15px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.found{list-style:none;border-top:1px solid var(--hair)}
+.found li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:10px 0;border-bottom:1px solid var(--hair-2);align-items:baseline}
+.found li b{font-weight:500;font-size:14px}
+.found li .p{font-weight:300;font-size:18px;text-align:right}
+.found li span{font-size:13px;color:var(--ink-2)}
+.found li .nb{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;color:var(--amber);text-align:right}
+.found li.seen b,.found li.seen .p{color:var(--ink-2)}
+.found li.seen .nb{color:var(--silver)}
+.found a{color:var(--cyan);text-decoration:none;font-size:13px;font-weight:500}
+.found a:hover{text-decoration:underline}
+.tg{display:flex;border:1px solid var(--hair)}
+.tg button{flex:1;font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;padding:9px 6px;color:var(--ink-2);text-transform:uppercase}
+.tg button+button{border-left:1px solid var(--hair)}
+.tg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.note{font-size:13px;color:var(--ink-2);line-height:1.45}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.samp{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;color:var(--amber);border:1px solid rgba(217,138,28,.4);padding:5px 8px;background:rgba(255,255,255,.6);white-space:nowrap}
+
+/* drawer + dropdown + toast */
+.scrim{position:fixed;inset:0;background:rgba(31,42,51,.18);opacity:0;pointer-events:none;transition:opacity .3s;z-index:40}
+.scrim.on{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:12px;right:12px;bottom:12px;width:min(440px,calc(100vw - 24px));z-index:50;translate:calc(100% + 30px) 0;transition:translate .45s var(--snap);display:flex;flex-direction:column;background:rgba(255,255,255,.92)}
+.drawer.on{translate:0 0}
+.drawer .body{flex:1;overflow:auto;padding:14px 18px;display:flex;flex-direction:column;gap:14px}
+.drawer label{display:block;margin-bottom:6px}
+.inp{display:flex;align-items:center;border:1px solid var(--hair);background:var(--glass-hi);height:44px}
+.inp:focus-within{border-color:var(--cyan-line);box-shadow:0 0 0 3px var(--cyan-soft)}
+.inp input{flex:1;min-width:0;border:0;background:none;font:400 14px var(--sans);padding:0 12px;color:var(--ink);outline:none;height:100%}
+.dd{position:relative}
+.dd>button{width:100%;height:44px;border:1px solid var(--hair);background:var(--glass-hi);display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-size:14px}
+.dd>button::after{content:"";width:7px;height:7px;border-right:1.2px solid var(--ink);border-bottom:1.2px solid var(--ink);rotate:45deg;translate:0 -2px}
+.dd>button[aria-expanded=true]{border-color:var(--cyan-line);box-shadow:0 0 0 3px var(--cyan-soft)}
+.menu{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:30;max-height:300px;overflow:auto;background:rgba(255,255,255,.97);border:1px solid var(--hair);box-shadow:0 18px 40px -18px rgba(40,70,95,.45);list-style:none;display:none}
+.menu.open{display:block}
+.menu li{padding:10px 12px;font-size:13.5px;cursor:pointer}
+.menu li[aria-selected=true],.menu li:hover{background:var(--cyan-soft)}
+.errs{list-style:none}
+.errs li{font-size:13px;color:var(--amber);border-left:2px solid var(--amber);padding:3px 8px;background:var(--amber-soft);margin-bottom:4px}
+.drawer .foot{display:flex;gap:8px;padding:12px 18px;border-top:1px solid var(--hair-2)}
+.drawer .foot .btn{flex:1}
+.toast{position:fixed;left:50%;bottom:18px;translate:-50% 150%;z-index:60;display:flex;align-items:center;gap:14px;padding:12px 14px 12px 16px;min-width:300px;max-width:calc(100vw - 24px);background:rgba(255,255,255,.95);transition:translate .4s var(--snap)}
+.toast.on{translate:-50% 0}
+.toast p{font-size:13.5px;flex:1}
+.toast .mono{color:var(--cyan);display:block;margin-bottom:2px}
+.toast button{font-size:13px;font-weight:500;color:var(--cyan);padding:6px 8px}
+
+@media (max-width:1180px){.page{grid-template-columns:minmax(0,1fr) 340px}.colh,.ch{grid-template-columns:40px minmax(0,1.5fr) minmax(0,1fr) 92px 110px}.colh .c-l,.ch .lc{display:none}}
+@media (max-width:980px){
+  .page{height:auto;max-height:none;min-height:0;grid-template-columns:minmax(0,1fr);grid-template-rows:auto;grid-template-areas:"top" "head" "rack" "recv";padding:10px 12px 18px;gap:10px}
+  .top{flex-wrap:wrap;padding:10px 12px;gap:8px 12px;height:auto}
+  .tabs{margin-left:0;order:3;width:100%;overflow-x:auto;scrollbar-width:none}
+  .tabs a{flex:none;padding:9px 10px;letter-spacing:.1em}
+  .loc{margin-left:0;gap:12px;flex-wrap:wrap;white-space:normal;order:4}
+  .head{grid-template-columns:minmax(0,1fr);gap:14px;padding:14px}
+  .big b{font-size:60px}
+  .hacts{flex-wrap:wrap}.hacts .btn{flex:1}
+  .colh{display:none}
+  .chs{overflow:visible}
+  .ch{grid-template-columns:24px minmax(0,1fr) auto;grid-template-areas:"no lb nw" "tr tr tr" "go go go";gap:8px 10px;padding:14px 12px}
+  .ch .no{grid-area:no}.ch .lb{grid-area:lb}.ch .nw{grid-area:nw}.ch .tr{grid-area:tr}.ch .go{grid-area:go;flex-direction:row;align-items:center;justify-content:space-between}
+  .ch .no{font-size:0}.ch .lc{display:none}
+  .ch .go .btn{flex:none}
+  .ch .nw b{font-size:38px}
+  .rack,.recv{overflow:visible}
+  .rbody{overflow:visible}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .trace .ln{stroke-dashoffset:0}
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="top glass brk">
+    <a class="crumb" href="../index.html">‹ Money Agent Studio · <b>Watchlist</b></a>
+    <div class="mark">
+      <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="9.5" fill="none" stroke="#1f2a33" stroke-width="1"/><circle cx="11" cy="11" r="4" fill="none" stroke="#0a9fc2" stroke-width="1.2"/><path d="M11 0v5M11 17v5M0 11h5M17 11h5" stroke="#1f2a33" stroke-width="1"/></svg>
+      <b>DEAL SCOUT</b>
+    </div>
+    <nav class="tabs" aria-label="Deal Scout" data-component="tabs">
+      <a href="property-scan.html">Property</a>
+      <a href="deals-scan.html">Deals</a>
+      <a href="pipeline.html">Pipeline</a>
+      <a href="calendar.html">Calendar</a>
+      <a href="sources.html">Sources</a>
+    </nav>
+    <div class="loc">
+      <div><div class="k">Zip</div><div class="v">44105</div></div>
+      <div><div class="k">Area</div><div class="v">Cleveland · Cuyahoga County, OH</div></div>
+    </div>
+  </header>
+
+  <section class="head glass brk" aria-label="What is new">
+    <div class="big"><b id="totNew">0</b><p><em>new since your last look</em><br>across <em id="totW">7</em> saved searches · <em id="totOn">6</em> listening</p></div>
+    <div class="meter" aria-hidden="true">
+      <div class="row"><span class="mono">Rack scan</span><span class="mono" id="scanState">Last full check · 4 min ago</span></div>
+      <div class="rule" id="rule"><span class="cur" id="cur"></span></div>
+      <div class="row"><span class="mono">Channel 01</span><span class="samp">Sample watches</span><span class="mono" id="lastCh">Channel 07</span></div>
+    </div>
+    <div class="hacts">
+      <button class="btn pri" id="checkAll" data-standout="rack-scan">Check all now</button>
+      <button class="btn" id="openAdd">+ Add a watch</button>
+    </div>
+  </section>
+
+  <section class="rack glass brk" aria-label="Saved searches">
+    <div class="phead"><h2><i>01</i>Channels</h2><span class="mono">Tap one to tune in</span></div>
+    <div class="colh" aria-hidden="true"><span>Ch</span><span>Watching</span><span>Last 14 checks</span><span class="c-l">Last checked</span><span style="text-align:right">New</span><span></span></div>
+    <ul class="chs" id="chs"><span class="scanbar" id="scanbar"></span></ul>
+  </section>
+
+  <aside class="recv glass brk" aria-label="Tuned channel" aria-live="polite">
+    <div class="phead"><h2><i>02</i>Receiver</h2><span class="mono" id="rCh">Channel 01</span></div>
+    <div class="rbody" id="rbody"></div>
+  </aside>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer glass brk" id="drawer" role="dialog" aria-modal="true" aria-labelledby="dT" aria-hidden="true" data-component="vaul-drawer">
+  <div class="phead"><h2 id="dT"><i>+</i>Add a watch</h2><button class="btn" id="closeAdd" style="height:32px">Close</button></div>
+  <div class="body">
+    <div><span class="mono">Which app</span>
+      <div class="tg" role="group" aria-label="Which app" data-component="toggle-group" id="nApp" style="margin-top:6px"><button aria-pressed="true" data-a="property">Property</button><button aria-pressed="false" data-a="deals">Deals</button></div></div>
+    <div><label class="mono" for="nZip">Zip</label><div class="inp"><input id="nZip" value="44105" inputmode="numeric"></div></div>
+    <div><span class="mono" id="nCatL">Kind</span>
+      <div class="dd" data-component="dropdown" style="margin-top:6px"><button id="nCat" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="nCatL nCat"><span id="nCatT">Land bank property</span></button><ul class="menu" id="nMenu" role="listbox"></ul></div></div>
+    <div><label class="mono" for="nQ">Look for (optional)</label><div class="inp"><input id="nQ" placeholder="e.g. under $10,000, trailer, 3 bed"></div></div>
+    <div><label class="mono" for="nLabel">Call it</label><div class="inp"><input id="nLabel" placeholder="e.g. Land bank houses in 44105"></div></div>
+    <div><span class="mono">Tell me by</span>
+      <div class="tg" role="group" aria-label="Tell me by" data-component="toggle-group" id="nAlert" style="margin-top:6px"><button aria-pressed="false" data-v="app">In Deal Scout</button><button aria-pressed="true" data-v="push">Phone push</button><button aria-pressed="false" data-v="email">Email digest</button></div></div>
+    <p class="note">The first look saves everything already listed as seen — you only hear about what shows up after today.</p>
+    <ul class="errs" id="errs"></ul>
+  </div>
+  <div class="foot"><button class="btn" id="cancelAdd">Cancel</button><button class="btn pri" id="saveAdd">Start watching</button></div>
+</aside>
+<div class="toast glass brk" id="toast" role="status" data-component="sonner"><p><span class="mono" id="tK">Saved</span><span id="tMsg"></span></p><button id="tUndo">Undo</button></div>
+
+<script>
+(function(){
+var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+var CAT={"land-bank":"Land bank property","sheriff-sale":"Sheriff sale","tax-deed":"Tax deed sale","tax-lien":"Delinquent tax sale (lien)","pre-foreclosure":"Pre-foreclosure","probate":"Probate","bank-owned":"Bank seized (REO)","gov-owned":"Government seized / owned","motivated-seller":"Motivated seller","cashflowing":"Cashflowing rental","fix-and-flip":"Fix and flip",
+ "free":"Free stuff","gov-surplus":"Government surplus","equipment":"Trucks & heavy equipment","vehicles":"Cars & salvage","liquidation":"Liquidation & returns","estate":"Estate sales & auctions","storage":"Storage auctions","marketplace":"Underpriced listings","clearance":"Clearance & price errors"};
+var PCAT=["land-bank","sheriff-sale","tax-deed","tax-lien","pre-foreclosure","probate","bank-owned","gov-owned","motivated-seller","cashflowing","fix-and-flip"],DCAT=["free","gov-surplus","equipment","vehicles","liquidation","estate","storage","marketplace","clearance"];
+var ALERT={app:'In Deal Scout',push:'Phone push',email:'Email digest'};
+var W=[
+ {label:'Land bank houses under $10k',app:'property',zip:'44105',q:'under $10,000',category:'land-bank',newCount:3,checked:4,created:'Dec 12',alert:'push',seen:41,hist:[0,1,0,0,2,0,1,0,0,1,0,0,2,3],
+  items:[['3417 E 116th St','$4,500','3 bd · 1 ba · 1,240 sqft',1],['3920 E 131st St','$6,000','2 bd · 1 ba · 1,010 sqft',1],['11602 Benham Ave','$8,500','3 bd · 1.5 ba',1],['3561 E 147th St','$7,900','2 bd · 1 ba',0]]},
+ {label:'Sheriff sales in 44105',app:'property',zip:'44105',q:'',category:'sheriff-sale',newCount:1,checked:4,created:'Dec 12',alert:'push',seen:18,hist:[1,0,0,3,0,0,1,0,0,2,0,0,0,1],
+  items:[['9811 Parkgate Ave','$22,000','4 bd · 1.5 ba · auction Jan 14',1],['4114 E 144th St','$31,000','3 bd · 1 ba · auction Jan 11',0]]},
+ {label:'Tax deeds, Shaker side',app:'property',zip:'44120',q:'',category:'tax-deed',newCount:0,checked:4,created:'Dec 19',alert:'email',seen:7,hist:[0,0,0,1,0,0,0,0,0,0,1,0,0,0],
+  items:[['3290 Ludlow Rd','$11,400','3 bd · 1 ba · forfeited land',0]]},
+ {label:'Trailers to flip',app:'deals',zip:'44105',q:'trailer',category:'equipment',newCount:2,checked:4,created:'Dec 20',alert:'push',seen:26,hist:[0,2,1,0,0,1,3,0,1,0,0,2,0,2],
+  items:[['2016 Utility dry-van trailer','$5,000','GSA surplus · sells around $20,000',1],['2009 Great Dane reefer trailer','$3,800','GovDeals · Akron',1],['2012 Wabash 53 ft van','$6,250','Ritchie Bros · Columbus',0]]},
+ {label:'County surplus trucks',app:'deals',zip:'44105',q:'truck',category:'gov-surplus',newCount:5,checked:4,created:'Dec 9',alert:'app',seen:63,hist:[2,1,3,0,2,4,1,0,3,2,1,0,4,5],
+  items:[['2014 Ford F-250','$3,100','GSA surplus · closes Jan 28',1],['2011 International dump truck','$8,900','Public Surplus · Cuyahoga',1],['2015 Chevy Express van','$2,450','GovDeals · Parma',1],['2013 Ford F-350 plow','$6,700','Municibid · Lakewood',1],['2017 Ford Transit','$4,200','GSA surplus',1]]},
+ {label:'Free stuff to flip, 25 mi',app:'deals',zip:'44105',q:'',category:'free',newCount:7,checked:4,created:'Dec 3',alert:'push',seen:212,hist:[5,8,3,6,9,4,7,5,6,10,4,3,8,7],
+  items:[['Solid oak dresser','Free','Craigslist free · Garfield Hts',1],['Snapper riding mower (runs)','Free','Facebook Marketplace free',1],['Pallet of floor tile','Free','Craigslist free · Maple Hts',1]]},
+ {label:'Pre-foreclosures, 44102',app:'property',zip:'44102',q:'',category:'pre-foreclosure',newCount:0,checked:4,created:'Nov 30',alert:'email',seen:34,hist:[1,0,0,0,1,0,0,2,0,0,0,1,0,0],paused:true,
+  items:[['3204 W 84th St','—','Notice of default filed Dec 2',0]]}];
+W.forEach(function(w,i){w.id='w'+i;w.paused=!!w.paused;w.ago=w.checked;});
+var sel=W[4];
+
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');}
+function pad(n){return String(n).padStart(2,'0');}
+function ago(m){return m===0?'just now':m<60?m+' min ago':Math.round(m/60)+' h ago';}
+function trace(h){var mx=Math.max(4,Math.max.apply(null,h)),w=200,hh=40,st=w/(h.length-1),pts=h.map(function(v,i){return [i*st,hh-v/mx*(hh-4)];});
+  var d='M'+pts.map(function(p){return p[0].toFixed(1)+' '+p[1].toFixed(1);}).join(' L');
+  var area=d+' L'+w+' '+hh+' L0 '+hh+' Z';
+  return '<svg class="trace" viewBox="0 -4 200 48" preserveAspectRatio="none" aria-label="New finds per check, last 14 checks: '+h.join(', ')+'"><line class="base" x1="0" y1="40" x2="200" y2="40"/><path class="ar" d="'+area+'"/><path class="ln" d="'+d+'" vector-effect="non-scaling-stroke"/>'+
+    pts.map(function(p,i){return h[i]?'<rect class="'+(i===h.length-1?'last':'pk')+'" x="'+(p[0]-1.5).toFixed(1)+'" y="'+(p[1]-1.5).toFixed(1)+'" width="3" height="3"/>':'';}).join('')+'</svg>';}
+var chs=document.getElementById('chs');
+function rowHtml(w,i){return '<li class="ch'+(w.paused?' paused':'')+(w.newCount&&!w.paused?' hot':'')+'" data-id="'+w.id+'" tabindex="0" role="button" aria-current="'+(w===sel)+'" aria-label="'+esc(w.label)+', '+w.newCount+' new">'+
+  '<span class="rowsweep"></span>'+
+  '<span class="no"><i></i>'+pad(i+1)+'</span>'+
+  '<span class="lb"><b>'+esc(w.label)+'</b><span><em>'+(w.app==='property'?'PROPERTY':'DEALS')+'</em>'+esc(CAT[w.category])+' · '+w.zip+(w.q?' · “'+esc(w.q)+'”':'')+'</span></span>'+
+  '<span class="tr">'+trace(w.hist)+'</span>'+
+  '<span class="lc"><b>'+(w.paused?'Paused':ago(w.ago))+'</b>'+ALERT[w.alert]+'</span>'+
+  '<span class="nw"><b data-n="'+w.id+'">'+w.newCount+'</b><span>'+(w.paused?'PAUSED':w.newCount?'NEW':'NOTHING NEW')+'</span></span>'+
+  '<span class="go"><button class="btn ck"'+(w.paused?' disabled':'')+'>Check now</button><small>since '+w.created+'</small></span></li>';}
+function render(){var sb=document.getElementById('scanbar');chs.innerHTML=W.map(rowHtml).join('');chs.appendChild(sb);
+  [].slice.call(chs.querySelectorAll('.ch')).forEach(function(li){var w=byId(li.dataset.id);
+    li.onclick=function(e){if(e.target.closest('.ck')){checkOne(w,li);return;}tune(w);};
+    li.onkeydown=function(e){if(e.key==='Enter'&&e.target===li)tune(w);};});
+  totals();}
+function byId(id){return W.filter(function(w){return w.id===id;})[0];}
+function totals(){var n=0,on=0;W.forEach(function(w){if(!w.paused){n+=w.newCount;on++;}});document.getElementById('totW').textContent=W.length;document.getElementById('totOn').textContent=on;
+  document.getElementById('totNew').textContent=n;document.getElementById('lastCh').textContent='Channel '+pad(W.length);
+  var rule=document.getElementById('rule'),cur=document.getElementById('cur');rule.innerHTML='';
+  W.forEach(function(w,i){var t=document.createElement('i');t.style.left=(W.length>1?i/(W.length-1)*100:0)+'%';if(w.newCount&&!w.paused){t.style.background='var(--amber)';t.style.top='3px';t.style.bottom='3px';}rule.appendChild(t);});rule.appendChild(cur);}
+
+function roll(el,to){if(reduce){el.textContent=to;return;}var n=0,iv=setInterval(function(){n++;el.textContent=n<8?Math.floor(Math.random()*10):to;if(n>=8)clearInterval(iv);},45);}
+function checkOne(w,li,silent,cb){if(w.paused){if(cb)cb();return;}li=li||chs.querySelector('[data-id="'+w.id+'"]');li.classList.remove('checking');void li.offsetWidth;li.classList.add('checking');
+  setTimeout(function(){var found=(w.id==='w2'&&!w._c)?1:0;w._c=1;w.newCount+=found;w.ago=0;w.hist=w.hist.slice(1).concat([found]);
+    if(found)w.items.unshift(['3376 Ludlow Rd','$9,200','2 bd · 1 ba · forfeited land',1]);
+    var i=W.indexOf(w);li.outerHTML=rowHtml(w,i);render();roll(chs.querySelector('[data-n="'+w.id+'"]'),w.newCount);
+    if(w===sel)tune(w);if(!silent)toast('Checked',w.label+' — '+(found?found+' new since your last look.':'nothing new. '+w.seen+' listings already seen.'),null);if(cb)cb(found);},reduce?0:900);}
+
+/* check all: scan bar walks down the rack */
+document.getElementById('checkAll').onclick=function(){var btn=this;btn.disabled=true;btn.textContent='Checking…';var sb=document.getElementById('scanbar'),cur=document.getElementById('cur'),i=0,tot=0;
+  document.getElementById('scanState').textContent='Scanning…';cur.style.opacity=1;
+  function step(){if(i>=W.length){sb.style.opacity=0;cur.style.opacity=0;btn.disabled=false;btn.textContent='Check all now';
+      document.getElementById('scanState').textContent='Last full check · just now';toast('Rack checked',W.filter(function(w){return !w.paused;}).length+' searches checked — '+(tot?tot+' new found.':'nothing new since your last look.'),null);return;}
+    var w=W[i],li=chs.querySelector('[data-id="'+w.id+'"]');sb.style.opacity=1;sb.style.top=(li.offsetTop+li.offsetHeight-1)+'px';
+    cur.style.left=(W.length>1?i/(W.length-1)*100:0)+'%';
+    if(li.scrollIntoView&&chs.scrollHeight>chs.clientHeight)li.scrollIntoView({block:'nearest'});
+    var idx=i;i++;checkOne(w,li,true,function(f){tot+=f||0;setTimeout(step,reduce?0:120);});}
+  step();};
+
+/* receiver */
+var rb=document.getElementById('rbody');
+function tune(w){sel=w;[].slice.call(chs.querySelectorAll('.ch')).forEach(function(li){li.setAttribute('aria-current',li.dataset.id===w.id?'true':'false');});
+  var i=W.indexOf(w);document.getElementById('rCh').textContent='Channel '+pad(i+1);
+  rb.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span class="mono" style="color:'+(w.newCount?'var(--amber)':'var(--silver)')+'">'+(w.paused?'PAUSED':w.newCount+' NEW SINCE YOUR LAST LOOK')+'</span><span class="samp">Sample listings</span></div>'+
+    '<h3>'+esc(w.label)+'<small>'+(w.app==='property'?'Property':'Deals')+' · '+esc(CAT[w.category])+'</small></h3>'+
+    '<div class="facts"><div><span class="mono">Zip</span><b>'+w.zip+'</b></div><div><span class="mono">Look for</span><b>'+(w.q?esc(w.q):'Anything')+'</b></div><div><span class="mono">Seen</span><b>'+w.seen+'</b></div></div>'+
+    '<ul class="found">'+w.items.map(function(it,j){return '<li class="'+(it[3]?'':'seen')+'"><b>'+esc(it[0])+'</b><span class="p">'+it[1]+'</span><span>'+esc(it[2])+'</span><span class="nb">'+(it[3]?'NEW':'SEEN')+'</span>'+
+      '<a href="'+(w.app==='property'?'deal-dossier.html':'deal-flip.html')+'" style="grid-column:1/-1">'+(w.app==='property'?'Open the dossier →':'Open the flip sheet →')+'</a></li>';}).join('')+'</ul>'+
+    '<div><span class="mono">Tell me by</span><div class="tg" role="group" aria-label="Tell me by" data-component="toggle-group" id="rAlert" style="margin-top:6px">'+
+      ['app','push','email'].map(function(k){return '<button aria-pressed="'+(w.alert===k)+'" data-v="'+k+'">'+ALERT[k]+'</button>';}).join('')+'</div>'+
+      '<p class="note" style="margin-top:6px">Checked every time you open Deal Scout, and when you press Check now.</p></div>'+
+    '<div class="acts"><button class="btn pri" id="mSeen"'+(w.newCount?'':' disabled')+'>Mark all seen</button><button class="btn" id="mPause">'+(w.paused?'Resume watching':'Pause this watch')+'</button>'+
+    '<a class="btn" href="'+(w.app==='property'?'property-scan.html':'deals-scan.html')+'">Open the search</a><button class="btn" id="mDel">Stop watching</button></div>';
+  [].slice.call(rb.querySelectorAll('#rAlert button')).forEach(function(b){b.onclick=function(){var was=w.alert;w.alert=b.dataset.v;tune(w);render();
+    toast('Alerts changed',w.label+' now tells you by '+ALERT[w.alert].toLowerCase()+'.',function(){w.alert=was;tune(w);render();});};});
+  document.getElementById('mSeen').onclick=function(){var was=w.newCount,items=w.items.map(function(x){return x[3];});w.seen+=w.newCount;w.newCount=0;w.items.forEach(function(x){x[3]=0;});render();tune(w);
+    toast('Marked seen',was+' listing'+(was===1?'':'s')+' moved to seen.',function(){w.newCount=was;w.seen-=was;w.items.forEach(function(x,j){x[3]=items[j];});render();tune(w);});};
+  document.getElementById('mPause').onclick=function(){w.paused=!w.paused;render();tune(w);toast(w.paused?'Paused':'Listening',w.paused?w.label+' is not checked until you resume it.':w.label+' is checked again.',function(){w.paused=!w.paused;render();tune(w);});};
+  document.getElementById('mDel').onclick=function(){var at=W.indexOf(w);W.splice(at,1);render();tune(W[Math.min(at,W.length-1)]||W[0]);
+    toast('Stopped watching',w.label+'.',function(){W.splice(at,0,w);render();tune(w);});};}
+
+/* toast */
+var tEl=document.getElementById('toast'),tT,undoFn=null;
+function toast(k,m,u){document.getElementById('tK').textContent=k;document.getElementById('tMsg').textContent=m;undoFn=u;document.getElementById('tUndo').style.display=u?'':'none';
+  tEl.classList.add('on');clearTimeout(tT);tT=setTimeout(function(){tEl.classList.remove('on');},5200);}
+document.getElementById('tUndo').onclick=function(){if(undoFn)undoFn();undoFn=null;tEl.classList.remove('on');};
+
+/* add a watch */
+var dr=document.getElementById('drawer'),scrim=document.getElementById('scrim'),lf,nApp='property',nCat='land-bank',nAlert='push';
+function openD(){lf=document.activeElement;dr.classList.add('on');scrim.classList.add('on');dr.setAttribute('aria-hidden','false');setTimeout(function(){document.getElementById('nZip').focus();},60);}
+function closeD(){dr.classList.remove('on');scrim.classList.remove('on');dr.setAttribute('aria-hidden','true');menu.classList.remove('open');if(lf)lf.focus();}
+document.getElementById('openAdd').onclick=openD;document.getElementById('closeAdd').onclick=closeD;document.getElementById('cancelAdd').onclick=closeD;scrim.onclick=closeD;
+document.addEventListener('keydown',function(e){if(e.key==='Escape'){if(menu.classList.contains('open')){menu.classList.remove('open');catBtn.setAttribute('aria-expanded','false');}else if(dr.classList.contains('on'))closeD();}});
+function tgl(id,fn){[].slice.call(document.querySelectorAll('#'+id+' button')).forEach(function(b){b.onclick=function(){[].slice.call(document.querySelectorAll('#'+id+' button')).forEach(function(o){o.setAttribute('aria-pressed',o===b?'true':'false');});fn(b);};});}
+var menu=document.getElementById('nMenu'),catBtn=document.getElementById('nCat');
+function buildMenu(){var l=nApp==='property'?PCAT:DCAT;menu.innerHTML=l.map(function(c){return '<li role="option" data-c="'+c+'" aria-selected="'+(c===nCat)+'">'+esc(CAT[c])+'</li>';}).join('');
+  [].slice.call(menu.children).forEach(function(li){li.onclick=function(){nCat=li.dataset.c;document.getElementById('nCatT').textContent=CAT[nCat];menu.classList.remove('open');catBtn.setAttribute('aria-expanded','false');catBtn.focus();};});}
+catBtn.onclick=function(e){e.stopPropagation();buildMenu();var o=menu.classList.toggle('open');catBtn.setAttribute('aria-expanded',o);};
+document.addEventListener('click',function(e){if(!e.target.closest('.dd')){menu.classList.remove('open');catBtn.setAttribute('aria-expanded','false');}});
+tgl('nApp',function(b){nApp=b.dataset.a;nCat=nApp==='property'?'land-bank':'gov-surplus';document.getElementById('nCatT').textContent=CAT[nCat];});
+tgl('nAlert',function(b){nAlert=b.dataset.v;});
+document.getElementById('saveAdd').onclick=function(){var z=document.getElementById('nZip').value.trim(),q=document.getElementById('nQ').value.trim(),lab=document.getElementById('nLabel').value.trim(),err=[];
+  if(!/^\d{5}(-\d{4})?$/.test(z))err.push('A zip is five digits, like 44105.');
+  var label=lab||(CAT[nCat]+' in '+z+(q?' · '+q:''));
+  if(W.some(function(w){return w.app===nApp&&w.zip===z.slice(0,5)&&w.category===nCat&&w.q.toLowerCase()===q.toLowerCase();}))err.push('You already watch that search.');
+  document.getElementById('errs').innerHTML=err.map(function(x){return '<li>'+esc(x)+'</li>';}).join('');if(err.length)return;
+  var w={id:'n'+Date.now(),label:label,app:nApp,zip:z.slice(0,5),q:q,category:nCat,newCount:0,checked:0,ago:0,created:'Dec 27',alert:nAlert,seen:12,hist:[0,0,0,0,0,0,0,0,0,0,0,0,0,0],paused:false,items:[]};
+  W.unshift(w);closeD();render();tune(w);var li=chs.querySelector('[data-id="'+w.id+'"]');li.classList.add('checking');
+  toast('Watching',label+' — first look saved 12 listings as seen. You hear about anything newer by '+ALERT[nAlert].toLowerCase()+'.',function(){W=W.filter(function(x){return x!==w;});render();tune(W[0]);});
+  ['nQ','nLabel'].forEach(function(i){document.getElementById(i).value='';});};
+
+render();tune(sel);
+/* opening count-up */
+(function(){var el=document.getElementById('totNew'),to=+el.textContent;if(reduce)return;var t0=null;el.textContent='0';
+  function f(t){if(!t0)t0=t;var p=Math.min(1,(t-t0)/900);el.textContent=Math.round(to*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(f);}setTimeout(function(){requestAnimationFrame(f);},300);})();
+})();
+</script>
+</body>
+</html>

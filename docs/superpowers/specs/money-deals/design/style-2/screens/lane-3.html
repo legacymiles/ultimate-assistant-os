@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deal Scout · Property · 44105 · Day-Glo Yard Sale</title>
+<meta name="mockup-label" content="Bold · Day-Glo Yard Sale">
+<meta name="mockup-reading" content="A Saturday-morning garage sale gone pop-art: every deal is a neon price sticker you peel back to see what it is really worth.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Permanent+Marker&family=Rubik+Mono+One&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+@property --k { syntax: '<number>'; inherits: true; initial-value: 2; }
+
+:root{
+  --sky:#6CCBFF;      /* ground */
+  --ink:#14112B;      /* ink, every line and word */
+  --pink:#FF2E93;     /* hot pink sticker */
+  --yellow:#FFE600;   /* safety yellow */
+  --green:#3DFF6E;    /* electric green */
+  --paper:#FFF8E7;    /* price-tag stock */
+  --card:#D49B5C;     /* cardboard */
+  --bubble:#FFB3DA;   /* bubblegum */
+  --shadow:6px 6px 0 var(--ink);
+  --shadow-lg:10px 10px 0 var(--ink);
+  --spring:cubic-bezier(.34,1.56,.64,1);
+  --disp:"Bagel Fat One", "Arial Black", system-ui, sans-serif;
+  --mono:"Rubik Mono One", "Arial Black", system-ui, sans-serif;
+  --body:"Space Grotesk", system-ui, sans-serif;
+  --hand:"Permanent Marker", "Comic Sans MS", cursive;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  background-color:var(--sky);
+  background-image:radial-gradient(rgba(20,17,43,.13) 1.3px, transparent 1.7px);
+  background-size:16px 16px;
+  color:var(--ink); font-family:var(--body); font-size:17px; line-height:1.5;
+  overflow-x:hidden; font-variant-numeric:tabular-nums;
+}
+/* risograph grain */
+body::after{
+  content:""; position:fixed; inset:0; pointer-events:none; z-index:50; opacity:.22; mix-blend-mode:multiply;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .08  0 0 0 0 .07  0 0 0 0 .17  0 0 0 .55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+a{color:inherit}
+:focus-visible{outline:4px solid var(--ink); outline-offset:4px; box-shadow:0 0 0 9px var(--yellow)}
+.skip{position:absolute; left:12px; top:-60px; background:var(--yellow); padding:10px 14px; border:3px solid var(--ink); font-weight:700; z-index:60}
+.skip:focus{top:12px}
+.wrap{max-width:1320px; margin:0 auto; padding:0 clamp(16px,4vw,56px)}
+
+/* ---------- buttons: chunky push buttons that press down ---------- */
+.btn{
+  font:700 18px/1 var(--body); letter-spacing:-.01em; color:var(--ink); cursor:pointer;
+  background:var(--yellow); border:3px solid var(--ink); border-radius:999px;
+  padding:16px 26px; box-shadow:var(--shadow); text-decoration:none; display:inline-flex; align-items:center; gap:10px;
+  transition:transform .18s var(--spring), box-shadow .18s var(--spring), background .2s;
+}
+.btn:hover{transform:translate(-2px,-3px) rotate(-1.5deg); box-shadow:9px 10px 0 var(--ink)}
+.btn:active{transform:translate(5px,5px); box-shadow:1px 1px 0 var(--ink)}
+.btn.pink{background:var(--pink)}
+.btn.green{background:var(--green)}
+.btn.paper{background:var(--paper)}
+.btn .arw{display:inline-block; transition:transform .25s var(--spring)}
+.btn:hover .arw{transform:translateX(5px) rotate(-10deg)}
+
+/* ---------- top bar ---------- */
+.top{display:flex; align-items:center; justify-content:space-between; gap:16px; padding:22px 0 8px; flex-wrap:wrap}
+.brand{display:flex; align-items:center; gap:14px; text-decoration:none}
+.brand-dot{
+  width:64px; height:64px; border-radius:50%; background:var(--pink); border:3px solid var(--ink); box-shadow:4px 4px 0 var(--ink);
+  display:grid; place-items:center; font:20px/1 var(--disp); transform:rotate(-12deg);
+}
+.brand b{font:28px/1 var(--disp); letter-spacing:-.01em; display:block}
+.brand small{font:600 13px/1.2 var(--body); display:block; margin-top:4px}
+.pulls{display:flex; gap:10px; margin:0; padding:0; list-style:none}
+.pulls a{
+  position:relative; display:block; text-decoration:none; font:700 15px/1 var(--body);
+  background:var(--paper); border:3px solid var(--ink); padding:12px 18px 12px 30px; border-radius:6px 14px 14px 6px;
+  box-shadow:4px 4px 0 var(--ink); transition:transform .2s var(--spring);
+}
+.pulls a::before{content:""; position:absolute; left:10px; top:50%; width:10px; height:10px; margin-top:-5px; border-radius:50%; background:var(--sky); border:2px solid var(--ink)}
+.pulls a:hover{transform:translateY(4px) rotate(2deg)}
+.pulls a[aria-current="page"]{background:var(--green)}
+
+/* ---------- hero ---------- */
+.hero{display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:clamp(28px,4vw,64px); align-items:start; padding:clamp(28px,5vw,64px) 0 clamp(40px,6vw,90px)}
+.kicker{font:15px/1.2 var(--hand); display:inline-block; background:var(--bubble); border:3px solid var(--ink); padding:6px 14px; transform:rotate(-2deg); margin:0 0 18px}
+h1{
+  font:clamp(46px,7.2vw,112px)/.92 var(--disp); letter-spacing:-.02em; margin:0 0 20px;
+  text-shadow:5px 5px 0 var(--pink);
+}
+h1 .w{display:inline-block; transform-origin:50% 100%}
+h1:hover .w{animation:bob .9s var(--spring) both; animation-delay:calc(var(--i) * 45ms)}
+h1 .zip{background:var(--yellow); padding:0 .14em; border:4px solid var(--ink); border-radius:.18em; text-shadow:none; box-shadow:6px 6px 0 var(--ink); animation:idlebob 4.8s ease-in-out infinite}
+@keyframes bob{0%{transform:rotate(0)}25%{transform:rotate(-7deg) translateY(-6px)}50%{transform:rotate(5deg)}75%{transform:rotate(-2deg)}100%{transform:rotate(0)}}
+@keyframes idlebob{0%,82%,100%{transform:rotate(0)}86%{transform:rotate(-5deg) translateY(-4px)}91%{transform:rotate(4deg)}95%{transform:rotate(-1.5deg)}}
+.lede{font-size:clamp(17px,1.5vw,20px); max-width:34em; margin:0 0 30px; font-weight:500}
+
+/* cardboard sign with the zip */
+.sign{
+  position:relative; background:var(--card); border:3px solid var(--ink); box-shadow:var(--shadow-lg);
+  padding:26px 26px 24px; transform:rotate(-1.5deg); max-width:560px;
+  background-image:repeating-linear-gradient(90deg, rgba(20,17,43,.07) 0 2px, transparent 2px 9px);
+}
+.sign::before,.sign::after{ /* masking tape */
+  content:""; position:absolute; width:96px; height:28px; background:rgba(255,248,231,.85); border:2px solid rgba(20,17,43,.35); top:-14px;
+}
+.sign::before{left:-18px; transform:rotate(-24deg)}
+.sign::after{right:-18px; transform:rotate(20deg)}
+.sign label{font:22px/1 var(--hand); display:block; margin-bottom:6px}
+.sign .row{display:flex; gap:14px; align-items:center; flex-wrap:wrap}
+.zipin{
+  font:clamp(54px,7vw,84px)/1 var(--hand); color:var(--ink); background:transparent; border:0; border-bottom:4px dashed var(--ink);
+  width:4.2em; padding:0 0 4px; letter-spacing:.04em;
+}
+.zipin:focus-visible{outline:4px solid var(--ink); outline-offset:6px}
+.sign .where{font:600 15px/1.35 var(--body); margin:10px 0 18px}
+
+/* cash register */
+.register{position:relative; transform:rotate(1.2deg); margin-top:8px}
+.reg-body{
+  background:var(--pink); border:3px solid var(--ink); border-radius:26px 26px 12px 12px; box-shadow:var(--shadow-lg);
+  padding:22px 22px 20px; position:relative; z-index:2;
+}
+.reg-top{display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px}
+.reg-top h2{font:22px/1 var(--disp); margin:0}
+.reg-top span{font:600 13px/1 var(--body); background:var(--paper); border:2px solid var(--ink); padding:6px 9px; border-radius:999px}
+.lcd{
+  background:#0E2A1A; color:var(--green); border:3px solid var(--ink); border-radius:10px; padding:14px 18px;
+  font:clamp(34px,4vw,52px)/1 var(--mono); letter-spacing:-.02em; display:flex; justify-content:space-between; align-items:baseline;
+  box-shadow:inset 0 0 0 3px #1d4a2f, inset 0 0 26px rgba(61,255,110,.25);
+}
+.lcd small{font:600 13px/1 var(--body); color:#B8FFCB}
+.keys{display:grid; grid-template-columns:repeat(5,1fr); gap:8px; margin:16px 0 0; padding:0; border:0}
+.keys legend{font:700 14px/1 var(--body); margin-bottom:10px; padding:0}
+.keys input{position:absolute; opacity:0; pointer-events:none}
+.keys label{
+  display:grid; place-items:center; min-height:58px; cursor:pointer; text-align:center;
+  background:var(--paper); border:3px solid var(--ink); border-radius:12px; box-shadow:0 6px 0 var(--ink);
+  font:15px/1 var(--mono); transition:transform .15s var(--spring), box-shadow .15s var(--spring), background .15s;
+}
+.keys label:hover{transform:translateY(-2px); box-shadow:0 8px 0 var(--ink)}
+.keys input:checked + label{background:var(--yellow); transform:translateY(5px); box-shadow:0 1px 0 var(--ink)}
+.keys input:focus-visible + label{outline:4px solid var(--ink); outline-offset:3px; box-shadow:0 0 0 9px var(--yellow)}
+.drawer{
+  position:relative; z-index:1; margin:-12px 18px 0; background:var(--paper); border:3px solid var(--ink); border-top:0;
+  border-radius:0 0 14px 14px; box-shadow:var(--shadow); padding:26px 18px 16px;
+  transform:translateY(0); transition:transform .5s var(--spring);
+}
+.drawer.kaching{animation:kaching .7s var(--spring)}
+@keyframes kaching{0%{transform:translateY(-40px)}60%{transform:translateY(8px)}100%{transform:translateY(0)}}
+.bills{display:flex; gap:6px; margin-bottom:12px}
+.bill{flex:1; height:30px; background:var(--green); border:2px solid var(--ink); border-radius:4px; display:grid; place-items:center; font:12px/1 var(--mono)}
+.drawer p{margin:0; font-weight:600}
+.drawer strong{font:22px/1.1 var(--disp); display:block; margin-bottom:4px}
+
+/* ---------- scoreboard: swing tickets on a string ---------- */
+.section-head{display:flex; flex-wrap:wrap; justify-content:space-between; align-items:end; gap:20px; margin-bottom:26px}
+h2.big{font:clamp(36px,4.6vw,68px)/.95 var(--disp); letter-spacing:-.015em; margin:0; text-shadow:4px 4px 0 var(--yellow)}
+.section-head p{margin:8px 0 0; max-width:36em; font-weight:500}
+.tabs{display:flex; gap:8px; background:var(--ink); padding:6px; border-radius:999px; box-shadow:5px 5px 0 var(--pink)}
+.tabs button{
+  font:700 15px/1 var(--body); border:0; border-radius:999px; padding:13px 18px; cursor:pointer; background:transparent; color:var(--paper);
+  transition:background .2s, color .2s, transform .2s var(--spring);
+}
+.tabs button:hover{transform:rotate(-3deg)}
+.tabs button[aria-selected="true"]{background:var(--yellow); color:var(--ink)}
+.facts{display:flex; flex-wrap:wrap; gap:12px; margin:0 0 22px; padding:0; list-style:none}
+.facts li{font:600 15px/1.2 var(--body); background:var(--paper); border:3px solid var(--ink); padding:9px 14px; border-radius:999px; box-shadow:3px 3px 0 var(--ink)}
+.facts b{font-family:var(--disp); font-weight:400}
+.line{
+  --row:288px;
+  display:grid; grid-template-columns:repeat(auto-fill,minmax(178px,1fr)); grid-auto-rows:var(--row); column-gap:14px; row-gap:0;
+  background-image:repeating-linear-gradient(180deg, transparent 0 16px, var(--ink) 16px 19px, transparent 19px var(--row));
+  padding:0 4px; margin:0; list-style:none;
+}
+.tag{
+  --r:0deg; position:relative; margin-top:44px; height:228px; transform-origin:50% -26px; rotate:var(--r);
+  animation:swing 5.5s ease-in-out infinite; animation-delay:calc(var(--n) * -.7s);
+}
+@keyframes swing{0%,100%{transform:rotate(-1.6deg)}50%{transform:rotate(1.6deg)}}
+.tag::before{ /* the loop of string */
+  content:""; position:absolute; left:50%; top:-30px; width:2px; height:34px; background:var(--ink); transform:translateX(-50%) rotate(8deg);
+}
+.tag-in{
+  height:100%; background:var(--paper); border:3px solid var(--ink); box-shadow:5px 5px 0 var(--ink);
+  clip-path:polygon(22% 0,78% 0,100% 13%,100% 100%,0 100%,0 13%); padding:34px 14px 14px; display:flex; flex-direction:column; gap:6px;
+  position:relative; transition:background .3s;
+}
+.tag-in::before{content:""; position:absolute; top:10px; left:50%; width:14px; height:14px; margin-left:-7px; border-radius:50%; background:var(--sky); border:3px solid var(--ink)}
+.tag h3{font:21px/1 var(--disp); margin:0; letter-spacing:-.01em}
+.tag .entry{font:700 16px/1.2 var(--body)}
+.meter{display:flex; align-items:center; gap:6px; font:600 13px/1 var(--body)}
+.meter i{display:inline-flex; gap:3px}
+.meter i b{width:11px; height:11px; border-radius:50%; border:2px solid var(--ink); display:block}
+.meter i b.on{background:var(--ink)}
+.meter.cap i b{border-radius:2px}
+.tag .mo{font:600 14px/1.2 var(--body); margin-top:auto}
+.tag .badge{
+  position:absolute; right:-6px; top:-14px; z-index:3; font:12px/1 var(--mono); padding:9px 9px; border:3px solid var(--ink); border-radius:999px;
+  transform:rotate(12deg); background:var(--yellow); display:none;
+}
+.tag.fits .tag-in{background:var(--green); box-shadow:5px 5px 0 var(--ink)}
+.tag.fits{filter:drop-shadow(0 0 16px rgba(61,255,110,.9))}
+.tag.fits .badge, .tag.stretch .badge{display:block}
+.tag.fits .badge{background:var(--paper)}
+.tag.stretch .tag-in{background:var(--yellow)}
+.tag .star{
+  position:absolute; left:-18px; top:-26px; z-index:3; width:86px; height:86px; rotate:-12deg; padding:0 12px; display:none; place-items:center; text-align:center;
+  background:var(--pink); font:10px/1.1 var(--mono); clip-path:polygon(50% 0,61% 14%,79% 7%,80% 26%,98% 31%,88% 48%,99% 64%,80% 70%,79% 91%,61% 85%,50% 100%,39% 85%,21% 91%,20% 70%,1% 64%,12% 48%,2% 31%,20% 26%,21% 7%,39% 14%);
+}
+.tag.top .star{display:grid}
+@keyframes spin{to{rotate:360deg}}
+.tag.drop{animation:dropin .8s var(--spring) both; animation-delay:calc(var(--o) * 40ms)}
+@keyframes dropin{0%{transform:translateY(-60px) rotate(-14deg); opacity:0}100%{transform:none; opacity:1}}
+
+/* ---------- sample listings: peelable stickers ---------- */
+.lots{display:flex; flex-direction:column; gap:clamp(40px,6vw,80px); margin-top:34px}
+.lot{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:clamp(24px,4vw,60px); align-items:center}
+.lot:nth-child(even) .stage{order:2}
+.stage{position:relative; min-height:360px; display:grid; place-items:center}
+.house{width:min(380px,92%); height:auto; filter:drop-shadow(8px 8px 0 var(--ink))}
+.peel{
+  --s:230; --S:calc(var(--s) * 1px);
+  --kk:clamp(1, var(--k), 2);
+  --c:calc(var(--kk) * var(--s) * 1px);
+  --d:calc((var(--kk) - 1) * var(--s) * 1px);
+  position:absolute; left:4%; top:0; width:var(--S); height:var(--S); rotate:-8deg;
+  transition:--k .75s var(--spring);
+}
+.peel.dragging{transition:none}
+.lot:nth-child(even) .peel{left:auto; right:4%; rotate:7deg}
+.under{
+  position:absolute; inset:0; border-radius:50%; background:var(--yellow); border:4px solid var(--ink);
+  background-image:radial-gradient(rgba(20,17,43,.14) 1.4px, transparent 1.8px); background-size:9px 9px;
+}
+.under .val{position:absolute; right:6%; bottom:13%; text-align:right; line-height:1}
+.under small{font:700 13px/1 var(--body); display:block; margin-bottom:4px}
+.under b{font:calc(var(--s) * .092px)/1 var(--disp); display:block}
+.under i{font:11px/1 var(--mono); font-style:normal; display:inline-block; margin-top:6px; background:var(--pink); padding:5px 6px; border:2px solid var(--ink)}
+.sticker{position:absolute; inset:0; padding:0; margin:0; border:0; background:none; cursor:grab; border-radius:50%; touch-action:none; -webkit-tap-highlight-color:transparent}
+.sticker:active{cursor:grabbing}
+.front{
+  position:absolute; inset:0; border-radius:50%; background:var(--c-bg,var(--pink)); border:4px solid var(--ink);
+  clip-path:polygon(0 0, var(--S) 0, var(--S) var(--d), var(--d) var(--S), 0 var(--S));
+  display:grid; place-items:center; text-align:center;
+  background-image:radial-gradient(circle at 30% 25%, rgba(255,255,255,.45), transparent 38%);
+}
+.front .ft{display:block; line-height:1}
+.front .ft small{font:calc(var(--s) * .055px)/1 var(--mono); display:block; margin-bottom:6px}
+.front .ft b{font:calc(var(--s) * .2px)/1 var(--disp); display:block; letter-spacing:-.02em}
+.front .ft em{font:600 calc(var(--s) * .06px)/1 var(--body); font-style:normal; display:block; margin-top:8px}
+.flapwrap{position:absolute; inset:0; overflow:hidden; border-radius:50%; filter:drop-shadow(-6px -5px 3px rgba(20,17,43,.35)); pointer-events:none}
+.flap{
+  position:absolute; left:0; top:0; width:var(--S); height:var(--S); border-radius:50%;
+  background:linear-gradient(135deg, #ffffff 0%, #E8E2D3 45%, #C9C2B2 100%); border:4px solid var(--ink);
+  transform-origin:0 0; transform:translate(var(--c), var(--c)) matrix(0,-1,-1,0,0,0);
+  clip-path:polygon(var(--S) var(--d), var(--S) var(--S), var(--d) var(--S));
+}
+.hint{position:absolute; right:-6px; bottom:-30px; font:18px/1 var(--hand); rotate:-6deg; background:var(--paper); border:2px solid var(--ink); padding:5px 10px; pointer-events:none}
+.peel.open .hint{opacity:0}
+.slip{
+  position:relative; background:var(--paper); border:3px solid var(--ink); box-shadow:var(--shadow-lg); padding:28px 28px 24px;
+  rotate:1deg;
+}
+.lot:nth-child(even) .slip{rotate:-1.2deg}
+.slip .type{display:inline-block; font:14px/1 var(--mono); padding:9px 12px; border:3px solid var(--ink); background:var(--c-bg,var(--pink)); margin-bottom:12px}
+.slip .sample{float:right; font:16px/1 var(--hand); rotate:4deg; border:2px dashed var(--ink); padding:5px 8px}
+.slip h3{font:clamp(28px,3vw,40px)/1 var(--disp); margin:0 0 6px; letter-spacing:-.01em}
+.slip .spec{font-weight:600; margin:0 0 16px}
+.ledger{display:grid; grid-template-columns:1fr auto; gap:6px 16px; margin:0 0 16px; padding:14px 0; border-top:3px dashed var(--ink); border-bottom:3px dashed var(--ink)}
+.ledger dt{font-weight:500}
+.ledger dd{margin:0; font-weight:700; text-align:right}
+.ledger .hl{font:22px/1 var(--disp)}
+.tape{
+  background:rgba(255,230,0,.75); border:2px solid rgba(20,17,43,.4); padding:10px 14px; font-weight:600; margin:0 -10px 18px; rotate:-.8deg;
+}
+.tape b{font-family:var(--hand); font-weight:400}
+.slip .acts{display:flex; gap:12px; flex-wrap:wrap; align-items:center}
+
+/* ---------- back of the yard: SOLD ticket + flyer ---------- */
+.yard{display:grid; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr); gap:clamp(28px,4vw,56px); align-items:start; padding:clamp(56px,8vw,110px) 0 40px}
+.ticket{
+  position:relative; display:grid; grid-template-columns:120px minmax(0,1fr); background:var(--yellow); border:3px solid var(--ink);
+  box-shadow:var(--shadow-lg); rotate:-1.4deg;
+}
+.stub{
+  border-right:4px dashed var(--ink); background:var(--pink); display:grid; place-items:center; padding:18px 0; position:relative;
+}
+.stub span{writing-mode:vertical-rl; transform:rotate(180deg); font:clamp(64px,6vw,96px)/1 var(--disp); letter-spacing:.02em}
+.stub::before,.stub::after{content:""; position:absolute; right:-17px; width:30px; height:30px; border-radius:50%; background:var(--sky); border:3px solid var(--ink)}
+.stub::before{top:-17px} .stub::after{bottom:-17px}
+.tk-body{padding:26px 28px 24px}
+.tk-body .eyebrow{font:13px/1 var(--mono); margin:0 0 10px}
+.tk-body h2{font:clamp(28px,3.2vw,44px)/1 var(--disp); margin:0 0 6px; letter-spacing:-.01em}
+.tk-body .src{font-weight:600; margin:0 0 14px}
+.trailer{width:100%; max-width:440px; height:auto; display:block; margin:0 0 14px}
+.math{list-style:none; margin:0 0 16px; padding:0; border-top:3px solid var(--ink)}
+.math li{display:flex; justify-content:space-between; gap:12px; padding:8px 0; border-bottom:2px dashed var(--ink); font-weight:600}
+.math li.total{font:24px/1.1 var(--disp); border-bottom:3px solid var(--ink)}
+.math li.go{animation:tick .5s var(--spring) both; animation-delay:calc(var(--i) * 140ms)}
+@keyframes tick{0%{transform:translateX(-14px); opacity:.2}100%{transform:none; opacity:1}}
+.grade{
+  position:absolute; right:-14px; top:-22px; width:96px; height:96px; border-radius:50%; background:var(--green); border:4px solid var(--ink);
+  display:grid; place-items:center; text-align:center; font:13px/1 var(--mono); rotate:14deg; box-shadow:4px 4px 0 var(--ink);
+}
+.grade b{font:40px/1 var(--disp); display:block}
+.tk-acts{display:flex; gap:12px; flex-wrap:wrap; align-items:center}
+.tk-acts .note{font:17px/1 var(--hand)}
+
+.flyer-wrap{position:relative; padding-top:18px}
+.pole{position:absolute; left:50%; top:-40px; bottom:-30px; width:64px; margin-left:-32px; background:#8B5A2B; border:3px solid var(--ink); z-index:0;
+  background-image:repeating-linear-gradient(180deg, rgba(20,17,43,.2) 0 3px, transparent 3px 26px)}
+.flyer{position:relative; z-index:1; background:var(--paper); border:3px solid var(--ink); box-shadow:var(--shadow-lg); rotate:1.8deg; padding:30px 22px 0}
+.pin{position:absolute; top:-14px; left:50%; width:28px; height:28px; margin-left:-14px; border-radius:50%; background:var(--pink); border:3px solid var(--ink); box-shadow:2px 3px 0 var(--ink)}
+.flyer .eyebrow{font:13px/1 var(--mono); margin:0 0 10px}
+.flyer h2{font:clamp(34px,3.8vw,54px)/.95 var(--disp); margin:0 0 10px}
+.flyer h2 em{font-style:normal; background:var(--green); padding:0 .1em; border:3px solid var(--ink)}
+.flyer p{margin:0 0 18px; font-weight:500}
+.flyer .acts{display:flex; gap:12px; flex-wrap:wrap; margin-bottom:22px}
+.tabsrow{display:flex; margin:0 -22px; border-top:3px dashed var(--ink); padding:0; list-style:none}
+.tabsrow li{flex:1; min-width:0; border-right:2px dashed var(--ink)}
+.tabsrow li:last-child{border-right:0}
+.tabsrow button{
+  width:100%; height:236px; border:0; background:transparent; cursor:pointer; color:var(--ink);
+  writing-mode:vertical-rl; font:700 14px/1.15 var(--body); text-align:left; padding:12px 4px;
+  transform-origin:50% 0; transition:transform .35s var(--spring), background .2s;
+}
+.tabsrow button:hover{transform:rotate(-4deg) translateY(4px); background:rgba(255,46,147,.14)}
+.tabsrow button[aria-pressed="true"]{transform:translateY(30px) rotate(6deg); background:var(--bubble)}
+.tabsrow button .ph{font:11px/1 var(--mono); display:block; margin-left:6px}
+.tabsrow .add button{background:var(--yellow); font-family:var(--hand); font-weight:400; font-size:18px}
+
+footer{padding:40px 0 60px; font-weight:600}
+footer .fine{display:inline-block; background:var(--paper); border:3px solid var(--ink); padding:10px 16px; rotate:-1deg}
+
+/* ---------- phone ---------- */
+@media (max-width:1060px){
+  .hero,.yard{grid-template-columns:1fr}
+  .flyer-wrap{max-width:620px}
+}
+@media (max-width:760px){
+  .lot{grid-template-columns:1fr}
+  .lot:nth-child(even) .stage{order:0}
+  .peel{--s:178}
+  .stage{min-height:300px}
+  .pulls{width:100%}
+  .pulls li{flex:1}
+  .pulls a{text-align:center; padding:12px 8px 12px 24px; font-size:14px}
+  .tabs{width:100%}
+  .tabs button{flex:1; padding:13px 6px; font-size:14px}
+  .line{--row:262px; grid-template-columns:repeat(2,minmax(0,1fr)); padding:0 12px}
+  main{overflow-x:clip}
+  .tag{height:206px; margin-top:42px}
+  .tag h3{font-size:18px}
+  .tag .entry{font-size:14px}
+  .ticket{grid-template-columns:1fr}
+  .stub{border-right:0; border-bottom:4px dashed var(--ink); padding:10px 0}
+  .stub span{writing-mode:horizontal-tb; transform:none; font-size:64px}
+  .stub::before,.stub::after{top:auto; right:auto; bottom:-17px}
+  .stub::before{left:-17px} .stub::after{right:-17px; left:auto}
+  .grade{width:80px; height:80px; right:-6px} .grade b{font-size:32px}
+  .tabsrow button{height:216px; font-size:13px; padding:10px 2px}
+  .keys{gap:6px} .keys label{font-size:12px; min-height:52px}
+  .sign::before{left:-6px} .sign::after{right:-6px}
+}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation:none !important; transition:none !important}
+  .peel{transition:none}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the deals</a>
+
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="#main" aria-label="Deal Scout, inside Money Agent Studio">
+      <span class="brand-dot" aria-hidden="true">$</span>
+      <span><b>Deal Scout</b><small>inside Money Agent Studio</small></span>
+    </a>
+    <nav aria-label="Deal Scout">
+      <ul class="pulls">
+        <li><a href="#main" aria-current="page">Property</a></li>
+        <li><a href="#deals">Deals</a></li>
+        <li><a href="#sources">Sources</a></li>
+      </ul>
+    </nav>
+  </header>
+</div>
+
+<main id="main" class="wrap">
+  <section class="hero" aria-labelledby="h1">
+    <div>
+      <p class="kicker">Saturday yard sale · Cuyahoga County</p>
+      <h1 id="h1"><span class="w" style="--i:0">Every</span> <span class="w" style="--i:1">house</span> <span class="w" style="--i:2">in</span> <span class="w zip" style="--i:3">44105</span> <span class="w" style="--i:4">has</span> <span class="w" style="--i:5">a</span> <span class="w" style="--i:6">price</span> <span class="w" style="--i:7">sticker.</span></h1>
+      <p class="lede">Cleveland houses the county lets go cheap. Peel a sticker back and see what the county says it is really worth.</p>
+
+      <form class="sign" id="zipform" onsubmit="return false">
+        <label for="zip">Zip code</label>
+        <div class="row">
+          <input class="zipin" id="zip" name="zip" inputmode="numeric" maxlength="5" value="44105" aria-describedby="where">
+          <button class="btn pink" type="submit" id="findbtn">Find deals in 44105 <span class="arw" aria-hidden="true">→</span></button>
+        </div>
+        <p class="where" id="where">Cleveland · Cuyahoga County, OH</p>
+      </form>
+    </div>
+
+    <div class="register" aria-labelledby="regh">
+      <div class="reg-body">
+        <div class="reg-top"><h2 id="regh">Cash I have</h2><span>press a key</span></div>
+        <div class="lcd" aria-live="polite"><span id="lcd">$5,000</span><small>in the drawer</small></div>
+        <fieldset class="keys" data-component="segmented-picker">
+          <legend>Pick how much cash you can put in</legend>
+          <input type="radio" name="cash" id="c1" value="1000"><label for="c1">$1K</label>
+          <input type="radio" name="cash" id="c5" value="5000" checked><label for="c5">$5K</label>
+          <input type="radio" name="cash" id="c15" value="15000"><label for="c15">$15K</label>
+          <input type="radio" name="cash" id="c50" value="50000"><label for="c50">$50K</label>
+          <input type="radio" name="cash" id="c120" value="120000"><label for="c120">$120K</label>
+        </fieldset>
+      </div>
+      <div class="drawer" id="drawer">
+        <div class="bills" aria-hidden="true"><span class="bill">$</span><span class="bill">$</span><span class="bill">$</span><span class="bill">$</span><span class="bill">$</span></div>
+        <strong id="ways">3 ways in</strong>
+        <p id="waylist">With $5,000 you can do: Tax lien, Land bank, Tax deed (stretch).</p>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="sbh" id="scoreboard">
+    <div class="section-head">
+      <div>
+        <h2 class="big" id="sbh">Eleven ways in, on one string</h2>
+        <p>Every strategy has a swing tag. The ones you can afford light up green. Switch the ranking and the string re-hangs itself.</p>
+      </div>
+      <div class="tabs" role="tablist" aria-label="Rank strategies" data-component="tabs">
+        <button role="tab" id="t-cheap" aria-selected="true" aria-controls="line" data-sort="cheap">Cheapest</button>
+        <button role="tab" id="t-safe" aria-selected="false" aria-controls="line" data-sort="safe" tabindex="-1">Safest</button>
+        <button role="tab" id="t-cap" aria-selected="false" aria-controls="line" data-sort="cap" tabindex="-1">Most capital</button>
+      </div>
+    </div>
+    <ul class="facts">
+      <li>Cheapest to start: <b>Tax lien</b></li>
+      <li>Safest: <b>Gov seized</b></li>
+      <li>Most capital: <b>Fix &amp; flip</b></li>
+    </ul>
+    <ul class="line" id="line" role="tabpanel" aria-labelledby="t-cheap"></ul>
+  </section>
+
+  <section aria-labelledby="lotsh" data-standout>
+    <div class="section-head" style="margin-top:clamp(60px,8vw,110px)">
+      <div>
+        <h2 class="big" id="lotsh">Peel the sticker</h2>
+        <p>Drag a sticker from its bottom corner, or tap it. Underneath is the county's value. These three are sample listings, drawn to show how a find looks.</p>
+      </div>
+    </div>
+
+    <div class="lots">
+      <article class="lot" style="--c-bg:var(--pink)">
+        <div class="stage">
+          <svg class="house" viewBox="0 0 220 180" aria-hidden="true"><rect x="10" y="170" width="200" height="6" fill="#14112B"/><polygon points="20,84 110,18 200,84" fill="#FFE600" stroke="#14112B" stroke-width="6" stroke-linejoin="round"/><rect x="34" y="82" width="152" height="88" fill="#FFB3DA" stroke="#14112B" stroke-width="6"/><rect x="96" y="114" width="30" height="56" fill="#3DFF6E" stroke="#14112B" stroke-width="5"/><rect x="50" y="100" width="30" height="26" fill="#6CCBFF" stroke="#14112B" stroke-width="5"/><rect x="142" y="100" width="30" height="26" fill="#6CCBFF" stroke="#14112B" stroke-width="5"/><rect x="150" y="34" width="16" height="30" fill="#FF2E93" stroke="#14112B" stroke-width="5"/></svg>
+          <div class="peel" data-component="peel-sticker" style="--c-bg:var(--pink)">
+            <div class="under" aria-hidden="true"><div class="val"><small>worth</small><b>$61,000</b><i>93% below</i></div></div>
+            <button class="sticker" aria-pressed="false" aria-label="Price sticker $4,500. Peel to see the county value, $61,000.">
+              <span class="front"><span class="ft"><small>LAND BANK</small><b>$4,500</b><em>peel me</em></span></span>
+              <span class="flapwrap"><span class="flap"></span></span>
+            </button>
+            <span class="hint" aria-hidden="true">peel ↘</span>
+          </div>
+        </div>
+        <div class="slip">
+          <span class="sample">sample listing</span>
+          <span class="type">LAND BANK</span>
+          <h3>3417 E 116th St</h3>
+          <p class="spec">3 bd · 1 ba · 1,240 sqft</p>
+          <dl class="ledger">
+            <dt>Price</dt><dd class="hl">$4,500</dd>
+            <dt>Est. value (county)</dt><dd>$61,000</dd>
+            <dt>Est. rent (HUD fair market rent)</dt><dd>$1,150/mo</dd>
+            <dt>Cash flow</dt><dd>+$412/mo</dd>
+            <dt>Below market</dt><dd>93%</dd>
+          </dl>
+          <p class="tape"><b>Risk check:</b> land bank sales come with a deadline to fix it up. Ask for the rehab terms before you apply.</p>
+          <div class="acts"><button class="btn green pipe" type="button">Add to my pipeline</button></div>
+        </div>
+      </article>
+
+      <article class="lot" style="--c-bg:var(--green)">
+        <div class="stage">
+          <svg class="house" viewBox="0 0 220 180" aria-hidden="true"><rect x="10" y="170" width="200" height="6" fill="#14112B"/><polygon points="14,92 70,40 126,92" fill="#FF2E93" stroke="#14112B" stroke-width="6" stroke-linejoin="round"/><polygon points="94,74 150,26 206,74" fill="#FFE600" stroke="#14112B" stroke-width="6" stroke-linejoin="round"/><rect x="26" y="90" width="90" height="80" fill="#FFF8E7" stroke="#14112B" stroke-width="6"/><rect x="108" y="72" width="88" height="98" fill="#6CCBFF" stroke="#14112B" stroke-width="6"/><rect x="138" y="118" width="28" height="52" fill="#FF2E93" stroke="#14112B" stroke-width="5"/><rect x="44" y="108" width="26" height="24" fill="#3DFF6E" stroke="#14112B" stroke-width="5"/><rect x="122" y="86" width="22" height="22" fill="#FFF8E7" stroke="#14112B" stroke-width="5"/><rect x="160" y="86" width="22" height="22" fill="#FFF8E7" stroke="#14112B" stroke-width="5"/></svg>
+          <div class="peel" data-component="peel-sticker" style="--c-bg:var(--green)">
+            <div class="under" aria-hidden="true"><div class="val"><small>worth</small><b>$74,000</b><i>70% below</i></div></div>
+            <button class="sticker" aria-pressed="false" aria-label="Price sticker $22,000. Peel to see the county value, $74,000.">
+              <span class="front"><span class="ft"><small>SHERIFF SALE</small><b>$22,000</b><em>auction Jan 14</em></span></span>
+              <span class="flapwrap"><span class="flap"></span></span>
+            </button>
+            <span class="hint" aria-hidden="true">peel ↘</span>
+          </div>
+        </div>
+        <div class="slip">
+          <span class="sample">sample listing</span>
+          <span class="type">SHERIFF SALE</span>
+          <h3>9811 Parkgate Ave</h3>
+          <p class="spec">4 bd · 1.5 ba · 1,610 sqft · auction Jan 14</p>
+          <dl class="ledger">
+            <dt>Opening price</dt><dd class="hl">$22,000</dd>
+            <dt>Est. value (county)</dt><dd>$74,000</dd>
+            <dt>Est. rent</dt><dd>$1,390/mo</dd>
+            <dt>Cash flow</dt><dd>+$288/mo</dd>
+            <dt>Below market</dt><dd>70%</dd>
+          </dl>
+          <p class="tape"><b>Risk check:</b> title may carry liens. Get a title search, about $250, before Jan 14.</p>
+          <div class="acts"><button class="btn green pipe" type="button">Add to my pipeline</button></div>
+        </div>
+      </article>
+
+      <article class="lot" style="--c-bg:var(--yellow)">
+        <div class="stage">
+          <svg class="house" viewBox="0 0 220 180" aria-hidden="true"><rect x="10" y="170" width="200" height="6" fill="#14112B"/><polygon points="30,92 110,40 190,92" fill="#3DFF6E" stroke="#14112B" stroke-width="6" stroke-linejoin="round"/><rect x="44" y="90" width="132" height="80" fill="#FFE600" stroke="#14112B" stroke-width="6"/><rect x="62" y="108" width="34" height="62" fill="#FF2E93" stroke="#14112B" stroke-width="5"/><rect x="120" y="108" width="40" height="30" fill="#6CCBFF" stroke="#14112B" stroke-width="5"/><path d="M122 110 L158 136 M158 110 L122 136" stroke="#14112B" stroke-width="4"/></svg>
+          <div class="peel" data-component="peel-sticker" style="--c-bg:var(--yellow)">
+            <div class="under" aria-hidden="true" style="background-color:var(--bubble)"><div class="val"><small>worth</small><b>$48,000</b><i>80% below</i></div></div>
+            <button class="sticker" aria-pressed="false" aria-label="Price sticker $9,800. Peel to see the value, $48,000.">
+              <span class="front"><span class="ft"><small>TAX DEED</small><b>$9,800</b><em>peel me</em></span></span>
+              <span class="flapwrap"><span class="flap"></span></span>
+            </button>
+            <span class="hint" aria-hidden="true">peel ↘</span>
+          </div>
+        </div>
+        <div class="slip">
+          <span class="sample">sample listing</span>
+          <span class="type">TAX DEED</span>
+          <h3>12507 Kinsman Rd</h3>
+          <p class="spec">2 bd · 1 ba · 980 sqft</p>
+          <dl class="ledger">
+            <dt>Price</dt><dd class="hl">$9,800</dd>
+            <dt>Est. value</dt><dd>$48,000</dd>
+            <dt>Rent</dt><dd>$1,020/mo</dd>
+            <dt>Cash flow</dt><dd>+$351/mo</dd>
+            <dt>Below market</dt><dd>80%</dd>
+          </dl>
+          <p class="tape"><b>Risk check:</b> occupied · check before bidding. Someone lives here, so plan for talking to them, or an eviction, before you count on rent.</p>
+          <div class="acts"><button class="btn green pipe" type="button">Add to my pipeline</button></div>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <div class="yard">
+    <section class="ticket" id="deals" aria-labelledby="dealh">
+      <div class="stub" aria-hidden="true"><span>SOLD</span></div>
+      <div class="tk-body">
+        <div class="grade" aria-label="Grade A"><div>grade<b>A</b></div></div>
+        <p class="eyebrow">DEALS · sample lot</p>
+        <h2 id="dealh">2016 Utility dry-van trailer</h2>
+        <p class="src">GSA surplus auction</p>
+        <svg class="trailer" viewBox="0 0 440 120" aria-hidden="true"><rect x="6" y="14" width="330" height="70" rx="4" fill="#FFF8E7" stroke="#14112B" stroke-width="5"/><path d="M30 30 H310 M30 48 H310 M30 66 H310" stroke="#14112B" stroke-width="2" stroke-dasharray="6 6"/><rect x="342" y="38" width="80" height="46" rx="8" fill="#FF2E93" stroke="#14112B" stroke-width="5"/><rect x="380" y="46" width="30" height="18" fill="#6CCBFF" stroke="#14112B" stroke-width="4"/><rect x="0" y="86" width="430" height="6" fill="#14112B"/><circle cx="60" cy="98" r="15" fill="#14112B"/><circle cx="96" cy="98" r="15" fill="#14112B"/><circle cx="270" cy="98" r="15" fill="#14112B"/><circle cx="392" cy="98" r="15" fill="#14112B"/><circle cx="60" cy="98" r="5" fill="#FFE600"/><circle cx="96" cy="98" r="5" fill="#FFE600"/><circle cx="270" cy="98" r="5" fill="#FFE600"/><circle cx="392" cy="98" r="5" fill="#FFE600"/></svg>
+        <ul class="math" id="math">
+          <li style="--i:0"><span>Your bid</span><span>$5,000</span></li>
+          <li style="--i:1"><span>Buyer's premium, 10%</span><span>+$500</span></li>
+          <li style="--i:2"><span>Transport</span><span>+$800</span></li>
+          <li style="--i:3"><span>You are in for</span><span>$6,300</span></li>
+          <li style="--i:4"><span>Sells around</span><span>$20,000</span></li>
+          <li style="--i:5" class="total"><span>Profit</span><span id="profit">$13,700</span></li>
+        </ul>
+        <div class="tk-acts">
+          <button class="btn pink" type="button" id="mathbtn">Run the offer math <span class="arw" aria-hidden="true">→</span></button>
+          <span class="note">tear here for more lots</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="flyer-wrap" id="sources" aria-labelledby="srch">
+      <div class="pole" aria-hidden="true"></div>
+      <div class="flyer">
+        <span class="pin" aria-hidden="true"></span>
+        <p class="eyebrow">SOURCES</p>
+        <h2 id="srch"><em>182</em> free sources searched</h2>
+        <p>44 searched by zip automatically. Pull a tab to pause that source; pull it back to switch it on.</p>
+        <div class="acts">
+          <a class="btn paper" href="#sources">See every source <span class="arw" aria-hidden="true">→</span></a>
+        </div>
+        <ul class="tabsrow" aria-label="A few of the sources">
+          <li><button type="button" aria-pressed="false">Cuyahoga County Land Bank<span class="ph">BY ZIP</span></button></li>
+          <li><button type="button" aria-pressed="false">Cuyahoga Sheriff sales (RealAuction)<span class="ph">BY ZIP</span></button></li>
+          <li><button type="button" aria-pressed="false">GSA Auctions</button></li>
+          <li><button type="button" aria-pressed="false">HUD Home Store<span class="ph">BY ZIP</span></button></li>
+          <li><button type="button" aria-pressed="false">Zillow pre-foreclosure<span class="ph">BY ZIP</span></button></li>
+          <li><button type="button" aria-pressed="false">Facebook Marketplace free</button></li>
+          <li><button type="button" aria-pressed="false">Craigslist free</button></li>
+          <li><button type="button" aria-pressed="false">PublicSurplus</button></li>
+          <li class="add"><button type="button" aria-pressed="false">+ add a site</button></li>
+        </ul>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer class="wrap"><span class="fine">Sample listings and the sample lot are illustrations, not real offers. Strategy figures are typical ranges.</span></footer>
+
+<script>
+(() => {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const fmt = n => '$' + n.toLocaleString('en-US');
+
+  /* ---------- strategy tags ---------- */
+  const S = [
+    ['Tax lien',100,5000,2,1,'6 to 36'],
+    ['Tax deed',500,25000,4,2,'3 to 12'],
+    ['Land bank',1,15000,2,3,'6 to 18'],
+    ['Pre-foreclosure',5000,60000,3,4,'3 to 9'],
+    ['Probate',5000,50000,2,4,'4 to 12'],
+    ['Sheriff sale',5000,80000,5,4,'2 to 8'],
+    ['Bank seized (REO)',10000,60000,2,4,'3 to 9'],
+    ['Gov seized',3000,50000,1,3,'3 to 12'],
+    ['Motivated seller',5000,50000,2,3,'2 to 6'],
+    ['Cashflowing rental',15000,70000,2,4,'1 to 3'],
+    ['Fix & flip',20000,120000,4,5,'4 to 9']
+  ].map(([name,lo,hi,risk,cap,mo],i)=>({name,lo,hi,risk,cap,mo,i}));
+  const line = document.getElementById('line');
+  const dots = (n, cls) => `<span class="meter ${cls}"><span>${cls==='cap'?'Capital':'Risk'}</span><i aria-hidden="true">${[1,2,3,4,5].map(k=>`<b class="${k<=n?'on':''}"></b>`).join('')}</i><span class="sr">${n}/5</span></span>`;
+  S.forEach(s => {
+    const li = document.createElement('li');
+    li.className = 'tag'; li.style.setProperty('--n', s.i); li.style.setProperty('--r', ((s.i*37)%9-4)+'deg');
+    li.innerHTML = `<span class="star" aria-hidden="true"></span><span class="badge"></span>
+      <div class="tag-in"><h3>${s.name.replace('&','&amp;')}</h3>
+      <span class="entry">${fmt(s.lo)} to ${fmt(s.hi)}</span>
+      ${dots(s.risk,'risk')}${dots(s.cap,'cap')}
+      <span class="mo">${s.mo} months to money</span></div>`;
+    s.el = li; line.appendChild(li);
+  });
+  const sorts = {
+    cheap: (a,b)=> a.cap-b.cap || a.lo-b.lo,
+    safe:  (a,b)=> a.risk-b.risk || a.cap-b.cap,
+    cap:   (a,b)=> b.cap-a.cap || b.hi-a.hi
+  };
+  const topLabel = {cheap:'#1 CHEAP',safe:'#1 SAFE',cap:'MOST CASH'};
+  function rank(key, animate){
+    [...S].sort(sorts[key]).forEach((s,o)=>{
+      s.el.style.order = o; s.el.style.setProperty('--o', o);
+      s.el.classList.toggle('top', o===0);
+      s.el.querySelector('.star').textContent = o===0 ? topLabel[key] : '';
+      if (animate && !reduce){ s.el.classList.remove('drop'); void s.el.offsetWidth; s.el.classList.add('drop'); }
+    });
+  }
+  const tabs = [...document.querySelectorAll('[role=tab]')];
+  tabs.forEach((t,ix) => {
+    t.addEventListener('click', () => select(t));
+    t.addEventListener('keydown', e => {
+      if (e.key==='ArrowRight'||e.key==='ArrowLeft'){ const n = tabs[(ix + (e.key==='ArrowRight'?1:-1) + tabs.length) % tabs.length]; n.focus(); select(n); }
+    });
+  });
+  function select(t){
+    tabs.forEach(x=>{ const on = x===t; x.setAttribute('aria-selected', on); x.tabIndex = on?0:-1; });
+    line.setAttribute('aria-labelledby', t.id); rank(t.dataset.sort, true);
+  }
+  rank('cheap', false);
+
+  /* ---------- cash register ---------- */
+  const lcd = document.getElementById('lcd'), drawer = document.getElementById('drawer');
+  function afford(cash){
+    let fits=[], names=[];
+    S.forEach(s=>{
+      const ok = s.lo <= cash*0.2, stretch = ok && s.hi > cash*4;
+      s.el.classList.toggle('fits', ok && !stretch); s.el.classList.toggle('stretch', stretch);
+      s.el.querySelector('.badge').textContent = stretch ? 'STRETCH' : ok ? 'YOU CAN' : '';
+      if (ok){ fits.push(s); names.push(s.name + (stretch?' (stretch)':'')); }
+    });
+    lcd.textContent = fmt(cash);
+    document.getElementById('ways').textContent = fits.length + (fits.length===1?' way in':' ways in');
+    const order = ['Tax lien','Land bank','Tax deed'];
+    names.sort((a,b)=>{const ia=order.findIndex(o=>a.startsWith(o)), ib=order.findIndex(o=>b.startsWith(o)); return (ia<0?9:ia)-(ib<0?9:ib);});
+    document.getElementById('waylist').textContent = `With ${fmt(cash)} you can do: ${names.join(', ')}.`;
+  }
+  document.querySelectorAll('input[name=cash]').forEach(r => r.addEventListener('change', () => {
+    afford(+r.value);
+    if (!reduce){ drawer.classList.remove('kaching'); void drawer.offsetWidth; drawer.classList.add('kaching'); }
+  }));
+  afford(5000);
+
+  /* ---------- zip sign ---------- */
+  const zip = document.getElementById('zip'), find = document.getElementById('findbtn');
+  zip.addEventListener('input', () => {
+    zip.value = zip.value.replace(/\D/g,'').slice(0,5);
+    find.firstChild.textContent = 'Find deals in ' + (zip.value || '44105') + ' ';
+  });
+  document.getElementById('zipform').addEventListener('submit', () => {
+    document.getElementById('lotsh').scrollIntoView({behavior: reduce?'auto':'smooth', block:'start'});
+  });
+
+  /* ---------- peelable stickers ---------- */
+  document.querySelectorAll('.peel').forEach(peel => {
+    const btn = peel.querySelector('.sticker');
+    const size = () => parseFloat(getComputedStyle(peel).getPropertyValue('--s')) || 230;
+    let drag = null;
+    const set = (k, open) => {
+      peel.style.setProperty('--k', k);
+      if (open !== undefined){ peel.classList.toggle('open', open); btn.setAttribute('aria-pressed', open); }
+    };
+    btn.addEventListener('pointerdown', e => {
+      btn.setPointerCapture(e.pointerId);
+      drag = {x:e.clientX, y:e.clientY, moved:false};
+    });
+    btn.addEventListener('pointermove', e => {
+      if (!drag) return;
+      if (Math.abs(e.clientX-drag.x)+Math.abs(e.clientY-drag.y) > 6){ drag.moved = true; peel.classList.add('dragging'); }
+      if (!drag.moved) return;
+      const r = peel.getBoundingClientRect(), s = size();
+      const px = (e.clientX - r.left) / r.width * s, py = (e.clientY - r.top) / r.height * s;
+      set(Math.min(2, Math.max(1, (px+py)/s)));
+    });
+    const end = () => {
+      if (!drag) return;
+      peel.classList.remove('dragging');
+      if (drag.moved){ const k = parseFloat(peel.style.getPropertyValue('--k')) || 2; set(k < 1.75 ? 1 : 2, k < 1.75); }
+      else { const open = btn.getAttribute('aria-pressed') !== 'true'; set(open ? 1 : 2, open); }
+      drag = null;
+    };
+    btn.addEventListener('pointerup', end);
+    btn.addEventListener('pointercancel', end);
+    btn.addEventListener('click', e => { if (e.detail === 0){ const open = btn.getAttribute('aria-pressed') !== 'true'; set(open?1:2, open); } });
+  });
+
+  /* ---------- pipeline, math, source tabs ---------- */
+  document.querySelectorAll('.pipe').forEach(b => b.addEventListener('click', () => {
+    const on = b.dataset.on !== '1'; b.dataset.on = on ? '1' : '0';
+    b.textContent = on ? 'In my pipeline ✓' : 'Add to my pipeline';
+    b.classList.toggle('green', !on); b.classList.toggle('paper', on);
+  }));
+  document.getElementById('mathbtn').addEventListener('click', () => {
+    const lis = document.querySelectorAll('#math li');
+    lis.forEach(li => { li.classList.remove('go'); void li.offsetWidth; li.classList.add('go'); });
+    const p = document.getElementById('profit');
+    if (reduce){ p.textContent = '$13,700'; return; }
+    const t0 = performance.now(), d = 900, delay = 700;
+    const step = now => {
+      const t = Math.min(1, Math.max(0, (now - t0 - delay) / d));
+      p.textContent = fmt(Math.round(13700 * (1 - Math.pow(1-t, 3)) / 100) * 100);
+      if (t < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  });
+  document.querySelectorAll('.tabsrow button').forEach(b => b.addEventListener('click', () => {
+    const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on);
+  }));
+})();
+</script>
+<style>.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}</style>
+</body>
+</html>

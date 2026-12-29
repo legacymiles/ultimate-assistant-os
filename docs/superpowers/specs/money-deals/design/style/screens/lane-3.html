@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deal Scout · Property · lane 3 — auction-day flap board</title>
+<meta name="mockup-label" content="Bold — the auction-day flap board">
+<meta name="mockup-reading" content="The zip is the headline, set enormous in Six Caps and typed into directly. Lots arrive as a split-flap departures board that flips and settles; the best lot settles last and takes the vermilion stamp. A second flap board ranks strategies for the cash you have.">
+<link rel="stylesheet" href="../tokens.css">
+<style>
+:root {
+  --cw: 20px; --ch: 36px; --cg: 2px; --colgap: 14px;
+  --zip-size: 50vw;
+  --pad: var(--space-xl); --clear: transparent;
+  --flap-ink: var(--color-ink);
+  --flap-char: var(--color-paper);
+  --flap-hair: color-mix(in oklch, var(--color-paper) 28%, transparent);
+  --stamp-ground: color-mix(in oklch, var(--color-paper) 90%, transparent);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { overflow-x: clip; }
+body { min-height: 100vh; }
+body::before {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 60;
+  opacity: var(--grain); mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+.wrap { max-width: var(--container); margin: 0 auto; padding: 0 var(--pad); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+a { color: inherit; }
+button { font: inherit; color: inherit; }
+.btn:hover { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-accent-ink); }
+.btn--frame:hover { background: var(--color-ink); color: var(--color-paper); border-color: var(--color-ink); }
+
+/* ---------- header ---------- */
+.top { display: grid; grid-template-columns: auto 1fr auto; align-items: end; gap: var(--space-lg); padding-top: var(--space-md); }
+.back { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--text-sm); text-decoration: none; border-bottom: 1px solid var(--color-ink); align-self: center; }
+.back:hover { color: var(--color-accent); border-color: var(--color-accent); }
+.mark-word { font-family: var(--font-display); font-size: 68px; line-height: .86; text-transform: uppercase; letter-spacing: var(--tracking-display); white-space: nowrap; justify-self: start; }
+.tabs { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: min(560px, 100%); border: 1px solid var(--color-ink); }
+.tab { min-height: 56px; padding: var(--space-xs) var(--space-sm); border: 0; border-left: 1px solid var(--color-ink); background: var(--clear); text-align: left; cursor: pointer; display: grid; align-content: center; gap: 2px; transition: background-color var(--dur-micro) var(--ease-out); }
+.tab:first-child { border-left: 0; }
+.tab:hover { background: var(--color-paper-2); }
+.tab b { font: 600 var(--text-md)/1.1 var(--font-body); }
+.tab span { font-size: var(--text-xs); color: var(--color-muted); line-height: 1.2; }
+.tab[aria-selected="true"] b { color: var(--color-ink); }
+.tab-ind { position: absolute; left: 0; bottom: -1px; width: calc(100% / 3); height: 5px; background: var(--color-ink); transform: translateX(calc(var(--ti, 1) * 100%)); transition: transform var(--dur-short) var(--ease-out); pointer-events: none; }
+.toprule { margin-top: var(--space-sm); }
+
+/* ---------- the zip head ---------- */
+.marquee { padding-top: var(--space-lg); }
+.zipline { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: end; gap: var(--space-xl); border-bottom: 5px solid var(--color-ink); padding-bottom: var(--space-md); }
+.zipwrap { position: relative; min-width: 0; }
+.zip { display: block; font-family: var(--font-display); font-size: var(--zip-size); line-height: .84; letter-spacing: 0; text-transform: uppercase; width: 5.2ch; max-width: 100%; padding: 0; margin: 0; border: 0; background: var(--clear); color: var(--color-ink); caret-color: var(--color-accent); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.zip:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 4px; }
+.zip.is-new { animation: zipin var(--dur-short) var(--ease-out) both; }
+@keyframes zipin { from { opacity: .2; transform: translateY(6%); } to { opacity: 1; transform: none; } }
+.zipside { display: grid; gap: var(--space-md); padding-bottom: var(--space-xs); min-width: 0; }
+.zipside h1 { font-size: clamp(1.6rem, 2.6vw, 2.6rem); line-height: 1.02; }
+.zipside .where { margin: 0; color: var(--color-ink-2); }
+.zipside .hint { margin: 0; font-size: var(--text-xs); color: var(--color-muted); }
+.controls { display: flex; flex-wrap: wrap; gap: var(--space-sm); align-items: stretch; }
+.selectwrap { position: relative; flex: 1 1 220px; min-width: 0; }
+.selectwrap label { display: block; font-size: var(--text-xs); color: var(--color-muted); margin-bottom: 4px; }
+.selectwrap select { appearance: none; -webkit-appearance: none; width: 100%; min-height: 48px; padding: 0 44px 0 var(--space-md); border: 3px solid var(--color-ink); border-radius: 0; background: var(--color-paper); color: var(--color-ink); font: 600 var(--text-md)/1 var(--font-body); cursor: pointer; }
+.selectwrap::after { content: ""; position: absolute; right: 18px; bottom: 20px; width: 9px; height: 9px; border-right: 3px solid var(--color-ink); border-bottom: 3px solid var(--color-ink); transform: rotate(45deg); pointer-events: none; }
+.controls .btn { align-self: end; }
+.status { margin: 0; font-size: var(--text-sm); color: var(--color-ink-2); min-height: 1.5em; }
+
+/* ---------- the departures board (standout) ---------- */
+.departures { padding-top: var(--space-2xl); }
+.board-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--space-sm) var(--space-lg); margin-bottom: var(--space-md); }
+.board-head h2 { font-size: clamp(1.5rem, 3vw, 2.4rem); }
+.note { margin: 0; font-size: var(--text-xs); color: var(--color-muted); max-width: 46ch; }
+.board-grid { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-xl); align-items: start; }
+.board { padding: var(--space-md); background: var(--color-paper-2); min-width: 0; }
+.cols, .flaps { display: flex; gap: var(--colgap); }
+.cols { padding: 0 0 var(--space-xs) 14px; font-size: var(--text-xs); color: var(--color-ink-2); }
+.g { display: flex; gap: var(--cg); flex: none; width: calc(var(--n) * var(--cw) + (var(--n) - 1) * var(--cg)); }
+.cols .g { display: block; }
+.cols .r { text-align: right; }
+.c { position: relative; flex: none; width: var(--cw); height: var(--ch); background: var(--flap-ink); color: var(--flap-char); display: grid; place-items: center; perspective: 240px; overflow: hidden; }
+.c::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--flap-hair); }
+.c b { display: block; font: 400 calc(var(--ch) * .9)/1 var(--font-display); text-transform: uppercase; transform-origin: 50% 50%; animation: flip .1s linear var(--d) 5 both; backface-visibility: hidden; }
+@keyframes flip { from { transform: rotateX(86deg); } to { transform: rotateX(0deg); } }
+.lots { list-style: none; margin: 0; padding: 0; }
+.lot + .lot { border-top: 1px solid var(--color-rule); }
+.row { position: relative; display: grid; gap: 4px; width: 100%; padding: 10px 0 10px 14px; border: 0; background: var(--clear); text-align: left; cursor: pointer; min-height: 56px; transition: background-color var(--dur-micro) var(--ease-out); }
+.row::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 5px; background: var(--color-accent); transform: scaleY(0); transition: transform var(--dur-short) var(--ease-out); }
+.row[aria-pressed="true"]::before { transform: scaleY(1); }
+.row:hover { background: var(--color-paper-3); }
+.row:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.sub { display: none; font-size: var(--text-xs); color: var(--color-ink-2); }
+.row--best { margin-bottom: 30px; }
+.stamp { position: absolute; z-index: 2; right: -22px; bottom: -38px; padding: 6px 14px 4px; border: 5px double var(--color-accent); background: var(--stamp-ground); color: var(--color-accent); transform: rotate(-5deg); animation: thud .32s var(--ease-out) 3.05s both; pointer-events: none; }
+.stamp span { display: block; font: 400 clamp(30px, 3.4vw, 46px)/.9 var(--font-display); text-transform: uppercase; letter-spacing: var(--tracking-display); white-space: nowrap; }
+@keyframes thud { 0% { opacity: 0; transform: rotate(-5deg) scale(1.8); } 70% { opacity: 1; transform: rotate(-5deg) scale(.95); } 100% { opacity: 1; transform: rotate(-5deg) scale(1); } }
+.row--best .flaps { animation: nudge .18s ease-out 3.3s both; }
+@keyframes nudge { 0% { transform: translateY(0); } 40% { transform: translateY(3px); } 100% { transform: translateY(0); } }
+.empty { padding: var(--space-lg) 14px; display: grid; gap: var(--space-sm); justify-items: start; }
+.empty p { margin: 0; max-width: 52ch; }
+
+/* ---------- the bill (particulars) ---------- */
+.bill { padding: var(--space-lg); background: var(--color-paper); position: sticky; top: var(--space-md); min-width: 0; }
+.bill-cap { margin: 0 0 var(--space-sm); font-size: var(--text-xs); color: var(--color-muted); }
+.badge { display: inline-block; margin: 0; padding: 4px 10px; background: var(--color-ink); color: var(--color-paper); font: 600 var(--text-sm)/1.2 var(--font-body); }
+.bill-lot { margin: var(--space-xs) 0 0; font-size: var(--text-xs); color: var(--color-muted); }
+.bill-price { font-size: clamp(88px, 8vw, 128px); line-height: 1; white-space: nowrap; margin-top: var(--space-sm); padding-top: 4px; }
+.bill-below { margin: var(--space-xs) 0 var(--space-md); font: 400 var(--text-lg)/1.1 var(--font-display-2); text-transform: uppercase; }
+.bill-below span { color: var(--color-accent); }
+.facts { margin: 0; border-top: 5px solid var(--color-ink); }
+.facts div { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); gap: var(--space-sm); padding: 9px 0; border-bottom: 1px solid var(--color-rule); }
+.facts dt { font-size: var(--text-sm); color: var(--color-ink-2); }
+.facts dd { margin: 0; font-weight: 600; }
+.facts small { display: block; font-weight: 400; font-size: var(--text-xs); color: var(--color-muted); }
+.facts-key dd { font-size: var(--text-lg); }
+.actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin-top: var(--space-lg); }
+.actions .btn { flex: 1 1 150px; padding: 0 var(--space-sm); white-space: nowrap; }
+.btn[aria-pressed="true"] { background: var(--color-ink); color: var(--color-paper); }
+.ledger { margin-top: var(--space-md); border-top: 1px solid var(--color-ink); }
+.ledger table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.ledger th, .ledger td { padding: 7px 0; border-bottom: 1px solid var(--color-rule); text-align: left; font-weight: 400; }
+.ledger td { text-align: right; font-weight: 600; }
+.ledger caption { text-align: left; padding: var(--space-sm) 0 4px; font: 400 var(--text-md)/1 var(--font-display-2); text-transform: uppercase; }
+.ledger p { margin: var(--space-xs) 0 0; font-size: var(--text-xs); color: var(--color-muted); }
+
+/* ---------- strategy scoreboard ---------- */
+.scores { padding-top: var(--space-3xl); }
+.scores-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--space-md) var(--space-xl); border-top: 5px solid var(--color-ink); padding-top: var(--space-lg); margin-bottom: var(--space-lg); }
+.scores-head h2 { font-size: clamp(2rem, 5vw, 4rem); }
+.scores-head p { margin: var(--space-xs) 0 0; color: var(--color-ink-2); max-width: 52ch; }
+.seg { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 3px solid var(--color-ink); min-width: min(100%, 460px); }
+.seg button { position: relative; z-index: 1; min-height: 48px; padding: 0 var(--space-md); border: 0; background: var(--clear); cursor: pointer; font: 600 var(--text-sm)/1.1 var(--font-body); transition: color var(--dur-short) var(--ease-out); }
+.seg button[aria-selected="true"] { color: var(--color-paper); }
+.seg button:focus-visible { outline-offset: -6px; outline-color: var(--color-accent); }
+.seg-ind { position: absolute; inset: 0 auto 0 0; width: calc(100% / 3); background: var(--color-ink); transform: translateX(calc(var(--si, 0) * 100%)); transition: transform var(--dur-short) var(--ease-out); }
+.scores-grid { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); gap: var(--space-xl); align-items: start; }
+
+.dial { padding: var(--space-lg); background: var(--color-paper-2); display: grid; gap: var(--space-md); }
+.dial-label { margin: 0; font-size: var(--text-sm); color: var(--color-ink-2); }
+.stepper { display: grid; grid-template-columns: 56px minmax(0, 1fr) 56px; align-items: center; gap: var(--space-xs); }
+.stepper button { min-height: 56px; border: 3px solid var(--color-ink); background: var(--color-paper); cursor: pointer; font: 400 40px/1 var(--font-display); transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out); }
+.stepper button:hover { background: var(--color-ink); color: var(--color-paper); }
+.cash { margin: 0; text-align: center; font-size: clamp(84px, 9vw, 118px); line-height: .84; white-space: nowrap; overflow: hidden; }
+.cash span { display: inline-block; }
+.cash span.is-new { animation: tick var(--dur-short) var(--ease-out) both; }
+@keyframes tick { from { opacity: 0; transform: translateY(-30%); } to { opacity: 1; transform: none; } }
+.notches { position: relative; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); border-top: 1px solid var(--color-ink); }
+.notches button { min-height: 48px; padding: 14px 0 0; border: 0; border-left: 1px solid var(--color-rule); background: var(--clear); cursor: pointer; font-size: var(--text-xs); font-variant-numeric: tabular-nums; position: relative; }
+.notches button:first-of-type { border-left: 0; }
+.notches button::before { content: ""; position: absolute; top: 0; left: 50%; width: 1px; height: 10px; background: var(--color-ink); }
+.notches button[aria-checked="true"] { font-weight: 600; }
+.detent { position: absolute; top: -3px; left: 0; width: calc(100% / 8); height: 5px; background: var(--color-accent); transform: translateX(calc(var(--ni, 3) * 100%)); transition: transform var(--dur-short) var(--ease-out); pointer-events: none; }
+.fitsum { margin: 0; font-size: var(--text-sm); }
+.fitsum b { font-weight: 600; }
+.beststart { margin: 0; padding: var(--space-md); background: var(--color-ink); color: var(--color-paper); font-size: var(--text-md); line-height: 1.35; }
+.beststart strong { display: block; font: 400 var(--text-lg)/1.05 var(--font-display-2); text-transform: uppercase; margin-bottom: 6px; }
+
+.mini { padding: var(--space-md) var(--space-lg); background: var(--color-paper-2); min-width: 0; --cw: 14px; --ch: 24px; --cg: 2px; --colgap: 6px; }
+.axis, .srow { display: grid; grid-template-columns: auto minmax(160px, 1fr) 8.5rem 6.5rem; align-items: center; gap: var(--space-md); }
+.axis { padding-bottom: var(--space-xs); font-size: var(--text-xs); color: var(--color-muted); }
+.axis .ticks { position: relative; height: 1.2em; }
+.axis .ticks span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.axis .ticks span:first-child { transform: none; }
+.axis .ticks span:last-child { transform: translateX(-100%); }
+.axis .flapcol { width: calc(18 * var(--cw) + 16 * var(--cg) + var(--colgap)); }
+.srows { list-style: none; margin: 0; padding: 0; }
+.srow { padding: 6px 0; border-top: 1px solid var(--color-rule); }
+.srow .flaps { gap: var(--colgap); }
+.track { position: relative; height: 24px; overflow: clip; }
+.track::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--color-ink); }
+.range { position: absolute; top: calc(50% - 2.5px); height: 5px; background: var(--color-ink); }
+.mark { position: absolute; inset: 0; transition: transform var(--dur-short) var(--ease-out); pointer-events: none; }
+.mark::after { content: ""; position: absolute; left: 0; top: -2px; bottom: -2px; width: 1px; background: var(--color-accent); }
+.cost { font-size: var(--text-sm); color: var(--color-ink-2); text-align: right; }
+.fit { justify-self: end; min-width: 6rem; text-align: center; padding: 4px 8px; font: 600 var(--text-xs)/1.2 var(--font-body); }
+.fit--fits { background: var(--color-ink); color: var(--color-paper); }
+.fit--stretch { border: 1px solid var(--color-ink); }
+.fit--short { color: var(--color-muted); }
+.srow[data-fit="short"] .c { opacity: .55; }
+.mini .c b { animation-iteration-count: 3; }
+
+/* ---------- other tabs ---------- */
+.panel-alt { padding-block: var(--space-2xl); display: grid; gap: var(--space-md); justify-items: start; }
+.panel-alt h2 { font-size: clamp(1.8rem, 4vw, 3rem); }
+.panel-alt p { margin: 0; max-width: 60ch; }
+.srcs { list-style: none; margin: 0; padding: 0; width: 100%; max-width: 760px; border-top: 5px solid var(--color-ink); }
+.srcs li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-md); padding: 10px 0; border-bottom: 1px solid var(--color-rule); }
+.srcs li span:last-child { color: var(--color-muted); font-size: var(--text-sm); }
+
+/* ---------- footer strip ---------- */
+.strip { margin-top: var(--space-3xl); border-top: 5px solid var(--color-ink); padding-top: var(--space-md); padding-bottom: var(--space-2xl); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-sm) var(--space-xl); align-items: center; }
+.strip p { margin: 0; }
+.strip .deal b { font-weight: 600; }
+.strip .grade { display: inline-block; padding: 0 6px; border: 1px solid var(--color-ink); font-weight: 600; }
+.strip .srcline { color: var(--color-ink-2); font-size: var(--text-sm); }
+.linkbtn { min-height: 44px; padding: 0 var(--space-md); border: 1px solid var(--color-ink); background: var(--clear); cursor: pointer; font-weight: 600; transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out); }
+.linkbtn:hover { background: var(--color-ink); color: var(--color-paper); }
+
+/* ---------- sizes ---------- */
+@media (min-width: 700px) {
+  :root { --zip-size: min(40vw, 560px); }
+}
+@media (max-width: 1179px) {
+  .board-grid { grid-template-columns: minmax(0, 1fr); }
+  .bill { position: static; }
+  .board { --cw: min(20px, calc((100vw - 2 * var(--pad) - 32px - 6px - 14px - 4 * var(--colgap) - 29 * var(--cg)) / 34)); --ch: calc(var(--cw) * 1.8); }
+  .scores-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 899px) {
+  .top { grid-template-columns: auto 1fr; }
+  .tabs { grid-column: 1 / -1; width: 100%; }
+  .mark-word { justify-self: end; font-size: 52px; }
+  .axis, .srow { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .axis .cost-h, .srow .cost { display: none; }
+}
+@media (max-width: 699px) {
+  :root { --pad: var(--space-md); --zip-size: 84vw; }
+  .zipline { grid-template-columns: minmax(0, 1fr); gap: var(--space-md); }
+  .board { padding: 8px; --cg: 1px; --colgap: 6px; --cw: calc((100vw - 98px) / 25); --ch: calc(var(--cw) * 1.9); }
+  .cols { padding-left: 10px; }
+  .row { padding-left: 10px; }
+  .g-below, .g-cash, .cols .h-below, .cols .h-cash { display: none; }
+  .sub { display: block; }
+  .stamp { right: 4px; bottom: -14px; padding: 4px 10px 2px; }
+  .stamp span { font-size: 30px; }
+  .bill { padding: var(--space-md); }
+  .facts div { grid-template-columns: 7.5rem minmax(0, 1fr); }
+  .mini { padding: var(--space-sm); --cw: min(14px, calc((100vw - 2 * var(--pad) - 30px - 6px - 17 * 2px) / 18)); --ch: calc(var(--cw) * 1.7); }
+  .axis { display: none; }
+  .srow { grid-template-columns: minmax(0, 1fr) auto; gap: 6px var(--space-sm); }
+  .srow .flaps { grid-column: 1 / -1; }
+  .srow .track { grid-column: 1; }
+  .dial { padding: var(--space-md); }
+  .seg { width: 100%; }
+  .strip { grid-template-columns: minmax(0, 1fr); }
+  .mark-word { font-size: 46px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .c b, .stamp, .row--best .flaps, .zip.is-new, .cash span.is-new { animation: none !important; }
+  .tab-ind, .seg-ind, .detent, .mark, .row::before { transition: none !important; }
+}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <div class="top">
+    <a class="back" href="#money-agent-studio">← Money Agent Studio</a>
+    <p class="mark-word" aria-label="Deal Scout">Deal Scout</p>
+    <div class="tabs" role="tablist" aria-label="Deal Scout sections" data-component="cult-ui direction-aware-tabs" style="--ti:1">
+      <button class="tab" role="tab" id="t-deals" aria-selected="false" aria-controls="p-deals" tabindex="-1"><b>Deals</b><span>Free stuff and flips</span></button>
+      <button class="tab" role="tab" id="t-prop" aria-selected="true" aria-controls="p-prop"><b>Property</b><span>Houses by zip</span></button>
+      <button class="tab" role="tab" id="t-src" aria-selected="false" aria-controls="p-src" tabindex="-1"><b>Sources</b><span>182 places searched</span></button>
+      <span class="tab-ind" aria-hidden="true"></span>
+    </div>
+  </div>
+  <div class="rule-bar toprule"></div>
+</header>
+
+<main id="p-prop" role="tabpanel" aria-labelledby="t-prop">
+  <section class="marquee wrap" aria-label="Search by zip">
+    <form class="zipline" role="search" id="zipform">
+      <div class="zipwrap">
+        <label class="sr" for="zip">Zip code</label>
+        <input class="zip num" id="zip" name="zip" value="44108" inputmode="numeric" autocomplete="postal-code" maxlength="5" pattern="[0-9]{5}" spellcheck="false" aria-describedby="ziphint">
+      </div>
+      <div class="zipside">
+        <h1 class="slab">Auction day departures</h1>
+        <p class="where">Cleveland, OH · Cuyahoga County · 27 December 2026</p>
+        <div class="controls">
+          <div class="selectwrap" data-component="radix select">
+            <label for="cat">Category</label>
+            <select id="cat">
+              <option value="all">All</option>
+              <option value="tax-lien">Tax lien</option>
+              <option value="tax-deed">Tax deed</option>
+              <option value="land-bank">Land bank</option>
+              <option value="pre-foreclosure">Pre-foreclosure</option>
+              <option value="probate">Probate</option>
+              <option value="sheriff-sale">Sheriff sale</option>
+              <option value="bank-seized">Bank seized</option>
+              <option value="gov-seized">Gov seized</option>
+              <option value="motivated-seller">Motivated seller</option>
+              <option value="cashflowing">Cashflowing</option>
+              <option value="fix-flip">Fix &amp; flip</option>
+            </select>
+          </div>
+          <button class="btn" type="submit">Search</button>
+        </div>
+        <p class="hint" id="ziphint">Type a zip straight into the big digits, then Search.</p>
+        <p class="status" id="status" role="status" aria-live="polite">44 open sources searched for 44108 · 6 lots on the board</p>
+      </div>
+    </form>
+  </section>
+
+  <section class="departures wrap" aria-labelledby="dep-h">
+    <div class="board-head">
+      <h2 id="dep-h">Departures · 6 lots</h2>
+      <p class="note">Sample lots for the mockup — the app fills these from the sources for your zip</p>
+    </div>
+    <div class="board-grid">
+      <div class="board frame" data-standout data-component="split-flap board">
+        <div class="cols" aria-hidden="true">
+          <span class="g" style="--n:2">Lot</span><span class="g" style="--n:16">Type</span><span class="g r" style="--n:7">Price</span><span class="g r h-below" style="--n:3">Below</span><span class="g r h-cash" style="--n:6">Cash/mo</span>
+        </div>
+        <ul class="lots" id="lots" aria-label="Lots, pick one to read its particulars">
+<li class="lot" data-cats="tax-deed cashflowing" data-lot="1">
+  <button type="button" class="row" aria-pressed="false" aria-controls="bill" aria-label="Lot 1, Tax deed, $2,799, 98% below market, cash flow $964 a month">
+    <span class="flaps" aria-hidden="true"><span class="g g-lot" style="--n:2"><span class="c" style="--d:0.150s"><b data-f="0">0</b></span><span class="c" style="--d:0.172s"><b data-f="1">1</b></span></span><span class="g g-type" style="--n:16"><span class="c" style="--d:0.194s"><b data-f="T">T</b></span><span class="c" style="--d:0.216s"><b data-f="A">A</b></span><span class="c" style="--d:0.238s"><b data-f="X">X</b></span><span class="c" style="--d:0.260s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.282s"><b data-f="D">D</b></span><span class="c" style="--d:0.304s"><b data-f="E">E</b></span><span class="c" style="--d:0.326s"><b data-f="E">E</b></span><span class="c" style="--d:0.348s"><b data-f="D">D</b></span><span class="c" style="--d:0.370s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.392s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.414s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.436s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.458s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.480s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.502s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.524s"><b data-f="">&nbsp;</b></span></span><span class="g g-price" style="--n:7"><span class="c" style="--d:0.546s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.568s"><b data-f="$">$</b></span><span class="c" style="--d:0.590s"><b data-f="2">2</b></span><span class="c" style="--d:0.612s"><b data-f=",">,</b></span><span class="c" style="--d:0.634s"><b data-f="7">7</b></span><span class="c" style="--d:0.656s"><b data-f="9">9</b></span><span class="c" style="--d:0.678s"><b data-f="9">9</b></span></span><span class="g g-below" style="--n:3"><span class="c" style="--d:0.700s"><b data-f="9">9</b></span><span class="c" style="--d:0.722s"><b data-f="8">8</b></span><span class="c" style="--d:0.744s"><b data-f="%">%</b></span></span><span class="g g-cash" style="--n:6"><span class="c" style="--d:0.766s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.788s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.810s"><b data-f="$">$</b></span><span class="c" style="--d:0.832s"><b data-f="9">9</b></span><span class="c" style="--d:0.854s"><b data-f="6">6</b></span><span class="c" style="--d:0.876s"><b data-f="4">4</b></span></span></span>
+    <span class="sub num" aria-hidden="true">Cash flow $964/mo · 98% below · E 105th St</span>
+    
+  </button>
+</li>
+<li class="lot" data-cats="motivated-seller cashflowing" data-lot="2">
+  <button type="button" class="row row--best" aria-pressed="true" aria-controls="bill" aria-label="Lot 2, Motivated seller, $5,216, 91% below market, cash flow $1,256 a month">
+    <span class="flaps" aria-hidden="true"><span class="g g-lot" style="--n:2"><span class="c" style="--d:1.450s"><b data-f="0">0</b></span><span class="c" style="--d:1.472s"><b data-f="2">2</b></span></span><span class="g g-type" style="--n:16"><span class="c" style="--d:1.494s"><b data-f="M">M</b></span><span class="c" style="--d:1.516s"><b data-f="O">O</b></span><span class="c" style="--d:1.538s"><b data-f="T">T</b></span><span class="c" style="--d:1.560s"><b data-f="I">I</b></span><span class="c" style="--d:1.582s"><b data-f="V">V</b></span><span class="c" style="--d:1.604s"><b data-f="A">A</b></span><span class="c" style="--d:1.626s"><b data-f="T">T</b></span><span class="c" style="--d:1.648s"><b data-f="E">E</b></span><span class="c" style="--d:1.670s"><b data-f="D">D</b></span><span class="c" style="--d:1.692s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:1.714s"><b data-f="S">S</b></span><span class="c" style="--d:1.736s"><b data-f="E">E</b></span><span class="c" style="--d:1.758s"><b data-f="L">L</b></span><span class="c" style="--d:1.780s"><b data-f="L">L</b></span><span class="c" style="--d:1.802s"><b data-f="E">E</b></span><span class="c" style="--d:1.824s"><b data-f="R">R</b></span></span><span class="g g-price" style="--n:7"><span class="c" style="--d:1.846s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:1.868s"><b data-f="$">$</b></span><span class="c" style="--d:1.890s"><b data-f="5">5</b></span><span class="c" style="--d:1.912s"><b data-f=",">,</b></span><span class="c" style="--d:1.934s"><b data-f="2">2</b></span><span class="c" style="--d:1.956s"><b data-f="1">1</b></span><span class="c" style="--d:1.978s"><b data-f="6">6</b></span></span><span class="g g-below" style="--n:3"><span class="c" style="--d:2.000s"><b data-f="9">9</b></span><span class="c" style="--d:2.022s"><b data-f="1">1</b></span><span class="c" style="--d:2.044s"><b data-f="%">%</b></span></span><span class="g g-cash" style="--n:6"><span class="c" style="--d:2.066s"><b data-f="$">$</b></span><span class="c" style="--d:2.088s"><b data-f="1">1</b></span><span class="c" style="--d:2.110s"><b data-f=",">,</b></span><span class="c" style="--d:2.132s"><b data-f="2">2</b></span><span class="c" style="--d:2.154s"><b data-f="5">5</b></span><span class="c" style="--d:2.176s"><b data-f="6">6</b></span></span></span>
+    <span class="sub num" aria-hidden="true">Cash flow $1,256/mo · 91% below · Ashbury Ave</span>
+    <span class="stamp" aria-hidden="true"><span>Below market 91%</span></span>
+  </button>
+</li>
+<li class="lot" data-cats="land-bank cashflowing" data-lot="3">
+  <button type="button" class="row" aria-pressed="false" aria-controls="bill" aria-label="Lot 3, Land bank, $1,000, 98% below market, cash flow $1,033 a month">
+    <span class="flaps" aria-hidden="true"><span class="g g-lot" style="--n:2"><span class="c" style="--d:0.400s"><b data-f="0">0</b></span><span class="c" style="--d:0.422s"><b data-f="3">3</b></span></span><span class="g g-type" style="--n:16"><span class="c" style="--d:0.444s"><b data-f="L">L</b></span><span class="c" style="--d:0.466s"><b data-f="A">A</b></span><span class="c" style="--d:0.488s"><b data-f="N">N</b></span><span class="c" style="--d:0.510s"><b data-f="D">D</b></span><span class="c" style="--d:0.532s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.554s"><b data-f="B">B</b></span><span class="c" style="--d:0.576s"><b data-f="A">A</b></span><span class="c" style="--d:0.598s"><b data-f="N">N</b></span><span class="c" style="--d:0.620s"><b data-f="K">K</b></span><span class="c" style="--d:0.642s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.664s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.686s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.708s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.730s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.752s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.774s"><b data-f="">&nbsp;</b></span></span><span class="g g-price" style="--n:7"><span class="c" style="--d:0.796s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.818s"><b data-f="$">$</b></span><span class="c" style="--d:0.840s"><b data-f="1">1</b></span><span class="c" style="--d:0.862s"><b data-f=",">,</b></span><span class="c" style="--d:0.884s"><b data-f="0">0</b></span><span class="c" style="--d:0.906s"><b data-f="0">0</b></span><span class="c" style="--d:0.928s"><b data-f="0">0</b></span></span><span class="g g-below" style="--n:3"><span class="c" style="--d:0.950s"><b data-f="9">9</b></span><span class="c" style="--d:0.972s"><b data-f="8">8</b></span><span class="c" style="--d:0.994s"><b data-f="%">%</b></span></span><span class="g g-cash" style="--n:6"><span class="c" style="--d:1.016s"><b data-f="$">$</b></span><span class="c" style="--d:1.038s"><b data-f="1">1</b></span><span class="c" style="--d:1.060s"><b data-f=",">,</b></span><span class="c" style="--d:1.082s"><b data-f="0">0</b></span><span class="c" style="--d:1.104s"><b data-f="3">3</b></span><span class="c" style="--d:1.126s"><b data-f="3">3</b></span></span></span>
+    <span class="sub num" aria-hidden="true">Cash flow $1,033/mo · 98% below · E 71st St</span>
+    
+  </button>
+</li>
+<li class="lot" data-cats="sheriff-sale fix-flip cashflowing" data-lot="4">
+  <button type="button" class="row" aria-pressed="false" aria-controls="bill" aria-label="Lot 4, Sheriff sale, $42,000, 64% below market, cash flow $1,294 a month">
+    <span class="flaps" aria-hidden="true"><span class="g g-lot" style="--n:2"><span class="c" style="--d:0.650s"><b data-f="0">0</b></span><span class="c" style="--d:0.672s"><b data-f="4">4</b></span></span><span class="g g-type" style="--n:16"><span class="c" style="--d:0.694s"><b data-f="S">S</b></span><span class="c" style="--d:0.716s"><b data-f="H">H</b></span><span class="c" style="--d:0.738s"><b data-f="E">E</b></span><span class="c" style="--d:0.760s"><b data-f="R">R</b></span><span class="c" style="--d:0.782s"><b data-f="I">I</b></span><span class="c" style="--d:0.804s"><b data-f="F">F</b></span><span class="c" style="--d:0.826s"><b data-f="F">F</b></span><span class="c" style="--d:0.848s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.870s"><b data-f="S">S</b></span><span class="c" style="--d:0.892s"><b data-f="A">A</b></span><span class="c" style="--d:0.914s"><b data-f="L">L</b></span><span class="c" style="--d:0.936s"><b data-f="E">E</b></span><span class="c" style="--d:0.958s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.980s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:1.002s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:1.024s"><b data-f="">&nbsp;</b></span></span><span class="g g-price" style="--n:7"><span class="c" style="--d:1.046s"><b data-f="$">$</b></span><span class="c" style="--d:1.068s"><b data-f="4">4</b></span><span class="c" style="--d:1.090s"><b data-f="2">2</b></span><span class="c" style="--d:1.112s"><b data-f=",">,</b></span><span class="c" style="--d:1.134s"><b data-f="0">0</b></span><span class="c" style="--d:1.156s"><b data-f="0">0</b></span><span class="c" style="--d:1.178s"><b data-f="0">0</b></span></span><span class="g g-below" style="--n:3"><span class="c" style="--d:1.200s"><b data-f="6">6</b></span><span class="c" style="--d:1.222s"><b data-f="4">4</b></span><span class="c" style="--d:1.244s"><b data-f="%">%</b></span></span><span class="g g-cash" style="--n:6"><span class="c" style="--d:1.266s"><b data-f="$">$</b></span><span class="c" style="--d:1.288s"><b data-f="1">1</b></span><span class="c" style="--d:1.310s"><b data-f=",">,</b></span><span class="c" style="--d:1.332s"><b data-f="2">2</b></span><span class="c" style="--d:1.354s"><b data-f="9">9</b></span><span class="c" style="--d:1.376s"><b data-f="4">4</b></span></span></span>
+    <span class="sub num" aria-hidden="true">Cash flow $1,294/mo · 64% below · Kinsman Rd</span>
+    
+  </button>
+</li>
+<li class="lot" data-cats="bank-seized cashflowing" data-lot="5">
+  <button type="button" class="row" aria-pressed="false" aria-controls="bill" aria-label="Lot 5, Bank seized, $71,900, 28% below market, cash flow $1,121 a month">
+    <span class="flaps" aria-hidden="true"><span class="g g-lot" style="--n:2"><span class="c" style="--d:0.900s"><b data-f="0">0</b></span><span class="c" style="--d:0.922s"><b data-f="5">5</b></span></span><span class="g g-type" style="--n:16"><span class="c" style="--d:0.944s"><b data-f="B">B</b></span><span class="c" style="--d:0.966s"><b data-f="A">A</b></span><span class="c" style="--d:0.988s"><b data-f="N">N</b></span><span class="c" style="--d:1.010s"><b data-f="K">K</b></span><span class="c" style="--d:1.032s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:1.054s"><b data-f="S">S</b></span><span class="c" style="--d:1.076s"><b data-f="E">E</b></span><span class="c" style="--d:1.098s"><b data-f="I">I</b></span><span class="c" style="--d:1.120s"><b data-f="Z">Z</b></span><span class="c" style="--d:1.142s"><b data-f="E">E</b></span><span class="c" style="--d:1.164s"><b data-f="D">D</b></span><span class="c" style="--d:1.186s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:1.208s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:1.230s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:1.252s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:1.274s"><b data-f="">&nbsp;</b></span></span><span class="g g-price" style="--n:7"><span class="c" style="--d:1.296s"><b data-f="$">$</b></span><span class="c" style="--d:1.318s"><b data-f="7">7</b></span><span class="c" style="--d:1.340s"><b data-f="1">1</b></span><span class="c" style="--d:1.362s"><b data-f=",">,</b></span><span class="c" style="--d:1.384s"><b data-f="9">9</b></span><span class="c" style="--d:1.406s"><b data-f="0">0</b></span><span class="c" style="--d:1.428s"><b data-f="0">0</b></span></span><span class="g g-below" style="--n:3"><span class="c" style="--d:1.450s"><b data-f="2">2</b></span><span class="c" style="--d:1.472s"><b data-f="8">8</b></span><span class="c" style="--d:1.494s"><b data-f="%">%</b></span></span><span class="g g-cash" style="--n:6"><span class="c" style="--d:1.516s"><b data-f="$">$</b></span><span class="c" style="--d:1.538s"><b data-f="1">1</b></span><span class="c" style="--d:1.560s"><b data-f=",">,</b></span><span class="c" style="--d:1.582s"><b data-f="1">1</b></span><span class="c" style="--d:1.604s"><b data-f="2">2</b></span><span class="c" style="--d:1.626s"><b data-f="1">1</b></span></span></span>
+    <span class="sub num" aria-hidden="true">Cash flow $1,121/mo · 28% below · Hayden Ave</span>
+    
+  </button>
+</li>
+<li class="lot" data-cats="motivated-seller cashflowing" data-lot="6">
+  <button type="button" class="row" aria-pressed="false" aria-controls="bill" aria-label="Lot 6, Motivated seller, $8,082, 93% below market, cash flow $1,089 a month">
+    <span class="flaps" aria-hidden="true"><span class="g g-lot" style="--n:2"><span class="c" style="--d:1.150s"><b data-f="0">0</b></span><span class="c" style="--d:1.172s"><b data-f="6">6</b></span></span><span class="g g-type" style="--n:16"><span class="c" style="--d:1.194s"><b data-f="M">M</b></span><span class="c" style="--d:1.216s"><b data-f="O">O</b></span><span class="c" style="--d:1.238s"><b data-f="T">T</b></span><span class="c" style="--d:1.260s"><b data-f="I">I</b></span><span class="c" style="--d:1.282s"><b data-f="V">V</b></span><span class="c" style="--d:1.304s"><b data-f="A">A</b></span><span class="c" style="--d:1.326s"><b data-f="T">T</b></span><span class="c" style="--d:1.348s"><b data-f="E">E</b></span><span class="c" style="--d:1.370s"><b data-f="D">D</b></span><span class="c" style="--d:1.392s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:1.414s"><b data-f="S">S</b></span><span class="c" style="--d:1.436s"><b data-f="E">E</b></span><span class="c" style="--d:1.458s"><b data-f="L">L</b></span><span class="c" style="--d:1.480s"><b data-f="L">L</b></span><span class="c" style="--d:1.502s"><b data-f="E">E</b></span><span class="c" style="--d:1.524s"><b data-f="R">R</b></span></span><span class="g g-price" style="--n:7"><span class="c" style="--d:1.546s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:1.568s"><b data-f="$">$</b></span><span class="c" style="--d:1.590s"><b data-f="8">8</b></span><span class="c" style="--d:1.612s"><b data-f=",">,</b></span><span class="c" style="--d:1.634s"><b data-f="0">0</b></span><span class="c" style="--d:1.656s"><b data-f="8">8</b></span><span class="c" style="--d:1.678s"><b data-f="2">2</b></span></span><span class="g g-below" style="--n:3"><span class="c" style="--d:1.700s"><b data-f="9">9</b></span><span class="c" style="--d:1.722s"><b data-f="3">3</b></span><span class="c" style="--d:1.744s"><b data-f="%">%</b></span></span><span class="g g-cash" style="--n:6"><span class="c" style="--d:1.766s"><b data-f="$">$</b></span><span class="c" style="--d:1.788s"><b data-f="1">1</b></span><span class="c" style="--d:1.810s"><b data-f=",">,</b></span><span class="c" style="--d:1.832s"><b data-f="0">0</b></span><span class="c" style="--d:1.854s"><b data-f="8">8</b></span><span class="c" style="--d:1.876s"><b data-f="9">9</b></span></span></span>
+    <span class="sub num" aria-hidden="true">Cash flow $1,089/mo · 93% below · Parkwood Dr</span>
+    
+  </button>
+</li>
+        </ul>
+        <div class="empty" id="empty" hidden>
+          <p>No sample lots of this kind on the mockup board. The app lists them from the sources it searches for this zip.</p>
+          <button class="btn btn--frame" type="button" id="showall">Show all lots</button>
+        </div>
+      </div>
+
+      <aside class="bill frame" id="bill" aria-live="polite" aria-label="Particulars of the picked lot">
+        <p class="bill-cap">Particulars — pick any lot on the board</p>
+        <div id="billbody">
+<p class="badge">Motivated seller</p>
+<p class="bill-lot">Lot 02 · auction day</p>
+<p class="display bill-price num" id="bPrice">$5,216</p>
+<p class="bill-below"><span id="bBelow">91%</span> below market</p>
+<dl class="facts num">
+  <div><dt>Est. value</dt><dd id="bValue">$59,272 <small>County</small></dd></div>
+  <div><dt>Beds, baths, size</dt><dd id="bSize">3 bd · 1 ba · 1,080 sqft</dd></div>
+  <div><dt>Street</dt><dd id="bStreet">Ashbury Ave, 44108</dd></div>
+  <div><dt>Est. rent</dt><dd id="bRent">$1,561/mo <small>HUD fair-market rent</small></dd></div>
+  <div class="facts-key"><dt>Cash flow if bought cash</dt><dd id="bCash">$1,256/mo</dd></div>
+  <div id="bFlipRow" hidden><dt>Flip</dt><dd id="bFlip"></dd></div>
+</dl>
+        </div>
+        <div class="actions">
+          <button class="btn" type="button" id="run" aria-expanded="false" aria-controls="ledger">Run the numbers</button>
+          <button class="btn btn--frame" type="button" id="watch" aria-pressed="false">Watch</button>
+        </div>
+        <div class="ledger" id="ledger" hidden></div>
+      </aside>
+    </div>
+  </section>
+
+  <section class="scores wrap" aria-labelledby="sc-h">
+    <div class="scores-head">
+      <div>
+        <h2 id="sc-h">What <span id="cashTitle">$5,000</span> buys</h2>
+        <p>Every kind of deal, ranked. The bar is what it costs to get in; the red line is your cash.</p>
+      </div>
+      <div class="seg" role="tablist" aria-label="Rank by" data-component="motion-primitives segmented-control" style="--si:0">
+        <span class="seg-ind" aria-hidden="true"></span>
+        <button role="tab" aria-selected="true" data-mode="cheap">Cheapest</button>
+        <button role="tab" aria-selected="false" data-mode="safe" tabindex="-1">Safest</button>
+        <button role="tab" aria-selected="false" data-mode="capital" tabindex="-1">Most capital</button>
+      </div>
+    </div>
+    <div class="scores-grid">
+      <div class="dial frame">
+        <p class="dial-label" id="cash-l">Cash you have</p>
+        <div class="stepper" data-component="kokonut detent-dial">
+          <button type="button" id="minus" aria-label="Less cash">−</button>
+          <p class="display cash num" id="cashfig" role="slider" tabindex="0" aria-labelledby="cash-l" aria-valuemin="500" aria-valuemax="120000" aria-valuenow="5000" aria-valuetext="$5,000" data-component="number-flow"><span>$5,000</span></p>
+          <button type="button" id="plus" aria-label="More cash">+</button>
+        </div>
+        <div class="notches" role="radiogroup" aria-label="Cash steps" style="--ni:3">
+          <span class="detent" aria-hidden="true"></span>
+          <button type="button" role="radio" aria-checked="false" data-v="500">$500</button>
+          <button type="button" role="radio" aria-checked="false" data-v="1000">$1k</button>
+          <button type="button" role="radio" aria-checked="false" data-v="2500">$2.5k</button>
+          <button type="button" role="radio" aria-checked="true" data-v="5000">$5k</button>
+          <button type="button" role="radio" aria-checked="false" data-v="10000">$10k</button>
+          <button type="button" role="radio" aria-checked="false" data-v="25000">$25k</button>
+          <button type="button" role="radio" aria-checked="false" data-v="50000">$50k</button>
+          <button type="button" role="radio" aria-checked="false" data-v="120000">$120k</button>
+        </div>
+        <p class="fitsum" id="fitsum"><b>Fits $5,000:</b> Tax lien, Land bank · <b>stretch:</b> Tax deed</p>
+        <p class="beststart" id="beststart"><strong>Best start for $5,000: Land bank</strong>Low risk, the house costs little, the rehab is the cost.</p>
+      </div>
+
+      <div class="mini frame" data-component="split-flap board">
+        <div class="axis" aria-hidden="true">
+          <span class="flapcol">Rank · kind of deal</span>
+          <span class="ticks"><span style="left:0%">$1</span><span style="left:39.38%">$100</span><span style="left:78.75%">$10k</span><span style="left:100%">$120k</span></span>
+          <span class="cost-h" style="text-align:right">Entry cost</span>
+          <span style="text-align:right">For your cash</span>
+        </div>
+        <ol class="srows" id="srows" aria-label="Kinds of deal, cheapest to start first">
+<li class="srow" data-key="tax-lien" data-fit="fits">
+  <span class="flaps sflaps" aria-hidden="true"><span class="g" style="--n:2"><span class="c" style="--d:0.000s"><b data-f="0">0</b></span><span class="c" style="--d:0.015s"><b data-f="1">1</b></span></span><span class="g" style="--n:16"><span class="c" style="--d:0.030s"><b data-f="T">T</b></span><span class="c" style="--d:0.045s"><b data-f="A">A</b></span><span class="c" style="--d:0.060s"><b data-f="X">X</b></span><span class="c" style="--d:0.075s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.090s"><b data-f="L">L</b></span><span class="c" style="--d:0.105s"><b data-f="I">I</b></span><span class="c" style="--d:0.120s"><b data-f="E">E</b></span><span class="c" style="--d:0.135s"><b data-f="N">N</b></span><span class="c" style="--d:0.150s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.165s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.180s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.195s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.210s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.225s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.240s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.255s"><b data-f="">&nbsp;</b></span></span></span>
+  <span class="sr">1. Tax lien</span>
+  <span class="track" aria-hidden="true"><span class="range" style="left:39.38%;width:33.45%"></span><span class="mark" style="transform:translateX(72.83%)"></span></span>
+  <span class="cost num">$100–$5,000</span>
+  <span class="fit fit--fits">Fits</span>
+</li>
+<li class="srow" data-key="land-bank" data-fit="fits">
+  <span class="flaps sflaps" aria-hidden="true"><span class="g" style="--n:2"><span class="c" style="--d:0.060s"><b data-f="0">0</b></span><span class="c" style="--d:0.075s"><b data-f="2">2</b></span></span><span class="g" style="--n:16"><span class="c" style="--d:0.090s"><b data-f="L">L</b></span><span class="c" style="--d:0.105s"><b data-f="A">A</b></span><span class="c" style="--d:0.120s"><b data-f="N">N</b></span><span class="c" style="--d:0.135s"><b data-f="D">D</b></span><span class="c" style="--d:0.150s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.165s"><b data-f="B">B</b></span><span class="c" style="--d:0.180s"><b data-f="A">A</b></span><span class="c" style="--d:0.195s"><b data-f="N">N</b></span><span class="c" style="--d:0.210s"><b data-f="K">K</b></span><span class="c" style="--d:0.225s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.240s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.255s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.270s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.285s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.300s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.315s"><b data-f="">&nbsp;</b></span></span></span>
+  <span class="sr">2. Land bank</span>
+  <span class="track" aria-hidden="true"><span class="range" style="left:0.00%;width:82.22%"></span><span class="mark" style="transform:translateX(72.83%)"></span></span>
+  <span class="cost num">$1–$15,000</span>
+  <span class="fit fit--fits">Fits</span>
+</li>
+<li class="srow" data-key="tax-deed" data-fit="stretch">
+  <span class="flaps sflaps" aria-hidden="true"><span class="g" style="--n:2"><span class="c" style="--d:0.120s"><b data-f="0">0</b></span><span class="c" style="--d:0.135s"><b data-f="3">3</b></span></span><span class="g" style="--n:16"><span class="c" style="--d:0.150s"><b data-f="T">T</b></span><span class="c" style="--d:0.165s"><b data-f="A">A</b></span><span class="c" style="--d:0.180s"><b data-f="X">X</b></span><span class="c" style="--d:0.195s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.210s"><b data-f="D">D</b></span><span class="c" style="--d:0.225s"><b data-f="E">E</b></span><span class="c" style="--d:0.240s"><b data-f="E">E</b></span><span class="c" style="--d:0.255s"><b data-f="D">D</b></span><span class="c" style="--d:0.270s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.285s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.300s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.315s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.330s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.345s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.360s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.375s"><b data-f="">&nbsp;</b></span></span></span>
+  <span class="sr">3. Tax deed</span>
+  <span class="track" aria-hidden="true"><span class="range" style="left:53.14%;width:33.45%"></span><span class="mark" style="transform:translateX(72.83%)"></span></span>
+  <span class="cost num">$500–$25,000</span>
+  <span class="fit fit--stretch">Stretch</span>
+</li>
+<li class="srow" data-key="gov-seized" data-fit="short">
+  <span class="flaps sflaps" aria-hidden="true"><span class="g" style="--n:2"><span class="c" style="--d:0.180s"><b data-f="0">0</b></span><span class="c" style="--d:0.195s"><b data-f="4">4</b></span></span><span class="g" style="--n:16"><span class="c" style="--d:0.210s"><b data-f="G">G</b></span><span class="c" style="--d:0.225s"><b data-f="O">O</b></span><span class="c" style="--d:0.240s"><b data-f="V">V</b></span><span class="c" style="--d:0.255s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.270s"><b data-f="S">S</b></span><span class="c" style="--d:0.285s"><b data-f="E">E</b></span><span class="c" style="--d:0.300s"><b data-f="I">I</b></span><span class="c" style="--d:0.315s"><b data-f="Z">Z</b></span><span class="c" style="--d:0.330s"><b data-f="E">E</b></span><span class="c" style="--d:0.345s"><b data-f="D">D</b></span><span class="c" style="--d:0.360s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.375s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.390s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.405s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.420s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.435s"><b data-f="">&nbsp;</b></span></span></span>
+  <span class="sr">4. Gov seized</span>
+  <span class="track" aria-hidden="true"><span class="range" style="left:64.99%;width:25.62%"></span><span class="mark" style="transform:translateX(72.83%)"></span></span>
+  <span class="cost num">$2,000–$40,000</span>
+  <span class="fit fit--short">Needs more</span>
+</li>
+<li class="srow" data-key="motivated-seller" data-fit="short">
+  <span class="flaps sflaps" aria-hidden="true"><span class="g" style="--n:2"><span class="c" style="--d:0.240s"><b data-f="0">0</b></span><span class="c" style="--d:0.255s"><b data-f="5">5</b></span></span><span class="g" style="--n:16"><span class="c" style="--d:0.270s"><b data-f="M">M</b></span><span class="c" style="--d:0.285s"><b data-f="O">O</b></span><span class="c" style="--d:0.300s"><b data-f="T">T</b></span><span class="c" style="--d:0.315s"><b data-f="I">I</b></span><span class="c" style="--d:0.330s"><b data-f="V">V</b></span><span class="c" style="--d:0.345s"><b data-f="A">A</b></span><span class="c" style="--d:0.360s"><b data-f="T">T</b></span><span class="c" style="--d:0.375s"><b data-f="E">E</b></span><span class="c" style="--d:0.390s"><b data-f="D">D</b></span><span class="c" style="--d:0.405s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.420s"><b data-f="S">S</b></span><span class="c" style="--d:0.435s"><b data-f="E">E</b></span><span class="c" style="--d:0.450s"><b data-f="L">L</b></span><span class="c" style="--d:0.465s"><b data-f="L">L</b></span><span class="c" style="--d:0.480s"><b data-f="E">E</b></span><span class="c" style="--d:0.495s"><b data-f="R">R</b></span></span></span>
+  <span class="sr">5. Motivated seller</span>
+  <span class="track" aria-hidden="true"><span class="range" style="left:68.46%;width:25.61%"></span><span class="mark" style="transform:translateX(72.83%)"></span></span>
+  <span class="cost num">$3,000–$60,000</span>
+  <span class="fit fit--short">Needs more</span>
+</li>
+<li class="srow" data-key="probate" data-fit="short">
+  <span class="flaps sflaps" aria-hidden="true"><span class="g" style="--n:2"><span class="c" style="--d:0.300s"><b data-f="0">0</b></span><span class="c" style="--d:0.315s"><b data-f="6">6</b></span></span><span class="g" style="--n:16"><span class="c" style="--d:0.330s"><b data-f="P">P</b></span><span class="c" style="--d:0.345s"><b data-f="R">R</b></span><span class="c" style="--d:0.360s"><b data-f="O">O</b></span><span class="c" style="--d:0.375s"><b data-f="B">B</b></span><span class="c" style="--d:0.390s"><b data-f="A">A</b></span><span class="c" style="--d:0.405s"><b data-f="T">T</b></span><span class="c" style="--d:0.420s"><b data-f="E">E</b></span><span class="c" style="--d:0.435s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.450s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.465s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.480s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.495s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.510s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.525s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.540s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.555s"><b data-f="">&nbsp;</b></span></span></span>
+  <span class="sr">6. Probate</span>
+  <span class="track" aria-hidden="true"><span class="range" style="left:72.83%;width:23.70%"></span><span class="mark" style="transform:translateX(72.83%)"></span></span>
+  <span class="cost num">$5,000–$80,000</span>
+  <span class="fit fit--short">Needs more</span>
+</li>
+<li class="srow" data-key="pre-foreclosure" data-fit="short">
+  <span class="flaps sflaps" aria-hidden="true"><span class="g" style="--n:2"><span class="c" style="--d:0.360s"><b data-f="0">0</b></span><span class="c" style="--d:0.375s"><b data-f="7">7</b></span></span><span class="g" style="--n:16"><span class="c" style="--d:0.390s"><b data-f="P">P</b></span><span class="c" style="--d:0.405s"><b data-f="R">R</b></span><span class="c" style="--d:0.420s"><b data-f="E">E</b></span><span class="c" style="--d:0.435s"><b data-f="-">-</b></span><span class="c" style="--d:0.450s"><b data-f="F">F</b></span><span class="c" style="--d:0.465s"><b data-f="O">O</b></span><span class="c" style="--d:0.480s"><b data-f="R">R</b></span><span class="c" style="--d:0.495s"><b data-f="E">E</b></span><span class="c" style="--d:0.510s"><b data-f="C">C</b></span><span class="c" style="--d:0.525s"><b data-f="L">L</b></span><span class="c" style="--d:0.540s"><b data-f="O">O</b></span><span class="c" style="--d:0.555s"><b data-f="S">S</b></span><span class="c" style="--d:0.570s"><b data-f="U">U</b></span><span class="c" style="--d:0.585s"><b data-f="R">R</b></span><span class="c" style="--d:0.600s"><b data-f="E">E</b></span><span class="c" style="--d:0.615s"><b data-f="">&nbsp;</b></span></span></span>
+  <span class="sr">7. Pre-foreclosure</span>
+  <span class="track" aria-hidden="true"><span class="range" style="left:72.83%;width:24.71%"></span><span class="mark" style="transform:translateX(72.83%)"></span></span>
+  <span class="cost num">$5,000–$90,000</span>
+  <span class="fit fit--short">Needs more</span>
+</li>
+<li class="srow" data-key="sheriff-sale" data-fit="short">
+  <span class="flaps sflaps" aria-hidden="true"><span class="g" style="--n:2"><span class="c" style="--d:0.420s"><b data-f="0">0</b></span><span class="c" style="--d:0.435s"><b data-f="8">8</b></span></span><span class="g" style="--n:16"><span class="c" style="--d:0.450s"><b data-f="S">S</b></span><span class="c" style="--d:0.465s"><b data-f="H">H</b></span><span class="c" style="--d:0.480s"><b data-f="E">E</b></span><span class="c" style="--d:0.495s"><b data-f="R">R</b></span><span class="c" style="--d:0.510s"><b data-f="I">I</b></span><span class="c" style="--d:0.525s"><b data-f="F">F</b></span><span class="c" style="--d:0.540s"><b data-f="F">F</b></span><span class="c" style="--d:0.555s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.570s"><b data-f="S">S</b></span><span class="c" style="--d:0.585s"><b data-f="A">A</b></span><span class="c" style="--d:0.600s"><b data-f="L">L</b></span><span class="c" style="--d:0.615s"><b data-f="E">E</b></span><span class="c" style="--d:0.630s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.645s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.660s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.675s"><b data-f="">&nbsp;</b></span></span></span>
+  <span class="sr">8. Sheriff sale</span>
+  <span class="track" aria-hidden="true"><span class="range" style="left:78.75%;width:19.69%"></span><span class="mark" style="transform:translateX(72.83%)"></span></span>
+  <span class="cost num">$10,000–$100,000</span>
+  <span class="fit fit--short">Needs more</span>
+</li>
+<li class="srow" data-key="bank-seized" data-fit="short">
+  <span class="flaps sflaps" aria-hidden="true"><span class="g" style="--n:2"><span class="c" style="--d:0.480s"><b data-f="0">0</b></span><span class="c" style="--d:0.495s"><b data-f="9">9</b></span></span><span class="g" style="--n:16"><span class="c" style="--d:0.510s"><b data-f="B">B</b></span><span class="c" style="--d:0.525s"><b data-f="A">A</b></span><span class="c" style="--d:0.540s"><b data-f="N">N</b></span><span class="c" style="--d:0.555s"><b data-f="K">K</b></span><span class="c" style="--d:0.570s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.585s"><b data-f="S">S</b></span><span class="c" style="--d:0.600s"><b data-f="E">E</b></span><span class="c" style="--d:0.615s"><b data-f="I">I</b></span><span class="c" style="--d:0.630s"><b data-f="Z">Z</b></span><span class="c" style="--d:0.645s"><b data-f="E">E</b></span><span class="c" style="--d:0.660s"><b data-f="D">D</b></span><span class="c" style="--d:0.675s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.690s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.705s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.720s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.735s"><b data-f="">&nbsp;</b></span></span></span>
+  <span class="sr">9. Bank seized</span>
+  <span class="track" aria-hidden="true"><span class="range" style="left:82.22%;width:17.04%"></span><span class="mark" style="transform:translateX(72.83%)"></span></span>
+  <span class="cost num">$15,000–$110,000</span>
+  <span class="fit fit--short">Needs more</span>
+</li>
+<li class="srow" data-key="cashflowing" data-fit="short">
+  <span class="flaps sflaps" aria-hidden="true"><span class="g" style="--n:2"><span class="c" style="--d:0.540s"><b data-f="1">1</b></span><span class="c" style="--d:0.555s"><b data-f="0">0</b></span></span><span class="g" style="--n:16"><span class="c" style="--d:0.570s"><b data-f="C">C</b></span><span class="c" style="--d:0.585s"><b data-f="A">A</b></span><span class="c" style="--d:0.600s"><b data-f="S">S</b></span><span class="c" style="--d:0.615s"><b data-f="H">H</b></span><span class="c" style="--d:0.630s"><b data-f="F">F</b></span><span class="c" style="--d:0.645s"><b data-f="L">L</b></span><span class="c" style="--d:0.660s"><b data-f="O">O</b></span><span class="c" style="--d:0.675s"><b data-f="W">W</b></span><span class="c" style="--d:0.690s"><b data-f="I">I</b></span><span class="c" style="--d:0.705s"><b data-f="N">N</b></span><span class="c" style="--d:0.720s"><b data-f="G">G</b></span><span class="c" style="--d:0.735s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.750s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.765s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.780s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.795s"><b data-f="">&nbsp;</b></span></span></span>
+  <span class="sr">10. Cashflowing</span>
+  <span class="track" aria-hidden="true"><span class="range" style="left:83.78%;width:16.22%"></span><span class="mark" style="transform:translateX(72.83%)"></span></span>
+  <span class="cost num">$18,000–$120,000</span>
+  <span class="fit fit--short">Needs more</span>
+</li>
+<li class="srow" data-key="fix-flip" data-fit="short">
+  <span class="flaps sflaps" aria-hidden="true"><span class="g" style="--n:2"><span class="c" style="--d:0.600s"><b data-f="1">1</b></span><span class="c" style="--d:0.615s"><b data-f="1">1</b></span></span><span class="g" style="--n:16"><span class="c" style="--d:0.630s"><b data-f="F">F</b></span><span class="c" style="--d:0.645s"><b data-f="I">I</b></span><span class="c" style="--d:0.660s"><b data-f="X">X</b></span><span class="c" style="--d:0.675s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.690s"><b data-f="&amp;">&amp;</b></span><span class="c" style="--d:0.705s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.720s"><b data-f="F">F</b></span><span class="c" style="--d:0.735s"><b data-f="L">L</b></span><span class="c" style="--d:0.750s"><b data-f="I">I</b></span><span class="c" style="--d:0.765s"><b data-f="P">P</b></span><span class="c" style="--d:0.780s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.795s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.810s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.825s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.840s"><b data-f="">&nbsp;</b></span><span class="c" style="--d:0.855s"><b data-f="">&nbsp;</b></span></span></span>
+  <span class="sr">11. Fix & flip</span>
+  <span class="track" aria-hidden="true"><span class="range" style="left:84.68%;width:15.32%"></span><span class="mark" style="transform:translateX(72.83%)"></span></span>
+  <span class="cost num">$20,000–$120,000</span>
+  <span class="fit fit--short">Needs more</span>
+</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+</main>
+
+<section id="p-deals" class="wrap panel-alt" role="tabpanel" aria-labelledby="t-deals" hidden>
+  <h2>Deals · free stuff and flips</h2>
+  <p>The Deals board lists things priced far under what they resell for. Today's top find is below; the full board is its own screen.</p>
+  <p class="num"><b>Tractor trailer</b> — $5,000 at auction → sells for $20,000 — $13,700 profit after 10% buyer's premium and $800 transport · grade A</p>
+  <button class="btn btn--frame" type="button" data-goto="1">Back to Property</button>
+</section>
+
+<section id="p-src" class="wrap panel-alt" role="tabpanel" aria-labelledby="t-src" hidden>
+  <h2>Sources · 182 places searched</h2>
+  <p>Every place Deal Scout looks, so you can add more or better ones. A few of the free ones it reads for 44108:</p>
+  <ul class="srcs">
+    <li><span>Cuyahoga County Fiscal Office — tax sales</span><span>Tax lien, tax deed</span></li>
+    <li><span>Cuyahoga Land Bank — properties for sale</span><span>Land bank</span></li>
+    <li><span>Cuyahoga County Sheriff — foreclosure sales</span><span>Sheriff sale</span></li>
+    <li><span>Cuyahoga County Probate Court — estate filings</span><span>Probate</span></li>
+    <li><span>HUD Home Store</span><span>Gov seized</span></li>
+    <li><span>HUD fair-market rents</span><span>Rent estimates</span></li>
+    <li><span>GSA Auctions</span><span>Gov seized, Deals</span></li>
+  </ul>
+  <div class="controls">
+    <button class="btn" type="button" id="addsrc">Add a source</button>
+    <button class="btn btn--frame" type="button" data-goto="1">Back to Property</button>
+  </div>
+  <p class="status" id="srcstatus" role="status" aria-live="polite"></p>
+</section>
+
+<footer class="wrap">
+ <div class="strip">
+  <div>
+    <p class="deal num">On the Deals side today: <b>Tractor trailer</b>, $5,000 at auction → sells for $20,000 — $13,700 profit after 10% buyer's premium and $800 transport · <span class="grade">grade A</span></p>
+    <p class="srcline num">182 free sources · 44 open already searched for 44108</p>
+  </div>
+  <button class="linkbtn" type="button" data-goto="2">Add a source</button>
+ </div>
+</footer>
+
+<script>
+(function () {
+  var D = {"LOTS":[{"n":1,"cat":"Tax deed","key":"tax-deed","type":"TAX DEED","price":2799,"below":98,"value":155000,"src":"County","bd":2,"ba":1,"sqft":980,"street":"E 105th St","zip":"44108","rent":1210,"cash":964},{"n":2,"cat":"Motivated seller","key":"motivated-seller","type":"MOTIVATED SELLER","price":5216,"below":91,"value":59272,"src":"County","bd":3,"ba":1,"sqft":1080,"street":"Ashbury Ave","zip":"44108","rent":1561,"cash":1256},{"n":3,"cat":"Land bank","key":"land-bank","type":"LAND BANK","price":1000,"below":98,"value":64000,"src":"Cuyahoga Land Bank","bd":3,"ba":1,"sqft":1150,"street":"E 71st St","zip":"44105","rent":1290,"cash":1033},{"n":4,"cat":"Sheriff sale","key":"sheriff-sale fix-flip","type":"SHERIFF SALE","price":42000,"below":64,"value":118000,"src":"County","bd":3,"ba":2,"sqft":1720,"street":"Kinsman Rd","zip":"44120","rent":1650,"cash":1294,"flip":{"offer":54600,"profit":32904}},{"n":5,"cat":"Bank seized","key":"bank-seized","type":"BANK SEIZED","price":71900,"below":28,"value":99900,"src":"Realtor est.","bd":4,"ba":1,"sqft":1585,"street":"Hayden Ave","zip":"44112","rent":1480,"cash":1121},{"n":6,"cat":"Motivated seller","key":"motivated-seller","type":"MOTIVATED SELLER","price":8082,"below":93,"value":123000,"src":"County","bd":3,"ba":2,"sqft":1240,"street":"Parkwood Dr","zip":"44108","rent":1366,"cash":1089}],"STRATS":{"tax-lien":{"name":"Tax lien","min":100,"max":5000,"typ":1500,"why":"you lend the tax bill and collect interest; you rarely get the house"},"land-bank":{"name":"Land bank","min":1,"max":15000,"typ":4000,"why":"low risk, the house costs little, the rehab is the cost"},"tax-deed":{"name":"Tax deed","min":500,"max":25000,"typ":6500,"why":"you get the house, but sight unseen and sometimes with liens"},"gov-seized":{"name":"Gov seized","min":2000,"max":40000,"typ":9000,"why":"low risk, a clean government sale that few bidders watch"},"motivated-seller":{"name":"Motivated seller","min":3000,"max":60000,"typ":14000,"why":"a normal sale and a normal title; the price is the negotiation"},"probate":{"name":"Probate","min":5000,"max":80000,"typ":22000,"why":"heirs want it sold; the court sets the pace"},"pre-foreclosure":{"name":"Pre-foreclosure","min":5000,"max":90000,"typ":28000,"why":"you deal with the owner before the auction; the clock is tight"},"sheriff-sale":{"name":"Sheriff sale","min":10000,"max":100000,"typ":38000,"why":"cash at the auction, sight unseen, occupants possible"},"bank-seized":{"name":"Bank seized","min":15000,"max":110000,"typ":52000,"why":"clean title from the bank, priced nearer the market"},"cashflowing":{"name":"Cashflowing","min":18000,"max":120000,"typ":60000,"why":"rent already coming in, and the price reflects it"},"fix-flip":{"name":"Fix & flip","min":20000,"max":120000,"typ":70000,"why":"the profit is in the rehab, and so is the risk"}},"ORDERS":{"cheap":["tax-lien","land-bank","tax-deed","gov-seized","motivated-seller","probate","pre-foreclosure","sheriff-sale","bank-seized","cashflowing","fix-flip"],"safe":["gov-seized","land-bank","tax-lien","motivated-seller","probate","bank-seized","cashflowing","pre-foreclosure","tax-deed","fix-flip","sheriff-sale"],"capital":["fix-flip","sheriff-sale","cashflowing","bank-seized","pre-foreclosure","probate","motivated-seller","gov-seized","land-bank","tax-deed","tax-lien"]}};
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var CH = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789$";
+  var LMAX = Math.log10(120000);
+  function money(v) { return "$" + v.toLocaleString("en-US"); }
+  function pos(v) { return (Math.log10(Math.max(v, 1)) / LMAX) * 100; }
+  function $(id) { return document.getElementById(id); }
+
+  /* flap: each iteration shows a random character, the end shows the real one */
+  document.addEventListener("animationiteration", function (e) {
+    var t = e.target;
+    if (t.tagName === "B" && t.parentNode.classList.contains("c")) t.textContent = CH.charAt(Math.floor(Math.random() * CH.length));
+  });
+  document.addEventListener("animationend", function (e) {
+    var t = e.target;
+    if (t.tagName === "B" && t.parentNode.classList.contains("c")) { var f = t.getAttribute("data-f"); t.textContent = f ? f : "\u00a0"; }
+  });
+  function replay(root) {
+    var els = root.querySelectorAll(".c b, .stamp, .row--best .flaps");
+    for (var i = 0; i < els.length; i++) { els[i].style.animation = "none"; }
+    void root.offsetWidth;
+    for (var j = 0; j < els.length; j++) { els[j].style.animation = ""; }
+  }
+
+  /* header tabs */
+  var tabs = document.querySelectorAll(".tab");
+  var panels = [$("p-deals"), $("p-prop"), $("p-src")];
+  function showTab(i) {
+    for (var k = 0; k < tabs.length; k++) {
+      tabs[k].setAttribute("aria-selected", k === i ? "true" : "false");
+      tabs[k].tabIndex = k === i ? 0 : -1;
+      panels[k].hidden = k !== i;
+    }
+    document.querySelector(".tabs").style.setProperty("--ti", i);
+  }
+  for (var t = 0; t < tabs.length; t++) (function (i) {
+    tabs[i].addEventListener("click", function () { showTab(i); });
+    tabs[i].addEventListener("keydown", function (e) {
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") { var n = (i + (e.key === "ArrowRight" ? 1 : 2)) % 3; showTab(n); tabs[n].focus(); }
+    });
+  })(t);
+  var gotos = document.querySelectorAll("[data-goto]");
+  for (var g = 0; g < gotos.length; g++) gotos[g].addEventListener("click", function () { showTab(+this.getAttribute("data-goto")); window.scrollTo(0, 0); });
+  $("addsrc").addEventListener("click", function () { $("srcstatus").textContent = "In the app this opens a box for the address of the site and what it lists."; });
+
+  /* zip — typing replaces the big digits */
+  var zip = $("zip");
+  zip.addEventListener("input", function () {
+    var v = zip.value.replace(/[^0-9]/g, "").slice(0, 5);
+    if (v !== zip.value) zip.value = v;
+    zip.classList.remove("is-new"); void zip.offsetWidth; zip.classList.add("is-new");
+  });
+  $("zipform").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var v = zip.value;
+    if (v.length !== 5) { $("status").textContent = "A zip has five digits — type the rest, then Search."; zip.focus(); return; }
+    $("status").textContent = v === "44108"
+      ? "44 open sources searched for 44108 · 6 lots on the board"
+      : "Searching the sources for " + v + " — the mockup keeps its Cleveland sample lots on the board.";
+    replay(document.querySelector(".board"));
+  });
+
+  /* category filter */
+  var rows = document.querySelectorAll(".lot");
+  function filter(key) {
+    var shown = 0;
+    for (var i = 0; i < rows.length; i++) {
+      var ok = key === "all" || (" " + rows[i].getAttribute("data-cats") + " ").indexOf(" " + key + " ") > -1;
+      rows[i].hidden = !ok; if (ok) shown++;
+    }
+    $("empty").hidden = shown > 0;
+    $("dep-h").textContent = "Departures · " + shown + (shown === 1 ? " lot" : " lots");
+  }
+  $("cat").addEventListener("change", function () { filter(this.value); });
+  $("showall").addEventListener("click", function () { $("cat").value = "all"; filter("all"); });
+
+  /* pick a lot -> the bill */
+  var current = D.LOTS[1];
+  function bill(l) {
+    current = l;
+    document.querySelector("#billbody .badge").textContent = l.cat;
+    document.querySelector("#billbody .bill-lot").textContent = "Lot 0" + l.n + " · auction day";
+    $("bPrice").textContent = money(l.price);
+    $("bBelow").textContent = l.below + "%";
+    $("bValue").innerHTML = money(l.value) + " <small>" + l.src + "</small>";
+    $("bSize").textContent = l.bd + " bd · " + l.ba + " ba · " + l.sqft.toLocaleString("en-US") + " sqft";
+    $("bStreet").textContent = l.street + ", " + l.zip;
+    $("bRent").innerHTML = money(l.rent) + "/mo <small>HUD fair-market rent</small>";
+    $("bCash").textContent = money(l.cash) + "/mo";
+    $("bFlipRow").hidden = !l.flip;
+    if (l.flip) $("bFlip").textContent = "max offer " + money(l.flip.offer) + " · profit " + money(l.flip.profit);
+    $("watch").setAttribute("aria-pressed", "false"); $("watch").textContent = "Watch";
+    if (!$("ledger").hidden) ledger();
+  }
+  function ledger() {
+    var l = current, yr = l.cash * 12;
+    var h = "<table><caption>The numbers, bought cash</caption>" +
+      "<tr><th>Price</th><td>" + money(l.price) + "</td></tr>" +
+      "<tr><th>Est. value</th><td>" + money(l.value) + "</td></tr>" +
+      "<tr><th>Spread</th><td>" + money(l.value - l.price) + "</td></tr>" +
+      "<tr><th>Est. rent</th><td>" + money(l.rent) + "/mo</td></tr>" +
+      "<tr><th>Cash flow</th><td>" + money(l.cash) + "/mo · " + money(yr) + "/yr</td></tr>" +
+      "<tr><th>Cash back on cash in</th><td>" + Math.round(yr / l.price * 100) + "% a year</td></tr>" +
+      (l.flip ? "<tr><th>Flip</th><td>offer up to " + money(l.flip.offer) + " · " + money(l.flip.profit) + " profit</td></tr>" : "") +
+      "</table><p>Worked from the sample lot's figures. Rehab, taxes and title costs come in when the app reads the real listing.</p>";
+    $("ledger").innerHTML = h;
+  }
+  var btns = document.querySelectorAll(".row");
+  for (var b = 0; b < btns.length; b++) btns[b].addEventListener("click", function () {
+    for (var k = 0; k < btns.length; k++) btns[k].setAttribute("aria-pressed", "false");
+    this.setAttribute("aria-pressed", "true");
+    var n = +this.parentNode.getAttribute("data-lot");
+    bill(D.LOTS[n - 1]);
+    if (window.innerWidth < 1180) $("bill").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  });
+  $("run").addEventListener("click", function () {
+    var open = $("ledger").hidden;
+    if (open) ledger();
+    $("ledger").hidden = !open;
+    this.setAttribute("aria-expanded", open ? "true" : "false");
+    this.textContent = open ? "Hide the numbers" : "Run the numbers";
+  });
+  $("watch").addEventListener("click", function () {
+    var on = this.getAttribute("aria-pressed") !== "true";
+    this.setAttribute("aria-pressed", on ? "true" : "false");
+    this.textContent = on ? "Watching — you will hear if it moves" : "Watch";
+  });
+
+  /* strategy scoreboard */
+  var STEPS = [500, 1000, 2500, 5000, 10000, 25000, 50000, 120000];
+  var si = 3, mode = "cheap";
+  function fitOf(s, cash) { if (cash >= s.typ) return "fits"; if (cash >= s.min && cash >= s.typ * 0.75) return "stretch"; return "short"; }
+  var WORD = { fits: "Fits", stretch: "Stretch", short: "Needs more" };
+  function cellsHTML(str, n, d0, step, idx) {
+    var s = (str + "                ").slice(0, n), h = "";
+    for (var i = 0; i < n; i++) {
+      var ch = s.charAt(i), f = ch === " " ? "" : ch;
+      h += '<span class="c" style="--d:' + (d0 + (idx + i) * step).toFixed(3) + 's"><b data-f="' + f.replace(/&/g, "&amp;") + '">' + (f ? f.replace(/&/g, "&amp;") : "&nbsp;") + "</b></span>";
+    }
+    return h;
+  }
+  function buildRows() {
+    var cash = STEPS[si], order = D.ORDERS[mode], h = "";
+    for (var r = 0; r < order.length; r++) {
+      var k = order[r], s = D.STRATS[k], fit = fitOf(s, cash), d0 = reduce ? 0 : r * 0.06;
+      var num = (r < 9 ? "0" : "") + (r + 1);
+      h += '<li class="srow" data-key="' + k + '" data-fit="' + fit + '">' +
+        '<span class="flaps sflaps" aria-hidden="true"><span class="g" style="--n:2">' + cellsHTML(num, 2, d0, 0.015, 0) + '</span><span class="g" style="--n:16">' + cellsHTML(s.name.toUpperCase(), 16, d0, 0.015, 2) + "</span></span>" +
+        '<span class="sr">' + (r + 1) + ". " + s.name + "</span>" +
+        '<span class="track" aria-hidden="true"><span class="range" style="left:' + pos(s.min).toFixed(2) + "%;width:" + (pos(s.max) - pos(s.min)).toFixed(2) + '%"></span><span class="mark" style="transform:translateX(' + pos(cash).toFixed(2) + '%)"></span></span>' +
+        '<span class="cost num">' + money(s.min) + "–" + money(s.max) + "</span>" +
+        '<span class="fit fit--' + fit + '">' + WORD[fit] + "</span></li>";
+    }
+    $("srows").innerHTML = h;
+    var lab = { cheap: "cheapest to start first", safe: "safest first", capital: "most capital first" };
+    $("srows").setAttribute("aria-label", "Kinds of deal, " + lab[mode]);
+  }
+  function updateCash() {
+    var cash = STEPS[si], c = money(cash);
+    var fig = $("cashfig"), sp = fig.firstChild;
+    sp.textContent = c; sp.classList.remove("is-new"); void sp.offsetWidth; sp.classList.add("is-new");
+    fig.setAttribute("aria-valuenow", cash); fig.setAttribute("aria-valuetext", c);
+    $("cashTitle").textContent = c;
+    document.querySelector(".notches").style.setProperty("--ni", si);
+    var ns = document.querySelectorAll(".notches button");
+    for (var i = 0; i < ns.length; i++) ns[i].setAttribute("aria-checked", i === si ? "true" : "false");
+    /* rows keep their order; marks slide and tags change */
+    var rs = document.querySelectorAll(".srow");
+    for (var r = 0; r < rs.length; r++) {
+      var s = D.STRATS[rs[r].getAttribute("data-key")], fit = fitOf(s, cash);
+      rs[r].setAttribute("data-fit", fit);
+      rs[r].querySelector(".mark").style.transform = "translateX(" + pos(cash).toFixed(2) + "%)";
+      var tg = rs[r].querySelector(".fit"); tg.className = "fit fit--" + fit; tg.textContent = WORD[fit];
+    }
+    var fits = [], str = [];
+    D.ORDERS.cheap.forEach(function (k) { var f = fitOf(D.STRATS[k], cash); if (f === "fits") fits.push(D.STRATS[k].name); else if (f === "stretch") str.push(D.STRATS[k].name); });
+    $("fitsum").innerHTML = fits.length
+      ? "<b>Fits " + c + ":</b> " + fits.join(", ") + (str.length ? " · <b>stretch:</b> " + str.join(", ") : "")
+      : "<b>Nothing fits " + c + " yet.</b> " + (str.length ? "Stretch: " + str.join(", ") + "." : "Tax liens start at $100.");
+    var best = null;
+    for (var q = 0; q < D.ORDERS.safe.length; q++) { if (fitOf(D.STRATS[D.ORDERS.safe[q]], cash) === "fits") { best = D.STRATS[D.ORDERS.safe[q]]; break; } }
+    $("beststart").innerHTML = best
+      ? "<strong>Best start for " + c + ": " + best.name + "</strong>" + best.why.charAt(0).toUpperCase() + best.why.slice(1) + "."
+      : "<strong>Best start for " + c + ": save toward a tax lien</strong>Most tax liens in this county sell for around $1,500.";
+  }
+  var segs = document.querySelectorAll(".seg button");
+  for (var m = 0; m < segs.length; m++) (function (i) {
+    segs[i].addEventListener("click", function () {
+      mode = segs[i].getAttribute("data-mode");
+      for (var k = 0; k < segs.length; k++) { segs[k].setAttribute("aria-selected", k === i ? "true" : "false"); segs[k].tabIndex = k === i ? 0 : -1; }
+      document.querySelector(".seg").style.setProperty("--si", i);
+      buildRows();
+    });
+    segs[i].addEventListener("keydown", function (e) {
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") { var n = (i + (e.key === "ArrowRight" ? 1 : 2)) % 3; segs[n].click(); segs[n].focus(); }
+    });
+  })(m);
+  function setStep(n) { si = Math.max(0, Math.min(STEPS.length - 1, n)); updateCash(); }
+  $("minus").addEventListener("click", function () { setStep(si - 1); });
+  $("plus").addEventListener("click", function () { setStep(si + 1); });
+  $("cashfig").addEventListener("keydown", function (e) {
+    if (e.key === "ArrowRight" || e.key === "ArrowUp") { e.preventDefault(); setStep(si + 1); }
+    if (e.key === "ArrowLeft" || e.key === "ArrowDown") { e.preventDefault(); setStep(si - 1); }
+    if (e.key === "Home") { e.preventDefault(); setStep(0); }
+    if (e.key === "End") { e.preventDefault(); setStep(STEPS.length - 1); }
+  });
+  var notch = document.querySelectorAll(".notches button");
+  for (var x = 0; x < notch.length; x++) (function (i) { notch[i].addEventListener("click", function () { setStep(i); }); })(x);
+
+  /* keep the giant zip inside the measure whatever the font does */
+  function fitZip() {
+    zip.style.fontSize = "";
+    var box = zip.parentNode.getBoundingClientRect().width;
+    if (zip.scrollWidth > box + 1) zip.style.fontSize = (parseFloat(getComputedStyle(zip).fontSize) * box / zip.scrollWidth * 0.98) + "px";
+  }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitZip);
+  window.addEventListener("resize", fitZip);
+})();
+</script>
+</body>
+</html>

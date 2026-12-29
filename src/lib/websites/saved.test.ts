@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { collectWebsites } from "./collect";
-import { aiToolSources, builtAppSources, prefill, profileAppSources, recordSources, supplierSources } from "./saved";
+import { aiToolSources, builtAppSources, dealScoutSources, prefill, profileAppSources, recordSources, supplierSources } from "./saved";
 import type { ProfilesData } from "@/lib/profiles/types";
 import type { BuilderProject } from "@/lib/app-builder/types";
 import type { LifeRecord } from "@/lib/jarvis/record/types";
@@ -44,5 +44,14 @@ describe("the rest of Jarvis as website sources", () => {
   it("never reads a sensitive or unknown Life Record field", () => {
     const record = { version: 1, fields: { not_a_real_key: { value: "https://private.example.org" } }, groups: {} } as unknown as LifeRecord;
     expect(recordSources(record)).toEqual([]);
+  });
+});
+
+describe("Deal Scout sources in the library", () => {
+  it("takes only the sites the owner added, filed under Deal Scout", () => {
+    const out = dealScoutSources({ added: [{ id: "o1", name: "Ohio land bank", url: "https://cuyahogalandbank.org", why: "Vacant homes for $100", app: "property" }, { id: "bad" }], changed: { x: {} }, removed: [] });
+    expect(out).toEqual([{ id: "deal-source:o1", kind: "money", url: "https://cuyahogalandbank.org", title: "Ohio land bank", label: "Deal Scout › Sources › Property deals", note: "Vacant homes for $100" }]);
+    expect(dealScoutSources(null)).toEqual([]);
+    expect(dealScoutSources({ added: "nope" })).toEqual([]);
   });
 });

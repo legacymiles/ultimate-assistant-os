@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deal Scout — Paste a listing</title>
+<meta name="mockup-label" content="analyzer">
+<meta name="mockup-reading" content="The reading slit: paste any listing, a scan beam passes down the text, every fact it finds is bracketed and numbered, and the numbered slots on the right fill with the price, value, rent and the flags — then the right calculator runs.">
+<!--
+  Scene (cinematic-ui, Tower / Oblivion sky-tower table): the reading slit.
+  Thesis: the listing is evidence under glass; the reader marks only what the words plainly say.
+  Standout: the scan beam — it crosses the pasted text line by line; each found fact snaps a cyan bracket (amber for a flag)
+  with a slot number that matches its readout slot. Reader is analyze.ts guessListing, ported as-is (pattern reader).
+  States: Empty → Reading → Result (switchable for review). Heavy: 1 (scan). Reveals: bracket snap, digits resolving.
+-->
+<link rel="stylesheet" href="../tokens.css">
+<style>
+/* ---------- shared page chrome ---------- */
+.scene{position:relative;min-height:100vh;padding:14px 18px 18px;display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.scene>*,.main>*{min-width:0}
+.top{min-height:56px;grid-area:auto}
+.crumb{font-size:13px;color:var(--ink-2);text-decoration:none;white-space:nowrap}
+.crumb:hover{color:var(--ink)}
+.mark b{white-space:nowrap}
+.vsep{width:1px;height:24px;background:var(--hair);flex:none}
+.btn{height:42px;padding:0 14px;font-size:13.5px;font-weight:500;border:1px solid var(--hair);background:var(--glass-hi);transition:border-color .2s,background .2s;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;color:var(--ink);white-space:nowrap}
+.btn:hover{border-color:var(--cyan-line)}
+.btn.pri{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn.pri:hover{background:#0f171d}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.tag-sample{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;color:var(--amber);border:1px solid rgba(217,138,28,.45);padding:4px 7px;white-space:nowrap;text-transform:uppercase}
+.toasts{position:fixed;right:18px;bottom:18px;z-index:80;display:grid;gap:8px;max-width:min(380px,calc(100vw - 24px))}
+.toast{display:flex;align-items:center;gap:12px;padding:12px 14px;font-size:13.5px;background:rgba(255,255,255,.92);border:1px solid var(--hair);box-shadow:0 18px 40px -18px rgba(40,70,95,.45);backdrop-filter:blur(14px);border-left:2px solid var(--cyan);animation:tin .35s var(--snap) both}
+.toast button{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;color:var(--cyan);text-transform:uppercase;margin-left:auto;padding:4px 2px}
+@keyframes tin{from{opacity:0;translate:0 10px}}
+
+/* ---------- page ---------- */
+.scene{grid-template-rows:auto minmax(0,1fr)}
+.main{display:grid;gap:12px;grid-template-columns:minmax(0,1fr) 420px;min-height:0}
+.slit{display:flex;flex-direction:column;min-height:620px}
+.seg3{display:flex;border:1px solid var(--hair)}
+.seg3 button{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;padding:7px 11px;color:var(--ink-2);text-transform:uppercase}
+.seg3 button+button{border-left:1px solid var(--hair)}
+.seg3 button[aria-selected=true]{background:var(--ink);color:#fff}
+
+.intake{padding:14px 16px 0;display:grid;gap:10px}
+.intake .row{display:flex;gap:8px;align-items:stretch}
+.intake .row .dd{flex:none}
+textarea{width:100%;min-height:150px;resize:vertical;border:1px solid var(--hair);background:var(--glass-hi);font:300 17px/1.5 var(--sans);color:var(--ink);padding:14px 16px;outline:none}
+textarea::placeholder{color:var(--silver)}
+textarea:focus{border-color:var(--cyan-line);box-shadow:0 0 0 3px var(--cyan-soft)}
+.hint{font-size:13px;color:var(--ink-2)}
+.hint b{font-weight:500;color:var(--ink)}
+
+/* dropdown */
+.dd{position:relative}
+.dd>button{height:42px;display:flex;align-items:center;gap:10px;padding:0 12px;border:1px solid var(--hair);background:var(--glass-hi);font-size:13.5px;white-space:nowrap}
+.dd>button[aria-expanded=true]{border-color:var(--cyan-line);box-shadow:0 0 0 3px var(--cyan-soft)}
+.dd>button svg{transition:rotate .25s var(--ease)}
+.dd>button[aria-expanded=true] svg{rotate:180deg}
+.dd [role=menu]{position:absolute;right:0;top:calc(100% + 4px);z-index:30;width:min(340px,calc(100vw - 40px));background:rgba(255,255,255,.96);border:1px solid var(--hair);box-shadow:0 18px 40px -18px rgba(40,70,95,.4);display:none;backdrop-filter:blur(14px)}
+.dd [role=menu].open{display:block;animation:tin .25s var(--snap)}
+.dd [role=menuitem]{width:100%;display:grid;gap:2px;padding:11px 12px;text-align:left;border-top:1px solid var(--hair-2)}
+.dd [role=menuitem]:first-child{border-top:0}
+.dd [role=menuitem]:hover,.dd [role=menuitem]:focus-visible{background:var(--cyan-soft)}
+.dd [role=menuitem] b{font-weight:500;font-size:13.5px}
+.dd [role=menuitem] span{font-size:12.5px;color:var(--silver)}
+
+/* the reader glass — standout */
+.reader{position:relative;flex:1;min-height:280px;margin:14px 16px 16px;border:1px solid var(--hair);overflow:hidden;
+  background:linear-gradient(90deg,rgba(31,42,51,.05) 1px,transparent 1px) 0 0/100% 100%,linear-gradient(rgba(31,42,51,.035) 1px,transparent 1px) 0 28px/100% 40px,rgba(255,255,255,.55)}
+.reader .txt{position:relative;padding:28px 34px 28px 66px;font:300 24px/40px var(--sans);color:var(--ink);letter-spacing:.005em;white-space:pre-wrap;word-wrap:break-word}
+.reader .gut{position:absolute;left:0;top:0;bottom:0;width:44px;border-right:1px solid var(--hair-2)}
+.reader .gut span{position:absolute;left:0;right:0;text-align:center;font-family:var(--mono);font-size:10.5px;color:var(--silver)}
+.hit{position:relative;padding:0 2px;transition:background .3s,color .3s}
+.hit::before,.hit::after{content:"";position:absolute;width:7px;height:9px;transition:border-color .2s}
+.hit::before{left:-3px;top:2px;border-top:1.5px solid transparent;border-left:1.5px solid transparent}
+.hit::after{right:-3px;bottom:2px;border-bottom:1.5px solid transparent;border-right:1.5px solid transparent}
+.hit sup{position:absolute;top:-13px;left:-2px;font-family:var(--mono);font-size:10.5px;letter-spacing:.04em;color:transparent;line-height:1}
+.hit.on{background:var(--cyan-soft)}
+.hit.on::before,.hit.on::after{border-color:var(--cyan)}
+.hit.on sup{color:var(--cyan)}
+.hit.flag.on{background:var(--amber-soft)}
+.hit.flag.on::before,.hit.flag.on::after{border-color:var(--amber)}
+.hit.flag.on sup{color:var(--amber)}
+.beam{position:absolute;left:44px;right:0;height:2px;top:0;background:var(--cyan);box-shadow:0 0 0 5px var(--cyan-soft),0 0 30px 10px rgba(10,159,194,.22);opacity:0;pointer-events:none}
+.beam::after{content:"READING";position:absolute;right:10px;top:-18px;font-family:var(--mono);font-size:10.5px;letter-spacing:.22em;color:var(--cyan)}
+.reader .empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px}
+.reader .empty b{display:block;font-weight:200;font-size:44px;letter-spacing:-.02em;line-height:1.05}
+.reader .empty p{font-size:13.5px;color:var(--ink-2);margin-top:12px;max-width:440px;line-height:1.5}
+.reader .empty .sl{width:220px;height:1px;background:var(--cyan-line);margin:22px auto 0;position:relative}
+.reader .empty .sl::before,.reader .empty .sl::after{content:"";position:absolute;top:-5px;width:1px;height:11px;background:var(--ink)}
+.reader .empty .sl::before{left:0}.reader .empty .sl::after{right:0}
+.status{display:flex;justify-content:space-between;gap:10px;padding:0 16px 14px;font-size:13px;color:var(--ink-2);flex-wrap:wrap}
+
+/* readout */
+.out{display:flex;flex-direction:column;min-height:0}
+.slots{list-style:none;padding:4px 0}
+.slot{display:grid;grid-template-columns:30px 112px minmax(0,1fr);gap:8px;align-items:baseline;padding:8px 16px;border-top:1px solid var(--hair-2)}
+.slot:first-child{border-top:0}
+.slot .n{font-family:var(--mono);font-size:10.5px;color:var(--silver)}
+.slot .k{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;color:var(--silver);text-transform:uppercase}
+.slot .v{font-size:15px;text-align:right;color:var(--silver-2);transition:color .3s}
+.slot.got .n{color:var(--cyan)}
+.slot.got .v{color:var(--ink)}
+.slot .v small{display:block;font-size:12px;color:var(--ink-2)}
+.slot.big .v{font-weight:200;font-size:30px;line-height:1;letter-spacing:-.02em}
+.flags{list-style:none;padding:0 16px 10px;display:grid;gap:6px}
+.flags li{font-size:13.5px;line-height:1.45;border-left:2px solid var(--amber);background:var(--amber-soft);padding:7px 10px}
+.flags li.none{border-left-color:var(--hair);background:none;color:var(--silver)}
+.verdict{margin:4px 16px 12px;border:1px solid var(--hair);background:rgba(255,255,255,.5)}
+.verdict .vh{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:12px 14px;border-bottom:1px solid var(--hair-2)}
+.verdict .vh b{font-weight:300;font-size:26px;letter-spacing:-.01em}
+.verdict .vh b.good{color:var(--cyan)}
+.verdict .vh b.warn{color:var(--amber)}
+.verdict p{font-size:13.5px;line-height:1.5;color:var(--ink-2);padding:10px 14px}
+.calc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--hair-2)}
+.calc div{padding:9px 12px;min-width:0}
+.calc div+div{border-left:1px solid var(--hair-2)}
+.calc b{display:block;font-weight:400;font-size:17px;margin-top:3px;white-space:nowrap}
+.rep{display:flex;align-items:center;gap:10px;padding:10px 14px;border-top:1px solid var(--hair-2);font-size:13px;color:var(--ink-2);flex-wrap:wrap}
+.rep input{width:110px;height:34px;border:1px solid var(--hair);background:var(--glass-hi);font:400 15px var(--sans);padding:0 8px;outline:none}
+.rep input:focus{border-color:var(--cyan-line);box-shadow:0 0 0 3px var(--cyan-soft)}
+.acts{display:grid;gap:8px;padding:0 16px 16px;margin-top:auto}
+.acts .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.acts .two .btn{white-space:normal;height:auto;min-height:42px;padding:8px 10px;line-height:1.2;text-align:center}
+.waiting{padding:6px 16px 14px;font-size:13.5px;color:var(--ink-2);line-height:1.5}
+
+@media (max-width:1180px){.main{grid-template-columns:minmax(0,1fr) 360px}.slot{grid-template-columns:26px 96px minmax(0,1fr)}}
+@media (max-width:980px){
+  .scene{padding:10px 10px 18px;gap:10px}
+  .top{flex-wrap:wrap;padding:10px 12px;gap:10px}
+  .tabs{order:3;width:100%;margin-left:0;overflow-x:auto;scrollbar-width:none}
+  .tabs a{flex:1 0 auto;text-align:center;padding:9px 10px}
+  .loc{margin-left:0;gap:12px;flex-wrap:wrap;white-space:normal}
+  .loc .hide-s,.vsep{display:none}
+  .phead{flex-wrap:wrap}
+  .main{grid-template-columns:minmax(0,1fr)}
+  .slit{min-height:0}
+  .intake .row{flex-wrap:wrap}
+  .intake .row .btn.pri{flex:1}
+  .reader{min-height:260px;margin:12px 10px}
+  .reader{background:linear-gradient(rgba(31,42,51,.035) 1px,transparent 1px) 0 24px/100% 38px,rgba(255,255,255,.55)}
+  .reader .txt{font-size:17px;line-height:38px;padding:24px 14px 22px 50px}
+  .reader .gut{width:36px}
+  .beam{left:36px}
+  .reader .empty b{font-size:32px}
+  .slot{grid-template-columns:24px minmax(0,1fr) auto}
+  .slot .v{max-width:62vw}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none !important;transition:none !important}
+  .beam{display:none}
+}
+</style>
+</head>
+<body>
+<div class="scene">
+
+  <header class="top glass brk">
+    <a class="crumb" href="#studio" data-toast="Back to Money Agent Studio — in the app this opens /apps/money-agent-studio.">‹ Money Agent Studio</a>
+    <span class="vsep" aria-hidden="true"></span>
+    <div class="mark">
+      <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="9.5" fill="none" stroke="#1f2a33" stroke-width="1"/><circle cx="11" cy="11" r="4" fill="none" stroke="#0a9fc2" stroke-width="1.2"/><path d="M11 0v5M11 17v5M0 11h5M17 11h5" stroke="#1f2a33" stroke-width="1"/></svg>
+      <b>DEAL SCOUT</b>
+    </div>
+    <nav class="tabs" aria-label="Deal Scout" data-component="tabs">
+      <a href="property-scan.html" aria-current="page">Property</a>
+      <a href="deals-scan.html">Deals</a>
+      <a href="pipeline.html">Pipeline</a>
+      <a href="calendar.html">Calendar</a>
+      <a href="sources.html">Sources</a>
+    </nav>
+    <div class="loc">
+      <div><div class="k">Zip</div><div class="v">44105</div></div>
+      <div><div class="k">Area</div><div class="v">Cleveland · Cuyahoga County, OH</div></div>
+      <div class="hide-s"><div class="k">Tool</div><div class="v">Paste a listing</div></div>
+    </div>
+  </header>
+
+  <div class="main">
+    <!-- LEFT: the reading slit -->
+    <section class="slit glass brk" aria-label="Paste a listing">
+      <div class="phead">
+        <h2><i>01</i>Paste a listing</h2>
+        <div class="seg3" role="tablist" aria-label="Show state" data-component="tabs">
+          <button role="tab" aria-selected="false" data-st="empty">Empty</button>
+          <button role="tab" aria-selected="false" data-st="reading">Reading</button>
+          <button role="tab" aria-selected="true" data-st="result">Result</button>
+        </div>
+      </div>
+      <div class="intake">
+        <label class="mono" for="paste">A link, or the listing's own words — Zillow, Redfin, Craigslist, Marketplace, an auction page</label>
+        <textarea id="paste" placeholder="Paste a link or the whole listing here…"></textarea>
+        <div class="row">
+          <button class="btn pri" id="read">Read this listing</button>
+          <div class="dd" data-component="dropdown">
+            <button id="ddBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="ddMenu">Try a sample
+              <svg width="12" height="8" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1l5 5 5-5" fill="none" stroke="#1f2a33" stroke-width="1.3"/></svg></button>
+            <div role="menu" id="ddMenu" aria-label="Sample listings">
+              <button role="menuitem" data-ex="0"><b>House — investor special</b><span>as-is, cash only, tenant in place</span></button>
+              <button role="menuitem" data-ex="1"><b>Tractor — “must sell today”</b><span>pay by Zelle, shipping only</span></button>
+              <button role="menuitem" data-ex="2"><b>A Zillow link</b><span>how a link is read</span></button>
+            </div>
+          </div>
+          <button class="btn" id="clear">Clear</button>
+        </div>
+      </div>
+      <div class="reader" id="reader" data-standout="reading-beam" aria-live="polite">
+        <div class="gut" id="gut" aria-hidden="true"></div>
+        <div class="txt" id="txt"></div>
+        <div class="beam" id="beam" aria-hidden="true"></div>
+      </div>
+      <div class="status"><span id="status">Reader: pattern — reads only what the words plainly say, never guesses a number.</span><span class="tag-sample">Sample listing</span></div>
+    </section>
+
+    <!-- RIGHT: what it says -->
+    <aside class="out glass brk" aria-label="What the listing says" aria-live="polite">
+      <div class="phead"><h2><i>02</i>What it says</h2><span class="mono" id="kindTag">—</span></div>
+      <ol class="slots" id="slots"></ol>
+      <div class="phead" style="border-top:1px solid var(--hair-2)"><h2><i>03</i>Check before you buy</h2><span class="mono" id="flagN" style="color:var(--amber)"></span></div>
+      <ul class="flags" id="flags"></ul>
+      <div id="vbox"></div>
+      <div class="acts" id="acts"></div>
+    </aside>
+  </div>
+</div>
+<div class="toasts" id="toasts" aria-live="polite" data-component="sonner-toast"></div>
+
+<script>
+(function(){
+  var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function usd(n){return (n<0?'-':'')+'$'+Math.abs(Math.round(n)).toLocaleString('en-US');}
+  function esc(s){return s.replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  function toast(msg,undo){var t=document.createElement('div');t.className='toast';t.innerHTML='<span>'+msg+'</span>';
+    if(undo){var b=document.createElement('button');b.textContent='Undo';b.onclick=function(){undo();t.remove();toast('Undone.');};t.appendChild(b);}
+    document.getElementById('toasts').appendChild(t);setTimeout(function(){t.remove();},5200);}
+  document.querySelectorAll('[data-toast]').forEach(function(a){a.addEventListener('click',function(e){e.preventDefault();toast(a.dataset.toast);});});
+
+  var EX=[
+    'INVESTOR SPECIAL — 3 bd 1 ba single family, 1,180 sqft. 3911 E 143rd St, Cleveland OH 44128. Asking $39,900. Zestimate $86,500. Tenant occupied, rents for $1,100/mo. Sold as-is, cash only, no inspections. Serious buyers only.',
+    '2014 John Deere 5075E tractor, 1,200 hours, runs great. $4,500 must sell today. Pay by Zelle or gift card, shipping only — I am out of state.',
+    'https://www.zillow.com/homedetails/3417-E-116th-St-Cleveland-OH-44105/'];
+
+  /* analyze.ts guessListing + sweep.ts firstPrice — ported unchanged */
+  var HOUSE=/\b(bed|bd|bath|ba|sq\.?\s?ft|sqft|home|house|duplex|condo|lot|parcel|acre|property)\b/i;
+  var KIND=[[/tax deed/i,'tax-deed'],[/tax lien|lien certificate/i,'tax-lien'],[/land bank/i,'land-bank'],[/sheriff/i,'sheriff-sale'],[/pre-?foreclosure|lis pendens|notice of default/i,'pre-foreclosure'],
+    [/probate|estate of|executor/i,'probate'],[/\breo\b|bank[- ]owned|bank seized/i,'bank-owned'],[/\bhud\b|homepath|homesteps|gsa/i,'gov-owned'],[/fixer|as-is|investor special|tlc|handyman/i,'fix-and-flip'],
+    [/\bfree\b|curb alert/i,'free'],[/trailer|tractor|truck|excavator|skid steer|loader|forklift/i,'equipment']];
+  var BADGE={'tax-deed':'TAX DEED','tax-lien':'TAX LIEN','land-bank':'LAND BANK','sheriff-sale':'SHERIFF SALE','pre-foreclosure':'PRE-FORECLOSURE','probate':'PROBATE','bank-owned':'BANK SEIZED','gov-owned':'GOV SEIZED','fix-and-flip':'FIX & FLIP','motivated-seller':'MOTIVATED SELLER','free':'FREE STUFF','equipment':'TRUCKS & HEAVY EQUIPMENT','marketplace':'UNDERPRICED LISTING'};
+  function num(v){var n=Number(String(v).replace(/[$,\s]/g,''));return isFinite(n)&&n>0?n:null;}
+  function firstPrice(t){var m=t.match(/(?:\$|USD\s?)\s?(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?\s?(k|K)?\b/);if(!m)return null;var n=Number(m[1].replace(/,/g,'')+'.'+(m[2]||'0'));if(m[3])n*=1000;n=Math.round(n);return n>0&&n<5e7?{n:n,s:m[0]}:null;}
+  function guess(text){var t=text.replace(/\s+/g,' ').trim(),house=HOUSE.test(t),hits=[];
+    function pick(re,slot){var m=t.match(re);if(!m)return null;hits.push({s:m[0],slot:slot});return num(m[1]);}
+    var cat=(KIND.filter(function(k){return k[0].test(t);})[0]||[0,house?'motivated-seller':'marketplace'])[1];
+    var fp=firstPrice(t);if(fp)hits.push({s:fp.s,slot:1});
+    var L={kind:house?'property':'thing',category:cat,price:fp?fp.n:null,
+      value:pick(/(?:zestimate|estimated value|est\.? value|arv|appraised|market value|worth)[^$\d]{0,20}\$?([\d,]{4,})/i,2),
+      rent:pick(/(?:rent(?:s|al)?(?: estimate)?|rents? for)[^$\d]{0,15}\$?([\d,]{3,5})/i,4),
+      beds:pick(/(\d{1,2})\s?(?:bd|bed|beds|bedrooms?)\b/i,5),baths:pick(/(\d(?:\.\d)?)\s?(?:ba|bath|baths|bathrooms?)\b/i,5),sqft:pick(/([\d,]{3,6})\s?(?:sq\.?\s?ft|sqft|square feet)/i,5),flags:[]};
+    var am=t.match(/\b\d{2,6}\s+[A-Z][A-Za-z0-9.\s]{2,40}?\s(?:St|Street|Ave|Avenue|Rd|Road|Dr|Drive|Blvd|Ln|Lane|Ct|Way|Pl)\b\.?/);L.address=am?am[0]:null;if(am)hits.push({s:am[0],slot:6});
+    var zm=t.match(/\b([0-9]{5})(?:-\d{4})?\b(?![\d,])/);L.zip=zm?zm[1]:null;if(zm)hits.push({s:zm[1],slot:6});
+    var ym=t.match(/\b(19[5-9]\d|20[0-4]\d)\b/);L.year=ym&&!house?Number(ym[1]):null;if(L.year)hits.push({s:ym[1],slot:3});
+    function flag(re,msg){var m=t.match(re);if(m){L.flags.push(msg);hits.push({s:m[0],flag:L.flags.length});}}
+    flag(/as-is|as is/i,'Sold as-is — price the repairs before you offer.');
+    flag(/cash only/i,'Cash only — no loan.');
+    flag(/occupied|tenant/i,'Occupied — you may need an eviction or a lease takeover.');
+    if(!house)flag(/wire|gift card|zelle|western union/i,'Payment by wire or gift card is a common scam sign.');
+    var km=KIND.filter(function(k){return k[0].test(t);})[0];if(km){var mm=t.match(km[0]);hits.push({s:mm[0],slot:0});}
+    L.text=t;L.hits=hits;return L;}
+
+  /* math.ts rental + maxOffer70 + belowMarketPct */
+  function rental(price,rent){var tax=price*.012,ins=Math.max(600,price*.005),loan=price*.75,r=7.5/100/12,n=360,mort=loan*r/(1-Math.pow(1+r,-n)),
+    op=tax/12+ins/12+rent*.16,noi=rent-op,cf=noi-mort,inv=price*.25+price*.03,coc=cf*12/inv*100;
+    return {mort:Math.round(mort),cf:Math.round(cf),coc:Math.round(coc*10)/10,cap:Math.round(noi*12/price*1000)/10,verdict:cf<0?'loses':coc>=12&&cf>=250?'strong':coc>=6?'ok':'thin'};}
+  function below(p,v){return !(v>0)||p>=v?0:Math.round((v-p)/v*100);}
+
+  /* render text with hits wrapped */
+  function mark(L){var t=esc(L.text),done={};
+    L.hits.forEach(function(h){var e=esc(h.s);if(done[e])return;done[e]=1;var lab=h.flag?'F'+h.flag:'0'+(h.slot+1);
+      t=t.replace(e,'<span class="hit'+(h.flag?' flag':'')+'"><sup>'+lab+'</sup>'+e+'</span>');});return t;}
+
+  var SL=[['Sale type'],['Price'],['Stated value'],['Year'],['Rent'],['Size'],['Address']];
+  function slotsHTML(L,fill){var below_=L&&L.price&&L.value?below(L.price,L.value):0;
+    function v(i){if(!L||!fill)return '—';
+      switch(i){case 0:return BADGE[L.category]||L.category;case 1:return L.price?usd(L.price):'not stated';
+        case 2:return L.value?usd(L.value)+'<small>'+(/zestimate/i.test(L.text)?'Zestimate (Zillow)':'as stated')+(below_?' · '+below_+'% below':'')+'</small>':'not stated';
+        case 3:return L.year||(L.kind==='property'?'—':'not stated');case 4:return L.rent?usd(L.rent)+'/mo':'not stated';
+        case 5:return (L.beds?L.beds+' bd':'')+(L.baths?' · '+L.baths+' ba':'')+(L.sqft?' · '+L.sqft.toLocaleString('en-US')+' sqft':'')||'not stated';
+        case 6:return L.address?L.address+(L.zip?'<small>zip '+L.zip+'</small>':''):(L.zip?'zip '+L.zip:'not stated');}}
+    return SL.map(function(s,i){var got=fill&&L&&!/not stated|—/.test(String(v(i)));
+      return '<li class="slot'+(got?' got':'')+(i===1?' big':'')+'" data-slot="'+i+'"><span class="n">0'+(i+1)+'</span><span class="k">'+s[0]+'</span><span class="v">'+v(i)+'</span></li>';}).join('');}
+
+  var cur=null,repairs=15000;
+  function gutter(){var cs=getComputedStyle(document.getElementById('txt'));var lines=Math.max(1,Math.round((document.getElementById('txt').offsetHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom))/parseFloat(cs.lineHeight)));
+    var g='',lh=parseFloat(getComputedStyle(document.getElementById('txt')).lineHeight),pt=parseFloat(getComputedStyle(document.getElementById('txt')).paddingTop);
+    for(var i=0;i<lines;i++)g+='<span style="top:'+(pt+i*lh+lh/2-7)+'px">'+String(i+1).padStart(2,'0')+'</span>';document.getElementById('gut').innerHTML=g;}
+
+  function state(s){document.querySelectorAll('.seg3 button').forEach(function(b){b.setAttribute('aria-selected',b.dataset.st===s?'true':'false');});
+    var txt=document.getElementById('txt'),slots=document.getElementById('slots'),flags=document.getElementById('flags'),vb=document.getElementById('vbox'),acts=document.getElementById('acts');
+    if(s==='empty'){cur=null;txt.innerHTML='<div class="empty"><div><b>Paste it. It gets read.</b><p>Price, address, beds, baths and size, a stated value and where it came from, rent, and anything to check first — as-is, cash only, occupied, scam words. Then the right calculator runs.</p><div class="sl"></div></div></div>';
+      document.getElementById('gut').innerHTML='';slots.innerHTML=slotsHTML(null,false);flags.innerHTML='<li class="none">Flags show here — nothing read yet.</li>';document.getElementById('flagN').textContent='';
+      document.getElementById('kindTag').textContent='Waiting';vb.innerHTML='<p class="waiting">Nothing is filled until the listing says it. A number the page does not give stays empty — it is never estimated.</p>';
+      acts.innerHTML='<button class="btn pri" id="sample0">Read a sample listing</button>';document.getElementById('sample0').onclick=function(){load(0);};
+      document.getElementById('status').textContent='Reader: pattern — reads only what the words plainly say, never guesses a number.';return;}
+    if(!cur)cur=guess(document.getElementById('paste').value||EX[0]);
+    txt.innerHTML=mark(cur);gutter();
+    var hits=[].slice.call(txt.querySelectorAll('.hit'));
+    document.getElementById('kindTag').textContent=cur.kind==='property'?'A house':'A thing to flip';
+    if(s==='reading'){slots.innerHTML=slotsHTML(cur,false);flags.innerHTML='<li class="none">Reading…</li>';vb.innerHTML='<p class="waiting">Reading line by line…</p>';acts.innerHTML='<button class="btn" id="stop">Stop reading</button>';
+      document.getElementById('stop').onclick=function(){stopScan();state('empty');toast('Stopped — nothing was saved.');};
+      document.getElementById('status').textContent='Reading '+cur.text.length+' characters…';scan(hits);return;}
+    /* result */
+    hits.forEach(function(h){h.classList.add('on');});finish();}
+
+  var raf=null;function stopScan(){cancelAnimationFrame(raf);clearTimeout(scan._t);document.getElementById('beam').style.opacity=0;}
+  function scan(hits){var beam=document.getElementById('beam'),txt=document.getElementById('txt'),H=txt.offsetHeight;
+    if(reduce){hits.forEach(function(h){h.classList.add('on');});state('result');return;}
+    var slots=document.getElementById('slots'),t0=null,dur=Math.max(1400,H*6);beam.style.opacity=1;
+    function f(t){if(!t0)t0=t;var p=Math.min(1,(t-t0)/dur),y=p*H;beam.style.top=y+'px';
+      hits.forEach(function(h){if(!h.classList.contains('on')&&h.offsetTop+h.offsetHeight/2<=y+txt.offsetTop){h.classList.add('on');
+        var lab=h.querySelector('sup').textContent;if(lab[0]!=='F'){var li=slots.querySelector('[data-slot="'+(+lab-1)+'"]');if(li){var full=slotsHTML(cur,true);var tmp=document.createElement('ol');tmp.innerHTML=full;li.replaceWith(tmp.querySelector('[data-slot="'+(+lab-1)+'"]'));}}}});
+      if(p<1)raf=requestAnimationFrame(f);else{beam.style.opacity=0;state('result');}}
+    raf=requestAnimationFrame(f);clearTimeout(scan._t);scan._t=setTimeout(function(){if(document.querySelector('.seg3 [data-st=reading][aria-selected=true]')){beam.style.opacity=0;state('result');}},dur+800);}
+
+  function resolve(el,text){if(reduce||!el){if(el)el.textContent=text;return;}var n=0,steps=12;var iv=setInterval(function(){n++;var st=Math.floor(text.length*n/steps);
+    el.textContent=text.split('').map(function(c,j){return j<st||!/\d/.test(c)?c:String(Math.floor(Math.random()*10));}).join('');if(n>=steps){clearInterval(iv);el.textContent=text;}},32);}
+
+  function finish(){var L=cur,slots=document.getElementById('slots'),flags=document.getElementById('flags'),vb=document.getElementById('vbox'),acts=document.getElementById('acts');
+    slots.innerHTML=slotsHTML(L,true);
+    flags.innerHTML=L.flags.length?L.flags.map(function(f,i){return '<li><span class="mono" style="color:var(--amber);margin-right:8px">F'+(i+1)+'</span>'+f+'</li>';}).join(''):'<li class="none">No warning words found — still inspect before you buy.</li>';
+    document.getElementById('flagN').textContent=L.flags.length?L.flags.length+' flag'+(L.flags.length>1?'s':''):'';
+    document.getElementById('status').textContent='Read by the pattern reader · '+L.hits.length+' marks · '+(L.flags.length?L.flags.length+' to check':'nothing flagged')+'. The AI reader runs in the app and falls back to this one.';
+    if(L.kind==='property'&&L.price){var b=L.value?below(L.price,L.value):0,mo=L.value?Math.max(0,Math.round(L.value*.7-repairs)):null,r=L.rent?rental(L.price,L.rent):null;
+      var good=(mo!=null&&L.price<=mo)||(r&&r.verdict==='strong');
+      vb.innerHTML='<div class="verdict"><div class="vh"><span class="mono">Verdict</span><b class="'+(good?'good':'warn')+'">'+(good?'Worth a closer look':'Thin — check the numbers')+'</b></div>'+
+        '<p>'+(b?b+'% under its stated value. ':'')+(r?'Rent covers every cost with <b style="color:var(--ink)">'+usd(r.cf)+'/mo</b> left at 25% down. ':'')+(L.flags.length?'Check the '+L.flags.length+' flags first.':'')+'</p>'+
+        '<div class="calc"><div><span class="mono">70% max offer</span><b id="mo">'+(mo!=null?usd(mo):'—')+'</b></div><div><span class="mono">Cash flow</span><b>'+(r?usd(r.cf)+'/mo':'—')+'</b></div><div><span class="mono">Cash-on-cash</span><b>'+(r?r.coc+'%':'—')+'</b></div></div>'+
+        '<div class="rep"><label for="rep">Repairs for the 70% rule</label><span>$</span><input id="rep" inputmode="numeric" value="'+repairs.toLocaleString('en-US')+'"><span>headroom <b id="hr" style="color:var(--ink)">'+(mo!=null?usd(mo-L.price):'—')+'</b></span></div></div>';
+      var rep=document.getElementById('rep');rep.oninput=function(){repairs=Number(rep.value.replace(/[^\d]/g,''))||0;var m2=Math.max(0,Math.round(L.value*.7-repairs));
+        document.getElementById('mo').textContent=usd(m2);document.getElementById('hr').textContent=usd(m2-L.price);};
+      resolve(document.getElementById('mo'),mo!=null?usd(mo):'—');
+      acts.innerHTML='<button class="btn pri" id="add">Add to my pipeline</button><div class="two"><a class="btn" href="deal-dossier.html">Run the full offer math</a><button class="btn" id="county">Look it up on the county site</button></div>';
+      document.getElementById('county').onclick=function(){toast('Opens the Cuyahoga County property search for '+(L.address||'this address')+' — owner, taxes owed, liens.');};}
+    else{var scam=L.flags.some(function(f){return /scam/.test(f);});
+      vb.innerHTML='<div class="verdict"><div class="vh"><span class="mono">Verdict</span><b class="warn">'+(scam?'Do not pay this way':'Find the resale first')+'</b></div>'+
+        '<p>'+(scam?'This seller asks for Zelle or a gift card and will only ship — the money cannot be taken back. Meet in person, see it run, pay on pickup. ':'')+
+        (L.price?'Asking '+usd(L.price)+'. ':'')+'No sold price is stated, so the flip math waits for one — check what the same '+(L.year?L.year+' ':'')+'model really sold for.</p>'+
+        '<div class="calc"><div><span class="mono">Asking</span><b>'+(L.price?usd(L.price):'—')+'</b></div><div><span class="mono">Sells for</span><b>needs comps</b></div><div><span class="mono">Grade</span><b>—</b></div></div></div>';
+      acts.innerHTML='<button class="btn pri" id="comps">Check sold comps</button><div class="two"><a class="btn" href="deal-flip.html">Open the flip sheet</a><button class="btn" id="add">Watch it anyway</button></div>';
+      document.getElementById('comps').onclick=function(){toast('Opens eBay sold listings and TractorHouse for “'+L.text.slice(0,30)+'…” — sold prices, not asking.');};}
+    document.getElementById('add').onclick=function(){toast('Added to Watching in your pipeline.',function(){});};}
+
+  function load(i){var ta=document.getElementById('paste');ta.value=EX[i];cur=null;
+    if(/^https?:\/\//.test(EX[i])){linkCase();return;}cur=guess(EX[i]);state('reading');}
+  function linkCase(){cur=null;state('empty');document.getElementById('txt').innerHTML='<div class="empty"><div><b>That is a link.</b><p>In the app the reader opens the page on the server and reads it. Zillow often blocks robots — if it does, you get this message and the button below, never a blank result.</p><div class="sl"></div><p><button class="btn pri" id="useText">Paste the listing text instead</button></p></div></div>';
+    document.querySelectorAll('.seg3 button').forEach(function(b){b.setAttribute('aria-selected','false');});
+    document.getElementById('useText').onclick=function(){load(0);};document.getElementById('status').textContent='Link detected — opening pages happens in the app.';}
+
+  document.querySelector('.seg3').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;stopScan();if(b.dataset.st!=='empty'&&!document.getElementById('paste').value)document.getElementById('paste').value=EX[0];
+    if(b.dataset.st!=='empty')cur=guess(document.getElementById('paste').value);state(b.dataset.st);});
+  document.getElementById('read').onclick=function(){var v=document.getElementById('paste').value.trim();stopScan();
+    if(!v){toast('Paste a listing first — or pick one from “Try a sample”.');document.getElementById('paste').focus();return;}
+    if(/^https?:\/\//.test(v)){linkCase();return;}cur=guess(v);state('reading');};
+  document.getElementById('clear').onclick=function(){stopScan();document.getElementById('paste').value='';state('empty');};
+
+  var ddb=document.getElementById('ddBtn'),ddm=document.getElementById('ddMenu');
+  function dd(o){ddm.classList.toggle('open',o);ddb.setAttribute('aria-expanded',o);if(o)ddm.querySelector('[role=menuitem]').focus();}
+  ddb.onclick=function(){dd(ddm.className.indexOf('open')<0);};
+  ddm.addEventListener('click',function(e){var b=e.target.closest('[role=menuitem]');if(!b)return;dd(false);stopScan();load(+b.dataset.ex);});
+  ddm.addEventListener('keydown',function(e){var it=[].slice.call(ddm.children),i=it.indexOf(document.activeElement);
+    if(e.key==='ArrowDown'){it[(i+1)%it.length].focus();e.preventDefault();}if(e.key==='ArrowUp'){it[(i-1+it.length)%it.length].focus();e.preventDefault();}if(e.key==='Escape'){dd(false);ddb.focus();}});
+  document.addEventListener('click',function(e){if(!e.target.closest('.dd'))dd(false);});
+  addEventListener('resize',function(){if(cur)gutter();});
+
+  document.getElementById('paste').value=EX[0];cur=guess(EX[0]);
+  if(reduce)state('result');else{state('reading');}
+})();
+</script>
+</body>
+</html>

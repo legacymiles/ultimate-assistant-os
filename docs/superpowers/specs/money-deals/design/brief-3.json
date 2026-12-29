@@ -1,0 +1,50 @@
+{
+  "app": "Money Agent Studio — Deal Scout (Property, Deals, Sources)",
+  "request": "deal finder inside my money studios: flips (tractor trailer 5k that sells for 20k) and real estate deals by zip like tranchi.ai (tax sales, land bank, pre-foreclosure, probate, sheriff, tax deed, bank seized, motivated seller, cashflowing, fix and flip), cheaper/safer/capital, a page of every free source. Round 3: 'these designs are childish .. do some super cool ones try futuristic'",
+  "personality": {
+    "for": "a sharp operator with a few thousand dollars who wants to see the hidden money in a zip before anyone else does",
+    "feeling": ["omniscient", "precise", "predatory-calm"],
+    "metaphor": "a reconnaissance tower above the city: scanners sweep the zip and lock onto every property priced below what it is worth",
+    "voice": "mission control - terse, exact, every number with its source, the risk read out before you commit"
+  },
+  "lead": {
+    "skill": "cinematic-ui",
+    "why": "the owner asked for futuristic, and film-grade sci-fi interfaces (Oblivion's white-glass tower, Blade Runner 2049's holograms, LiDAR scans) are this skill's domain; each lane adds its own specialist lead"
+  },
+  "specialists": ["interactive-web-studio", "awwwards", "dataviz", "animate"],
+  "layout": "control-room",
+  "directions": [
+    { "name": "As asked", "layout": "control-room", "lead": "cinematic-ui" },
+    { "name": "Polished", "layout": "single-object-orbit", "lead": "interactive-web-studio" },
+    { "name": "Bold", "layout": "morphing-object", "lead": "awwwards" }
+  ],
+  "references": [
+    { "url": "https://tranchi.ai/properties/on-market", "took": "the deal facts in order: badge, price, below-market, est. value + source, beds/baths/sqft, HUD rent, monthly cash flow" },
+    { "url": "https://www.awwwards.com/websites/sci-fi/", "took": "HUD grammar done with restraint: hairline frames, corner brackets, live readouts that resolve, one accent" },
+    { "url": "https://kokonutui.com/docs/inputs/detent-dial", "took": "a notched dial for cash-you-have that re-ranks strategies as it clicks" }
+  ],
+  "assets": [
+    { "skill": "3d-builds", "makes": "point-cloud and wireframe models of the house types for the scanner and orbit views" },
+    { "skill": "promo-poster", "makes": "key art per strategy for the playbook" }
+  ],
+  "signature": "type a zip and a scanner sweeps the county; every underpriced property locks on with a target bracket and its spread counts up; select one and its house resolves from a scan into a solid hologram with the deal math around it",
+  "components": [
+    { "name": "Cash-you-have detent dial that re-ranks strategies", "registry": "kokonut", "job": "picker" },
+    { "name": "Zip and command palette", "registry": "cmdk", "job": "command" },
+    { "name": "Strategy filter dropdown", "registry": "motion-primitives", "job": "dropdown" },
+    { "name": "Deal dossier drawer", "registry": "vaul", "job": "drawer" },
+    { "name": "Rolling readouts", "registry": "number-flow", "job": "text" },
+    { "name": "Lock-on toast with Undo", "registry": "sonner", "job": "feedback" }
+  ],
+  "axes": {
+    "ground": "luminous white glass over a pale cloud sky, like a tower above the weather",
+    "palette": "white, cool silver and graphite hairlines with one signal cyan; a warm amber only for a lock-on",
+    "type": "a wide technical sans (Michroma / Orbitron restraint) for readouts over a precise grotesk (Inter Tight) with tabular figures",
+    "layout": "a reconnaissance console: one dominant scan table, thin instrument strips around it",
+    "hero": "a radar sweep crosses a topographic map of the zip and drops target brackets on deals",
+    "signature": "lock-on: brackets snap to each deal and its below-market spread counts up",
+    "imagery": "procedural topographic map, scan lines and wireframes drawn in code",
+    "motion": "precise and mechanical - linear sweeps, snapping brackets, readouts that resolve digit by digit"
+  },
+  "dir": "docs/superpowers/specs/money-deals/design/style-3"
+}

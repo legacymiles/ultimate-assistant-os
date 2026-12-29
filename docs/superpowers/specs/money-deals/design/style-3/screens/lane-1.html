@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deal Scout — Property · 44105</title>
+<meta name="mockup-label" content="Tower — reconnaissance console">
+<meta name="mockup-reading" content="A white-glass sky-tower scan table: the zip is a topographic map, a sweep crosses it and target brackets lock onto underpriced houses.">
+<!--
+  DECISIONS (cinematic-ui, lane 1 of 3 — phase files skipped by brief)
+  Source film: Oblivion (2013) — the Sky Tower's white-glass touch-table. Research pass = local inference (no web pass).
+  Thesis: reconnaissance from altitude. The county is terrain; a deal is a target you lock, not a card you browse.
+  Signature techniques → web: (1) frosted glass slab over a pale sky = backdrop-filter panels on a cloud gradient;
+      (2) contour terrain on the table = marching-squares SVG contours of a seeded height field;
+      (3) mechanical lock-on = corner brackets snapping in, readouts counting up, amber only on lock.
+  Composition family: control-room — instrument columns bracketing a central scan table, thin strips below.
+  Shell bans (vs rounds 1–2): no buff paper/vermilion/Six Caps, no clay/cork/sticker/terminal-green,
+      no card grid, no left-copy right-object hero, no pill metadata rows, no dark ground.
+  Tokens: sky #dce7ef→#f5f8fa · glass rgba(255,255,255,.58) · graphite #1f2a33 · silver #8796a3 · hairline rgba(31,42,51,.16)
+      · signal cyan #0a9fc2 (only accent) · lock amber #d98a1c (only on a locked target).
+  Type: Michroma (small wide readouts only) + Inter Tight 200–600, tabular figures, big thin numbers.
+  Motion budget: 1 heavy (sweep + lock-on), 2 reveals (bracket snap, count-up). All off under prefers-reduced-motion.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@200;300;400;500;600&family=Michroma&display=swap" rel="stylesheet">
+<style>
+:root{
+  --sky-1:#d7e3ec; --sky-2:#eaf0f4; --sky-3:#f7f9fb;
+  --glass:rgba(255,255,255,.58); --glass-hi:rgba(255,255,255,.78);
+  --ink:#1f2a33; --ink-2:#4a5864; --silver:#8796a3; --silver-2:#b7c2cb;
+  --hair:rgba(31,42,51,.16); --hair-2:rgba(31,42,51,.08);
+  --cyan:#0a9fc2; --cyan-soft:rgba(10,159,194,.12); --cyan-line:rgba(10,159,194,.55);
+  --amber:#d98a1c; --amber-soft:rgba(217,138,28,.14);
+  --mono:"Michroma",ui-sans-serif,system-ui,sans-serif;
+  --sans:"Inter Tight",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --ease:cubic-bezier(.2,.8,.2,1); --snap:cubic-bezier(.7,0,.2,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:var(--sans); color:var(--ink); font-feature-settings:"tnum" 1,"ss01" 1;
+  background:
+    radial-gradient(1200px 520px at 18% -8%, #ffffff 0%, rgba(255,255,255,0) 60%),
+    radial-gradient(900px 600px at 92% 110%, rgba(255,255,255,.9) 0%, rgba(255,255,255,0) 60%),
+    radial-gradient(700px 300px at 60% 40%, rgba(190,210,224,.45) 0%, rgba(190,210,224,0) 70%),
+    linear-gradient(180deg,var(--sky-1) 0%,var(--sky-2) 46%,var(--sky-3) 100%);
+  background-attachment:fixed;
+  -webkit-font-smoothing:antialiased;
+}
+/* faint cloud bank drawn in CSS */
+body::before{content:"";position:fixed;inset:0;pointer-events:none;
+  background:
+    radial-gradient(40% 18% at 12% 78%, rgba(255,255,255,.75), transparent 70%),
+    radial-gradient(30% 14% at 40% 88%, rgba(255,255,255,.65), transparent 70%),
+    radial-gradient(36% 16% at 78% 82%, rgba(255,255,255,.7), transparent 70%);
+  filter:blur(8px);}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px;border-radius:2px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.mono{font-family:var(--mono);font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:var(--silver)}
+
+/* ============ SHELL ============ */
+.deck{position:relative;min-height:100vh;display:grid;gap:12px;padding:14px 18px 16px;
+  grid-template-columns:372px minmax(0,1fr) 348px;
+  grid-template-rows:52px minmax(0,1fr) 136px;
+  grid-template-areas:"top top top" "left table right" "strips strips strips";
+  height:100vh;max-height:960px;min-height:860px}
+
+.glass{position:relative;background:var(--glass);border:1px solid rgba(255,255,255,.9);
+  box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 0 0 1px var(--hair-2),0 24px 48px -28px rgba(40,70,95,.35);
+  backdrop-filter:blur(18px) saturate(1.15);-webkit-backdrop-filter:blur(18px) saturate(1.15)}
+/* corner brackets on every instrument */
+.brk::before,.brk::after{content:"";position:absolute;width:12px;height:12px;pointer-events:none;border-color:var(--ink);opacity:.55}
+.brk::before{top:-1px;left:-1px;border-top:1px solid;border-left:1px solid}
+.brk::after{bottom:-1px;right:-1px;border-bottom:1px solid;border-right:1px solid}
+.phead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;border-bottom:1px solid var(--hair-2)}
+.phead h2{font-family:var(--mono);font-size:9.5px;letter-spacing:.22em;text-transform:uppercase;font-weight:400;color:var(--ink)}
+.phead h2 i{font-style:normal;color:var(--cyan);margin-right:8px}
+
+/* ============ TOP BAR ============ */
+.top{grid-area:top;display:flex;align-items:center;gap:22px;padding:0 16px}
+.mark{display:flex;align-items:center;gap:12px;min-width:0}
+.mark svg{flex:none}
+.mark b{font-family:var(--mono);font-weight:400;font-size:12px;letter-spacing:.32em}
+.tabs{display:flex;gap:2px;margin-left:10px}
+.tabs a{font-family:var(--mono);font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--ink-2);text-decoration:none;
+  padding:9px 14px;border:1px solid transparent;position:relative}
+.tabs a[aria-current="page"]{color:var(--ink);border-color:var(--hair);background:rgba(255,255,255,.7)}
+.tabs a[aria-current="page"]::after{content:"";position:absolute;left:14px;right:14px;bottom:-1px;height:2px;background:var(--cyan)}
+.tabs a:hover{color:var(--ink)}
+.loc{margin-left:auto;display:flex;align-items:center;gap:18px;white-space:nowrap}
+.loc .k{font-family:var(--mono);font-size:8.5px;letter-spacing:.2em;color:var(--silver);text-transform:uppercase}
+.loc .v{font-size:13px;font-weight:500}
+.live{display:inline-flex;align-items:center;gap:8px}
+.live::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--cyan);box-shadow:0 0 0 3px var(--cyan-soft)}
+
+/* ============ LEFT COLUMN ============ */
+.left{grid-area:left;display:flex;flex-direction:column;gap:12px;min-height:0}
+.cmd{padding:12px 14px}
+.cmdrow{display:flex;gap:8px}
+.cmdrow .field{flex:1;min-width:0}
+.cmd label{display:block;margin-bottom:8px}
+.field{display:flex;align-items:center;border:1px solid var(--hair);background:var(--glass-hi);height:46px;position:relative}
+.field svg{margin:0 8px 0 10px;flex:none}
+.field input{flex:1;min-width:0;width:100%;border:0;background:none;font:300 22px/1 var(--sans);letter-spacing:.1em;color:var(--ink);outline:none}
+.field kbd{font-family:var(--mono);font-size:7.5px;color:var(--silver);border:1px solid var(--hair);padding:3px 5px;margin-right:8px;flex:none}
+.field:focus-within{border-color:var(--cyan-line);box-shadow:0 0 0 3px var(--cyan-soft)}
+.cmd-list{position:absolute;left:-1px;right:-1px;top:calc(100% + 4px);z-index:20;background:rgba(255,255,255,.94);border:1px solid var(--hair);
+  box-shadow:0 18px 40px -18px rgba(40,70,95,.4);display:none;backdrop-filter:blur(14px)}
+.field:focus-within .cmd-list{display:block}
+.cmd-list [role=option]{display:flex;justify-content:space-between;gap:10px;padding:10px 12px;font-size:13px;cursor:pointer}
+.cmd-list [role=option][aria-selected=true]{background:var(--cyan-soft)}
+.cmd-list [role=option] span:last-child{color:var(--silver);font-size:12px}
+.go{flex:none;height:46px;gap:14px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;
+  background:var(--ink);color:#fff;font-weight:500;font-size:14px;letter-spacing:.01em;transition:background .2s var(--ease)}
+.go:hover{background:#0f171d}
+
+
+.dialp{padding:8px 14px 10px;display:grid;grid-template-columns:150px 1fr;gap:12px;align-items:center}
+.dial{position:relative;width:150px;height:92px;outline:none}
+.dial svg{display:block}
+.dial .val{position:absolute;left:0;right:0;bottom:2px;text-align:center}
+.dial .val b{display:block;font-weight:200;font-size:26px;letter-spacing:-.01em;line-height:1}
+.dial:focus-visible{outline:2px solid var(--cyan);outline-offset:4px}
+.dialside p{font-size:12.5px;line-height:1.45;color:var(--ink-2)}
+.dialside p b{color:var(--ink);font-weight:500}
+.steps{display:flex;gap:6px;margin-top:8px}
+.steps button{width:30px;height:28px;border:1px solid var(--hair);background:var(--glass-hi);font-size:15px}
+.steps button:hover{border-color:var(--cyan-line)}
+
+.score{flex:1;min-height:0;display:flex;flex-direction:column}
+.tg{display:flex;border:1px solid var(--hair)}
+.tg button{font-family:var(--mono);font-size:8.5px;letter-spacing:.16em;padding:6px 9px;color:var(--ink-2)}
+.tg button+button{border-left:1px solid var(--hair)}
+.tg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.rows{list-style:none;flex:1;min-height:0;overflow:auto;padding:4px 0}
+.colh,.row{display:grid;grid-template-columns:minmax(0,1fr) 98px 30px 30px 38px;gap:8px;align-items:center;padding:0 14px}
+.colh{padding-top:8px;padding-bottom:4px}
+.colh span{font-family:var(--mono);font-size:7.5px;letter-spacing:.14em;color:var(--silver);text-transform:uppercase}
+.row{height:23px;font-size:12.5px;border-top:1px solid var(--hair-2);transition:opacity .35s var(--ease),background .2s}
+.row .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:7px}
+.row .n::before{content:"";width:4px;height:4px;background:var(--cyan);flex:none}
+.row .e{color:var(--ink-2);font-size:11.5px;white-space:nowrap}
+.row .m{text-align:right;color:var(--ink-2);font-size:11.5px}
+.pips{display:flex;gap:2px}
+.pips i{width:4px;height:9px;background:var(--hair)}
+.pips i.on{background:var(--ink)}
+.row.out{opacity:.32}
+.row.out .n::before{background:var(--silver-2)}
+.row.stretch .n::after{content:"stretch";font-family:var(--mono);font-size:7px;letter-spacing:.14em;color:var(--amber);border:1px solid rgba(217,138,28,.45);padding:2px 4px;margin-left:2px}
+.row:hover{background:rgba(255,255,255,.55)}
+.verdict{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--hair)}
+.verdict div{padding:9px 12px}
+.verdict div+div{border-left:1px solid var(--hair-2)}
+.verdict b{display:block;font-weight:500;font-size:12.5px;margin-top:4px}
+
+/* ============ SCAN TABLE ============ */
+.table{grid-area:table;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.table .phead{border-bottom:1px solid var(--hair-2)}
+.readouts{display:flex;gap:18px}
+.stage{position:relative;flex:1;min-height:0;margin:12px;border:1px solid var(--hair);
+  background:
+    linear-gradient(rgba(31,42,51,.045) 1px,transparent 1px) 0 0/40px 40px,
+    linear-gradient(90deg,rgba(31,42,51,.045) 1px,transparent 1px) 0 0/40px 40px,
+    radial-gradient(70% 70% at 50% 45%,rgba(255,255,255,.85),rgba(232,239,244,.6));
+  overflow:hidden}
+.stage svg.topo{position:absolute;inset:0;width:100%;height:100%}
+.topo .c{fill:none;stroke:rgba(31,42,51,.22);stroke-width:.7;vector-effect:non-scaling-stroke}
+.topo .c.idx{stroke:rgba(31,42,51,.42);stroke-width:1}
+.topo .st{stroke:rgba(10,159,194,.5);stroke-width:1.1;fill:none;stroke-dasharray:2 4;vector-effect:non-scaling-stroke}
+.topo .stl{font:400 8px var(--mono);letter-spacing:.16em;fill:var(--cyan);text-transform:uppercase}
+.sweep{position:absolute;left:50%;top:50%;width:150%;aspect-ratio:1;translate:-50% -50%;pointer-events:none;border-radius:50%;
+  background:conic-gradient(from 0deg,rgba(10,159,194,0) 0deg,rgba(10,159,194,0) 300deg,rgba(10,159,194,.16) 352deg,rgba(10,159,194,.55) 359.5deg,rgba(10,159,194,0) 360deg);
+  animation:sweep 2.6s var(--ease) .3s 1 both, idle 9s linear 2.9s infinite;opacity:.9;mix-blend-mode:multiply}
+@keyframes sweep{from{rotate:-90deg;opacity:0}12%{opacity:.95}to{rotate:270deg;opacity:.9}}
+@keyframes idle{from{rotate:270deg}to{rotate:630deg}}
+.ring{position:absolute;left:50%;top:50%;translate:-50% -50%;border:1px solid rgba(31,42,51,.12);border-radius:50%;pointer-events:none}
+.cross{position:absolute;background:rgba(31,42,51,.12);pointer-events:none}
+.ticks{position:absolute;font-family:var(--mono);font-size:7.5px;letter-spacing:.14em;color:var(--silver)}
+
+/* targets */
+.tgt{position:absolute;width:86px;height:86px;translate:-50% -50%;display:grid;place-items:center;outline:none}
+.tgt .b{position:absolute;inset:0;transition:inset .45s var(--snap)}
+.tgt .b i{position:absolute;width:14px;height:14px;border-color:var(--cyan);transition:border-color .3s}
+.tgt .b i:nth-child(1){top:0;left:0;border-top:1.5px solid;border-left:1.5px solid}
+.tgt .b i:nth-child(2){top:0;right:0;border-top:1.5px solid;border-right:1.5px solid}
+.tgt .b i:nth-child(3){bottom:0;left:0;border-bottom:1.5px solid;border-left:1.5px solid}
+.tgt .b i:nth-child(4){bottom:0;right:0;border-bottom:1.5px solid;border-right:1.5px solid}
+.tgt .dot{width:7px;height:7px;background:var(--cyan);rotate:45deg;box-shadow:0 0 0 5px var(--cyan-soft);transition:background .3s,box-shadow .3s}
+.tgt .tag{position:absolute;left:calc(100% + 8px);top:4px;white-space:nowrap;text-align:left;pointer-events:none}
+.tgt .tag .pct{display:block;font-weight:200;font-size:30px;line-height:1;letter-spacing:-.02em;color:var(--ink)}
+.tgt .tag .pct small{font-size:12px;font-weight:400;letter-spacing:0;margin-left:3px;color:var(--ink-2)}
+.tgt .tag .kind{font-family:var(--mono);font-size:7.5px;letter-spacing:.18em;color:var(--cyan);display:block;margin-top:5px}
+.tgt .tag .addr{font-size:11.5px;color:var(--ink-2);display:block;margin-top:2px}
+.tgt.flip .tag{left:auto;right:calc(100% + 8px);text-align:right}
+.tgt:hover .b{inset:-4px}
+.tgt:focus-visible .b{inset:-6px}
+.tgt[aria-pressed=true] .b{inset:10px}
+.tgt[aria-pressed=true] .b i{border-color:var(--amber)}
+.tgt[aria-pressed=true] .dot{background:var(--amber);box-shadow:0 0 0 5px var(--amber-soft),0 0 0 14px rgba(217,138,28,.07)}
+.tgt[aria-pressed=true] .tag .kind{color:var(--amber)}
+.tgt[aria-pressed=true]::after{content:"LOCK";position:absolute;bottom:-16px;left:50%;translate:-50% 0;font-family:var(--mono);font-size:7px;letter-spacing:.3em;color:var(--amber)}
+/* snap-in on load */
+.tgt{opacity:0;animation:snapin .55s var(--snap) both}
+.tgt .b{animation:close .7s var(--snap) both;animation-delay:inherit}
+@keyframes snapin{from{opacity:0}to{opacity:1}}
+@keyframes close{from{inset:-26px;opacity:0}60%{opacity:1}}
+.tgt.t1{animation-delay:1.05s}.tgt.t2{animation-delay:1.55s}.tgt.t3{animation-delay:2.05s}
+
+.legend{position:absolute;left:12px;bottom:10px;display:flex;gap:14px;align-items:center;background:rgba(255,255,255,.7);border:1px solid var(--hair-2);padding:6px 10px}
+.legend span{font-family:var(--mono);font-size:7.5px;letter-spacing:.16em;color:var(--ink-2);display:inline-flex;align-items:center;gap:6px}
+.legend .sw{width:14px;height:0;border-top:1px dashed var(--cyan)}
+.legend .sw2{width:14px;height:0;border-top:1px solid rgba(31,42,51,.42)}
+.sample{position:absolute;right:12px;bottom:10px;font-family:var(--mono);font-size:7.5px;letter-spacing:.2em;color:var(--amber);border:1px solid rgba(217,138,28,.4);background:rgba(255,255,255,.7);padding:6px 9px}
+.north{position:absolute;right:16px;top:14px;text-align:center}
+.north span{display:block;font-family:var(--mono);font-size:8px;color:var(--ink-2);margin-top:2px}
+
+/* ============ DOSSIER (drawer) ============ */
+.right{grid-area:right;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.handle{width:36px;height:3px;background:var(--silver-2);margin:8px auto 0;border-radius:2px}
+.dos{flex:1;min-height:0;overflow:auto;padding:4px 18px 14px;display:flex;flex-direction:column;gap:10px}
+.dos .kind{font-family:var(--mono);font-size:8.5px;letter-spacing:.22em;color:var(--amber);display:flex;justify-content:space-between}
+.dos .kind em{font-style:normal;color:var(--silver)}
+.dos h3{font-weight:400;font-size:22px;letter-spacing:-.01em;line-height:1.15}
+.dos h3 small{display:block;font-size:12.5px;color:var(--ink-2);margin-top:3px;letter-spacing:0}
+.big{display:flex;align-items:flex-end;gap:12px;padding:10px 0;border-top:1px solid var(--hair);border-bottom:1px solid var(--hair)}
+.big b{font-weight:200;font-size:64px;line-height:.86;letter-spacing:-.04em}
+.big b sup{font-size:22px;font-weight:300;vertical-align:top;margin-left:2px;letter-spacing:0}
+.big p{font-size:12px;color:var(--ink-2);line-height:1.35;padding-bottom:4px}
+.pv{display:grid;gap:6px}
+.pv .bar{position:relative;height:8px;background:var(--hair-2)}
+.pv .bar i{position:absolute;left:0;top:0;bottom:0;background:var(--amber);transition:width .6s var(--ease)}
+.pv .bar u{position:absolute;right:0;top:-3px;bottom:-3px;width:1px;background:var(--ink)}
+.pv .lbl{display:flex;justify-content:space-between;font-size:12px}
+.pv .lbl b{font-weight:500}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--hair)}
+.facts div{padding:8px 10px}
+.facts div+div{border-left:1px solid var(--hair-2)}
+.facts b{display:block;font-weight:400;font-size:16px;margin-top:3px}
+.cash{display:grid;grid-template-columns:1fr auto;gap:4px 10px;font-size:12.5px;align-items:baseline}
+.cash .tot{font-weight:300;font-size:28px;color:var(--ink);letter-spacing:-.01em}
+.cash .src{grid-column:1/-1;color:var(--silver);font-size:11px}
+.risk{border-left:2px solid var(--amber);background:var(--amber-soft);padding:9px 12px;font-size:12.5px;line-height:1.45}
+.risk .mono{color:var(--amber);display:block;margin-bottom:3px}
+.chk{list-style:none;display:grid;gap:0;border-top:1px solid var(--hair-2)}
+.chk li{display:flex;gap:10px;align-items:center;font-size:12.5px;color:var(--ink-2);padding:6px 0;border-bottom:1px solid var(--hair-2)}
+.chk li::before{content:"";width:9px;height:9px;border:1px solid var(--silver);flex:none}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:auto}
+.btn{height:40px;padding:0 12px;font-size:13px;font-weight:500;border:1px solid var(--hair);background:var(--glass-hi);transition:border-color .2s,background .2s}
+.btn:hover{border-color:var(--cyan-line)}
+.btn.pri{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn.pri:hover{background:#0f171d}
+
+/* ============ STRIPS ============ */
+.strips{grid-area:strips;display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:12px;min-width:0}
+.deals{display:grid;grid-template-columns:190px minmax(0,1fr) 160px;min-width:0}
+.sources{display:flex;flex-direction:column;min-width:0}
+.stripl{padding:12px 16px;border-right:1px solid var(--hair-2);display:flex;flex-direction:column;justify-content:space-between}
+.stripl h2{font-family:var(--mono);font-weight:400;font-size:9.5px;letter-spacing:.22em;text-transform:uppercase}
+.stripl h2 i{font-style:normal;color:var(--cyan);margin-right:8px}
+.stripl p{font-size:11.5px;color:var(--ink-2);line-height:1.4}
+.lot{padding:14px 18px;display:flex;flex-direction:column;justify-content:center;gap:10px;min-width:0}
+.lot .t{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.lot .t b{font-weight:500;font-size:15px}
+.lot .t span{font-size:12px;color:var(--ink-2)}
+.eq{display:flex;align-items:center;gap:0;flex-wrap:wrap;border:1px solid var(--hair);background:rgba(255,255,255,.5)}
+.eq div{padding:7px 12px;min-width:0}
+.eq div+div{border-left:1px solid var(--hair-2)}
+.eq .mono{display:block;font-size:7.5px}
+.eq b{display:block;font-weight:400;font-size:16px;margin-top:2px;white-space:nowrap}
+.eq .op{color:var(--silver);font-weight:300}
+.grade{border-left:1px solid var(--hair-2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:10px}
+.grade b{font-weight:200;font-size:44px;line-height:.9;color:var(--ink)}
+.grade b span{font-size:13px;color:var(--cyan);font-weight:500;margin-left:6px;font-family:var(--mono);letter-spacing:.1em}
+.grade .btn{height:32px;font-size:12px}
+.srctop{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px 6px}
+.srctop .n{display:flex;align-items:baseline;gap:8px}
+.srctop .n b{font-weight:200;font-size:34px;line-height:.9}
+.srctop .n span{font-size:12px;color:var(--ink-2);line-height:1.25}
+.srcl{list-style:none;padding-bottom:10px !important;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:0 14px;padding:0 16px;flex:1;min-height:0;overflow:hidden}
+.srcl li{display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--ink-2);height:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.srcl li::before{content:"";width:8px;height:4px;border-left:1.5px solid var(--cyan);border-bottom:1.5px solid var(--cyan);rotate:-45deg;translate:0 -2px;flex:none}
+.srcbar{display:flex;gap:8px;flex:none}
+.srcbar .btn{height:30px;font-size:12px}
+.link{color:var(--cyan);font-size:12px;text-decoration:none;font-weight:500}
+.link:hover{text-decoration:underline}
+
+/* ============ RESPONSIVE ============ */
+@media (max-width:1180px){
+  .deck{grid-template-columns:300px minmax(0,1fr) 320px}
+}
+@media (max-width:980px){
+  .deck{height:auto;max-height:none;min-height:0;grid-template-columns:minmax(0,1fr);grid-template-rows:auto;
+    grid-template-areas:"top" "table" "right" "left" "strips";padding:10px 12px 18px;gap:10px}
+  .top{flex-wrap:wrap;padding:10px 12px;gap:10px;height:auto}
+  .tabs{margin-left:0;order:3;width:100%}
+  .tabs a{flex:1;text-align:center;padding:9px 4px}
+  .loc{margin-left:0;gap:12px;flex-wrap:wrap;white-space:normal}
+  .loc .hide-s{display:none}
+  .table{min-height:0}
+  .stage{flex:none;aspect-ratio:4/5;margin:10px}
+  .readouts .hide-s{display:none}
+  .tgt{width:64px;height:64px}
+  .tgt .tag .pct{font-size:22px}
+  .tgt .tag .addr{display:none}
+  .tgt.t1{left:28% !important;top:46% !important}
+  .tgt.t2{left:66% !important;top:74% !important}
+  .tgt.t3{left:76% !important;top:18% !important}
+  .legend{display:none}
+  .dialp{grid-template-columns:140px minmax(0,1fr)}
+  .strips{grid-template-columns:minmax(0,1fr);gap:10px}
+  .cmdrow{flex-direction:column}
+  .go{width:100%}
+  .rows{overflow:visible}
+  .colh,.row{grid-template-columns:minmax(0,1fr) 90px 28px 28px 34px;gap:5px;padding:0 12px}
+  .row{height:28px}
+  .row{font-size:12px}
+  .deals{grid-template-columns:minmax(0,1fr)}
+  .stripl{border-right:0;border-bottom:1px solid var(--hair-2);gap:6px}
+  .grade{border-left:0;border-top:1px solid var(--hair-2);flex-direction:row;justify-content:space-between;padding:12px 16px}
+  .eq div{flex:1 1 40%}
+  .srcl{grid-template-columns:minmax(0,1fr)}
+  .srctop{flex-wrap:wrap}
+  .big b{font-size:54px}
+}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none !important;transition:none !important}
+  .tgt{opacity:1}
+  .sweep{opacity:.5;rotate:200deg}
+}
+</style>
+</head>
+<body>
+<div class="deck">
+
+  <!-- TOP -->
+  <header class="top glass brk">
+    <div class="mark">
+      <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="9.5" fill="none" stroke="#1f2a33" stroke-width="1"/><circle cx="11" cy="11" r="4" fill="none" stroke="#0a9fc2" stroke-width="1.2"/><path d="M11 0v5M11 17v5M0 11h5M17 11h5" stroke="#1f2a33" stroke-width="1"/></svg>
+      <b>DEAL SCOUT</b>
+    </div>
+    <nav class="tabs" aria-label="Deal Scout" data-component="tabs">
+      <a href="#" aria-current="page">Property</a>
+      <a href="#deals">Deals</a>
+      <a href="#sources">Sources</a>
+    </nav>
+    <div class="loc">
+      <div><div class="k">Zip</div><div class="v">44105</div></div>
+      <div><div class="k">Area</div><div class="v">Cleveland · Cuyahoga County, OH</div></div>
+      <div class="hide-s"><div class="k">Cash I have</div><div class="v" id="topCash">$5,000</div></div>
+      <div class="live mono">Sources linked</div>
+    </div>
+  </header>
+
+  <!-- LEFT: command, dial, scoreboard -->
+  <section class="left" aria-label="Scan controls">
+    <div class="cmd glass brk">
+      <label class="mono" for="zip">Zip to scan</label>
+      <div class="cmdrow">
+      <div class="field" data-component="cmdk-command">
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5.2" fill="none" stroke="#4a5864" stroke-width="1.2"/><path d="M11 11l4 4" stroke="#4a5864" stroke-width="1.2"/></svg>
+        <input id="zip" value="44105" inputmode="numeric" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="ziplist" aria-label="Zip code">
+        <kbd>CTRL K</kbd>
+        <div class="cmd-list" id="ziplist" role="listbox">
+          <div role="option" aria-selected="true"><span>44105 — Cleveland, OH</span><span>Cuyahoga County</span></div>
+          <div role="option" aria-selected="false"><span>Scan the whole county</span><span>Cuyahoga</span></div>
+        </div>
+      </div>
+      <button class="go" id="go"><span>Find deals in 44105</span></button>
+      </div>
+    </div>
+
+    <div class="dialp glass brk">
+      <div class="dial" id="dial" tabindex="0" role="slider" aria-label="Cash I have" aria-valuemin="1000" aria-valuemax="100000" aria-valuenow="5000" aria-valuetext="$5,000" data-component="detent-dial">
+        <svg width="150" height="92" viewBox="0 0 150 92" aria-hidden="true">
+          <g id="notches"></g>
+          <path id="arcTrack" d="M15 82 A60 60 0 0 1 135 82" fill="none" stroke="rgba(31,42,51,.14)" stroke-width="2"/>
+          <path id="arcFill" d="M15 82 A60 60 0 0 1 135 82" fill="none" stroke="#0a9fc2" stroke-width="2" pathLength="100" stroke-dasharray="33 100"/>
+          <line id="needle" x1="75" y1="82" x2="75" y2="30" stroke="#1f2a33" stroke-width="1.2"/>
+          <circle cx="75" cy="82" r="3" fill="#1f2a33"/>
+        </svg>
+        <div class="val"><span class="mono">Cash I have</span></div>
+      </div>
+      <div class="dialside">
+        <p style="font-weight:200;font-size:30px;color:var(--ink);line-height:1;margin-bottom:6px" id="cashBig">$5,000</p>
+        <p id="reach">With <b>$5,000</b> you can do: <b>Tax lien</b>, <b>Land bank</b>, <b>Tax deed</b> (stretch).</p>
+        <div class="steps"><button id="dn" aria-label="Less cash">−</button><button id="up" aria-label="More cash">+</button></div>
+      </div>
+    </div>
+
+    <div class="score glass brk">
+      <div class="phead">
+        <h2><i>01</i>Strategy</h2>
+        <div class="tg" role="group" aria-label="Rank strategies by" data-component="toggle-group">
+          <button aria-pressed="true" data-sort="cheap">CHEAP</button>
+          <button aria-pressed="false" data-sort="safe">SAFE</button>
+          <button aria-pressed="false" data-sort="capital">CAPITAL</button>
+        </div>
+      </div>
+      <div class="colh" aria-hidden="true"><span>Strategy</span><span>Entry</span><span>Risk</span><span>Capital</span><span style="text-align:right">Months</span></div>
+      <ul class="rows" id="rows"></ul>
+      <div class="verdict">
+        <div><span class="mono">Cheapest</span><b>Tax lien</b></div>
+        <div><span class="mono">Safest</span><b>Gov seized</b></div>
+        <div><span class="mono">Most capital</span><b>Fix &amp; flip</b></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CENTER: scan table -->
+  <section class="table glass brk" aria-label="Scan table for zip 44105">
+    <div class="phead">
+      <h2><i>02</i>Scan · 44105</h2>
+      <div class="readouts">
+        <span class="mono">3 targets</span>
+                <span class="mono" style="color:var(--amber)">Sample listings</span>
+      </div>
+    </div>
+    <div class="stage" id="stage">
+      <svg class="topo" id="topo" viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <g id="contours"></g>
+        <!-- schematic street lines (not to scale) -->
+        <path class="st" d="M300 -10 L300 720"/>
+        <text class="stl" x="306" y="36">E 116th St</text>
+        <path class="st" d="M-10 540 L1010 330"/>
+        <text class="stl" x="60" y="510" transform="rotate(-11.6 60 510)">Kinsman Rd</text>
+        <path class="st" d="M520 -10 C560 220 600 420 640 720"/>
+        <text class="stl" x="600" y="660" transform="rotate(80 600 660)">Parkgate Ave</text>
+      </svg>
+      <div class="ring" style="width:34%;aspect-ratio:1"></div>
+      <div class="ring" style="width:64%;aspect-ratio:1"></div>
+      <div class="ring" style="width:94%;aspect-ratio:1"></div>
+      <div class="cross" style="left:50%;top:0;bottom:0;width:1px"></div>
+      <div class="cross" style="top:50%;left:0;right:0;height:1px"></div>
+      <div class="sweep" aria-hidden="true"></div>
+      <span class="ticks" style="left:10px;top:10px">41.4672 N · 81.6012 W</span>
+      <span class="ticks" style="left:10px;top:24px">ALT 6,200 FT · GRID 0.25 MI</span>
+      <div class="north" aria-hidden="true"><svg width="14" height="18" viewBox="0 0 14 18"><path d="M7 0 L13 17 L7 13 L1 17 Z" fill="none" stroke="#1f2a33" stroke-width="1"/><path d="M7 0 L7 13 L1 17 Z" fill="#1f2a33"/></svg><span>N</span></div>
+
+      <button class="tgt t1" style="left:30%;top:36%" data-id="0" aria-pressed="true" data-standout="lock-on" aria-label="Land bank, 3417 E 116th St, 93% below market">
+        <span class="b"><i></i><i></i><i></i><i></i></span><span class="dot"></span>
+        <span class="tag"><span class="pct"><span data-count="93">0</span><small>% below</small></span><span class="kind">LAND BANK</span><span class="addr">3417 E 116th St · $4,500</span></span>
+      </button>
+      <button class="tgt t2 flip" style="left:63%;top:66%" data-id="1" aria-pressed="false" aria-label="Sheriff sale, 9811 Parkgate Ave, 70% below market">
+        <span class="b"><i></i><i></i><i></i><i></i></span><span class="dot"></span>
+        <span class="tag"><span class="pct"><span data-count="70">0</span><small>% below</small></span><span class="kind">SHERIFF SALE</span><span class="addr">9811 Parkgate Ave · $22,000</span></span>
+      </button>
+      <button class="tgt t3 flip" style="left:80%;top:28%" data-id="2" aria-pressed="false" aria-label="Tax deed, 12507 Kinsman Rd, 80% below market">
+        <span class="b"><i></i><i></i><i></i><i></i></span><span class="dot"></span>
+        <span class="tag"><span class="pct"><span data-count="80">0</span><small>% below</small></span><span class="kind">TAX DEED</span><span class="addr">12507 Kinsman Rd · $9,800</span></span>
+      </button>
+
+      <div class="legend"><span><i class="sw"></i>Street (schematic)</span><span><i class="sw2"></i>Index contour</span></div>
+      <div class="sample">SAMPLE LISTINGS — ILLUSTRATIONS</div>
+    </div>
+  </section>
+
+  <!-- RIGHT: dossier drawer -->
+  <aside class="right glass brk" aria-label="Target dossier" data-component="vaul-drawer" aria-live="polite">
+    <div class="handle" aria-hidden="true"></div>
+    <div class="phead" style="border-bottom:0;padding-bottom:4px"><h2><i>03</i>Dossier</h2><span class="mono" style="color:var(--amber)">Target locked</span></div>
+    <div class="dos" id="dos"></div>
+  </aside>
+
+  <div class="strips">
+  <!-- DEALS strip -->
+  <section class="deals glass brk" id="deals" aria-label="Deals">
+    <div class="stripl">
+      <h2><i>04</i>Deals</h2>
+      <p>Free stuff, government surplus, equipment and liquidation finds you can flip.</p>
+      <a class="link" href="#deals">Open Deals →</a>
+    </div>
+    <div class="lot">
+      <div class="t"><b>2016 Utility dry-van trailer</b><span>GSA surplus auction</span><span class="mono" style="color:var(--amber)">Sample lot</span></div>
+      <div class="eq">
+        <div><span class="mono">Sells around</span><b>$20,000</b></div>
+        <div><span class="mono">Bid</span><b><span class="op">−</span> $5,000</b></div>
+        <div><span class="mono">10% buyer's premium</span><b><span class="op">−</span> $500</b></div>
+        <div><span class="mono">Transport</span><b><span class="op">−</span> $800</b></div>
+        <div style="background:var(--cyan-soft)"><span class="mono" style="color:var(--cyan)">Profit</span><b style="font-weight:500">$13,700</b></div>
+      </div>
+    </div>
+    <div class="grade">
+      <span class="mono">Grade</span>
+      <b>A<span>FLIP</span></b>
+      <button class="btn">Run the offer math</button>
+    </div>
+  </section>
+
+  <!-- SOURCES strip -->
+  <section class="sources glass brk" id="sources" aria-label="Sources">
+    <div class="srctop">
+      <div class="n"><b>182</b><span>free sources searched<br>44 searched by zip automatically</span></div>
+      <div class="srcbar"><button class="btn">See every source</button><button class="btn" style="border-style:dashed">+ Add a site</button></div>
+    </div>
+    <ul class="srcl">
+      <li>Cuyahoga County Land Bank</li>
+      <li>Cuyahoga Sheriff sales (RealAuction)</li>
+      <li>GSA Auctions</li>
+      <li>HUD Home Store</li>
+      <li>Zillow pre-foreclosure</li>
+      <li>PublicSurplus</li>
+    </ul>
+  </section>
+  </div>
+</div>
+
+<script>
+(function(){
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------- contours: marching squares over a seeded height field ---------- */
+  var W=1000,H=700,S=12,cols=Math.ceil(W/S)+1,rows=Math.ceil(H/S)+1;
+  var hills=[[300,250,170,1],[640,460,210,.9],[800,190,120,.7],[140,560,150,.55],[520,120,110,-.45],[900,600,160,.5]];
+  function h(x,y){var v=0;for(var i=0;i<hills.length;i++){var k=hills[i],dx=x-k[0],dy=y-k[1];v+=k[3]*Math.exp(-(dx*dx+dy*dy)/(2*k[2]*k[2]));}
+    return v+.06*Math.sin(x/53)*Math.cos(y/41)+.04*Math.sin((x+y)/29);}
+  var g=[];for(var j=0;j<rows;j++){g[j]=[];for(var i=0;i<cols;i++)g[j][i]=h(i*S,j*S);}
+  var out='';
+  for(var L=0;L<16;L++){var lv=-.3+L*.085,d='';
+    for(var j=0;j<rows-1;j++)for(var i=0;i<cols-1;i++){
+      var a=g[j][i],b=g[j][i+1],c=g[j+1][i+1],e=g[j+1][i];
+      var idx=(a>lv?8:0)|(b>lv?4:0)|(c>lv?2:0)|(e>lv?1:0);if(idx===0||idx===15)continue;
+      var x=i*S,y=j*S;
+      function t(p,q){return (lv-p)/(q-p);}
+      var T=[x+S*t(a,b),y],R=[x+S,y+S*t(b,c)],B=[x+S*t(e,c),y+S],Lf=[x,y+S*t(a,e)];
+      var segs={1:[[Lf,B]],2:[[B,R]],3:[[Lf,R]],4:[[T,R]],5:[[T,Lf],[B,R]],6:[[T,B]],7:[[T,Lf]],8:[[T,Lf]],9:[[T,B]],10:[[T,R],[Lf,B]],11:[[T,R]],12:[[Lf,R]],13:[[B,R]],14:[[Lf,B]]}[idx];
+      for(var s=0;s<segs.length;s++){var p=segs[s];d+='M'+p[0][0].toFixed(1)+' '+p[0][1].toFixed(1)+'L'+p[1][0].toFixed(1)+' '+p[1][1].toFixed(1);}
+    }
+    out+='<path class="c'+(L%4===0?' idx':'')+'" d="'+d+'"/>';}
+  document.getElementById('contours').innerHTML=out;
+
+  /* ---------- deals data (sample listings) ---------- */
+  var deals=[
+    {kind:'LAND BANK',addr:'3417 E 116th St',city:'Cleveland, OH 44105',price:4500,value:61000,vsrc:'county',bd:'3 bd',ba:'1 ba',sq:'1,240 sqft',rent:'$1,150/mo',rsrc:'HUD fair market rent',cf:'+$412/mo',pct:93,when:'Land bank listing',
+      risk:'Title may carry liens — get a title search, about $250.',chk:['Order a title search','Read the land bank buyer terms','Drive by the house']},
+    {kind:'SHERIFF SALE',addr:'9811 Parkgate Ave',city:'Cleveland, OH 44105',price:22000,value:74000,vsrc:'county',bd:'4 bd',ba:'1.5 ba',sq:'1,610 sqft',rent:'$1,390/mo',rsrc:'HUD fair market rent',cf:'+$288/mo',pct:70,when:'Auction Jan 14',
+      risk:'Sold as-is with no inside look — budget for repairs and bring proof of funds to the auction.',chk:['Register with RealAuction before Jan 14','Order a title search','Set a top bid before the auction']},
+    {kind:'TAX DEED',addr:'12507 Kinsman Rd',city:'Cleveland, OH 44105',price:9800,value:48000,vsrc:'county',bd:'2 bd',ba:'1 ba',sq:'980 sqft',rent:'$1,020/mo',rsrc:'HUD fair market rent',cf:'+$351/mo',pct:80,when:'Tax deed sale',
+      risk:'Occupied — check before bidding.',chk:['Drive by and check who lives there','Order a title search','Price in time to take possession']}
+  ];
+  function $(n){return '$'+n.toLocaleString('en-US');}
+  var dos=document.getElementById('dos');
+  function render(k){var d=deals[k];
+    dos.innerHTML=
+      '<div class="kind"><span>'+d.kind+' · '+d.when+'</span><em>SAMPLE LISTING</em></div>'+
+      '<h3>'+d.addr+'<small>'+d.city+'</small></h3>'+
+      '<div class="big"><b><span id="dpct">'+(reduce?d.pct:0)+'</span><sup>%</sup></b><p>below market<br>asking '+$(d.price)+'</p></div>'+
+      '<div class="pv"><div class="lbl"><span>Price <b>'+$(d.price)+'</b></span><span>Est. value <b>'+$(d.value)+'</b> ('+d.vsrc+')</span></div>'+
+      '<div class="bar"><i style="width:'+(d.price/d.value*100).toFixed(1)+'%"></i><u></u></div></div>'+
+      '<div class="facts"><div><span class="mono">Beds</span><b>'+d.bd+'</b></div><div><span class="mono">Baths</span><b>'+d.ba+'</b></div><div><span class="mono">Size</span><b>'+d.sq+'</b></div></div>'+
+      '<div class="cash"><span class="mono">Est. rent</span><span style="font-size:15px">'+d.rent+'</span><span class="mono">Cash flow</span><span class="tot">'+d.cf+'</span><span class="src">Rent from '+d.rsrc+'</span></div>'+
+      '<div class="risk"><span class="mono">Risk check</span>'+d.risk+'</div>'+
+      '<ul class="chk" aria-label="Before you bid">'+d.chk.map(function(c){return '<li>'+c+'</li>';}).join('')+'</ul>'+
+      '<div class="acts"><button class="btn pri">Add to my pipeline</button><button class="btn">Run the offer math</button></div>';
+    count(document.getElementById('dpct'),d.pct,700);
+  }
+  function count(el,to,ms){if(reduce){el.textContent=to;return;}var t0=null;
+    function f(t){if(!t0)t0=t;var p=Math.min(1,(t-t0)/ms);el.textContent=Math.round(to*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(f);}requestAnimationFrame(f);setTimeout(function(){el.textContent=to;},ms+400);}
+  var tg=[].slice.call(document.querySelectorAll('.tgt'));
+  tg.forEach(function(b){b.addEventListener('click',function(){tg.forEach(function(o){o.setAttribute('aria-pressed',o===b?'true':'false');});
+    tg.forEach(function(o){o.removeAttribute('data-standout');});b.setAttribute('data-standout','lock-on');render(+b.dataset.id);});});
+  /* count-up on the map tags as each bracket snaps in */
+  [].slice.call(document.querySelectorAll('[data-count]')).forEach(function(el,i){
+    setTimeout(function(){count(el,+el.dataset.count,800);},reduce?0:1250+i*500);});
+  render(0);
+
+  /* ---------- strategy scoreboard ---------- */
+  var S2=[
+    ['Tax lien',100,5000,2,1,'6–36'],['Tax deed',500,25000,4,2,'3–12'],['Land bank',1,15000,2,3,'6–18'],
+    ['Pre-foreclosure',5000,60000,3,4,'3–9'],['Probate',5000,50000,2,4,'4–12'],['Sheriff sale',5000,80000,5,4,'2–8'],
+    ['Bank seized (REO)',10000,60000,2,4,'3–9'],['Gov seized',3000,50000,1,3,'3–12'],['Motivated seller',5000,50000,2,3,'2–6'],
+    ['Cashflowing rental',15000,70000,2,4,'1–3'],['Fix & flip',20000,120000,4,5,'4–9']];
+  var cash=5000,sort='cheap',list=document.getElementById('rows');
+  function pips(n){var s='';for(var i=1;i<=5;i++)s+='<i'+(i<=n?' class="on"':'')+'></i>';return '<span class="pips" aria-label="'+n+' of 5">'+s+'</span>';}
+  function reach(r){if(!(r[1]<cash&&r[2]<=cash*5))return 'out';return r[2]>cash*4?'stretch':'in';}
+  function draw(){var a=S2.slice();
+    if(sort==='cheap')a.sort(function(x,y){return x[1]-y[1]||x[2]-y[2];});
+    if(sort==='safe')a.sort(function(x,y){return x[3]-y[3]||x[1]-y[1];});
+    if(sort==='capital')a.sort(function(x,y){return y[4]-x[4]||y[2]-x[2];});
+    list.innerHTML=a.map(function(r){var st=reach(r);
+      return '<li class="row '+(st==='out'?'out':st==='stretch'?'stretch':'')+'"><span class="n">'+r[0].replace('&','&amp;')+'</span><span class="e">'+$(r[1])+' – '+$(r[2])+'</span>'+pips(r[3])+pips(r[4])+'<span class="m">'+r[5]+'</span></li>';}).join('');
+    var ok=S2.filter(function(r){return reach(r)!=='out';}).sort(function(x,y){return x[1]-y[1];});
+    var order=['Tax lien','Land bank','Tax deed'];
+    ok.sort(function(x,y){var i=order.indexOf(x[0]),j=order.indexOf(y[0]);return (i<0?99:i)-(j<0?99:j);});
+    document.getElementById('reach').innerHTML='With <b>'+$(cash)+'</b> you can do: '+(ok.length?ok.map(function(r){return '<b>'+r[0].replace('&','&amp;')+'</b>'+(reach(r)==='stretch'?' (stretch)':'');}).join(', '):'nothing yet — add cash')+'.';
+  }
+  [].slice.call(document.querySelectorAll('.tg button')).forEach(function(b,_,all){b.addEventListener('click',function(){
+    all.forEach(function(o){o.setAttribute('aria-pressed',o===b?'true':'false');});sort=b.dataset.sort;draw();});});
+
+  /* ---------- detent dial ---------- */
+  var det=[1000,2500,5000,10000,25000,50000,100000],di=2,dial=document.getElementById('dial');
+  var notches='';for(var n=0;n<det.length;n++){var ang=Math.PI*(1-n/(det.length-1));var x1=75+66*Math.cos(ang),y1=82-66*Math.sin(ang),x2=75+72*Math.cos(ang),y2=82-72*Math.sin(ang);
+    notches+='<line x1="'+x1.toFixed(1)+'" y1="'+y1.toFixed(1)+'" x2="'+x2.toFixed(1)+'" y2="'+y2.toFixed(1)+'" stroke="#1f2a33" stroke-width="1.2"/>';}
+  for(var m=0;m<=24;m++){var a2=Math.PI*(1-m/24);notches+='<line x1="'+(75+62*Math.cos(a2)).toFixed(1)+'" y1="'+(82-62*Math.sin(a2)).toFixed(1)+'" x2="'+(75+64.5*Math.cos(a2)).toFixed(1)+'" y2="'+(82-64.5*Math.sin(a2)).toFixed(1)+'" stroke="rgba(31,42,51,.3)" stroke-width=".8"/>';}
+  document.getElementById('notches').innerHTML=notches;
+  function setDial(i){di=Math.max(0,Math.min(det.length-1,i));cash=det[di];var f=di/(det.length-1),ang=Math.PI*(1-f);
+    var nd=document.getElementById('needle');nd.setAttribute('x2',(75+52*Math.cos(ang)).toFixed(1));nd.setAttribute('y2',(82-52*Math.sin(ang)).toFixed(1));
+    document.getElementById('arcFill').setAttribute('stroke-dasharray',(f*100).toFixed(1)+' 100');
+    dial.setAttribute('aria-valuenow',cash);dial.setAttribute('aria-valuetext',$(cash));
+    document.getElementById('cashBig').textContent=$(cash);document.getElementById('topCash').textContent=$(cash);draw();}
+  dial.addEventListener('keydown',function(e){if(e.key==='ArrowRight'||e.key==='ArrowUp'){setDial(di+1);e.preventDefault();}if(e.key==='ArrowLeft'||e.key==='ArrowDown'){setDial(di-1);e.preventDefault();}});
+  document.getElementById('up').onclick=function(){setDial(di+1);};document.getElementById('dn').onclick=function(){setDial(di-1);};
+  setDial(2);
+
+  /* ---------- command field ---------- */
+  var zip=document.getElementById('zip'),go=document.getElementById('go');
+  zip.addEventListener('focus',function(){zip.setAttribute('aria-expanded','true');});
+  zip.addEventListener('blur',function(){zip.setAttribute('aria-expanded','false');});
+  zip.addEventListener('input',function(){go.firstElementChild.textContent='Find deals in '+(zip.value||'…');});
+  document.addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();zip.focus();zip.select();}});
+})();
+</script>
+</body>
+</html>

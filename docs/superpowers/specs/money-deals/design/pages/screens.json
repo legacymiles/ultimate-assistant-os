@@ -1,0 +1,12 @@
+{ "project": "Deal Scout — page board (Tower)", "screens": [
+ {"id":"property-scan","file":"screens/property-scan.html","title":"Property: scan a zip"},
+ {"id":"deal-dossier","file":"screens/deal-dossier.html","title":"Property: one deal + offer math"},
+ {"id":"strategies","file":"screens/strategies.html","title":"Strategies: cheap, safe, capital + playbook"},
+ {"id":"deals-scan","file":"screens/deals-scan.html","title":"Deals: flip finder"},
+ {"id":"deal-flip","file":"screens/deal-flip.html","title":"Deals: one flip sheet"},
+ {"id":"analyzer","file":"screens/analyzer.html","title":"Paste-a-listing analyzer"},
+ {"id":"pipeline","file":"screens/pipeline.html","title":"Pipeline to real profit"},
+ {"id":"calendar","file":"screens/calendar.html","title":"County auction calendar"},
+ {"id":"watchlist","file":"screens/watchlist.html","title":"Saved searches that watch"},
+ {"id":"sources","file":"screens/sources.html","title":"Sources: every free site"}
+] }

@@ -45,10 +45,19 @@ const Bible = dynamic(() => import("../bible/Bible").then((m) => m.Bible), {
   loading: () => <div className="mas-bible-skeleton" aria-busy="true" aria-label="Loading Financial Bible" />,
 });
 
-export type TabId = "radar" | "approve" | "pipeline" | "agents" | "campaigns" | "earnings" | "bible";
+export type TabId = "radar" | "property" | "deals" | "approve" | "pipeline" | "agents" | "campaigns" | "earnings" | "bible";
+
+// Deal Scout: the two deal-finding apps (Property, Deals). Its own look, so it
+// arrives only when one of its tabs is opened.
+const DealScout = dynamic(() => import("../money-deals/DealScout").then((m) => m.DealScout), {
+  ssr: false,
+  loading: () => <div className="mas-bible-skeleton" aria-busy="true" aria-label="Loading Deal Scout" />,
+});
 
 const TABS: { id: TabId; label: string }[] = [
   { id: "radar", label: "Radar" },
+  { id: "property", label: "Property deals" },
+  { id: "deals", label: "Flip deals" },
   { id: "approve", label: "Approve" },
   { id: "pipeline", label: "Pipeline" },
   { id: "agents", label: "Agents" },
@@ -59,7 +68,7 @@ const TABS: { id: TabId; label: string }[] = [
 
 /** The tabs that are a ledger of the pipeline, and so want the hero above them. */
 function wantsHero(tab: TabId): boolean {
-  return tab !== "radar" && tab !== "bible";
+  return tab !== "radar" && tab !== "bible" && tab !== "property" && tab !== "deals";
 }
 
 const REMEMBERED = "money-agent-studio:tab";
@@ -187,6 +196,11 @@ export function MoneyAgentStudio({
           {tab === "agents" && <AgentsTab m={m} focus={focusAgent} onFocus={setFocusAgent} />}
           {tab === "campaigns" && <CampaignsTab m={m} onOpenAgent={openAgent} />}
           {tab === "earnings" && <EarningsTab m={m} onOpenAgent={openAgent} />}
+          {(tab === "property" || tab === "deals") && (
+            <div className="mas-deal-scout">
+              <DealScout app={tab} onApp={go} />
+            </div>
+          )}
           {tab === "bible" && (
             <div className="mas-bible">
               <Bible initialRoom={initialRoom} embedded />

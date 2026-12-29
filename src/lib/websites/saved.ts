@@ -19,6 +19,7 @@ import type { ProfilesData } from "@/lib/profiles/types";
 import { readStore as readBuilder } from "@/lib/app-builder/useAppBuilder";
 import type { BuilderProject } from "@/lib/app-builder/types";
 import { loadRaw as loadBible } from "@/lib/bible/store";
+import { loadDealBoard } from "@/lib/money-deals/store";
 import { loadToolkit } from "@/lib/jarvis/toolkit";
 import { getRecord } from "@/lib/jarvis/record/store";
 import { isSensitive } from "@/lib/jarvis/record/types";
@@ -125,6 +126,25 @@ export function supplierSources(ideas: unknown): SavedSourceItem[] {
   return out;
 }
 
+/**
+ * The deal sites the owner added to Deal Scout's Sources page. The 182 built-in
+ * sources are a directory, not something they saved; the ones they typed in are.
+ */
+export function dealScoutSources(edits: unknown): SavedSourceItem[] {
+  const added = (edits as { added?: unknown } | null)?.added;
+  if (!Array.isArray(added)) return [];
+  return (added as { id?: string; name?: string; url?: string; why?: string; app?: string }[])
+    .filter((x) => x && typeof x.url === "string" && x.url)
+    .map((x) => ({
+      id: `deal-source:${x.id ?? x.url}`,
+      kind: "money" as const,
+      url: x.url as string,
+      title: x.name || "A deal source",
+      label: `Deal Scout › Sources › ${x.app === "deals" ? "Flip deals" : "Property deals"}`,
+      note: x.why || undefined,
+    }));
+}
+
 export function toolkitSources(models: { id: string; name: string; role?: string; url?: string }[]): SavedSourceItem[] {
   return models
     .filter((m) => m.url)
@@ -195,6 +215,7 @@ export function readSaved(): SavedSourceItem[] {
     },
     () => builtAppSources(readBuilder().projects),
     () => supplierSources(loadBible().ideas),
+    () => dealScoutSources(loadDealBoard().sources),
     () => toolkitSources(loadToolkit().models),
     () => recordSources(getRecord()),
   ];

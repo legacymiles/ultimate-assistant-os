@@ -1,0 +1,206 @@
+/* Deal dossier — ported from design/pages/screens/deal-dossier.html. Every selector starts with .ds. */
+.ds .dos-cq{container-type:inline-size;container-name:dos;min-width:0}
+.ds .dos{position:relative;display:grid;gap:12px;min-width:0;
+  grid-template-columns:420px 250px minmax(0,1fr);
+  grid-template-rows:minmax(660px,auto) auto;
+  grid-template-areas:"subj alt calc" "strip strip strip"}
+.ds .dos-note{font-size:13px;color:var(--ink-2);line-height:1.45}
+.ds .dos-link{color:var(--cyan);font-size:inherit;font-weight:500;text-decoration:underline;text-underline-offset:3px;min-height:44px;padding:0 2px;display:inline-flex;align-items:center}
+.ds .dos-back{color:var(--cyan);font-size:13px;font-weight:500;min-height:44px;padding:0 4px}
+.ds .dos-back:hover{text-decoration:underline}
+.ds .dos-acts{display:flex;gap:8px;flex-wrap:wrap;padding:14px 18px;border-top:1px solid var(--hair)}
+.ds .dos-acts .btn{white-space:nowrap}
+
+/* empty */
+.ds .dos-emptywrap{display:grid;place-items:center;min-height:60vh}
+.ds .dos-empty{max-width:620px;width:100%;padding:28px;display:flex;flex-direction:column;gap:14px}
+.ds .dos-empty h1{font-weight:300;font-size:34px;letter-spacing:-.02em;line-height:1.1}
+.ds .dos-empty p{font-size:15px;color:var(--ink-2);line-height:1.5}
+.ds .dos-empty .dos-acts{padding:0;border:0}
+
+/* ============ SUBJECT PLATE ============ */
+.ds .dos-subj{grid-area:subj;display:flex;flex-direction:column;min-width:0;overflow:hidden}
+.ds .dos-body{padding:16px 18px;display:flex;flex-direction:column;gap:14px;flex:1;min-height:0}
+.ds .dos-kindrow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.ds .dos-lockb{font-family:var(--mono);font-size:10.5px;letter-spacing:.18em;color:var(--amber);border:1px solid rgba(217,138,28,.5);padding:5px 8px;display:inline-flex;align-items:center;gap:8px;text-transform:uppercase}
+.ds .dos-lockb::before{content:"";width:6px;height:6px;background:var(--amber);rotate:45deg}
+.ds .dos-origin{color:var(--ink-2);text-align:right;max-width:60%}
+.ds .dos-subj h1{font-weight:300;font-size:34px;line-height:1.05;letter-spacing:-.02em;overflow-wrap:anywhere}
+.ds .dos-subj h1 small{display:block;font-size:14px;color:var(--ink-2);font-weight:400;letter-spacing:0;margin-top:6px;line-height:1.4}
+.ds .dos-below{display:flex;align-items:flex-end;gap:14px;border-top:1px solid var(--hair);border-bottom:1px solid var(--hair);padding:12px 0}
+.ds .dos-below b{display:flex;align-items:flex-start;font-weight:200;font-size:96px;line-height:.82;letter-spacing:-.05em;white-space:nowrap}
+.ds .dos-below b sup{font-size:30px;font-weight:300;line-height:1;margin:.04em 0 0 4px;letter-spacing:0;position:static}
+.ds .dos-below p{font-family:var(--mono);font-size:11px;letter-spacing:.18em;color:var(--ink);line-height:1.6;padding-bottom:6px;min-width:0}
+.ds .dos-below p span{display:block;font-family:var(--sans);letter-spacing:0;font-size:13px;color:var(--ink-2);text-transform:none;line-height:1.4}
+.ds .dos-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--hair)}
+.ds .dos-facts div{padding:9px 12px;min-width:0;border-top:1px solid var(--hair-2)}
+.ds .dos-facts div:nth-child(-n+2){border-top:0}
+.ds .dos-facts div:nth-child(even){border-left:1px solid var(--hair-2)}
+.ds .dos-facts div.wide{grid-column:1/-1;border-left:0}
+.ds .dos-facts b{display:block;font-weight:400;font-size:19px;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ds .dos-facts b.cy{color:var(--cyan);font-weight:500}
+.ds .dos-facts b.neg{color:var(--amber);font-weight:500}
+.ds .dos-facts em{display:block;font-style:normal;font-size:13px;color:var(--silver);margin-top:2px;line-height:1.35}
+.ds .dos-rentnote{font-size:13px;line-height:1.45;color:var(--ink-2);border-left:2px solid var(--cyan-line);padding-left:10px}
+.ds .dos-rentnote a{color:var(--cyan);font-weight:500}
+.ds .dos-rentnote b{color:var(--ink);font-weight:500}
+.ds .dos-plan{position:relative;flex:1;min-height:180px;border:1px solid var(--hair-2);background:
+  linear-gradient(rgba(31,42,51,.04) 1px,transparent 1px) 0 0/20px 20px,linear-gradient(90deg,rgba(31,42,51,.04) 1px,transparent 1px) 0 0/20px 20px,rgba(255,255,255,.4)}
+.ds .dos-plan svg{position:absolute;inset:8px 8px 26px;width:calc(100% - 16px);height:calc(100% - 34px)}
+.ds .dos-plan .w{fill:none;stroke:var(--ink);stroke-width:2;vector-effect:non-scaling-stroke}
+.ds .dos-plan .w.ghost{stroke:var(--silver-2);stroke-dasharray:6 5}
+.ds .dos-plan .iw{fill:none;stroke:var(--ink-2);stroke-width:1;vector-effect:non-scaling-stroke}
+.ds .dos-plan .dm{stroke:var(--cyan);stroke-width:1;vector-effect:non-scaling-stroke;fill:none}
+.ds .dos-plan text{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;fill:var(--ink-2)}
+.ds .dos-plan text.d{fill:var(--cyan)}
+.ds .dos-plan .cap{position:absolute;left:10px;bottom:8px;right:10px}
+
+/* ============ VALUE ALTIMETER ============ */
+.ds .dos-alt{grid-area:alt;display:flex;flex-direction:column;min-width:0;overflow:hidden}
+.ds .dos-col{position:relative;flex:1;min-height:520px;margin:12px 14px 16px}
+.ds .dos-scale{position:absolute;left:50%;top:10px;bottom:10px;width:16px;translate:-50% 0;border:1px solid var(--hair);background:rgba(255,255,255,.6)}
+.ds .dos-tick{position:absolute;left:50%;width:30px;height:1px;translate:-50% 0;background:var(--hair)}
+.ds .dos-tick span{position:absolute;right:calc(100% + 8px);top:-7px;font-family:var(--mono);font-size:10.5px;color:var(--silver);white-space:nowrap}
+.ds .dos-band{position:absolute;left:50%;width:16px;translate:-50% 0}
+.ds .dos-band.rep{background:repeating-linear-gradient(135deg,rgba(31,42,51,.18) 0 2px,transparent 2px 6px)}
+.ds .dos-band.eq{background:var(--cyan);opacity:.75}
+.ds .dos-band.eq.neg{background:var(--amber)}
+.ds .dos-mk{position:absolute;left:0;right:0;height:0}
+.ds .dos-mk::before{content:"";position:absolute;left:50%;translate:-50% 0;width:42px;height:1.5px;top:-.75px;background:var(--ink)}
+.ds .dos-mk .lb{position:absolute;bottom:-1px;line-height:1.15;max-width:calc(50% - 28px)}
+.ds .dos-mk .lb b{white-space:nowrap}
+.ds .dos-mk .lb .mono{display:block;font-size:10.5px}
+.ds .dos-mk .lb b{font-weight:300;font-size:20px;letter-spacing:-.01em}
+.ds .dos-mk.l .lb{right:calc(50% + 26px);text-align:right}
+.ds .dos-mk.r .lb{left:calc(50% + 26px);text-align:left}
+.ds .dos-mk.ask::before{background:var(--amber);height:3px;top:-1.5px;width:50px}
+.ds .dos-mk.ask .lb .mono,.ds .dos-mk.ask .lb b{color:var(--amber)}
+.ds .dos-mk.ask .lb{bottom:2px}
+.ds .dos-mk.max::before{background:var(--cyan);height:2px;top:-1px}
+.ds .dos-mk.max .lb .mono{color:var(--cyan)}
+.ds .dos-mk.max .lb{bottom:auto;top:4px}
+.ds .dos-gap{position:absolute;right:0;left:calc(50% + 26px);font-size:13px;color:var(--ink-2);line-height:1.3}
+.ds .dos-gap b{display:block;font-weight:500;color:var(--cyan);font-size:15px}
+.ds .dos-gap.neg b{color:var(--amber)}
+.ds .dos-foot{border-top:1px solid var(--hair-2);padding:12px 14px;font-size:13px;line-height:1.4;color:var(--ink-2)}
+.ds .dos-foot b{color:var(--ink);font-weight:500}
+.ds .dos-foot.fail b{color:var(--amber)}
+
+/* ============ OFFER CALCULATOR ============ */
+.ds .dos-calc{grid-area:calc;display:flex;flex-direction:column;min-width:0;overflow:hidden}
+.ds .dos-tabs{display:flex;border:1px solid var(--hair)}
+.ds .dos-tabs button{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;min-height:44px;padding:0 14px;color:var(--ink-2)}
+.ds .dos-tabs button+button{border-left:1px solid var(--hair)}
+.ds .dos-tabs button[aria-selected=true]{background:var(--ink);color:#fff}
+.ds .dos-cbody{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);flex:1;min-height:0}
+.ds .dos-ins{padding:14px 18px;border-right:1px solid var(--hair-2);display:flex;flex-direction:column}
+.ds .dos-ins>.mono{margin-bottom:6px}
+.ds .dos-inrow{display:grid;grid-template-columns:minmax(0,1fr) 44px 112px 44px;align-items:center;border-top:1px solid var(--hair-2);min-height:56px;padding:6px 0}
+.ds .dos-inrow:last-of-type{border-bottom:1px solid var(--hair-2)}
+.ds .dos-inrow label{font-size:14px;color:var(--ink-2);padding-right:8px;min-width:0}
+.ds .dos-inrow label em{display:block;font-style:normal;font-size:13px;color:var(--silver);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ds .dos-inrow.bad label em{color:#9a3412}
+.ds .dos-inrow button{height:44px;border:1px solid var(--hair);background:var(--glass-hi);font-size:18px}
+.ds .dos-inrow button:hover{border-color:var(--cyan-line)}
+.ds .dos-inrow input{height:44px;width:100%;min-width:0;border:1px solid var(--hair);border-left:0;border-right:0;background:rgba(255,255,255,.85);text-align:center;font:400 16px var(--sans);color:var(--ink);font-feature-settings:"tnum" 1}
+.ds .dos-inrow input:focus{outline:none;box-shadow:inset 0 0 0 2px var(--cyan-line)}
+.ds .dos-inrow.bad input{box-shadow:inset 0 0 0 2px #c2410c}
+.ds .dos-ins .dos-note{margin-top:10px}
+.ds .dos-outs{padding:14px 18px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.ds .dos-hero .mono{display:block}
+.ds .dos-hero b{display:block;font-weight:200;font-size:72px;line-height:.9;letter-spacing:-.04em;margin-top:6px;white-space:nowrap}
+.ds .dos-hero b.cy{color:var(--cyan)}
+.ds .dos-hero p{font-size:14px;color:var(--ink-2);margin-top:6px;line-height:1.4}
+.ds .dos-vd{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;padding:6px 9px;border:1px solid var(--cyan-line);color:var(--cyan);width:max-content}
+.ds .dos-vd.warn{border-color:rgba(217,138,28,.55);color:var(--amber)}
+.ds .dos-ledg{border-top:1px solid var(--hair)}
+.ds .dos-ledg li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--hair-2);font-size:14px;color:var(--ink-2)}
+.ds .dos-ledg li b{color:var(--ink);font-weight:500;white-space:nowrap}
+.ds .dos-riskbox{border-top:1px solid var(--hair);display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+.ds .dos-rk{padding:14px 18px;border-right:1px solid var(--hair-2);min-width:0}
+.ds .dos-rk>.mono{color:var(--amber);display:block;margin-bottom:8px}
+.ds .dos-rk ul{display:grid;gap:6px}
+.ds .dos-rk li{font-size:14px;line-height:1.4;padding-left:16px;position:relative}
+.ds .dos-rk li::before{content:"";position:absolute;left:0;top:7px;width:7px;height:7px;border:1px solid var(--amber)}
+.ds .dos-rk li:first-child{font-weight:500}
+.ds .dos-rk li[data-from=flood]::before{background:var(--amber-soft)}
+.ds .dos-rk li[data-from=listing]::before{border-color:var(--cyan)}
+.ds .dos-flood:empty{display:none}
+.ds .dos-flood{margin-top:8px}
+.ds .dos-meters{padding:14px 18px;display:grid;gap:8px;align-content:start}
+.ds .dos-meter{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
+.ds .dos-pips{display:flex;gap:3px}
+.ds .dos-pips i{width:12px;height:10px;background:var(--hair)}
+.ds .dos-pips i.on{background:var(--ink)}
+.ds .dos-srcs{border-top:1px solid var(--hair-2);padding:6px 18px 14px}
+.ds .dos-srcs a{display:flex;justify-content:space-between;gap:10px;min-height:44px;align-items:center;border-bottom:1px solid var(--hair-2);font-size:14px;text-decoration:none}
+.ds .dos-srcs a span:first-child{min-width:0;overflow-wrap:anywhere}
+.ds .dos-srcs a span:last-child{color:var(--cyan);white-space:nowrap}
+.ds .dos-srcs a:hover span:first-child{text-decoration:underline}
+
+/* ============ STRIP ============ */
+.ds .dos-strip{grid-area:strip;display:grid;grid-template-columns:minmax(0,1fr) 380px;min-width:0}
+.ds .dos-track{padding:14px 18px;min-width:0}
+.ds .dos-track .hd{display:flex;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.ds .dos-track .hd h2{color:var(--ink);font-weight:400}
+.ds .dos-track .hd h2 span{color:var(--cyan)}
+.ds .dos-track ol{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));position:relative}
+.ds .dos-track ol::before{content:"";position:absolute;left:12px;right:12px;top:12px;height:1px;background:var(--hair)}
+.ds .dos-track li{position:relative;padding-right:18px}
+.ds .dos-track li button{display:flex;flex-direction:column;align-items:flex-start;gap:8px;text-align:left;width:100%;min-height:44px}
+.ds .dos-track li .n{width:25px;height:25px;border:1px solid var(--ink);background:var(--sky-3);display:grid;place-items:center;font-family:var(--mono);font-size:10.5px;position:relative;z-index:1;transition:background .25s,color .25s}
+.ds .dos-track li .t{font-size:14px;line-height:1.4;color:var(--ink-2)}
+.ds .dos-track li[data-done=true] .n{background:var(--cyan);border-color:var(--cyan);color:#fff}
+.ds .dos-track li[data-done=true] .t{color:var(--ink)}
+.ds .dos-links{border-left:1px solid var(--hair-2);padding:14px 18px;display:flex;flex-direction:column;gap:2px}
+.ds .dos-links>.mono{margin-bottom:4px}
+.ds .dos-links a,.ds .dos-linkrow{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px;border-bottom:1px solid var(--hair-2);font-size:14px;color:var(--ink);text-decoration:none;text-align:left;width:100%}
+.ds .dos-links a span:last-child,.ds .dos-linkrow span:last-child{color:var(--cyan);white-space:nowrap}
+.ds .dos-links a:hover span:first-child,.ds .dos-linkrow:hover span:first-child{text-decoration:underline}
+
+/* ============ MOTION ============ */
+@media (prefers-reduced-motion:no-preference){
+  .ds .dos-plan .draw{stroke-dasharray:1400;stroke-dashoffset:1400;animation:dos-drawin 1.6s var(--ease) .3s forwards}
+  .ds .dos-band{transition:bottom .6s var(--snap),height .6s var(--snap)}
+  .ds .dos-mk,.ds .dos-gap{transition:bottom .6s var(--snap)}
+}
+@media (prefers-reduced-motion:reduce){
+  .ds .dos *{transition:none !important;animation:none !important}
+}
+@keyframes dos-drawin{to{stroke-dashoffset:0}}
+
+/* ============ RESPONSIVE ============ */
+@container dos (max-width:1360px){
+  .ds .dos{grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:auto auto auto;grid-template-areas:"subj alt" "calc calc" "strip strip"}
+}
+@container dos (max-width:1360px) and (min-width:861px){
+  .ds .dos-cbody{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+}
+@container dos (max-width:700px){
+  .ds .dos-cbody{grid-template-columns:minmax(0,1fr)}
+  .ds .dos-ins{border-right:0;border-bottom:1px solid var(--hair-2)}
+}
+@container dos (max-width:860px){
+  .ds .dos{grid-template-columns:minmax(0,1fr);grid-template-rows:auto;grid-template-areas:"subj" "alt" "calc" "strip";gap:10px}
+  .ds .dos-subj h1{font-size:28px}
+  .ds .dos-below b{font-size:76px}
+  .ds .dos-plan{min-height:220px}
+  .ds .dos-col{min-height:440px}
+  .ds .dos-riskbox{grid-template-columns:minmax(0,1fr)}
+  .ds .dos-rk{border-right:0;border-bottom:1px solid var(--hair-2)}
+  .ds .dos-strip{grid-template-columns:minmax(0,1fr)}
+  .ds .dos-track ol{grid-template-columns:minmax(0,1fr);gap:14px}
+  .ds .dos-track ol::before{left:12px;right:auto;top:12px;bottom:12px;width:1px;height:auto}
+  .ds .dos-track li button{flex-direction:row;align-items:center;gap:12px}
+  .ds .dos-track li .n{flex:none}
+  .ds .dos-links{border-left:0;border-top:1px solid var(--hair-2)}
+  .ds .dos-acts .btn{flex:1 1 100%}
+}
+@container dos (max-width:440px){
+  .ds .dos-inrow{grid-template-columns:minmax(0,1fr) 44px 96px 44px}
+  .ds .dos-hero b{font-size:56px}
+  .ds .dos-mk .lb b{font-size:17px}
+  .ds .dos-below b{font-size:64px}
+  .ds .dos-tabs button{padding:0 10px}
+  .ds .dos-calc .phead{flex-wrap:wrap}
+}

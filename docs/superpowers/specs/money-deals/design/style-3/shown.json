@@ -1,0 +1,9 @@
+{
+ "deliveries": [
+  {
+   "at": "2026-12-27T21:39:00.441Z",
+   "how": "artifact https://claude.ai/artifact/H5KrNT9imUYB11HE9NC42M (full-screen viewer, round 3) + local http://127.0.0.1:4931 in the browser pane",
+   "screens": 3
+  }
+ ]
+}

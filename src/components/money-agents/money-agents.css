@@ -500,3 +500,6 @@ a.mas-btn { text-decoration: none; display: inline-flex; align-items: center; }
   background: var(--mas-panel);
 }
 @media (max-width: 640px) { .mas-bible-skeleton { margin: 14px -16px 0; } }
+
+.mas-deal-scout { margin: 18px -20px 0; }
+@media (max-width: 640px) { .mas-deal-scout { margin: 14px -16px 0; } }

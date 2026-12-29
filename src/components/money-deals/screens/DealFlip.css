@@ -1,0 +1,174 @@
+/* Deals › flip sheet (DealFlip.tsx) — ported from design/pages/screens/deal-flip.html.
+   Every rule starts with .ds .dfl so nothing leaks into another screen. */
+.ds .dfl{min-width:0;container-type:inline-size;container-name:dfl}
+.ds .dfl-main{display:grid;gap:12px;grid-template-columns:minmax(0,1fr) 384px;grid-template-areas:"hero sheet" "rail sheet" "bench sheet";grid-template-rows:auto auto minmax(0,1fr)}
+.ds .dfl-main>*{min-width:0}
+.ds .dfl .dfl-small{min-height:32px;height:32px;font-size:12.5px;padding:0 12px}
+.ds .dfl .dfl-cyan{color:var(--cyan)}
+.ds .dfl .dfl-amber{color:var(--amber)}
+.ds .dfl .dfl-link{min-height:32px;padding:0 4px;color:var(--cyan);font-weight:500;text-decoration:underline;text-underline-offset:3px;font-size:13px}
+.ds .dfl .dfl-err{font-size:12.5px;color:#7c2d12;margin-top:4px}
+
+/* hero */
+.ds .dfl-hero{grid-area:hero;display:grid;grid-template-columns:300px minmax(0,1fr);min-height:0}
+.ds .dfl-id{padding:16px 18px;border-right:1px solid var(--hair-2);display:flex;flex-direction:column;gap:10px;min-width:0}
+.ds .dfl-id .kind{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;color:var(--amber);text-transform:uppercase}
+.ds .dfl-id h1{font-weight:300;font-size:30px;line-height:1.08;letter-spacing:-.015em;overflow-wrap:anywhere}
+.ds .dfl-id dl{display:grid;gap:6px;font-size:13.5px;margin:2px 0 0}
+.ds .dfl-id dl div{display:grid;grid-template-columns:76px minmax(0,1fr);gap:12px}
+.ds .dfl-id dt{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;color:var(--silver);text-transform:uppercase;align-self:center}
+.ds .dfl-id dd{margin:0;color:var(--ink);overflow-wrap:anywhere}
+.ds .dfl-back{align-self:flex-start;min-height:44px;font-size:13px;color:var(--cyan);font-weight:500;margin-top:auto;padding:0}
+.ds .dfl-back:hover{text-decoration:underline}
+.ds .dfl-bp{position:relative;min-height:236px;margin:14px;border:1px solid var(--hair);overflow:hidden;
+  background:linear-gradient(rgba(10,159,194,.07) 1px,transparent 1px) 0 0/24px 24px,linear-gradient(90deg,rgba(10,159,194,.07) 1px,transparent 1px) 0 0/24px 24px,rgba(255,255,255,.5)}
+.ds .dfl-bp svg{position:absolute;inset:30px 26px 40px 26px;width:calc(100% - 52px);height:calc(100% - 70px)}
+.ds .dfl-bp img{position:absolute;inset:30px 26px 40px 26px;width:calc(100% - 52px);height:calc(100% - 70px);object-fit:contain;filter:saturate(.85) contrast(1.02);mix-blend-mode:multiply}
+.ds .dfl-bp .ln{fill:none;stroke:var(--ink);stroke-width:1.1;vector-effect:non-scaling-stroke}
+.ds .dfl-bp .lt{fill:none;stroke:var(--silver);stroke-width:.8;vector-effect:non-scaling-stroke}
+.ds .dfl-bp .dm{fill:none;stroke:var(--cyan);stroke-width:1;vector-effect:non-scaling-stroke}
+.ds .dfl-bp .draw{stroke-dasharray:1;stroke-dashoffset:0}
+.ds .dfl-bp .call{position:absolute;font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;color:var(--cyan);white-space:nowrap;background:rgba(247,249,251,.85);padding:2px 5px;max-width:calc(100% - 28px);overflow:hidden;text-overflow:ellipsis}
+.ds .dfl-bp .call.ink{color:var(--ink-2)}
+.ds .dfl-bp .corner{position:absolute;right:10px;top:8px;font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;color:var(--silver)}
+
+/* 01 cost rail */
+.ds .dfl-rail{grid-area:rail;padding:0 0 14px}
+.ds .dfl-railwrap{padding:26px 22px 0}
+.ds .dfl-bar{position:relative;display:flex;height:64px;border:1px solid var(--ink);background:rgba(255,255,255,.6)}
+.ds .dfl-seg{position:relative;height:100%;flex:none;overflow:hidden;border-right:1px solid rgba(255,255,255,.9)}
+.ds .dfl-seg span{position:absolute;left:8px;bottom:7px;font-size:13px;font-weight:500;white-space:nowrap;color:#fff}
+.ds .dfl-seg em{position:absolute;left:8px;top:6px;font-style:normal;font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;color:rgba(255,255,255,.85);white-space:nowrap}
+.ds .dfl-seg.bid,.ds .dfl .sw.bid{background:var(--ink)}
+.ds .dfl-seg.premium,.ds .dfl .sw.premium{background:var(--ink-2)}
+.ds .dfl-seg.transport,.ds .dfl .sw.transport{background:var(--silver)}
+.ds .dfl-seg.fees,.ds .dfl .sw.fees{background:repeating-linear-gradient(135deg,var(--silver) 0 6px,var(--silver-2) 6px 12px)}
+.ds .dfl-seg.fees span,.ds .dfl-seg.fees em{color:var(--ink)}
+.ds .dfl-seg.profit,.ds .dfl .sw.profit{background:linear-gradient(90deg,rgba(10,159,194,.92),rgba(10,159,194,.74));border-right:0}
+.ds .dfl-seg.hide-t span,.ds .dfl-seg.hide-t em{display:none}
+.ds .dfl-seg[style*="width: 0%"]{border-right:0}
+.ds .dfl-mark{position:absolute;top:-20px;bottom:-14px;width:0;border-left:1px dashed var(--ink)}
+.ds .dfl-mark span{position:absolute;right:6px;top:0;font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;color:var(--ink);white-space:nowrap}
+.ds .dfl-ruler{position:relative;height:30px;margin-top:4px}
+.ds .dfl-ruler i{position:absolute;top:0;width:1px;height:6px;background:var(--silver)}
+.ds .dfl-ruler i.maj{height:11px;background:var(--ink)}
+.ds .dfl-ruler b{position:absolute;top:13px;transform:translateX(-50%);font-family:var(--mono);font-weight:400;font-size:10.5px;letter-spacing:.06em;color:var(--ink-2)}
+.ds .dfl-legend{display:flex;flex-wrap:wrap;gap:6px 18px;padding:8px 22px 0}
+.ds .dfl-legend li{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-2)}
+.ds .dfl-legend li b{color:var(--ink);font-weight:500}
+.ds .dfl-legend .sw{width:14px;height:10px;flex:none}
+
+/* bench */
+.ds .dfl-bench{grid-area:bench;display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:12px;min-height:0;align-items:start}
+.ds .dfl-inputs,.ds .dfl-chan{display:flex;flex-direction:column;min-height:0}
+.ds .dfl-ins{display:grid;grid-template-columns:1fr 1fr;padding:10px 14px 12px;gap:10px 14px}
+.ds .dfl-num label{display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;color:var(--silver);text-transform:uppercase;margin-bottom:5px}
+.ds .dfl-num .f{display:flex;align-items:center;height:44px;border:1px solid var(--hair);background:var(--glass-hi)}
+.ds .dfl-num .f:focus-within{border-color:var(--cyan-line);box-shadow:0 0 0 3px var(--cyan-soft)}
+.ds .dfl-num .f[data-bad]{border-color:#c2410c}
+.ds .dfl-num .f>span{padding:0 0 0 10px;color:var(--silver);font-size:14px}
+.ds .dfl-num .f>span.u{padding:0 6px 0 0}
+.ds .dfl-num input{flex:1;min-width:0;width:100%;border:0;background:none;outline:none;font:300 19px/1 var(--sans);color:var(--ink);padding:0 6px;font-feature-settings:"tnum" 1}
+.ds .dfl-num .f button{width:32px;height:100%;flex:none;border-left:1px solid var(--hair-2);font-size:16px;color:var(--ink-2)}
+.ds .dfl-num .f button:hover{color:var(--cyan)}
+.ds .dfl-resale{margin:0 14px 14px;border:1px solid var(--hair);padding:10px 12px;display:grid;gap:8px;background:rgba(255,255,255,.45)}
+.ds .dfl-resale-h{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.ds .dfl-resale p{font-size:13.5px;line-height:1.45;color:var(--ink-2)}
+.ds .dfl-resale p b{color:var(--ink);font-weight:500}
+.ds .dfl-resale-acts{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.ds .dfl-check{display:inline-flex;align-items:center;min-height:44px;font-size:13px;color:var(--cyan);font-weight:500;text-decoration:none}
+.ds .dfl-check:hover{text-decoration:underline}
+.ds .dfl-chans{padding:4px 0 8px}
+.ds .dfl-chans button{width:100%;min-height:44px;display:grid;grid-template-columns:18px minmax(0,1fr) auto auto;gap:4px 12px;align-items:center;text-align:left;padding:9px 14px;border-top:1px solid var(--hair-2)}
+.ds .dfl-chans li:first-child button{border-top:0}
+.ds .dfl-chans button:hover{background:rgba(255,255,255,.55)}
+.ds .dfl-chans .rad{width:14px;height:14px;border:1px solid var(--ink-2);display:grid;place-items:center}
+.ds .dfl-chans button[aria-checked="true"]{background:rgba(255,255,255,.85)}
+.ds .dfl-chans button[aria-checked="true"] .rad{border-color:var(--cyan)}
+.ds .dfl-chans button[aria-checked="true"] .rad::after{content:"";width:6px;height:6px;background:var(--cyan)}
+.ds .dfl-chans .nm{font-size:14px;font-weight:500}
+.ds .dfl-chans .fee{font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;color:var(--ink-2);white-space:nowrap}
+.ds .dfl-chans .pf{font-size:14px;font-weight:500;text-align:right;min-width:74px}
+.ds .dfl-chans .nt{grid-column:2/-1;font-size:12.5px;color:var(--silver);line-height:1.35}
+
+/* 04 sheet */
+.ds .dfl-sheet{grid-area:sheet;display:flex;flex-direction:column;min-height:0}
+.ds .dfl-sh{padding:14px 20px 18px;display:flex;flex-direction:column;gap:14px;flex:1}
+.ds .dfl-hero-n .mono{display:block;margin-bottom:6px}
+.ds .dfl-hero-n>b{position:relative;display:block;font-weight:200;font-size:88px;line-height:.86;letter-spacing:-.05em;white-space:nowrap}
+.ds .dfl-hero-n>b.dfl-wait{color:var(--silver-2)}
+.ds .dfl-hero-n p{font-size:13.5px;color:var(--ink-2);margin-top:10px;line-height:1.45}
+.ds .dfl-hero-n p b{font-weight:500;color:var(--ink)}
+.ds .dfl-trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--hair);border-bottom:1px solid var(--hair)}
+.ds .dfl-trio div{padding:10px 12px;min-width:0}
+.ds .dfl-trio div+div{border-left:1px solid var(--hair-2)}
+.ds .dfl-trio b{display:block;font-weight:300;font-size:26px;margin-top:4px;letter-spacing:-.01em;white-space:nowrap}
+.ds .dfl-trio .gA b{color:var(--cyan);font-weight:400}
+.ds .dfl-maxbid{display:grid;grid-template-columns:150px minmax(0,1fr);gap:14px;align-items:center;border:1px solid var(--hair);padding:10px 12px;background:rgba(255,255,255,.45)}
+.ds .dfl-dial{position:relative;width:150px;height:96px;cursor:pointer}
+.ds .dfl-dial svg{display:block}
+.ds .dfl-dial .lab{position:absolute;left:0;right:0;bottom:0;text-align:center;font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;color:var(--ink)}
+.ds .dfl-dial:focus-visible{outline:2px solid var(--cyan);outline-offset:4px}
+.ds .dfl-notch{stroke:var(--ink);stroke-width:1.2}
+.ds .dfl-tick{stroke:var(--silver-2);stroke-width:.8}
+.ds .dfl-arc{stroke:var(--hair)}
+.ds .dfl-arc-on{stroke:var(--cyan)}
+.ds .dfl-needle{stroke:var(--ink)}
+.ds .dfl-hub{fill:var(--ink)}
+.ds .dfl-maxbid p{font-size:13.5px;line-height:1.45;color:var(--ink-2)}
+.ds .dfl-maxbid p>b{position:relative;display:block;font-weight:200;font-size:34px;color:var(--ink);line-height:1;margin:2px 0 6px;letter-spacing:-.02em}
+.ds .dfl-steps{display:flex;gap:6px;margin-top:8px}
+.ds .dfl-steps button{width:44px;height:44px;border:1px solid var(--hair);background:var(--glass-hi);font-size:16px}
+.ds .dfl-steps button:hover{border-color:var(--cyan-line)}
+.ds .dfl-verdict{border-left:2px solid var(--cyan);background:var(--cyan-soft);padding:10px 12px;font-size:13.5px;line-height:1.45}
+.ds .dfl-verdict .mono{color:var(--cyan);display:block;margin-bottom:3px}
+.ds .dfl-acts{display:grid;gap:8px;margin-top:auto}
+.ds .dfl-acts .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ds .dfl-acts .two .btn{white-space:normal;padding:8px 10px;line-height:1.2;text-align:center}
+.ds .dfl-comps .dsm-btn{height:100%;justify-content:center;font-weight:500;font-size:14px}
+
+/* empty */
+.ds .dfl-empty{padding:28px 26px;display:grid;gap:12px;max-width:760px}
+.ds .dfl-empty h1{font-weight:200;font-size:40px;line-height:1.05;letter-spacing:-.02em}
+.ds .dfl-empty>p:not(.k){font-size:14px;line-height:1.5;color:var(--ink-2);max-width:560px}
+.ds .dfl-empty-acts{display:flex;flex-wrap:wrap;gap:8px}
+.ds .dfl-recent{margin-top:8px;display:grid;gap:6px}
+.ds .dfl-recent button{width:100%;min-height:44px;display:flex;justify-content:space-between;gap:12px;align-items:center;padding:0 12px;border-top:1px solid var(--hair-2);text-align:left;font-size:14px}
+.ds .dfl-recent button:hover{background:rgba(255,255,255,.6)}
+.ds .dfl-recent button span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+@media (prefers-reduced-motion:no-preference){
+  .ds .dfl-seg{transition:width .55s var(--snap)}
+  .ds .dfl-bp .draw{animation:dfl-draw 1.6s var(--ease) .2s backwards}
+  .ds .dfl-chans button{transition:background .2s var(--ease)}
+}
+@keyframes dfl-draw{from{stroke-dashoffset:1}}
+
+@container dfl (max-width:1200px){.ds .dfl-main{grid-template-columns:minmax(0,1fr) 340px}.ds .dfl-hero{grid-template-columns:250px minmax(0,1fr)}.ds .dfl-hero-n>b{font-size:72px}}
+@container dfl (max-width:980px){
+  .ds .dfl .phead{flex-wrap:wrap}
+  .ds .dfl-main{grid-template-columns:minmax(0,1fr);grid-template-areas:"hero" "sheet" "rail" "bench";grid-template-rows:auto}
+  .ds .dfl-hero{grid-template-columns:minmax(0,1fr)}
+  .ds .dfl-id{border-right:0;border-bottom:1px solid var(--hair-2)}
+  .ds .dfl-id h1{font-size:26px}
+  .ds .dfl-bp{min-height:180px;margin:10px}
+  .ds .dfl-bp svg,.ds .dfl-bp img{inset:26px 12px 34px 12px;width:calc(100% - 24px);height:calc(100% - 60px)}
+  .ds .dfl-bp .hide-s{display:none}
+  .ds .dfl-railwrap{padding:26px 12px 0}
+  .ds .dfl-legend{padding:8px 12px 0}
+  .ds .dfl-bench{grid-template-columns:minmax(0,1fr)}
+  .ds .dfl-hero-n>b{font-size:64px}
+  .ds .dfl-maxbid{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center}
+  .ds .dfl-steps{justify-content:center}
+  .ds .dfl-empty h1{font-size:30px}
+}
+@container dfl (max-width:420px){
+  .ds .dfl-ins{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+  .ds .dfl-num .f button{width:28px}
+  .ds .dfl-num input{font-size:17px}
+  .ds .dfl-trio b{font-size:21px}
+  .ds .dfl-chans button{grid-template-columns:18px minmax(0,1fr) auto}
+  .ds .dfl-chans .fee{display:none}
+}
+.ds .dfl-trio .mono{white-space:nowrap}
+.ds .dfl .phead h2{white-space:nowrap}

@@ -1,0 +1,111 @@
+{
+  "app": "Money Agent Studio — Deal Scout (Property, Deals, Sources)",
+  "request": "a deal finder inside my money studios: free things and flips (a tractor trailer for 5k that sells for 20k), real estate deals by zip like tranchi.ai with tax sales, land bank, pre-foreclosure, probate, sheriff sales, tax deeds, bank seized, motivated seller, cashflowing, fix and flip; which is cheaper, safer, needs more capital; a page of every free source. Round 2: 'they all look the same i have more design skills also get more creative'",
+  "personality": {
+    "for": "a hustler with a few thousand dollars hunting the house, truck or free couch everyone else walked past, then flipping it for real money",
+    "feeling": [
+      "treasure-hunt",
+      "sly",
+      "jackpot"
+    ],
+    "metaphor": "a tabletop model town of your zip where every underpriced house glows and rises off the board like buried treasure surfacing",
+    "voice": "a sharp friend who flips for a living - plain numbers, a grin, tells you the catch before you buy"
+  },
+  "lead": {
+    "skill": "interactive-web-studio",
+    "why": "the signature is a playable 3D diorama of the zip - a toy you orbit and dig into - which is this skill's speciality; the other three directions are each led by their own skill so no two share a skin"
+  },
+  "specialists": [
+    "cinematic-ui",
+    "awwwards",
+    "brutalist-skill",
+    "dataviz",
+    "promo-poster"
+  ],
+  "layout": "spatial-room",
+  "directions": [
+    {
+      "name": "As asked",
+      "layout": "spatial-room",
+      "lead": "interactive-web-studio"
+    },
+    {
+      "name": "Polished",
+      "layout": "polaroid-pinboard",
+      "lead": "cinematic-ui"
+    },
+    {
+      "name": "Bold",
+      "layout": "tactile-toybox",
+      "lead": "awwwards"
+    }
+  ],
+  "references": [
+    {
+      "url": "https://tranchi.ai/properties/on-market",
+      "took": "the deal facts in order: badge, price, below-market, est. value with source, beds/baths/sqft, HUD rent, monthly cash flow"
+    },
+    {
+      "url": "https://www.awwwards.com/websites/real-estate/",
+      "took": "RodriDesign's search sitting inside a contour-mapped hero - the zip lives inside the world, not above it"
+    },
+    {
+      "url": "https://kokonutui.com/docs/inputs/detent-dial",
+      "took": "a notched dial for 'cash you have' that re-ranks the strategies as it clicks"
+    }
+  ],
+  "assets": [
+    {
+      "skill": "promo-poster",
+      "makes": "key art per strategy for the playbook - a different world per strategy"
+    },
+    {
+      "skill": "3d-builds",
+      "makes": "the clay house, trailer and lot models that rise off the diorama"
+    }
+  ],
+  "signature": "type a zip and the town assembles on the table; every underpriced house rises on a column as tall as its spread and glows - grab the tallest and the camera dives into its deal sheet",
+  "components": [
+    {
+      "name": "Cash-you-have detent dial that re-ranks strategies",
+      "registry": "kokonut",
+      "job": "picker"
+    },
+    {
+      "name": "Zip and keyword command palette",
+      "registry": "cmdk",
+      "job": "command"
+    },
+    {
+      "name": "Strategy filter as a morphing dropdown",
+      "registry": "motion-primitives",
+      "job": "dropdown"
+    },
+    {
+      "name": "Deal sheet drawer",
+      "registry": "vaul",
+      "job": "drawer"
+    },
+    {
+      "name": "Rolling profit figures",
+      "registry": "number-flow",
+      "job": "text"
+    },
+    {
+      "name": "Saved-search toast with Undo",
+      "registry": "sonner",
+      "job": "feedback"
+    }
+  ],
+  "axes": {
+    "ground": "a sunlit clay tabletop diorama of the zip on warm linen, soft daylight shadows",
+    "palette": "sage clay and terracotta with sky-blue water; the deal glow is a single treasure gold",
+    "type": "a rounded chunky display (Fraunces soft) over a geometric reading face (Outfit) with tabular figures",
+    "layout": "a 3D town you orbit; the lots, rankings and sources float as signposts in the world",
+    "hero": "the zip town assembles block by block when you type the zip",
+    "signature": "underpriced houses rise on columns sized by their spread and glow gold; grab one to dive in",
+    "imagery": "real-time Three.js clay models, no photos on the board",
+    "motion": "toy-like springs - blocks drop and bounce into place, camera glides with inertia"
+  },
+  "dir": "docs/superpowers/specs/money-deals/design/style-2"
+}

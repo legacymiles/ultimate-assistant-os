@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deal Scout — Hologram · LiDAR scan</title>
+<meta name="mockup-label" content="Hologram — LiDAR scan">
+<meta name="mockup-reading" content="A hologram table from a sci-fi police lab: one sample house is LiDAR-scanned into a slowly turning point cloud, and the money, the strategies, the deals and the sources orbit it.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@300;400;600&family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#04061a; --navy:#0b1238; --deep:#070b26;
+  --pearl:#eef1ff; --pearl-2:rgba(232,236,255,.74); --mute:rgba(214,222,255,.52); --faint:rgba(214,222,255,.32);
+  --line:rgba(190,204,255,.14); --line-2:rgba(190,204,255,.26);
+  --hot:#ff7a2e; --hot-soft:rgba(255,122,46,.16); --hot-glow:rgba(255,122,46,.45);
+  --display:"Unbounded","Syne",system-ui,sans-serif;
+  --ui:"Geist","Inter",system-ui,sans-serif;
+  --mono:"Geist Mono","JetBrains Mono",ui-monospace,monospace;
+  --ease:cubic-bezier(.2,.8,.2,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--ink)}
+body{
+  font-family:var(--ui); color:var(--pearl); font-size:14px; line-height:1.45;
+  font-variant-numeric:tabular-nums; -webkit-font-smoothing:antialiased;
+  min-height:100vh; overflow-x:hidden;
+  background:
+    radial-gradient(60% 55% at 50% 52%, rgba(86,70,210,.30) 0%, rgba(40,46,140,.16) 38%, transparent 70%),
+    radial-gradient(40% 40% at 78% 18%, rgba(140,80,220,.14), transparent 70%),
+    radial-gradient(50% 50% at 12% 88%, rgba(30,70,170,.20), transparent 70%),
+    linear-gradient(180deg, #0a1033 0%, #070b26 45%, #04061a 100%);
+}
+body::before{ /* fine film grain */
+  content:""; position:fixed; inset:0; pointer-events:none; z-index:50; opacity:.16; mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .6 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0}
+:focus-visible{outline:2px solid var(--hot);outline-offset:3px;border-radius:4px}
+.mono{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.hot{color:var(--hot)}
+
+/* ───────── header ───────── */
+.top{
+  height:64px; display:flex; align-items:center; gap:28px; padding:0 40px;
+  border-bottom:1px solid var(--line); position:relative; z-index:20;
+  background:linear-gradient(180deg, rgba(8,12,40,.72), rgba(8,12,40,.28));
+  backdrop-filter:blur(14px);
+}
+.brand{display:flex;align-items:baseline;gap:12px;white-space:nowrap}
+.brand b{font-family:var(--display);font-weight:600;font-size:15px;letter-spacing:.22em}
+.brand span{font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--faint)}
+.tabs{display:flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:999px}
+.tabs a{
+  font-size:13px;color:var(--mute);text-decoration:none;padding:7px 16px;border-radius:999px;transition:color .2s,background .2s;
+}
+.tabs a[aria-current="page"]{color:var(--ink);background:var(--pearl);font-weight:500}
+.tabs a:hover:not([aria-current]){color:var(--pearl)}
+.spacer{flex:1}
+.cmdk-trigger{
+  display:flex;align-items:center;gap:14px;height:40px;padding:0 14px 0 12px;min-width:360px;
+  border:1px solid var(--line-2);border-radius:10px;background:rgba(10,16,52,.55);text-align:left;
+  transition:border-color .2s;
+}
+.cmdk-trigger:hover{border-color:rgba(255,122,46,.6)}
+.kbd{font-family:var(--mono);font-size:10px;padding:3px 6px;border:1px solid var(--line-2);border-radius:5px;color:var(--mute)}
+.cmdk-trigger .zip{font-family:var(--display);font-size:15px;letter-spacing:.08em}
+.cmdk-trigger .where{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:10px;height:44px;padding:0 20px;border-radius:10px;
+  font-size:14px;font-weight:500;white-space:nowrap;transition:transform .25s var(--ease),background .25s,box-shadow .25s,border-color .25s;
+}
+.btn-hot{background:var(--hot);color:#160700;box-shadow:0 0 0 1px rgba(255,170,120,.4) inset,0 10px 40px -10px var(--hot-glow)}
+.btn-hot:hover{transform:translateY(-1px);box-shadow:0 0 0 1px rgba(255,190,150,.6) inset,0 14px 50px -8px var(--hot-glow)}
+.btn-ghost{border:1px solid var(--line-2);color:var(--pearl);background:rgba(12,18,56,.4)}
+.btn-ghost:hover{border-color:var(--pearl-2)}
+.btn .arr{font-family:var(--mono);font-size:12px}
+
+/* ───────── scene grid ───────── */
+.scene{
+  position:relative; display:grid;
+  grid-template-columns:380px minmax(0,1fr) 440px; grid-template-rows:1fr auto;
+  height:calc(100vh - 64px); min-height:836px;
+}
+.stage{grid-column:1/-1;grid-row:1/-1;position:relative;overflow:hidden;z-index:0}
+.deal{grid-column:1;grid-row:1;z-index:5;padding:30px 0 0 40px;align-self:start}
+.strat{grid-column:3;grid-row:1/3;z-index:5;padding:26px 40px 28px 6px;display:flex;flex-direction:column}
+.sats{grid-column:1/3;grid-row:2;z-index:5;display:grid;grid-template-columns:380px minmax(0,1fr);padding:0 0 30px 40px;align-items:end}
+
+/* ───────── stage: hologram ───────── */
+#cloud{position:absolute;inset:0;width:100%;height:100%;z-index:1;display:block;touch-action:pan-y;cursor:grab}
+#cloud:active{cursor:grabbing}
+.fallback{position:absolute;left:50%;top:56%;transform:translate(-50%,-78%);width:min(440px,74vw);z-index:1;opacity:.95}
+.gl .fallback{display:none}
+.ring{
+  position:absolute;left:var(--rx,50%);top:var(--ry,64%);width:var(--rw,600px);height:var(--rh,150px);
+  transform:translate(-50%,-50%);pointer-events:none;
+}
+.ring svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.ring.back{z-index:0;clip-path:inset(-40% -10% 50% -10%)}
+.ring.front{z-index:2;clip-path:inset(50% -10% -40% -10%)}
+.ring .base{fill:none;stroke:rgba(200,212,255,.18);stroke-width:1}
+.ring .ticks{fill:none;stroke:rgba(220,228,255,.55);stroke-width:5;stroke-dasharray:.12 1.88;animation:orbit 60s linear infinite}
+.ring .price{fill:none;stroke:var(--pearl);stroke-width:5;filter:drop-shadow(0 0 6px rgba(238,241,255,.9));stroke-linecap:round;transition:stroke-dasharray 1.4s var(--ease)}
+.ring .spread{fill:none;stroke:var(--hot);stroke-width:3;stroke-linecap:round;filter:drop-shadow(0 0 6px rgba(255,122,46,.8));transition:stroke-dasharray 1.4s var(--ease),stroke-dashoffset 1.4s var(--ease)}
+@keyframes orbit{to{stroke-dashoffset:-100}}
+.ring-labels{position:absolute;left:var(--rx,50%);top:var(--ry,64%);width:var(--rw,600px);height:var(--rh,150px);transform:translate(-50%,-50%);z-index:3;pointer-events:none}
+.rl{position:absolute;white-space:nowrap}
+.rl .mono{display:block;margin-bottom:4px}
+.rl .num{font-family:var(--display);font-weight:400;font-size:28px;letter-spacing:-.01em;line-height:1}
+.rl-price{left:2%;bottom:calc(50% + 24px)}
+.rl-value{right:2%;bottom:calc(50% + 24px);text-align:right}
+.rl-spread{left:50%;top:calc(100% + 16px);transform:translateX(-50%);text-align:center}
+.rl-spread .num{font-size:22px;color:var(--hot);text-shadow:0 0 24px rgba(255,122,46,.5)}
+.rl-price::after,.rl-value::after{content:"";position:absolute;bottom:-22px;width:1px;height:20px;background:var(--line-2)}
+.rl-price::after{left:4px}.rl-value::after{right:4px}
+
+.readouts{
+  position:absolute;left:50%;top:26px;transform:translateX(-50%);z-index:3;display:flex;gap:0;
+  border:1px solid var(--line);border-radius:12px;background:rgba(8,12,42,.42);backdrop-filter:blur(10px);
+}
+.readouts > div{padding:12px 20px;min-width:172px}
+.readouts > div + div{border-left:1px solid var(--line)}
+.readouts .v{font-family:var(--display);font-size:22px;line-height:1.1;margin-top:4px}
+.readouts small{display:block;font-size:11px;color:var(--faint);margin-top:3px}
+.hud{position:absolute;left:50%;transform:translateX(-50%);z-index:3;white-space:nowrap}
+.scan-cell{display:flex;flex-direction:column;justify-content:center;gap:8px;min-width:170px !important}
+.scan-cell .scanbar{width:100%}
+.scan-cell small{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase}
+.scanbar{width:120px;height:2px;background:var(--line);position:relative;overflow:hidden;border-radius:2px}
+.scanbar i{position:absolute;inset:0;background:var(--hot);transform-origin:left;transform:scaleX(var(--scan,1))}
+.corner{position:absolute;width:22px;height:22px;border-color:var(--line-2);border-style:solid;z-index:2;pointer-events:none}
+.c1{left:calc(50% - 320px);top:110px;border-width:1px 0 0 1px}.c2{right:calc(50% - 320px);top:110px;border-width:1px 1px 0 0}
+.c3{left:calc(50% - 320px);bottom:236px;border-width:0 0 1px 1px}.c4{right:calc(50% - 320px);bottom:236px;border-width:0 1px 1px 0}
+
+/* ───────── deal panel ───────── */
+.eyebrow{display:flex;align-items:center;gap:10px;margin-bottom:18px}
+.eyebrow::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--hot);box-shadow:0 0 10px var(--hot)}
+.dd{position:relative;width:340px}
+.dd-btn{
+  width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;
+  border:1px solid var(--line-2);border-radius:12px;background:rgba(10,16,52,.5);backdrop-filter:blur(10px);text-align:left;
+  transition:border-color .2s;
+}
+.dd-btn:hover,.dd[data-open="true"] .dd-btn{border-color:rgba(255,122,46,.55)}
+.dd-btn .lbl{font-size:13px}
+.dd-btn .lbl em{font-style:normal;color:var(--mute)}
+.chev{width:10px;height:10px;border-right:1.5px solid var(--pearl-2);border-bottom:1.5px solid var(--pearl-2);transform:rotate(45deg) translateY(-3px);transition:transform .35s var(--ease)}
+.dd[data-open="true"] .chev{transform:rotate(225deg) translateY(-2px)}
+.dd-list{
+  position:absolute;left:0;right:0;top:calc(100% + 8px);list-style:none;padding:6px;z-index:30;
+  border:1px solid var(--line-2);border-radius:12px;background:rgba(9,13,44,.92);backdrop-filter:blur(16px);
+  box-shadow:0 30px 80px -20px rgba(0,0,0,.7);
+  opacity:0;transform:translateY(-6px) scale(.98);transform-origin:top;pointer-events:none;transition:opacity .25s var(--ease),transform .35s var(--ease);
+}
+.dd[data-open="true"] .dd-list{opacity:1;transform:none;pointer-events:auto}
+.dd-list li{display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:center;padding:10px;border-radius:8px;cursor:pointer;font-size:13px}
+.dd-list li .n{font-family:var(--mono);font-size:11px;color:var(--faint)}
+.dd-list li .p{font-family:var(--mono);font-size:12px;color:var(--pearl-2)}
+.dd-list li small{display:block;color:var(--mute);font-size:11px}
+.dd-list li[aria-selected="true"],.dd-list li:hover,.dd-list li.kb{background:rgba(255,255,255,.06)}
+.dd-list li[aria-selected="true"] .n{color:var(--hot)}
+
+.swap{transition:opacity .45s var(--ease),filter .45s var(--ease),transform .45s var(--ease)}
+.swapping .swap{opacity:0;filter:blur(6px);transform:translateY(4px)}
+.kind{margin-top:26px;display:flex;gap:10px;align-items:center}
+.pill{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;padding:4px 8px;border-radius:999px;border:1px solid var(--line-2);color:var(--pearl-2)}
+.pill.hot{border-color:rgba(255,122,46,.5);color:var(--hot)}
+.addr{font-family:var(--display);font-weight:300;font-size:31px;line-height:1.08;letter-spacing:-.01em;margin-top:12px;max-width:340px}
+.specs{margin-top:10px;color:var(--pearl-2);font-size:14px}
+.below{margin-top:26px;display:flex;align-items:flex-end;gap:12px}
+.below b{font-family:var(--display);font-weight:600;font-size:76px;line-height:.82;letter-spacing:-.04em;color:var(--hot);text-shadow:0 0 40px rgba(255,122,46,.35)}
+.below span{font-size:13px;color:var(--pearl-2);padding-bottom:4px;line-height:1.3}
+.note{margin-top:16px;font-size:13px;color:var(--pearl);min-height:0}
+.note:empty{display:none}
+.risk{margin-top:16px;padding:12px 0 0;border-top:1px solid var(--line);max-width:340px}
+.risk p{margin-top:6px;font-size:13px;color:var(--pearl-2)}
+.acts{margin-top:22px;display:flex;gap:10px;flex-wrap:wrap}
+
+/* ───────── strategy orbit index ───────── */
+.strat-head{display:flex;justify-content:space-between;align-items:baseline}
+.strat-head h2{font-family:var(--display);font-weight:400;font-size:17px;letter-spacing:.02em}
+.cash{display:flex;align-items:center;gap:18px;margin:16px 0 14px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:rgba(9,13,44,.45);backdrop-filter:blur(10px)}
+.dial{width:92px;height:92px;flex:none;position:relative;touch-action:none;border-radius:50%}
+.dial svg{width:100%;height:100%;overflow:visible}
+.dial .knob{transition:transform .45s cubic-bezier(.3,1.4,.4,1);transform-origin:46px 46px}
+.dial .det{stroke:rgba(214,222,255,.35);stroke-width:1.5}
+.dial .det.on{stroke:var(--hot)}
+.cash .v{font-family:var(--display);font-size:30px;line-height:1}
+.cash p{font-size:12px;color:var(--mute);margin-top:6px;line-height:1.35}
+.scale{position:relative;padding-left:26px}
+.scale svg.arc{position:absolute;left:0;top:26px;width:44px;height:330px;overflow:visible}
+.scale svg.arc path{fill:none;stroke:var(--line-2);stroke-width:1}
+.scale svg.arc circle{fill:rgba(214,222,255,.4);transition:fill .4s,r .4s}
+.scale svg.arc circle.on{fill:var(--hot)}
+.cols,.row{display:grid;grid-template-columns:minmax(0,1fr) 114px 24px 24px 36px;gap:5px;align-items:center}
+.cols{height:26px;font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint)}
+.cols span:nth-child(n+2),.row span:nth-child(n+2){text-align:right}
+.row{height:30px;font-size:13px;border-bottom:1px solid rgba(190,204,255,.07);margin-left:var(--o,0px);transition:color .4s,opacity .4s}
+.row .e,.row .m{font-family:var(--mono);font-size:10.5px;color:var(--pearl-2);letter-spacing:0}
+.row .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12.5px;color:var(--pearl-2)}
+.bars{display:inline-flex;gap:2px;justify-content:flex-end}
+.bars i{width:3px;height:10px;border-radius:1px;background:rgba(214,222,255,.16)}
+.bars i.f{background:var(--pearl-2)}
+.row.can .nm{color:var(--pearl)}
+.row.can .nm::after{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--hot);margin-left:8px;vertical-align:middle;box-shadow:0 0 8px var(--hot)}
+.row.stretch .nm::after{background:transparent;border:1px solid var(--hot);box-shadow:none}
+.row.dim{opacity:.55}
+.verdicts{margin-top:16px;display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.verdicts div{padding:11px 0}
+.verdicts div + div{padding-left:12px;border-left:1px solid var(--line)}
+.verdicts b{display:block;font-weight:500;font-size:13px;margin-top:4px}
+.can-do{margin-top:14px;font-size:13px;color:var(--pearl-2);line-height:1.5}
+.can-do b{color:var(--pearl);font-weight:500}
+
+/* ───────── satellites ───────── */
+.sat{position:relative}
+.sat .mono{display:flex;gap:10px;align-items:center}
+.sat .mono::before{content:"";width:18px;height:1px;background:var(--line-2)}
+.sat-deal{width:350px}
+.sat-deal h3{font-weight:500;font-size:15px;margin-top:8px}
+.sat-deal .sub{font-size:12px;color:var(--mute)}
+.math{margin-top:8px;display:grid;grid-template-columns:1fr auto;gap:3px 12px;font-size:12.5px;color:var(--pearl-2)}
+.math span:nth-child(even){font-family:var(--mono);font-size:12px;text-align:right}
+.profit{display:flex;align-items:center;gap:14px;margin-top:12px}
+.profit b{font-family:var(--display);font-weight:400;font-size:30px;line-height:1;color:var(--hot)}
+.grade{width:38px;height:38px;border-radius:50%;border:1px solid var(--hot);display:grid;place-items:center;font-family:var(--display);font-size:15px;color:var(--hot);box-shadow:0 0 18px -4px var(--hot-glow) inset}
+.profit small{font-size:11px;color:var(--mute);line-height:1.3}
+.sat-src{min-width:0;justify-self:center;text-align:center;width:min(560px,100%);padding:0 10px}
+.sat-src .mono{justify-content:center}
+.sat-src .mono::after{content:"";width:18px;height:1px;background:var(--line-2)}
+.big{display:flex;align-items:baseline;justify-content:center;gap:14px;margin-top:8px}
+.big b{font-family:var(--display);font-weight:300;font-size:46px;line-height:1;letter-spacing:-.02em}
+.big span{font-size:14px;color:var(--pearl-2);text-align:left;line-height:1.3}
+.sub2{font-size:12.5px;color:var(--mute);margin-top:6px}
+.sub2 button{color:var(--hot);text-decoration:underline;text-underline-offset:3px}
+.ticker{margin-top:10px;overflow:hidden;max-width:100%;mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
+.ticker div{display:inline-flex;gap:26px;white-space:nowrap;font-family:var(--mono);font-size:11px;color:var(--pearl-2);animation:tick 38s linear infinite}
+.ticker div span::before{content:"◇ ";color:var(--hot)}
+@keyframes tick{to{transform:translateX(-50%)}}
+.btn.sm{height:36px;padding:0 14px;font-size:13px;margin-left:auto;align-self:center}
+.big .btn.sm{margin-left:18px}
+
+/* ───────── command palette ───────── */
+.palette{position:fixed;inset:0;z-index:60;display:grid;place-items:start center;padding-top:14vh;background:rgba(3,5,18,.55);backdrop-filter:blur(6px)}
+.palette[hidden]{display:none}
+.pal{width:min(620px,92vw);border:1px solid var(--line-2);border-radius:16px;background:rgba(10,14,46,.94);box-shadow:0 40px 120px -20px rgba(0,0,0,.8);overflow:hidden;animation:pal .35s var(--ease)}
+@keyframes pal{from{opacity:0;transform:translateY(-8px) scale(.98)}}
+.pal-in{display:flex;align-items:center;gap:12px;padding:16px 18px;border-bottom:1px solid var(--line)}
+.pal-in input{flex:1;background:none;border:0;outline:none;font-family:var(--display);font-size:22px;letter-spacing:.06em}
+.pal ul{list-style:none;padding:8px;max-height:340px;overflow:auto}
+.pal li{display:flex;justify-content:space-between;gap:12px;padding:11px 12px;border-radius:9px;font-size:14px;cursor:pointer}
+.pal li small{color:var(--mute);font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase}
+.pal li.on,.pal li:hover{background:rgba(255,255,255,.06)}
+.pal .grp{font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:var(--faint);padding:10px 12px 4px;text-transform:uppercase}
+
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);opacity:0;z-index:70;padding:12px 18px;border-radius:10px;background:rgba(10,14,46,.95);border:1px solid rgba(255,122,46,.5);font-size:13px;transition:opacity .3s,transform .4s var(--ease);pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
+/* ───────── phone ───────── */
+@media (max-width:760px){
+  .top{height:auto;flex-wrap:wrap;gap:12px;padding:14px 18px}
+  .brand span{display:none}
+  .tabs{order:3;width:100%;justify-content:space-between}
+  .tabs a{flex:1;text-align:center;padding:8px 6px}
+  .spacer{display:none}
+  .cmdk-trigger{order:4;min-width:0;width:100%}
+  .top > .btn-hot{order:5;width:100%}
+  .scene{display:flex;flex-direction:column;height:auto;min-height:0}
+  .stage{height:520px;flex:none;order:1}
+  .readouts{top:14px;width:calc(100% - 28px)}
+  .readouts > div{min-width:0;flex:1;padding:10px 12px}
+  .readouts .v{font-size:17px}
+  .scan-cell{display:none !important}
+  .corner{display:none}
+  .rl .num{font-size:19px}
+  .rl-spread .num{font-size:17px}
+  .rl-price,.rl-value{bottom:auto;top:calc(100% + 10px)}
+  .rl-price{left:-6px}.rl-value{right:-6px}
+  .rl .mono{font-size:9.5px;letter-spacing:.06em}
+  .rl-price::after,.rl-value::after{display:none}
+  .rl-spread{top:calc(100% + 72px)}
+  .deal{order:2;padding:22px 18px 0}
+  .dd,.addr,.risk,.sat-deal{width:100%;max-width:none}
+  .below b{font-size:62px}
+  .strat{order:3;padding:34px 18px 0}
+  .scale{padding-left:0}
+  .scale svg.arc{display:none}
+  .row{--o:0px !important;margin-left:0}
+  .cols,.row{grid-template-columns:minmax(0,1fr) 118px 26px 26px 36px;gap:5px}
+  .sats{order:4;display:flex;flex-direction:column;gap:38px;padding:36px 18px 48px;align-items:stretch}
+  .sat-src{text-align:left;padding:0;justify-self:stretch}
+  .sat-src .mono{justify-content:flex-start}.sat-src .mono::after{display:none}
+  .big{justify-content:flex-start}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none !important;transition:none !important}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand"><b>DEAL&nbsp;SCOUT</b><span>MONEY AGENT STUDIO</span></div>
+  <nav class="tabs" aria-label="Deal Scout" data-component="tabs">
+    <a href="#property" aria-current="page">Property</a>
+    <a href="#deals">Deals</a>
+    <a href="#sources">Sources</a>
+  </nav>
+  <div class="spacer"></div>
+  <button class="cmdk-trigger" id="cmdkOpen" data-component="cmdk-command" aria-haspopup="dialog" aria-label="Zip search, 44105 Cleveland, press Control K">
+    <span class="kbd">⌘K</span>
+    <span class="zip">44105</span>
+    <span class="where">Cleveland · Cuyahoga County, OH</span>
+  </button>
+  <button class="btn btn-hot" id="findBtn">Find deals in 44105 <span class="arr">→</span></button>
+</header>
+
+<main class="scene" id="property">
+
+  <!-- ═════ the hologram table ═════ -->
+  <section class="stage" aria-label="Sample house, scanned as a rotating point cloud">
+    <div class="ring back" aria-hidden="true">
+      <svg viewBox="0 0 640 200" preserveAspectRatio="none">
+        <path class="base" pathLength="100" vector-effect="non-scaling-stroke" d="M20 100 A300 80 0 0 0 620 100 A300 80 0 0 0 20 100"/>
+        <path class="ticks" pathLength="100" d="M20 100 A300 80 0 0 0 620 100 A300 80 0 0 0 20 100"/>
+        <path class="spread" pathLength="100" vector-effect="non-scaling-stroke" d="M20 100 A300 80 0 0 0 620 100 A300 80 0 0 0 20 100"/>
+        <path class="price" pathLength="100" vector-effect="non-scaling-stroke" d="M20 100 A300 80 0 0 0 620 100 A300 80 0 0 0 20 100"/>
+      </svg>
+    </div>
+
+    <canvas id="cloud" data-standout aria-hidden="true"></canvas>
+
+    <!-- static fallback: dotted house (no WebGL / no network / reduced motion) -->
+    <svg class="fallback" viewBox="0 0 440 340" aria-hidden="true">
+      <defs>
+        <pattern id="dots" width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="3.5" cy="3.5" r="1.3" fill="#eef1ff" fill-opacity="1"/></pattern>
+        <pattern id="dots2" width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="3.5" cy="3.5" r=".9" fill="#eef1ff" fill-opacity=".6"/></pattern>
+        <mask id="holes"><rect width="440" height="340" fill="#fff"/>
+          <rect x="132" y="182" width="40" height="52" fill="#000"/><rect x="268" y="182" width="40" height="52" fill="#000"/>
+          <rect x="200" y="212" width="40" height="88" fill="#000"/><rect x="204" y="120" width="32" height="34" fill="#000"/></mask>
+      </defs>
+      <g mask="url(#holes)">
+        <path d="M108 150 L220 62 L332 150 Z" fill="url(#dots)"/>
+        <rect x="108" y="150" width="224" height="150" fill="url(#dots)"/>
+        <path d="M332 150 L404 172 L404 290 L332 300 Z" fill="url(#dots2)"/>
+        <path d="M220 62 L292 84 L404 172 L332 150 Z" fill="url(#dots2)"/>
+      </g>
+      <g fill="none" stroke="#eef1ff" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="0.1 4.6" opacity=".9">
+        <path d="M96 156 L220 54 L344 156"/><path d="M220 54 L296 78 L414 176"/>
+        <rect x="132" y="182" width="40" height="52"/><rect x="268" y="182" width="40" height="52"/>
+        <rect x="200" y="212" width="40" height="88"/><rect x="204" y="120" width="32" height="34"/>
+        <path d="M108 300 L332 300 L404 290"/>
+      </g>
+      <line x1="60" x2="380" y1="230" y2="230" stroke="#ff7a2e" stroke-width="1.4" opacity=".85"/>
+      <g fill="#ff7a2e"><circle cx="60" cy="230" r="2"/><circle cx="380" cy="230" r="2"/></g>
+    </svg>
+
+    <div class="ring front" aria-hidden="true">
+      <svg viewBox="0 0 640 200" preserveAspectRatio="none">
+        <path class="base" pathLength="100" vector-effect="non-scaling-stroke" d="M20 100 A300 80 0 0 0 620 100 A300 80 0 0 0 20 100"/>
+        <path class="ticks" pathLength="100" d="M20 100 A300 80 0 0 0 620 100 A300 80 0 0 0 20 100"/>
+        <path class="spread" pathLength="100" vector-effect="non-scaling-stroke" d="M20 100 A300 80 0 0 0 620 100 A300 80 0 0 0 20 100"/>
+        <path class="price" pathLength="100" vector-effect="non-scaling-stroke" d="M20 100 A300 80 0 0 0 620 100 A300 80 0 0 0 20 100"/>
+        <circle r="4" fill="#ff7a2e"><animateMotion dur="14s" repeatCount="indefinite" path="M20 100 A300 80 0 0 0 620 100 A300 80 0 0 0 20 100"/></circle>
+      </svg>
+    </div>
+
+    <!-- value ring readouts (dataviz: whole ring = est. value; white arc = what you pay; orange = the spread) -->
+    <div class="ring-labels">
+      <div class="rl rl-price swap"><span class="mono">You pay · sample</span><span class="num" data-f="price">$4,500</span></div>
+      <div class="rl rl-value swap"><span class="mono" data-f="valueSrc">Est. value (county)</span><span class="num" data-f="value">$61,000</span></div>
+      <div class="rl rl-spread swap"><span class="mono">Spread</span><span class="num" data-f="spread">+$56,500</span></div>
+    </div>
+
+    <div class="readouts swap">
+      <div><span class="mono">Est. rent</span><div class="v" data-f="rent">$1,150/mo</div><small data-f="rentSrc">HUD fair market rent</small></div>
+      <div><span class="mono">Cash flow</span><div class="v hot" data-f="cf">+$412/mo</div><small>after costs</small></div>
+      <div class="scan-cell" aria-hidden="true"><span class="mono" id="scanLbl">LiDAR sweep</span><span class="scanbar"><i id="scanFill"></i></span><small id="scanIdx">01 / 03 · drag to orbit</small></div>
+    </div>
+
+    <span class="corner c1"></span><span class="corner c2"></span><span class="corner c3"></span><span class="corner c4"></span>
+  </section>
+
+  <!-- ═════ the selected deal ═════ -->
+  <section class="deal" aria-label="Selected sample listing">
+    <div class="eyebrow mono">44105 · Cleveland · Cuyahoga Co., OH</div>
+
+    <div class="dd" id="dd" data-component="motion-dropdown" data-open="false">
+      <button class="dd-btn" id="ddBtn" aria-haspopup="listbox" aria-expanded="false" aria-controls="ddList">
+        <span class="lbl"><span id="ddCur">01 Land bank · 3417 E 116th St</span></span>
+        <span class="chev" aria-hidden="true"></span>
+      </button>
+      <ul class="dd-list" id="ddList" role="listbox" aria-label="Sample listings" tabindex="-1">
+        <li role="option" aria-selected="true" data-i="0"><span class="n">01</span><span>Land bank<small>3417 E 116th St</small></span><span class="p">$4,500</span></li>
+        <li role="option" aria-selected="false" data-i="1"><span class="n">02</span><span>Sheriff sale<small>9811 Parkgate Ave</small></span><span class="p">$22,000</span></li>
+        <li role="option" aria-selected="false" data-i="2"><span class="n">03</span><span>Tax deed<small>12507 Kinsman Rd</small></span><span class="p">$9,800</span></li>
+      </ul>
+    </div>
+
+    <div class="swap">
+      <div class="kind"><span class="pill hot" data-f="type">Land bank</span><span class="pill">Sample listing</span></div>
+      <h1 class="addr" data-f="addr">3417 E 116th St</h1>
+      <p class="specs" data-f="specs">3 bd / 1 ba / 1,240 sqft</p>
+      <div class="below"><b data-f="below">93%</b><span>below<br>market</span></div>
+      <p class="note" data-f="note"></p>
+      <div class="risk"><span class="mono">Risk check</span><p data-f="risk">Title may carry liens — get a title search, about $250.</p></div>
+    </div>
+    <div class="acts">
+      <button class="btn btn-hot" data-toast="Added to your pipeline">Add to my pipeline</button>
+      <button class="btn btn-ghost" data-toast="Offer math opened for this listing">Run the offer math</button>
+    </div>
+  </section>
+
+  <!-- ═════ strategy orbit index ═════ -->
+  <aside class="strat" aria-label="Strategy scoreboard">
+    <div class="strat-head"><h2>Strategy orbit</h2><span class="mono">11 ways in</span></div>
+
+    <div class="cash">
+      <div class="dial" id="dial" data-component="detent-dial" role="slider" tabindex="0" aria-label="Cash I have" aria-valuemin="1000" aria-valuemax="100000" aria-valuenow="5000" aria-valuetext="$5,000">
+        <svg viewBox="0 0 92 92" aria-hidden="true">
+          <circle cx="46" cy="46" r="44" fill="none" stroke="rgba(190,204,255,.14)"/>
+          <g id="dets"></g>
+          <circle cx="46" cy="46" r="30" fill="rgba(14,20,62,.9)" stroke="rgba(190,204,255,.3)"/>
+          <g class="knob" id="knob"><line x1="46" y1="22" x2="46" y2="32" stroke="#ff7a2e" stroke-width="2.5" stroke-linecap="round"/></g>
+        </svg>
+      </div>
+      <div><span class="mono">Cash I have</span><div class="v" id="cashV">$5,000</div><p>Turn the dial. Lit strategies fit your cash.</p></div>
+    </div>
+
+    <div class="scale">
+      <svg class="arc" viewBox="0 0 44 330" aria-hidden="true">
+        <path d="M22.6 15 Q -10.6 165 22.6 315"/>
+        <g id="arcDots"></g>
+      </svg>
+      <div class="cols"><span>Strategy</span><span>Entry $</span><span title="Risk 1–5">Risk</span><span title="Capital 1–5">Cap.</span><span>Months</span></div>
+      <div id="rows"></div>
+    </div>
+
+    <div class="verdicts">
+      <div><span class="mono">Cheapest</span><b>Tax lien</b></div>
+      <div><span class="mono">Safest</span><b>Gov seized</b></div>
+      <div><span class="mono">Most capital</span><b>Fix &amp; flip</b></div>
+    </div>
+    <p class="can-do" id="canDo">With $5,000 you can do: <b>Tax lien, Land bank, Tax deed (stretch)</b>.</p>
+  </aside>
+
+  <!-- ═════ satellites ═════ -->
+  <div class="sats">
+    <section class="sat sat-deal" id="deals" aria-label="Deals">
+      <span class="mono">Deals · sample lot</span>
+      <h3>2016 Utility dry-van trailer</h3>
+      <p class="sub">GSA surplus auction</p>
+      <div class="math">
+        <span>Bid</span><span>$5,000</span>
+        <span>Sells around</span><span>$20,000</span>
+        <span>After 10% buyer's premium + $800 transport</span><span>−$1,300</span>
+        <span class="hot">Profit · grade A</span><span></span>
+      </div>
+      <div class="profit"><b title="Profit">$13,700</b><span class="grade" title="Grade A" aria-label="Grade A">A</span><button class="btn btn-ghost sm" data-toast="Offer math opened for the trailer">Run the offer math</button></div>
+    </section>
+
+    <section class="sat sat-src" id="sources" aria-label="Sources">
+      <span class="mono">Sources</span>
+      <div class="big"><b>182</b><span>free sources<br>searched</span><button class="btn btn-ghost sm" data-toast="Opening every source">See every source <span class="arr">→</span></button></div>
+      <p class="sub2">44 searched by zip automatically · <button data-toast="Paste a site to add it to your sources">add a site</button></p>
+      <div class="ticker" aria-label="Some of the sources">
+        <div>
+          <span>Cuyahoga County Land Bank</span><span>Cuyahoga Sheriff sales (RealAuction)</span><span>GSA Auctions</span><span>HUD Home Store</span><span>Zillow pre-foreclosure</span><span>Facebook Marketplace free</span><span>Craigslist free</span><span>PublicSurplus</span>
+          <span aria-hidden="true">Cuyahoga County Land Bank</span><span aria-hidden="true">Cuyahoga Sheriff sales (RealAuction)</span><span aria-hidden="true">GSA Auctions</span><span aria-hidden="true">HUD Home Store</span><span aria-hidden="true">Zillow pre-foreclosure</span><span aria-hidden="true">Facebook Marketplace free</span><span aria-hidden="true">Craigslist free</span><span aria-hidden="true">PublicSurplus</span>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<!-- command palette -->
+<div class="palette" id="palette" hidden>
+  <div class="pal" role="dialog" aria-modal="true" aria-label="Search a zip">
+    <div class="pal-in"><span class="kbd">ZIP</span><input id="palIn" value="44105" inputmode="numeric" aria-label="Zip code"><span class="kbd">ESC</span></div>
+    <ul id="palList">
+      <li class="grp">Search</li>
+      <li class="on" data-act="find">Find deals in 44105<small>Cleveland · Cuyahoga Co.</small></li>
+      <li data-act="find">Scan 44105 for land bank homes<small>strategy</small></li>
+      <li data-act="find">Scan 44105 for sheriff sales<small>strategy</small></li>
+      <li class="grp">Sources for this zip</li>
+      <li data-act="src">Cuyahoga County Land Bank<small>auto</small></li>
+      <li data-act="src">Cuyahoga Sheriff sales (RealAuction)<small>auto</small></li>
+      <li data-act="src">HUD Home Store<small>auto</small></li>
+    </ul>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ───────── UI (works with or without WebGL) ───────── */
+(function(){
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const $ = s => document.querySelector(s);
+  const money = n => '$' + n.toLocaleString('en-US');
+  const DEALS = [
+    {type:'Land bank', addr:'3417 E 116th St', price:4500, value:61000, valueSrc:'Est. value (county)', specs:'3 bd / 1 ba / 1,240 sqft', rent:'$1,150/mo', rentSrc:'HUD fair market rent', cf:'+$412/mo', below:'93%', note:'', risk:'Title may carry liens — get a title search, about $250.'},
+    {type:'Sheriff sale', addr:'9811 Parkgate Ave', price:22000, value:74000, valueSrc:'Est. value (county)', specs:'4 bd / 1.5 ba / 1,610 sqft', rent:'$1,390/mo', rentSrc:'Est. rent', cf:'+$288/mo', below:'70%', note:'Auction Jan 14', risk:'Sold as-is at auction — you usually can’t see inside before you bid.'},
+    {type:'Tax deed', addr:'12507 Kinsman Rd', price:9800, value:48000, valueSrc:'Est. value', specs:'2 bd / 1 ba / 980 sqft', rent:'$1,020/mo', rentSrc:'Est. rent', cf:'+$351/mo', below:'80%', note:'Occupied — check before bidding', risk:'Someone lives there — plan a lawful move-out before any work.'}
+  ];
+  window.DS = { deals: DEALS, current: 0, reduce };
+
+  /* value ring: whole ring = est. value, white = price, orange = spread */
+  function paintRing(d){
+    const p = Math.max(1.5, d.price / d.value * 100);
+    document.querySelectorAll('.ring .price').forEach(el => { el.style.strokeDasharray = `${p} ${100-p}`; });
+    document.querySelectorAll('.ring .spread').forEach(el => { el.style.strokeDasharray = `0 ${p+0.8} ${100-p-1.6} 100`; });
+  }
+
+  function fill(i){
+    const d = DEALS[i];
+    const f = { ...d, price: money(d.price), value: money(d.value), spread: '+' + money(d.value - d.price) };
+    document.querySelectorAll('[data-f]').forEach(el => { const k = el.dataset.f; if (k in f) el.textContent = f[k]; });
+    paintRing(d);
+    $('#ddCur').textContent = `0${i+1} ${d.type} · ${d.addr}`;
+    document.querySelectorAll('#ddList li').forEach(li => li.setAttribute('aria-selected', String(+li.dataset.i === i)));
+    $('#scanIdx').textContent = `0${i+1} / 03 · drag to orbit`;
+  }
+  function choose(i){
+    if (i === DS.current) return;
+    DS.current = i;
+    if (window.DSScene) window.DSScene.setDeal(i);
+    if (reduce) { fill(i); return; }
+    document.body.classList.add('swapping');
+    setTimeout(() => { fill(i); document.body.classList.remove('swapping'); }, 420);
+  }
+  fill(0);
+
+  /* motion-dropdown */
+  const dd = $('#dd'), ddBtn = $('#ddBtn'), list = $('#ddList');
+  let kb = 0;
+  const setOpen = o => { dd.dataset.open = o; ddBtn.setAttribute('aria-expanded', o); if (o) { kb = DS.current; mark(); list.focus(); } };
+  const mark = () => list.querySelectorAll('li').forEach((li,j) => li.classList.toggle('kb', j === kb));
+  ddBtn.addEventListener('click', () => setOpen(dd.dataset.open !== 'true'));
+  list.addEventListener('click', e => { const li = e.target.closest('li'); if (!li) return; choose(+li.dataset.i); setOpen(false); ddBtn.focus(); });
+  list.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown') { kb = (kb+1)%3; mark(); e.preventDefault(); }
+    if (e.key === 'ArrowUp') { kb = (kb+2)%3; mark(); e.preventDefault(); }
+    if (e.key === 'Enter' || e.key === ' ') { choose(kb); setOpen(false); ddBtn.focus(); e.preventDefault(); }
+    if (e.key === 'Escape') { setOpen(false); ddBtn.focus(); }
+  });
+  document.addEventListener('click', e => { if (!dd.contains(e.target)) setOpen(false); });
+
+  /* strategy orbit index */
+  const S = [
+    ['Tax lien','$100 – $5,000',2,1,'6–36',100],
+    ['Tax deed','$500 – $25,000',4,2,'3–12',500],
+    ['Land bank','$1 – $15,000',2,3,'6–18',1],
+    ['Pre-foreclosure','$5,000 – $60,000',3,4,'3–9',5000],
+    ['Probate','$5,000 – $50,000',2,4,'4–12',5000],
+    ['Sheriff sale','$5,000 – $80,000',5,4,'2–8',5000],
+    ['Bank seized (REO)','$10,000 – $60,000',2,4,'3–9',10000],
+    ['Gov seized','$3,000 – $50,000',1,3,'3–12',3000],
+    ['Motivated seller','$5,000 – $50,000',2,3,'2–6',5000],
+    ['Cashflowing rental','$15,000 – $70,000',2,4,'1–3',15000],
+    ['Fix & flip','$20,000 – $120,000',4,5,'4–9',20000]
+  ];
+  const OFF = [16.6,10.5,5.9,2.6,0.7,0,0.7,2.6,5.9,10.5,16.6];
+  const bars = n => '<span class="bars">' + [1,2,3,4,5].map(k => `<i class="${k<=n?'f':''}"></i>`).join('') + '</span>';
+  $('#rows').innerHTML = S.map((s,i) => `<div class="row" style="--o:${OFF[i]}px"><span class="nm">${s[0]}</span><span class="e">${s[1]}</span>${bars(s[2])}${bars(s[3])}<span class="m">${s[4]}</span></div>`).join('');
+  $('#arcDots').innerHTML = OFF.map((o,i) => `<circle cx="${(6+o).toFixed(1)}" cy="${15+30*i}" r="2.4"></circle>`).join('');
+
+  const DET = [1000,2500,5000,10000,25000,50000,100000];
+  const A0 = -135, A1 = 135, ang = j => A0 + (A1-A0) * j / (DET.length-1);
+  $('#dets').innerHTML = DET.map((_,j) => { const a = (ang(j)-90) * Math.PI/180; return `<line class="det" x1="${46+36*Math.cos(a)}" y1="${46+36*Math.sin(a)}" x2="${46+42*Math.cos(a)}" y2="${46+42*Math.sin(a)}"/>`; }).join('');
+  let dj = 2;
+  function setCash(j){
+    dj = Math.max(0, Math.min(DET.length-1, j));
+    const cash = DET[dj];
+    $('#knob').style.transform = `rotate(${ang(dj)}deg)`;
+    document.querySelectorAll('#dets .det').forEach((l,k) => l.classList.toggle('on', k <= dj));
+    $('#cashV').textContent = money(cash);
+    const dial = $('#dial'); dial.setAttribute('aria-valuenow', cash); dial.setAttribute('aria-valuetext', money(cash));
+    let can, stretch = [];
+    if (cash === 5000) { can = ['Tax lien','Land bank']; stretch = ['Tax deed']; }
+    else can = S.filter(s => s[5] <= cash).map(s => s[0]);
+    const rows = document.querySelectorAll('#rows .row'), dots = document.querySelectorAll('#arcDots circle');
+    S.forEach((s,k) => {
+      const on = can.includes(s[0]), st = stretch.includes(s[0]);
+      rows[k].classList.toggle('can', on || st); rows[k].classList.toggle('stretch', st); rows[k].classList.toggle('dim', !(on||st));
+      dots[k].classList.toggle('on', on || st);
+    });
+    const names = can.concat(stretch.map(n => n + ' (stretch)'));
+    $('#canDo').innerHTML = `With ${money(cash)} you can do: <b>${names.length ? names.join(', ') : 'nothing yet — keep saving'}</b>.`;
+  }
+  setCash(2);
+  const dial = $('#dial');
+  dial.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { setCash(dj+1); e.preventDefault(); }
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { setCash(dj-1); e.preventDefault(); }
+  });
+  const fromPointer = e => {
+    const r = dial.getBoundingClientRect();
+    const a = Math.atan2(e.clientX - (r.left + r.width/2), -(e.clientY - (r.top + r.height/2))) * 180/Math.PI;
+    let best = 0, bd = 1e9; DET.forEach((_,j) => { const d = Math.abs(ang(j) - a); if (d < bd) { bd = d; best = j; } });
+    if (best !== dj) setCash(best);
+  };
+  dial.addEventListener('pointerdown', e => { dial.setPointerCapture(e.pointerId); fromPointer(e); dial.onpointermove = fromPointer; });
+  dial.addEventListener('pointerup', () => { dial.onpointermove = null; });
+
+  /* command palette */
+  const pal = $('#palette'), palIn = $('#palIn');
+  const openPal = () => { pal.hidden = false; palIn.focus(); palIn.select(); };
+  const closePal = () => { pal.hidden = true; $('#cmdkOpen').focus(); };
+  $('#cmdkOpen').addEventListener('click', openPal);
+  document.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); pal.hidden ? openPal() : closePal(); }
+    if (e.key === 'Escape' && !pal.hidden) closePal();
+  });
+  pal.addEventListener('click', e => { if (e.target === pal) closePal(); const li = e.target.closest('li[data-act]'); if (li) { closePal(); toast(li.dataset.act === 'find' ? 'Scanning 44105 — sample results shown' : 'Source opened'); } });
+  palIn.addEventListener('keydown', e => { if (e.key === 'Enter') { closePal(); toast(`Scanning ${palIn.value || '44105'} — sample results shown`); } });
+
+  /* toasts for mockup actions */
+  const t = $('#toast'); let tt;
+  function toast(msg){ t.textContent = msg; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2200); }
+  document.querySelectorAll('[data-toast]').forEach(b => b.addEventListener('click', () => toast(b.dataset.toast)));
+  $('#findBtn').addEventListener('click', () => { toast('Scanning 44105 — sample results shown'); if (window.DSScene) window.DSScene.rescan(); });
+
+  if (reduce) document.querySelectorAll('svg').forEach(s => s.pauseAnimations && s.pauseAnimations());
+})();
+</script>
+
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+/* ───────── the LiDAR point cloud (progressive: fallback SVG stays if anything fails) ───────── */
+if (!window.DS.reduce) {
+  try {
+    const THREE = await import('three');
+    start(THREE);
+  } catch (err) { console.warn('Point cloud unavailable, showing the static scan', err); }
+}
+
+function start(THREE){
+  const canvas = document.getElementById('cloud');
+  const stage = canvas.parentElement;
+  let renderer;
+  try { renderer = new THREE.WebGLRenderer({ canvas, antialias:false, alpha:true, powerPreference:'high-performance' }); }
+  catch (e) { console.warn('No WebGL, keeping the static scan'); return; }
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  renderer.setPixelRatio(dpr);
+  renderer.setClearColor(0x000000, 0);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 200);
+
+  /* ── procedural houses, sampled as points ── */
+  const N_HOUSE = 26000, N_GROUND = 5200, N = N_HOUSE + N_GROUND, HMAX = 9;
+  function rng(seed){ let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+
+  function houseCloud(cfg, seed){
+    const R = rng(seed), S = [];
+    const add = (w, f) => S.push({ w, f });
+    const P = (o,u,v,s,t) => [o[0]+u[0]*s+v[0]*t, o[1]+u[1]*s+v[1]*t, o[2]+u[2]*s+v[2]*t];
+    const L = (a,b,dens=0.55) => { const d = Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]); add(d*dens, () => { const s = R(); return [a[0]+(b[0]-a[0])*s, a[1]+(b[1]-a[1])*s, a[2]+(b[2]-a[2])*s]; }); };
+    const Q = (o,u,v,holes=[],dens=1) => {
+      const lu = Math.hypot(...u), lv = Math.hypot(...v);
+      add(lu*lv*dens, () => { for (let k=0;k<14;k++){ const s=R(), t=R(); if (!holes.some(h => s>h[0]&&s<h[1]&&t>h[2]&&t<h[3])) return P(o,u,v,s,t); } return null; });
+      holes.forEach(h => {
+        const a=P(o,u,v,h[0],h[2]), b=P(o,u,v,h[1],h[2]), c=P(o,u,v,h[1],h[3]), d=P(o,u,v,h[0],h[3]);
+        L(a,b,.9); L(b,c,.9); L(c,d,.9); L(d,a,.9);
+        if (h[4]) { L(P(o,u,v,(h[0]+h[1])/2,h[2]), P(o,u,v,(h[0]+h[1])/2,h[3]), .7); L(P(o,u,v,h[0],(h[2]+h[3])/2), P(o,u,v,h[1],(h[2]+h[3])/2), .7); }
+      });
+    };
+    const T = (a,b,c,dens=1) => {
+      const ab=[b[0]-a[0],b[1]-a[1],b[2]-a[2]], ac=[c[0]-a[0],c[1]-a[1],c[2]-a[2]];
+      const cr=[ab[1]*ac[2]-ab[2]*ac[1], ab[2]*ac[0]-ab[0]*ac[2], ab[0]*ac[1]-ab[1]*ac[0]];
+      add(Math.hypot(...cr)/2*dens, () => { let s=R(), t=R(); if (s+t>1){ s=1-s; t=1-t; } return [a[0]+ab[0]*s+ac[0]*t, a[1]+ab[1]*s+ac[1]*t, a[2]+ab[2]*s+ac[2]*t]; });
+      L(a,b,.6); L(b,c,.6); L(c,a,.6);
+    };
+    const { w, d, h, rh, stories, porch, chimney, sideRidge } = cfg;
+    const W = w/2, D = d/2, sh = h / stories, oh = 0.45;
+    const holesFor = (len, n, door) => {
+      const out = [];
+      for (let s=0; s<stories; s++){
+        for (let i=0;i<n;i++){
+          const cu = (i+0.5)/n; if (door && s===0 && Math.abs(cu-0.5) < 0.2 && n%2===1) continue;
+          const ww = 0.95/len; out.push([cu-ww/2, cu+ww/2, (s*sh+0.95)/h, (s*sh+0.95+Math.min(1.45, sh-1.3))/h, 1]);
+        }
+      }
+      if (door) out.push([0.5-0.5/len, 0.5+0.5/len, 0.0, 2.15/h, 0]);
+      return out;
+    };
+    // walls
+    Q([-W,0,D],[w,0,0],[0,h,0], holesFor(w, cfg.front, true));
+    Q([W,0,-D],[-w,0,0],[0,h,0], holesFor(w, 2, false));
+    Q([-W,0,-D],[0,0,d],[0,h,0], holesFor(d, cfg.side, false));
+    Q([W,0,D],[0,0,-d],[0,h,0], holesFor(d, cfg.side, false));
+    // gables + roof (ridge runs front-to-back)
+    T([-W,h,D],[W,h,D],[0,h+rh,D]); T([W,h,-D],[-W,h,-D],[0,h+rh,-D]);
+    const eave = 0.28, rl = d + oh*2;
+    Q([-W-oh,h-eave,D+oh],[0,0,-rl],[W+oh,rh+eave,0],[],1.05);
+    Q([W+oh,h-eave,D+oh],[0,0,-rl],[-(W+oh),rh+eave,0],[],1.05);
+    L([0,h+rh,D+oh],[0,h+rh,-D-oh],0.9);
+    L([-W-oh,h-eave,D+oh],[-W-oh,h-eave,-D-oh],0.6); L([W+oh,h-eave,D+oh],[W+oh,h-eave,-D-oh],0.6);
+    L([-W-oh,h-eave,D+oh],[0,h+rh,D+oh],0.8); L([W+oh,h-eave,D+oh],[0,h+rh,D+oh],0.8);
+    // attic vent
+    Q([-0.4,h+rh*0.35,D+0.01],[0.8,0,0],[0,0.5,0],[[0,1,0,1,1]],0.01);
+    // corners, sill, storey lines
+    [[-W,D],[W,D],[W,-D],[-W,-D]].forEach(([x,z]) => L([x,0,z],[x,h,z],1.3));
+    L([-W,0.02,D],[W,0.02,D],1.1); L([W,0.02,D],[W,0.02,-D],1.1); L([W,0.02,-D],[-W,0.02,-D],1.1); L([-W,0.02,-D],[-W,0.02,D],1.1);
+    for (let s=1; s<stories; s++){ const y=s*sh; L([-W,y,D],[W,y,D],.8); L([W,y,D],[W,y,-D],.8); L([-W,y,-D],[-W,y,D],.8); L([W,y,-D],[-W,y,-D],.8); }
+    // stoop
+    Q([-0.8,0.36,D],[1.6,0,0],[0,0,0.9],[],1.2); Q([-0.8,0.18,D+0.9],[1.6,0,0],[0,0,0.4],[],1.2);
+    if (porch){
+      const py = 0.55, pt = 2.95, pd = 2.3;
+      Q([-W,py,D],[w,0,0],[0,0,pd],[],0.8);
+      Q([-W-0.2,pt+0.25,D],[w+0.4,0,0],[0,-0.35,pd+0.25],[],0.9);
+      [-W+0.25, -w/6, w/6, W-0.25].forEach(x => L([x,py,D+pd-0.15],[x,pt,D+pd-0.15],2.2));
+      L([-W,py+0.9,D+pd-0.15],[W,py+0.9,D+pd-0.15],1.0);
+    }
+    if (chimney){
+      const cx = W*0.45, cz = -D*0.35, s = 0.38, y0 = h + rh*0.25, y1 = h + rh + 0.9;
+      Q([cx-s,y0,cz+s],[2*s,0,0],[0,y1-y0,0],[],1.2); Q([cx+s,y0,cz-s],[-2*s,0,0],[0,y1-y0,0],[],1.2);
+      Q([cx-s,y0,cz-s],[0,0,2*s],[0,y1-y0,0],[],1.2); Q([cx+s,y0,cz+s],[0,0,-2*s],[0,y1-y0,0],[],1.2);
+    }
+    // sample
+    const cum = []; let tot = 0; S.forEach(x => { tot += x.w; cum.push(tot); });
+    const out = new Float32Array(N_HOUSE*3);
+    for (let i=0;i<N_HOUSE;i++){
+      let p = null;
+      while (!p){ const r = R()*tot; let lo=0, hi=cum.length-1; while (lo<hi){ const m=(lo+hi)>>1; if (cum[m] < r) lo=m+1; else hi=m; } p = S[lo].f(); }
+      let [x,y,z] = p;
+      x += (R()-.5)*0.03; z += (R()-.5)*0.03;
+      if (R() < 0.55) y = Math.round(y/0.085)*0.085;           // LiDAR scan-line banding
+      if (sideRidge){ const t = x; x = -z; z = t; }
+      out[i*3]=x*0.86; out[i*3+1]=y*0.86; out[i*3+2]=z*0.86;
+    }
+    return out;
+  }
+
+  function groundCloud(){
+    const R = rng(77), out = new Float32Array(N_GROUND*3); let i = 0;
+    const put = (x,y,z) => { if (i < N_GROUND){ out[i*3]=x; out[i*3+1]=y; out[i*3+2]=z; i++; } };
+    for (let r=1.5; r<=10.5; r+=0.75){ const n = Math.floor(r*24); for (let k=0;k<n;k++){ const a = k/n*Math.PI*2; put(Math.cos(a)*r, 0, Math.sin(a)*r); } }
+    for (let s=-6; s<=6; s+=0.12){ put(s,0.01,-7); put(s,0.01,7.6); }   // lot lines
+    for (let s=-7; s<=7.6; s+=0.12){ put(-6,0.01,s); put(6,0.01,s); }
+    for (let s=-6; s<=6; s+=0.35){ put(s,0.01,9.4); }                    // the street edge
+    while (i < N_GROUND){ const a = R()*Math.PI*2, r = 2 + R()*10; put(Math.cos(a)*r, R()*HMAX*0.95, Math.sin(a)*r); } // atmospheric dust
+    return out;
+  }
+
+  const HOUSES = [
+    { w:7.0, d:9.0, h:3.4, rh:2.8, stories:1, front:3, side:3, porch:false, chimney:true },               // land bank cottage
+    { w:8.2, d:9.4, h:5.8, rh:2.3, stories:2, front:3, side:3, porch:true,  chimney:true },               // sheriff sale two-storey
+    { w:8.0, d:6.4, h:3.0, rh:1.9, stories:1, front:3, side:2, porch:false, chimney:false, sideRidge:true } // tax deed bungalow
+  ].map((c,i) => houseCloud(c, 11 + i*97));
+  const ground = groundCloud();
+  const full = i => { const a = new Float32Array(N*3); a.set(HOUSES[i], 0); a.set(ground, N_HOUSE*3); return a; };
+
+  const geo = new THREE.BufferGeometry();
+  const pos = full(0);
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('aTo', new THREE.BufferAttribute(pos.slice(), 3));
+  const R = rng(5), rnd = new Float32Array(N), dir = new Float32Array(N*3);
+  for (let i=0;i<N;i++){ rnd[i] = R(); const a = R()*Math.PI*2, b = R()*0.9+0.2, m = 0.6 + R()*1.6; dir[i*3]=Math.cos(a)*m; dir[i*3+1]=b*m*1.3; dir[i*3+2]=Math.sin(a)*m; }
+  for (let i=N_HOUSE;i<N;i++){ dir[i*3]=dir[i*3+1]=dir[i*3+2]=0; }   // the floor stays put
+  geo.setAttribute('aRand', new THREE.BufferAttribute(rnd, 1));
+  geo.setAttribute('aDir', new THREE.BufferAttribute(dir, 3));
+
+  const mat = new THREE.ShaderMaterial({
+    transparent:true, depthWrite:false, blending:THREE.AdditiveBlending,
+    uniforms:{ uT:{value:0}, uScan:{value:0}, uBand:{value:-1}, uPix:{value:1.55*dpr}, uH:{value:HMAX},
+      uPearl:{value:new THREE.Color('#e9eeff')}, uHot:{value:new THREE.Color('#ff7a2e')} },
+    vertexShader:`
+      uniform float uT,uScan,uBand,uPix,uH; attribute vec3 aTo; attribute float aRand; attribute vec3 aDir;
+      varying float vEdge; varying float vVis; varying float vFar;
+      void main(){
+        float k = clamp((uT - aRand*0.35)/0.65, 0.0, 1.0);
+        float e = k*k*(3.0-2.0*k);
+        vec3 p = mix(position, aTo, e) + aDir * sin(e*3.14159) * 2.4;
+        float h = p.y / uH;
+        vVis = 1.0 - smoothstep(uScan - 0.012, uScan, h);
+        float edge = 1.0 - smoothstep(0.0, 0.03, abs(h - uScan));
+        float band = (1.0 - smoothstep(0.0, 0.022, abs(h - uBand))) * 0.75;
+        vEdge = max(edge * step(uScan, 1.02), band) + sin(e*3.14159)*0.5;
+        vec4 mv = modelViewMatrix * vec4(p, 1.0);
+        gl_Position = projectionMatrix * mv;
+        vFar = clamp((-mv.z - 18.0) / 18.0, 0.0, 1.0);
+        gl_PointSize = uPix * (1.0 + vEdge*1.3) * (50.0 / -mv.z);
+      }`,
+    fragmentShader:`
+      uniform vec3 uPearl,uHot; varying float vEdge; varying float vVis; varying float vFar;
+      void main(){
+        vec2 c = gl_PointCoord - 0.5; float r = length(c); if (r > 0.5) discard;
+        float a = smoothstep(0.5, 0.05, r);
+        vec3 col = mix(uPearl, uHot, clamp(vEdge,0.0,1.0));
+        float alpha = a * vVis * (0.9 - vFar*0.5) * (0.7 + vEdge*0.7);
+        gl_FragColor = vec4(col, alpha);
+      }`
+  });
+  const cloud = new THREE.Points(geo, mat);
+  const group = new THREE.Group(); group.add(cloud); scene.add(group);
+  group.rotation.y = -0.6;
+
+  /* ── camera fit + ring alignment ── */
+  const ringEls = [stage];
+  function layout(){
+    const w = stage.clientWidth, h = stage.clientHeight;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    const phone = w < 760;
+    camera.fov = phone ? 50 : 28.5;
+    mat.uniforms.uPix.value = (phone ? 1.1 : 1.55) * dpr;
+    const dist = phone ? 30 : 36;
+    camera.position.set(0, dist*0.24, dist);
+    camera.lookAt(0, phone ? 2.2 : 3.0, 0);
+    camera.updateProjectionMatrix();
+    // put the house where the stage wants it: shift the view so the base sits at ~62% (desktop) of the stage height
+    const target = phone ? 0.56 : 0.555;
+    camera.clearViewOffset();
+    camera.updateMatrixWorld();
+    const o = new THREE.Vector3(0,0,0).project(camera);
+    const cy = (1 - o.y) / 2 * h;
+    camera.setViewOffset(w, h, 0, cy - target*h, w, h);
+    camera.updateMatrixWorld();
+    const proj = v => { const p = v.clone().project(camera); return [ (p.x+1)/2*w, (1-p.y)/2*h ]; };
+    const rad = phone ? 6.4 : 6.3;
+    const c = proj(new THREE.Vector3(0,0,0)), l = proj(new THREE.Vector3(-rad,0,0)), r = proj(new THREE.Vector3(rad,0,0));
+    const f = proj(new THREE.Vector3(0,0,rad)), b = proj(new THREE.Vector3(0,0,-rad));
+    const rw = (r[0]-l[0]) * 640/600, rh = (f[1]-b[1]) * 200/160;
+    stage.style.setProperty('--rx', c[0] + 'px');
+    stage.style.setProperty('--ry', ((f[1]+b[1])/2) + 'px');
+    stage.style.setProperty('--rw', rw + 'px');
+    stage.style.setProperty('--rh', rh + 'px');
+  }
+  new ResizeObserver(layout).observe(stage);
+  layout();
+  document.documentElement.classList.add('gl');
+
+  /* ── orbit: auto-turn + drag with inertia ── */
+  let vel = 0.0016, drag = false, lastX = 0, tilt = 0, tiltT = 0;
+  canvas.addEventListener('pointerdown', e => { drag = true; lastX = e.clientX; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener('pointermove', e => {
+    const r = stage.getBoundingClientRect(); tiltT = ((e.clientY - r.top) / r.height - 0.5) * 0.16;
+    if (!drag) return; vel = (e.clientX - lastX) * 0.0045; lastX = e.clientX;
+  });
+  addEventListener('pointerup', () => { drag = false; });
+
+  /* ── scan + morph timeline ── */
+  const fillBar = document.getElementById('scanFill'), scanLbl = document.getElementById('scanLbl');
+  let scanStart = performance.now(), scanning = true, morphStart = -1, bandT = 0;
+  const SCAN_MS = 2600, MORPH_MS = 1700;
+  function rescan(){ scanStart = performance.now(); scanning = true; scanLbl.textContent = 'LiDAR sweep'; }
+  function setDeal(i){
+    const p = geo.attributes.position.array, to = geo.attributes.aTo.array;
+    // freeze wherever points are now as the new start, then aim at the next house
+    p.set(to); to.set(full(i));
+    geo.attributes.position.needsUpdate = true; geo.attributes.aTo.needsUpdate = true;
+    mat.uniforms.uT.value = 0; morphStart = performance.now();
+    scanLbl.textContent = 'Re-forming';
+    vel += 0.03;
+  }
+  window.DSScene = { setDeal, rescan };
+
+  let visible = true;
+  new IntersectionObserver(([en]) => { visible = en.isIntersecting; }).observe(stage);
+  document.addEventListener('visibilitychange', () => { visible = !document.hidden; });
+
+  function frame(now){
+    requestAnimationFrame(frame);
+    if (!visible) return;
+    if (scanning){
+      const k = Math.min(1, (now - scanStart) / SCAN_MS);
+      mat.uniforms.uScan.value = 0.02 + (1 - Math.pow(1-k, 2)) * 1.06;
+      fillBar.style.setProperty('--scan', k.toFixed(3));
+      if (k >= 1){ scanning = false; scanLbl.textContent = 'Scan locked'; bandT = now; }
+    } else {
+      const c = ((now - bandT) % 6500) / 6500;
+      mat.uniforms.uBand.value = c < 0.55 ? c / 0.55 * 1.05 : -1;
+    }
+    if (morphStart > 0){
+      const k = Math.min(1, (now - morphStart) / MORPH_MS);
+      mat.uniforms.uT.value = k;
+      if (k >= 1){ morphStart = -1; scanLbl.textContent = 'Scan locked'; }
+    }
+    if (!drag){ vel += (0.0016 - vel) * 0.03; }
+    group.rotation.y += vel;
+    tilt += (tiltT - tilt) * 0.05; group.rotation.x = tilt;
+    renderer.render(scene, camera);
+  }
+  requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deal Scout — Strategies · what fits your cash</title>
+<meta name="mockup-label" content="strategies">
+<meta name="mockup-reading" content="All 11 property strategies on one dollar range chart, sorted by cheapest, safest, most capital, fastest or easiest; a cyan plumb line at your cash cuts through every range so what fits lights up, and the chosen one opens its playbook.">
+<!--
+  Scene thesis (cinematic-ui, Tower, page 3 of the Property arc): the briefing wall before the mission.
+  Signature composition: panoramic slab — one wide range chart on a log dollar axis, a playbook drawer docked right.
+  Standout: the cash plumb line — drag it (or turn the dial) and every strategy's entry range is cut where your money stops.
+  Motion budget: 1 heavy (rows re-ranking with a mechanical FLIP), 2 reveals (bars extending from their low end, drawer slide). Off under reduced motion.
+  Every figure, label, step and risk is PROPERTY_CATEGORIES in src/lib/money-deals/categories.ts; rankCategories / fitsBudget / bestForBudget are ported line for line.
+-->
+<link rel="stylesheet" href="../tokens.css">
+<style>
+.scene{position:relative;display:grid;gap:12px;padding:14px 18px 16px;min-height:100vh;
+  grid-template-columns:minmax(0,1fr) 430px;
+  grid-template-rows:52px auto minmax(0,1fr);
+  grid-template-areas:"top top" "bar book" "chart book"}
+.crumb{font-size:13px;color:var(--ink-2);text-decoration:none;white-space:nowrap}
+.crumb:hover{color:var(--ink)}
+.top .sep{width:1px;height:22px;background:var(--hair)}
+.btn{height:42px;padding:0 14px;font-size:14px;font-weight:500;border:1px solid var(--hair);background:var(--glass-hi);transition:border-color .2s,background .2s;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;color:var(--ink);white-space:nowrap}
+.btn:hover{border-color:var(--cyan-line)}
+.btn.pri{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn.pri:hover{background:#0f171d}
+
+/* ============ CONTROL BAR ============ */
+.bar{grid-area:bar;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:0;min-width:0}
+.bar>div{padding:12px 18px;min-width:0}
+.bar>div+div{border-left:1px solid var(--hair-2)}
+.rk{display:flex;flex-direction:column;gap:8px}
+.tg{display:flex;border:1px solid var(--hair);flex-wrap:wrap}
+.tg button{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;padding:10px 13px;color:var(--ink-2)}
+.tg button+button{border-left:1px solid var(--hair)}
+.tg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.hint{font-size:13px;color:var(--ink-2)}
+.verdict{display:flex;gap:26px;align-items:flex-end;flex-wrap:wrap}
+.verdict .v b{display:block;font-weight:200;font-size:40px;line-height:.9;letter-spacing:-.03em;margin-top:6px}
+.verdict .v.st b{color:var(--ink-2)}
+.verdict .pick{min-width:0}
+.verdict .pick b{display:block;font-weight:400;font-size:20px;margin-top:6px;color:var(--ink)}
+.verdict .pick span.why{font-size:13px;color:var(--ink-2)}
+.dialw{display:flex;align-items:center;gap:14px}
+.dial{position:relative;width:132px;height:84px;outline:none;cursor:grab;touch-action:none;flex:none}
+.dial svg{display:block}
+.dial:focus-visible{outline:2px solid var(--cyan);outline-offset:4px}
+.cashBig{font-weight:200;font-size:34px;line-height:1;letter-spacing:-.02em}
+.steps{display:flex;gap:6px;margin-top:8px}
+.steps button{width:34px;height:30px;border:1px solid var(--hair);background:var(--glass-hi);font-size:16px}
+.steps button:hover{border-color:var(--cyan-line)}
+
+/* ============ RANGE CHART ============ */
+.chart{grid-area:chart;display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden}
+.grid{--track-l:300px;--meta:300px}
+.head,.srow{display:grid;grid-template-columns:34px 266px minmax(0,1fr) 72px 72px 84px 72px;align-items:stretch}
+.head{border-bottom:1px solid var(--hair);position:relative}
+.head>span{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;color:var(--silver);padding:10px 8px 8px;text-transform:uppercase;white-space:nowrap}
+.head>span.on{color:var(--cyan)}
+.axis{position:relative;height:38px;cursor:ew-resize;touch-action:none}
+.axis i{position:absolute;bottom:0;width:1px;height:7px;background:var(--hair)}
+.axis em{position:absolute;bottom:10px;translate:-50% 0;font-style:normal;font-family:var(--mono);font-size:10.5px;color:var(--silver);white-space:nowrap}
+.knob{position:absolute;bottom:-1px;translate:-50% 0;z-index:3;display:flex;flex-direction:column;align-items:center;pointer-events:none}
+.knob b{font-family:var(--mono);font-weight:400;font-size:10.5px;letter-spacing:.1em;color:#fff;background:var(--cyan);padding:4px 7px;white-space:nowrap}
+.knob::after{content:"";width:0;height:0;border:5px solid transparent;border-top-color:var(--cyan)}
+.rows{list-style:none;flex:1;min-height:0;overflow:auto;position:relative}
+.srow{min-height:50px;border-bottom:1px solid var(--hair-2);cursor:pointer;position:relative;background:transparent;transition:background .2s}
+.srow:hover{background:rgba(255,255,255,.55)}
+.srow[aria-selected=true]{background:var(--amber-soft)}
+.srow[aria-selected=true]::before{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--amber)}
+.srow>span{display:flex;align-items:center;padding:0 8px;min-width:0}
+.srow .no{font-family:var(--mono);font-size:10.5px;color:var(--silver);justify-content:center}
+.srow .nm{font-size:15px;font-weight:500;gap:8px;white-space:nowrap;overflow:hidden}
+.srow .nm span{overflow:hidden;text-overflow:ellipsis}
+.srow .fit{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;padding:3px 5px;border:1px solid var(--cyan-line);color:var(--cyan);flex:none}
+.srow .fit.stretch{border-color:rgba(217,138,28,.5);color:var(--amber)}
+.srow .fit.no{border-color:var(--hair);color:var(--silver)}
+.track{position:relative;padding:0 !important}
+.track .rng{position:absolute;top:50%;height:12px;translate:0 -50%;background:var(--silver-2);transform-origin:left center;animation:ext .7s var(--snap) both}
+.track .rng.fits{background:var(--cyan)}
+.track .rng.stretch{background:repeating-linear-gradient(90deg,var(--cyan) 0 3px,rgba(10,159,194,.25) 3px 6px)}
+.track .rng::before,.track .rng::after{position:absolute;top:calc(100% + 3px);font-size:13px;color:var(--ink-2);white-space:nowrap}
+.track .rng::before{content:attr(data-lo);right:calc(100% - 4px);translate:0 -100%;top:50%;padding-right:10px;transform:translateY(-50%);translate:none}
+.track .rng::after{content:attr(data-hi);left:calc(100% + 8px);top:50%;transform:translateY(-50%)}
+.track .rng.edge::before{display:none}
+.track .cut{position:absolute;top:0;bottom:0;width:1.5px;background:var(--cyan);translate:-50% 0;z-index:2;pointer-events:none}
+.srow[aria-selected=true] .rng.fits,.srow[aria-selected=true] .rng.stretch{box-shadow:0 0 0 2px var(--amber-soft)}
+@keyframes ext{from{transform:scaleX(0)}}
+.pips{display:flex;gap:2px}
+.pips i{width:6px;height:12px;background:var(--hair)}
+.pips i.on{background:var(--ink)}
+.srow .mo{font-size:14px;color:var(--ink-2);justify-content:flex-end}
+.srow .col.on{background:rgba(10,159,194,.06)}
+.chart .foot{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 14px;border-top:1px solid var(--hair);flex-wrap:wrap}
+.chart .foot p{font-size:13px;color:var(--ink-2)}
+.legend{display:flex;gap:16px;flex-wrap:wrap}
+.legend span{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;color:var(--ink-2)}
+.legend i{width:18px;height:8px;background:var(--cyan)}
+.legend i.s{background:repeating-linear-gradient(90deg,var(--cyan) 0 3px,rgba(10,159,194,.25) 3px 6px)}
+.legend i.n{background:var(--silver-2)}
+
+/* ============ PLAYBOOK DRAWER ============ */
+.book{grid-area:book;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.book .handle{display:none;width:40px;height:4px;background:var(--silver-2);margin:8px auto 0;border-radius:2px}
+.book .x{display:none}
+.pb{flex:1;min-height:0;overflow:auto;padding:16px 20px;display:flex;flex-direction:column;gap:14px}
+.pb.swap{animation:pbin .45s var(--snap)}
+@keyframes pbin{from{opacity:0;translate:18px 0}}
+.pb .k{display:flex;justify-content:space-between;align-items:center}
+.badge{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;color:var(--amber);border:1px solid rgba(217,138,28,.5);padding:5px 8px}
+.pb h3{font-weight:300;font-size:32px;line-height:1.05;letter-spacing:-.02em}
+.pb .what{font-size:15px;line-height:1.5;color:var(--ink-2)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--hair)}
+.stats div{padding:9px 11px;border-top:1px solid var(--hair-2);min-width:0}
+.stats div:nth-child(-n+3){border-top:0}
+.stats div:not(:nth-child(3n+1)){border-left:1px solid var(--hair-2)}
+.stats b{display:block;font-weight:400;font-size:17px;margin-top:4px;white-space:nowrap}
+.stats b.cy{color:var(--cyan)}
+.sec .mono{display:block;margin-bottom:8px}
+.sec ol{list-style:none;display:grid;gap:0;counter-reset:n}
+.sec ol li{counter-increment:n;display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;padding:9px 0;border-top:1px solid var(--hair-2);font-size:14px;line-height:1.45}
+.sec ol li::before{content:counter(n,decimal-leading-zero);font-family:var(--mono);font-size:10.5px;color:var(--cyan);padding-top:3px}
+.sec ul{list-style:none;display:grid;gap:6px}
+.sec ul li{font-size:14px;line-height:1.45;padding:8px 12px;border-left:2px solid var(--amber);background:var(--amber-soft)}
+.pb .fitline{font-size:14px;line-height:1.45;padding:10px 12px;border:1px solid var(--cyan-line);background:var(--cyan-soft)}
+.pb .fitline.no{border-color:var(--hair);background:rgba(255,255,255,.5);color:var(--ink-2)}
+.pb .acts{display:grid;grid-template-columns:1fr;gap:8px;margin-top:auto;padding-top:4px}
+.scrim{display:none}
+
+.toasts{position:fixed;right:20px;bottom:20px;z-index:90;display:flex;flex-direction:column;gap:8px;align-items:flex-end;pointer-events:none}
+.toast{pointer-events:auto;display:flex;align-items:center;gap:14px;min-width:300px;max-width:calc(100vw - 40px);padding:12px 14px;font-size:14px;
+  background:rgba(255,255,255,.95);border:1px solid var(--hair);box-shadow:0 18px 40px -16px rgba(40,70,95,.45);backdrop-filter:blur(14px);animation:tin .35s var(--snap)}
+.toast::before{content:"";width:3px;align-self:stretch;background:var(--cyan)}
+.toast button,.toast a{margin-left:auto;font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;color:var(--cyan);text-decoration:none;text-transform:uppercase}
+@keyframes tin{from{opacity:0;translate:0 10px}}
+
+@media (max-width:1280px){
+  .head,.srow{grid-template-columns:30px 220px minmax(0,1fr) 64px 64px 78px 64px}
+  .scene{grid-template-columns:minmax(0,1fr) 380px}
+  .bar{grid-template-columns:minmax(0,1fr) auto}
+  .bar .rk{grid-column:1/-1;border-bottom:1px solid var(--hair-2)}
+  .bar>div.vw{border-left:0}
+}
+@media (max-width:980px){
+  .scene{grid-template-columns:minmax(0,1fr);grid-template-rows:auto;grid-template-areas:"top" "bar" "chart";padding:10px 12px 18px;gap:10px}
+  .top{flex-wrap:wrap;padding:10px 12px;gap:10px;height:auto}
+  .top .sep{display:none}
+  .tabs{margin-left:0;order:3;width:100%;overflow-x:auto;scrollbar-width:none}
+  .tabs a{flex:none;padding:9px 10px}
+  .loc{margin-left:0;gap:14px;flex-wrap:wrap;white-space:normal;order:4;width:100%}
+  .bar{grid-template-columns:minmax(0,1fr)}
+  .bar>div+div{border-left:0;border-top:1px solid var(--hair-2)}
+  .bar .rk{border-bottom:0}
+  .tg button{padding:9px 10px;flex:1 1 auto}
+  .verdict{gap:18px}
+  .verdict .v b{font-size:32px}
+  /* rows: name + meta on line one, range on line two */
+  .head{grid-template-columns:minmax(0,1fr)}
+  .head>span{display:none}
+  .head>.axis{display:block;margin:0 56px 0 44px}
+  .srow{grid-template-columns:26px minmax(0,1fr) auto auto;grid-template-areas:"no nm r c" "tr tr tr tr";padding:8px 0 6px}
+  .srow .no{grid-area:no}.srow .nm{grid-area:nm}
+  .srow .c-risk{grid-area:r}.srow .c-cap{grid-area:c}
+  .srow .c-mo,.srow .c-skill{display:none}
+  .srow .track{grid-area:tr;height:34px;margin:0 56px 0 44px}
+  .rows{overflow:visible}
+  .book{position:fixed;left:0;right:0;bottom:0;z-index:70;max-height:86vh;translate:0 105%;transition:translate .45s var(--snap);border-bottom:0}
+  .book.open{translate:0 0}
+  .book .handle{display:block}
+  .book .x{display:inline-flex}
+  .scrim{display:block;position:fixed;inset:0;z-index:60;background:rgba(31,42,51,.25);opacity:0;pointer-events:none;transition:opacity .3s}
+  .scrim.open{opacity:1;pointer-events:auto}
+  .pb h3{font-size:26px}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stats div:nth-child(-n+3){border-top:1px solid var(--hair-2)}
+  .stats div:nth-child(-n+2){border-top:0}
+  .stats div:not(:nth-child(3n+1)){border-left:0}
+  .stats div:nth-child(even){border-left:1px solid var(--hair-2)}
+  .toasts{left:12px;right:12px;bottom:12px;align-items:stretch}
+  .toast{min-width:0}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none !important;transition:none !important}
+}
+</style>
+</head>
+<body>
+<div class="scene">
+
+  <header class="top glass brk">
+    <a class="crumb" href="../index.html">‹ Money Agent Studio</a>
+    <span class="sep" aria-hidden="true"></span>
+    <div class="mark">
+      <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="9.5" fill="none" stroke="#1f2a33" stroke-width="1"/><circle cx="11" cy="11" r="4" fill="none" stroke="#0a9fc2" stroke-width="1.2"/><path d="M11 0v5M11 17v5M0 11h5M17 11h5" stroke="#1f2a33" stroke-width="1"/></svg>
+      <b>DEAL SCOUT</b>
+    </div>
+    <nav class="tabs" aria-label="Deal Scout" data-component="tabs">
+      <a href="property-scan.html" aria-current="page">Property</a>
+      <a href="deals-scan.html">Deals</a>
+      <a href="pipeline.html">Pipeline</a>
+      <a href="calendar.html">Calendar</a>
+      <a href="sources.html">Sources</a>
+    </nav>
+    <div class="loc">
+      <div><div class="k">Zip</div><div class="v">44105</div></div>
+      <div><div class="k">Area</div><div class="v">Cleveland · Cuyahoga County, OH</div></div>
+    </div>
+  </header>
+
+  <!-- CONTROL BAR -->
+  <section class="bar glass brk" aria-label="Rank and budget">
+    <div class="rk">
+      <span class="mono">Rank the 11 strategies by</span>
+      <div class="tg" role="group" aria-label="Rank by" data-component="toggle-group" id="rankBtns"></div>
+      <span class="hint" id="hint">lowest cash to get in the door</span>
+    </div>
+    <div class="vw">
+      <div class="verdict" aria-live="polite">
+        <div class="v"><span class="mono">Fits</span><b id="nFit">1</b></div>
+        <div class="v st"><span class="mono">Stretch</span><b id="nStr">7</b></div>
+        <div class="v st"><span class="mono">Not yet</span><b id="nNo">3</b></div>
+        <div class="pick"><span class="mono">Best pick for this cash</span><b id="pick">Government seized / owned</b><span class="why" id="pickWhy">the safest one you can start</span></div>
+      </div>
+    </div>
+    <div>
+      <div class="dialw">
+        <div class="dial" id="dial" tabindex="0" role="slider" aria-label="Cash I have" aria-valuemin="1000" aria-valuemax="100000" aria-valuenow="5000" aria-valuetext="$5,000" data-component="detent-dial">
+          <svg width="132" height="84" viewBox="0 0 150 96" aria-hidden="true">
+            <g id="notches"></g>
+            <path d="M15 82 A60 60 0 0 1 135 82" fill="none" stroke="rgba(31,42,51,.14)" stroke-width="2"/>
+            <path id="arcFill" d="M15 82 A60 60 0 0 1 135 82" fill="none" stroke="#0a9fc2" stroke-width="2" pathLength="100" stroke-dasharray="33 100"/>
+            <line id="needle" x1="75" y1="82" x2="75" y2="30" stroke="#1f2a33" stroke-width="1.2"/>
+            <circle cx="75" cy="82" r="3" fill="#1f2a33"/>
+          </svg>
+        </div>
+        <div><span class="mono">Cash I have</span><div class="cashBig" id="cashBig">$5,000</div>
+          <div class="steps"><button id="dn" aria-label="Less cash">−</button><button id="up" aria-label="More cash">+</button></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- RANGE CHART -->
+  <section class="chart glass brk" aria-label="Strategy scoreboard">
+    <div class="phead"><h2><i>01</i>Scoreboard · cash to get in</h2><span class="mono">Drag the cyan line, or turn the dial</span></div>
+    <div class="grid">
+      <div class="head" id="head">
+        <span>#</span><span>Strategy</span>
+        <div class="axis" id="axis" data-standout="cash-plumb-line" aria-hidden="true"><div class="knob" id="knob"><b id="knobV">$5,000</b></div></div>
+        <span data-col="risk">Risk</span><span data-col="cap">Capital</span><span data-col="mo" style="text-align:right">Months</span><span data-col="skill">Skill</span>
+      </div>
+    </div>
+    <ul class="rows grid" id="rows" role="listbox" aria-label="Strategies"></ul>
+    <div class="foot">
+      <div class="legend"><span><i></i>Fits your cash</span><span><i class="s"></i>A stretch</span><span><i class="n"></i>Not yet</span></div>
+      <p>Rules of thumb, not quotes — every state runs tax and foreclosure sales its own way.</p>
+    </div>
+  </section>
+
+  <!-- PLAYBOOK -->
+  <div class="scrim" id="scrim"></div>
+  <aside class="book glass brk" id="book" aria-label="Playbook" data-component="vaul-drawer">
+    <div class="handle" aria-hidden="true"></div>
+    <div class="phead"><h2><i>02</i>Playbook</h2><button class="btn x" id="closeB" style="height:32px;font-size:13px">Close</button></div>
+    <div class="pb" id="pb"></div>
+  </aside>
+</div>
+<div class="toasts" id="toasts" aria-live="polite" data-component="sonner-toast"></div>
+
+<script>
+(function(){
+  var reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function el(id){return document.getElementById(id);}
+  function $(n){return '$'+Math.round(n).toLocaleString('en-US');}
+  function k$(n){return n>=1000?'$'+(n/1000).toLocaleString('en-US',{maximumFractionDigits:1})+'K':'$'+n;}
+
+  /* ---------- PROPERTY_CATEGORIES (categories.ts) ---------- */
+  var C=[
+    {id:'tax-lien',label:'Delinquent tax sale (lien)',badge:'TAX LIEN',what:"You pay the owner's overdue property tax and hold a lien that earns interest until they repay it.",entry:[100,5000],discount:[0,0],capital:1,risk:2,months:[6,36],skill:2,financeable:false,payoff:'interest',
+     risks:["Most liens are repaid, so you rarely end up with the house — you earn the interest.","Bid-down auctions can push the interest rate close to zero in busy counties.","A lien on worthless land (a strip, a swamp) is never repaid and never worth taking.","Your money is tied up for the whole redemption period."],
+     steps:["Find whether your state sells liens or deeds, and the county's sale date.","Download the county's delinquent list and register as a bidder (deposit often required).","Drive or Street-View every parcel you bid on; skip vacant scraps of land.","Bid, pay, and track the redemption deadline — foreclose only if it passes unpaid."]},
+    {id:'tax-deed',label:'Tax deed sale',badge:'TAX DEED',what:'The county auctions the property itself for unpaid taxes; opening bids can be just the back taxes.',entry:[500,25000],discount:[40,90],capital:2,risk:4,months:[3,12],skill:4,financeable:false,payoff:'resale-or-rent',
+     risks:["No inspection — you buy what you saw from the street.","Title can be clouded; a quiet-title action may cost $1,500-$5,000 before you can resell.","Some liens (federal, code enforcement, municipal) can survive the sale.","Payment is usually cash, often in full within 24-72 hours.","Occupants may need an eviction."],
+     steps:["Get the sale list 2-4 weeks ahead and pull each parcel on the county GIS and assessor.","Run a lien search on the shortlist; note anything that survives the sale.","Set a hard max bid with the offer calculator — include quiet title and repairs.","Register, bid online or in person, pay on time, then record the deed."]},
+    {id:'land-bank',label:'Land bank property',badge:'LAND BANK',what:'A public land bank sells vacant and abandoned homes and lots cheaply to buyers who will fix them.',entry:[1,15000],discount:[50,95],capital:3,risk:2,months:[6,18],skill:3,financeable:false,payoff:'resale-or-rent',
+     risks:["You must usually prove the money to rehab and finish within a deadline.","Approval takes weeks to months, and the land bank picks who gets it.","Many homes need a full gut — the low price is the price of the work."],
+     steps:["Find your county or city land bank and its property list.","Tour the property (most allow it) and price the full rehab.","Apply with a rehab plan and proof of funds.","Close, finish the work by the deadline, then rent or sell."]},
+    {id:'pre-foreclosure',label:'Pre-foreclosure',badge:'PRE-FORECLOSURE',what:'An owner behind on the mortgage sells to you before the auction, often below value, to save their credit.',entry:[5000,60000],discount:[10,35],capital:4,risk:3,months:[2,9],skill:5,financeable:true,payoff:'resale-or-rent',
+     risks:["You are talking to someone in distress — many states have foreclosure-rescue laws; follow them.","The loan balance plus arrears may leave little equity.","Deals fall through if the owner cures or files bankruptcy."],
+     steps:["Pull lis pendens / notice-of-default filings from the county recorder or court site.","Work out the equity: value minus loan balance minus arrears.","Reach the owner respectfully (letter, door) with a clear, fair offer.","Close through a title company before the sale date."]},
+    {id:'probate',label:'Probate',badge:'PROBATE',what:'Heirs of an estate sell an inherited house, often fast and below value, to settle it.',entry:[5000,50000],discount:[10,30],capital:4,risk:2,months:[3,9],skill:4,financeable:true,payoff:'resale-or-rent',
+     risks:["Some states need court approval and an overbid hearing — someone can outbid you.","Heirs can disagree; nothing is final until the executor can sign.","Inherited homes often have deferred maintenance."],
+     steps:["Search the county probate court for new estates that list real property.","Find the executor or their attorney (it is in the filing).","Offer a quick, as-is close and handle cleanout if that helps them.","Close with title once the executor has authority to sell."]},
+    {id:'sheriff-sale',label:'Sheriff sale',badge:'SHERIFF SALE',what:'A foreclosed home is auctioned by the sheriff to pay the lender; the bank opens the bidding.',entry:[5000,80000],discount:[15,50],capital:4,risk:5,months:[3,12],skill:4,financeable:false,payoff:'resale-or-rent',
+     risks:["No inspection and often occupied.","Deposit (often 10%) on the day, balance in about 30 days — cash only.","Junior liens may be wiped, but taxes and some government liens are not.","Some states give the old owner a redemption period after the sale."],
+     steps:["Get the sheriff's sale list (county sheriff site or RealForeclose/RealAuction).","Check the judgment amount against value — the opening bid is often the bank's.","Run title, check occupancy and drive by.","Bring certified funds for the deposit, bid to your max, close the balance on time."]},
+    {id:'bank-owned',label:'Bank seized (REO)',badge:'BANK SEIZED',what:'The bank took the house at foreclosure and now lists it, usually with clean title and open to loans.',entry:[10000,60000],discount:[5,20],capital:4,risk:2,months:[2,9],skill:2,financeable:true,payoff:'resale-or-rent',
+     risks:["Sold as-is; banks rarely fix anything.","Popular REOs draw multiple offers, which eats the discount.","Addenda can be long and one-sided — read them."],
+     steps:["Search REO listings and bank auctions for your zip.","Inspect, price repairs and run the cash-flow or flip numbers.","Offer with proof of funds or a pre-approval; expect a counter.","Close in 30-45 days with title insurance."]},
+    {id:'gov-owned',label:'Government seized / owned',badge:'GOV SEIZED',what:'Homes owned by HUD, Fannie Mae, Freddie Mac, the VA, USDA or seized by federal agencies.',entry:[3000,50000],discount:[5,25],capital:3,risk:1,months:[2,9],skill:2,financeable:true,payoff:'resale-or-rent',
+     risks:["Owner-occupants often get first pick; investors bid after that window.","Bids go through registered agents on most programs.","Condition varies widely; HUD sells as-is."],
+     steps:["Check HUD Home Store, HomePath and HomeSteps for your zip.","Note the investor bid date for each listing.","Bid through a registered agent with your max from the offer calculator.","Close with the program's own contract and deadlines."]},
+    {id:'motivated-seller',label:'Motivated seller',badge:'MOTIVATED SELLER',what:'A seller who needs out — price drops, long days on market, vacant, relocating, tired landlord, FSBO.',entry:[5000,50000],discount:[5,30],capital:3,risk:2,months:[1,9],skill:3,financeable:true,payoff:'resale-or-rent',
+     risks:["\u201CMotivated\u201D is a guess until the seller says yes — confirm the reason.","Creative terms (seller finance, subject-to) need a real-estate attorney."],
+     steps:["Filter listings for price drops, 90+ days on market, \u201Cas-is\u201D, \u201Cinvestor special\u201D, FSBO.","Call and ask why they are selling and how soon.","Offer cash-fast or terms that solve their actual problem.","Close with title and inspection."]},
+    {id:'cashflowing',label:'Cashflowing rental',badge:'CASHFLOWING',what:'A home whose rent covers the mortgage and every cost with money left over each month.',entry:[15000,70000],discount:[0,15],capital:4,risk:2,months:[1,3],skill:2,financeable:true,payoff:'rent',
+     risks:["Vacancy and repairs are what turn a paper cash flow negative — budget both.","Taxes and insurance rise; check the county's reassessment on sale.","Cheap neighbourhoods can have high turnover and collection problems."],
+     steps:["Compare the asking price with HUD fair-market rent for the zip.","Run the cash-flow calculator with real tax, insurance, vacancy and repairs.","Keep only deals over your monthly target and 8%+ cash-on-cash.","Finance, close, and lease with a written screening policy."]},
+    {id:'fix-and-flip',label:'Fix and flip',badge:'FIX & FLIP',what:'Buy a tired house, renovate, and sell at full value — the 70% rule keeps the margin.',entry:[20000,120000],discount:[20,40],capital:5,risk:4,months:[3,9],skill:4,financeable:true,payoff:'resale',
+     risks:["Repairs almost always run over — add 10-20% contingency.","Every month held costs interest, tax, insurance and utilities.","Selling costs (agent, closing) take 6-10% of the sale price.","A market dip during the rehab can erase the profit."],
+     steps:["Find the after-repair value from 3+ recent sold comps.","Max offer = 70% of ARV minus repairs.","Line up hard-money or private funding and a contractor before you offer.","Renovate to the neighbourhood, list, sell."]}
+  ];
+  var RANKINGS=[['cheapest','Cheapest','lowest cash to get in the door'],['safest','Safest','least likely to go wrong for a beginner'],['most-capital','Most capital','ties up the most money'],['fastest','Fastest','shortest time from paying to getting paid'],['easiest','Easiest','least skill and legwork']];
+  var PAYOFF={interest:'Interest','resale':'Resale','rent':'Monthly rent','resale-or-rent':'Resale or rent'};
+  function mid(r){return (r[0]+r[1])/2;}
+  function rankCategories(by){var key=function(c){switch(by){case'cheapest':return c.entry[0]+c.entry[1]/10;case'safest':return c.risk;case'most-capital':return -(c.capital*1e6+mid(c.entry));case'fastest':return mid(c.months);case'easiest':return c.skill;}};
+    return C.slice().sort(function(a,b){return key(a)-key(b)||a.entry[0]-b.entry[0]||a.label.localeCompare(b.label);});}
+  function fitsBudget(c,cash){if(cash>=mid(c.entry))return 'fits';if(cash>=c.entry[0])return 'stretch';return 'not-yet';}
+  function bestForBudget(cash){var ok=C.filter(function(c){return fitsBudget(c,cash)!=='not-yet';});if(!ok.length)return {pick:rankCategories('cheapest')[0],fits:false};
+    ok.sort(function(a,b){return a.risk-b.risk||a.capital-b.capital||a.entry[0]-b.entry[0];});return {pick:ok[0],fits:true};}
+
+  /* ---------- log axis: $1 → $150K ---------- */
+  var LMAX=Math.log10(150000);
+  function px(n){return Math.max(0,Math.min(100,Math.log10(Math.max(1,n))/LMAX*100));}
+  function fromPct(p){return Math.pow(10,p/100*LMAX);}
+  var axis=el('axis');
+  [1,10,100,1000,10000,100000].forEach(function(n){var p=px(n);axis.insertAdjacentHTML('beforeend','<i style="left:'+p+'%"></i><em style="left:'+p+'%">'+k$(n)+'</em>');});
+
+  var by='cheapest',cash=5000,sel='land-bank';
+  var rb=el('rankBtns');
+  rb.innerHTML=RANKINGS.map(function(r){return '<button aria-pressed="'+(r[0]===by)+'" data-by="'+r[0]+'">'+r[1].toUpperCase()+'</button>';}).join('');
+  var colOf={'safest':'risk','most-capital':'cap','fastest':'mo','easiest':'skill','cheapest':null};
+
+  function pips(n){var s='';for(var i=1;i<=5;i++)s+='<i'+(i<=n?' class="on"':'')+'></i>';return '<span class="pips" aria-label="'+n+' of 5">'+s+'</span>';}
+  var rowsEl=el('rows'),rowMap={};
+  /* build once; re-ranking moves the same nodes (FLIP) */
+  C.forEach(function(c){var li=document.createElement('li');li.className='srow';li.setAttribute('role','option');li.tabIndex=0;li.dataset.id=c.id;
+    li.innerHTML='<span class="no"></span><span class="nm"><span>'+c.label+'</span><b class="fit"></b></span><span class="track"><span class="rng" data-lo="'+k$(c.entry[0])+'" data-hi="'+k$(c.entry[1])+'"></span><span class="cut"></span></span>'+
+      '<span class="col c-risk" data-col="risk">'+pips(c.risk)+'</span><span class="col c-cap" data-col="cap">'+pips(c.capital)+'</span><span class="col mo c-mo" data-col="mo">'+c.months[0]+'–'+c.months[1]+'</span><span class="col c-skill" data-col="skill">'+pips(c.skill)+'</span>';
+    var r=li.querySelector('.rng');r.style.left=px(c.entry[0])+'%';r.style.width=(px(c.entry[1])-px(c.entry[0]))+'%';if(px(c.entry[0])<4)r.classList.add('edge');
+    li.onclick=function(){choose(c.id,true);};li.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();choose(c.id,true);}
+      if(e.key==='ArrowDown'&&li.nextElementSibling){e.preventDefault();li.nextElementSibling.focus();}if(e.key==='ArrowUp'&&li.previousElementSibling){e.preventDefault();li.previousElementSibling.focus();}};
+    rowMap[c.id]=li;rowsEl.appendChild(li);});
+  [].slice.call(rowsEl.querySelectorAll('.rng')).forEach(function(r,i){r.style.animationDelay=(.15+i*.05)+'s';});
+
+  function order(){var first={};C.forEach(function(c){first[c.id]=rowMap[c.id].getBoundingClientRect().top;});
+    rankCategories(by).forEach(function(c,i){rowMap[c.id].querySelector('.no').textContent=String(i+1).padStart(2,'0');rowsEl.appendChild(rowMap[c.id]);});
+    if(reduce)return;
+    C.forEach(function(c){var li=rowMap[c.id],d=first[c.id]-li.getBoundingClientRect().top;if(!d)return;
+      li.animate([{transform:'translateY('+d+'px)'},{transform:'none'}],{duration:620,easing:'cubic-bezier(.7,0,.2,1)'});});
+    var col=colOf[by];[].slice.call(document.querySelectorAll('[data-col]')).forEach(function(n){n.classList.toggle('on',n.dataset.col===col);});
+  }
+  function paint(){var n={fits:0,stretch:0,'not-yet':0};
+    C.forEach(function(c){var f=fitsBudget(c,cash),li=rowMap[c.id],r=li.querySelector('.rng'),b=li.querySelector('.fit');n[f]++;
+      r.className='rng'+(f==='fits'?' fits':f==='stretch'?' stretch':'')+(px(c.entry[0])<4?' edge':'');
+      b.className='fit'+(f==='stretch'?' stretch':f==='not-yet'?' no':'');b.textContent=f==='fits'?'FITS':f==='stretch'?'STRETCH':'NOT YET';
+      li.querySelector('.cut').style.left=px(cash)+'%';li.setAttribute('aria-selected',c.id===sel);});
+    el('nFit').textContent=n.fits;el('nStr').textContent=n.stretch;el('nNo').textContent=n['not-yet'];
+    var bp=bestForBudget(cash);el('pick').textContent=bp.pick.label;el('pickWhy').textContent=bp.fits?'the safest one '+$(cash)+' can start':'nothing starts yet — save for this one';
+    el('knob').style.left=px(cash)+'%';el('knobV').textContent=$(cash);el('cashBig').textContent=$(cash);
+    var d=el('dial');d.setAttribute('aria-valuenow',Math.round(cash));d.setAttribute('aria-valuetext',$(cash));
+    var f2=(Math.log10(cash)-3)/2,ang=Math.PI*(1-f2);el('needle').setAttribute('x2',(75+52*Math.cos(ang)).toFixed(1));el('needle').setAttribute('y2',(82-52*Math.sin(ang)).toFixed(1));
+    el('arcFill').setAttribute('stroke-dasharray',(f2*100).toFixed(1)+' 100');
+    book(false);
+  }
+
+  /* ---------- playbook ---------- */
+  var small=window.matchMedia('(max-width:980px)');
+  function book(anim){var c=C.filter(function(x){return x.id===sel;})[0],f=fitsBudget(c,cash),pb=el('pb');
+    var fitTxt=f==='fits'?$(cash)+' covers the middle of this range ('+$(mid(c.entry))+') — you can start.':f==='stretch'?$(cash)+' gets you in at the low end ('+$(c.entry[0])+'); the middle is '+$(mid(c.entry))+'.':'Starts at '+$(c.entry[0])+' — '+$(c.entry[0]-cash)+' more than you have.';
+    pb.innerHTML='<div class="k"><span class="badge">'+c.badge+'</span><span class="mono">'+rankCategories(by).indexOf(c)+1+' / 11 · '+RANKINGS.filter(function(r){return r[0]===by;})[0][1]+'</span></div>'+
+      '<h3>'+c.label+'</h3><p class="what">'+c.what+'</p>'+
+      '<div class="fitline'+(f==='not-yet'?' no':'')+'">'+fitTxt+'</div>'+
+      '<div class="stats"><div><span class="mono">Entry</span><b>'+$(c.entry[0])+' – '+k$(c.entry[1])+'</b></div><div><span class="mono">Discount</span><b>'+(c.discount[1]?c.discount[0]+'–'+c.discount[1]+'%':'none')+'</b></div><div><span class="mono">Money in</span><b>'+c.months[0]+'–'+c.months[1]+' mo</b></div>'+
+      '<div><span class="mono">Pays by</span><b>'+PAYOFF[c.payoff]+'</b></div><div><span class="mono">Bank loan</span><b class="'+(c.financeable?'cy':'')+'">'+(c.financeable?'Usually yes':'Usually not')+'</b></div><div><span class="mono">Skill</span><b>'+c.skill+' of 5</b></div></div>'+
+      '<div class="sec"><span class="mono">Steps, in order</span><ol>'+c.steps.map(function(s){return '<li>'+s+'</li>';}).join('')+'</ol></div>'+
+      '<div class="sec"><span class="mono" style="color:var(--amber)">What kills the deal</span><ul>'+c.risks.map(function(s){return '<li>'+s+'</li>';}).join('')+'</ul></div>'+
+      '<div class="acts"><a class="btn pri" href="property-scan.html">Find '+c.badge.toLowerCase()+' deals in 44105</a><button class="btn" id="watchB">Watch 44105 for this</button></div>';
+    pb.querySelector('.k .mono').textContent=(rankCategories(by).indexOf(c)+1)+' / 11 · '+RANKINGS.filter(function(r){return r[0]===by;})[0][1];
+    el('watchB').onclick=function(){toast('Watching 44105 for '+c.label.toLowerCase()+'.','<a href="watchlist.html">Watchlist</a>');};
+    if(anim){pb.classList.remove('swap');void pb.offsetWidth;pb.classList.add('swap');pb.scrollTop=0;}
+  }
+  function choose(id,user){sel=id;paint();book(true);if(user&&small.matches)openDrawer(true);}
+  function openDrawer(v){el('book').classList.toggle('open',v);el('scrim').classList.toggle('open',v);if(v)el('closeB').focus();}
+  el('closeB').onclick=function(){openDrawer(false);rowMap[sel].focus();};
+  el('scrim').onclick=function(){openDrawer(false);};
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')openDrawer(false);});
+
+  /* ---------- rank buttons ---------- */
+  [].slice.call(rb.querySelectorAll('button')).forEach(function(b){b.onclick=function(){[].slice.call(rb.children).forEach(function(o){o.setAttribute('aria-pressed',o===b);});
+    by=b.dataset.by;el('hint').textContent=RANKINGS.filter(function(r){return r[0]===by;})[0][2];order();book(false);};});
+
+  /* ---------- cash: plumb-line drag + detent dial ---------- */
+  function nice(n){var p=Math.pow(10,Math.floor(Math.log10(n))-1);return Math.round(n/p)*p;}
+  function setCash(n){cash=Math.max(1000,Math.min(100000,nice(n)));paint();}
+  function dragOn(node){var on=false;
+    function at(e){var tr=node.getBoundingClientRect();setCash(fromPct((e.clientX-tr.left)/tr.width*100));}
+    node.addEventListener('pointerdown',function(e){on=true;node.setPointerCapture(e.pointerId);at(e);e.preventDefault();});
+    node.addEventListener('pointermove',function(e){if(on)at(e);});
+    node.addEventListener('pointerup',function(){on=false;});}
+  dragOn(axis);
+  var det=[1000,2500,5000,10000,25000,50000,100000];
+  function step(d){var i=det.findIndex(function(x){return x>=cash-1;});if(i<0)i=det.length-1;
+    if(d>0)i=det[i]>cash+1?i:i+1;else i=det[i]<cash-1?i:i-1;i=Math.max(0,Math.min(det.length-1,i));cash=det[i];paint();}
+  var dial=el('dial');
+  var notches='';det.forEach(function(n){var f=(Math.log10(n)-3)/2,ang=Math.PI*(1-f);
+    notches+='<line x1="'+(75+66*Math.cos(ang)).toFixed(1)+'" y1="'+(82-66*Math.sin(ang)).toFixed(1)+'" x2="'+(75+72*Math.cos(ang)).toFixed(1)+'" y2="'+(82-72*Math.sin(ang)).toFixed(1)+'" stroke="#1f2a33" stroke-width="1.2"/>';});
+  for(var m=0;m<=24;m++){var a2=Math.PI*(1-m/24);notches+='<line x1="'+(75+62*Math.cos(a2)).toFixed(1)+'" y1="'+(82-62*Math.sin(a2)).toFixed(1)+'" x2="'+(75+64.5*Math.cos(a2)).toFixed(1)+'" y2="'+(82-64.5*Math.sin(a2)).toFixed(1)+'" stroke="rgba(31,42,51,.3)" stroke-width=".8"/>';}
+  el('notches').innerHTML=notches;
+  dial.addEventListener('keydown',function(e){if(e.key==='ArrowRight'||e.key==='ArrowUp'){step(1);e.preventDefault();}if(e.key==='ArrowLeft'||e.key==='ArrowDown'){step(-1);e.preventDefault();}});
+  var dd=false;function dialAt(e){var r=dial.getBoundingClientRect(),sx=r.width/150,cx=r.left+75*sx,cy=r.top+82*sx;var a=Math.atan2(cy-e.clientY,e.clientX-cx);a=Math.max(0,Math.min(Math.PI,a));setCash(Math.pow(10,3+2*(1-a/Math.PI)));}
+  dial.addEventListener('pointerdown',function(e){dd=true;dial.setPointerCapture(e.pointerId);dialAt(e);});
+  dial.addEventListener('pointermove',function(e){if(dd)dialAt(e);});dial.addEventListener('pointerup',function(){dd=false;});
+  el('up').onclick=function(){step(1);};el('dn').onclick=function(){step(-1);};
+
+  function toast(msg,extra){var t=document.createElement('div');t.className='toast';t.innerHTML='<span>'+msg+'</span>'+(extra||'<button type="button">Close</button>');
+    el('toasts').appendChild(t);var b=t.querySelector('button');if(b)b.onclick=function(){t.remove();};setTimeout(function(){t.remove();},4800);}
+
+  order();paint();book(false);
+})();
+</script>
+</body>
+</html>

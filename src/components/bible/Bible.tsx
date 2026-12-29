@@ -33,6 +33,12 @@ const FundingRoom = dynamic(() => import("./funding/FundingRoom").then((m) => m.
 
 // Money Plays reads Money Agent Studio's board — the studio this whole shell
 // is now a tab of, which is why the earnings need no copy to flow in here.
+// Deal Scout reads its own synced board the same way.
+const ScoutRoom = dynamic(() => import("./rooms/ScoutRoom").then((m) => m.ScoutRoom), {
+  ssr: false,
+  loading: () => <div className="bible-skeleton" />,
+});
+
 const PlaysRoom = dynamic(() => import("./rooms/PlaysRoom").then((m) => m.PlaysRoom), {
   ssr: false,
   loading: () => <div className="bible-skeleton" />,
@@ -116,6 +122,8 @@ export function Bible({ initialRoom, embedded = false }: { initialRoom: RoomId |
           <FundingRoom />
         ) : room === "plays" ? (
           <PlaysRoom embedded={embedded} />
+        ) : room === "scout" ? (
+          <ScoutRoom />
         ) : (
           <PlansRoom homeBase={homeBase} />
         )}

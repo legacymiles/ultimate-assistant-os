@@ -20,6 +20,7 @@ export const READ = {
   "jarvis-bills:v1": "bills.ts",
   "jarvis:toolkit:v1": "saved.ts",
   "money-agents:v1": "money.ts",
+  "money-deals:v1": "saved.ts (Deal Scout sources you added)",
   "profiles:v1": "saved.ts (every page, never secrets)",
   "src/lib/profiles/server/read.ts": "saved.ts",
   "recall:v1": "collect.ts (folders)",

@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deal Scout — Calendar · Cuyahoga County sales</title>
+<meta name="mockup-label" content="calendar">
+<meta name="mockup-reading" content="The county's sale dates as a 35-day orbit: today at twelve o'clock, one lane per kind of sale, the hand sweeps out and every date locks on; pick one and the centre counts down to it.">
+<!--
+  Scene thesis (cinematic-ui, Tower): the mission clock. Time is a ring seen from above; each sale is a target on its
+  lane, and the next one you care about is the only amber thing on screen. Signature composition: a 35-day polar
+  orbit (sheriff / tax / land bank / surplus lanes) between a filter column and a dossier. Month = orbit, Agenda = ledger.
+  Heavy interaction: sweep + lock-on (1). Reveals: bracket snap per date as the hand passes, countdown digits resolving.
+  Real: lane kinds and steps from categories.ts, the five calendar searches from sweep.ts calendarQueries(), source
+  names/URLs from sourcesSeed.ts. Dates and lots are SAMPLE.
+-->
+<link rel="stylesheet" href="../tokens.css">
+<style>
+.mono{font-size:10.5px}
+.page{position:relative;display:grid;gap:12px;padding:14px 18px 16px;grid-template-columns:316px minmax(0,1fr) 372px;
+  grid-template-rows:52px minmax(0,1fr);grid-template-areas:"top top top" "left orbit right";height:100vh;min-height:860px;max-height:1000px}
+.crumb{font-size:13px;color:var(--ink-2);text-decoration:none;white-space:nowrap}
+.crumb:hover{color:var(--ink)}
+.btn{height:40px;padding:0 14px;font-size:13px;font-weight:500;border:1px solid var(--hair);background:var(--glass-hi);transition:border-color .2s,background .2s;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;color:var(--ink)}
+.btn:hover{border-color:var(--cyan-line)}
+.btn.pri{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn.pri:hover{background:#0f171d}
+
+/* ===== LEFT ===== */
+.left{grid-area:left;display:flex;flex-direction:column;min-height:0;overflow:auto}
+.grp{padding:12px 16px;border-bottom:1px solid var(--hair-2);display:flex;flex-direction:column;gap:8px}
+.lanes{display:flex;flex-direction:column;gap:0;border:1px solid var(--hair)}
+.lanes button{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;text-align:left;font-size:13.5px}
+.lanes button+button{border-top:1px solid var(--hair-2)}
+.lanes button i{width:10px;height:10px;border:1.5px solid var(--cyan);display:block}
+.lanes button[aria-pressed=true] i{background:var(--cyan)}
+.lanes button[aria-pressed=false]{color:var(--silver)}
+.lanes button[aria-pressed=false] i{border-color:var(--silver-2)}
+.lanes button span:last-child{font-family:var(--mono);font-size:10.5px;color:var(--ink-2)}
+.lanes button:hover{background:rgba(255,255,255,.6)}
+.q{list-style:none;display:flex;flex-direction:column;counter-reset:q}
+.q li{font-size:13px;line-height:1.35;color:var(--ink-2);padding:7px 0 7px 26px;border-top:1px solid var(--hair-2);position:relative;counter-increment:q}
+.q li::before{content:counter(q,decimal-leading-zero);position:absolute;left:0;top:8px;font-family:var(--mono);font-size:10.5px;color:var(--cyan)}
+.q li b{font-weight:500;color:var(--ink)}
+.note{font-size:13px;color:var(--ink-2);line-height:1.45}
+.rem{display:flex;align-items:baseline;gap:10px}
+.rem b{font-weight:200;font-size:40px;line-height:.9}
+
+/* ===== ORBIT ===== */
+.orbit{grid-area:orbit;display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden}
+.vt{display:flex;border:1px solid var(--hair)}
+.vt button{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;padding:8px 12px;color:var(--ink-2);text-transform:uppercase}
+.vt button+button{border-left:1px solid var(--hair)}
+.vt button[aria-selected=true]{background:var(--ink);color:#fff}
+.hdr{display:flex;align-items:center;gap:14px}
+.samp{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;color:var(--amber);border:1px solid rgba(217,138,28,.4);padding:5px 8px;background:rgba(255,255,255,.6);white-space:nowrap}
+.view{flex:1;min-height:0;position:relative}
+.view[hidden]{display:none}
+.stagewrap{position:absolute;inset:10px;display:grid;place-items:center}
+.stage{position:relative;height:100%;max-width:100%;aspect-ratio:1}
+.stage svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.lane{fill:none;stroke:rgba(31,42,51,.14);stroke-width:1}
+.lane.off{stroke-dasharray:2 5;opacity:.5}
+.dtick{stroke:rgba(31,42,51,.3);stroke-width:1}
+.dtick.mon{stroke:rgba(31,42,51,.7);stroke-width:1.2}
+.dtick.mo{stroke:var(--ink);stroke-width:1.6}
+.dnum{font-family:var(--mono);font-size:12px;fill:var(--ink-2);letter-spacing:.04em}
+.dnum.mo{fill:var(--ink)}
+.lname{font-family:var(--mono);font-size:12px;letter-spacing:.14em;fill:var(--silver)}
+.wedge{fill:var(--cyan-soft);stroke:none;transition:d .5s var(--snap)}
+.hand{stroke:var(--cyan);stroke-width:1.5}
+.selline{stroke:var(--amber);stroke-width:1.2;stroke-dasharray:3 4}
+.sweep{position:absolute;inset:3%;border-radius:50%;pointer-events:none;mix-blend-mode:multiply;
+  background:conic-gradient(from 0deg,rgba(10,159,194,0) 0deg,rgba(10,159,194,0) 312deg,rgba(10,159,194,.14) 354deg,rgba(10,159,194,.5) 359.5deg,rgba(10,159,194,0) 360deg);
+  animation:sw 2.4s var(--ease) .25s 1 both}
+@keyframes sw{from{rotate:0deg;opacity:.95}88%{opacity:.9}to{rotate:360deg;opacity:0}}
+.ev{position:absolute;width:30px;height:30px;translate:-50% -50%;display:grid;place-items:center;outline:none;opacity:0;animation:pop .5s var(--snap) both}
+@keyframes pop{from{opacity:0}to{opacity:1}}
+.ev .b{position:absolute;inset:0;transition:inset .4s var(--snap);animation:cl .6s var(--snap) both;animation-delay:inherit}
+@keyframes cl{from{inset:-18px;opacity:0}60%{opacity:1}}
+.ev .b i{position:absolute;width:9px;height:9px;border-color:var(--cyan)}
+.ev .b i:nth-child(1){top:0;left:0;border-top:1.5px solid;border-left:1.5px solid}
+.ev .b i:nth-child(2){top:0;right:0;border-top:1.5px solid;border-right:1.5px solid}
+.ev .b i:nth-child(3){bottom:0;left:0;border-bottom:1.5px solid;border-left:1.5px solid}
+.ev .b i:nth-child(4){bottom:0;right:0;border-bottom:1.5px solid;border-right:1.5px solid}
+.ev .d{width:7px;height:7px;background:var(--cyan);rotate:45deg;box-shadow:0 0 0 4px var(--cyan-soft)}
+.ev.own .d{background:#fff;border:1.5px solid var(--cyan)}
+.ev:hover .b{inset:-4px}
+.ev:focus-visible .b{inset:-7px}
+.ev:focus-visible{outline:none}
+.ev[aria-pressed=true] .b{inset:5px}
+.ev[aria-pressed=true] .b i{border-color:var(--amber)}
+.ev[aria-pressed=true] .d{background:var(--amber);box-shadow:0 0 0 4px var(--amber-soft),0 0 0 12px rgba(217,138,28,.08)}
+.ev.bell::after{content:"";position:absolute;top:-6px;right:-6px;width:6px;height:6px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 2px #fff}
+.ev.hide{display:none}
+.tip{position:absolute;z-index:5;pointer-events:none;background:rgba(255,255,255,.95);border:1px solid var(--hair);padding:7px 10px;font-size:13px;white-space:nowrap;
+  box-shadow:0 12px 30px -16px rgba(40,70,95,.45);opacity:0;transition:opacity .15s;translate:-50% calc(-100% - 22px)}
+.tip.on{opacity:1}
+.tip .mono{display:block;color:var(--cyan)}
+.core{position:absolute;left:50%;top:50%;translate:-50% -50%;width:34%;text-align:center;pointer-events:none}
+.core .mono{display:block;color:var(--amber)}
+.core .n{font-weight:200;font-size:clamp(44px,6.4vw,92px);line-height:.9;letter-spacing:-.04em;margin:6px 0 2px}
+.core .n small{font-size:.28em;font-weight:400;letter-spacing:0;color:var(--ink-2);margin-left:4px}
+.core .t{font-size:13.5px;line-height:1.3;color:var(--ink)}
+.core .w{font-size:13px;color:var(--ink-2);margin-top:3px}
+.compass{position:absolute;left:12px;bottom:10px;display:flex;flex-direction:column;gap:3px}
+.compass span{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;color:var(--silver)}
+
+/* agenda */
+.agenda{position:absolute;inset:0;overflow:auto;padding:4px 0 12px}
+.wk{font-family:var(--mono);font-size:10.5px;letter-spacing:.18em;color:var(--silver);padding:14px 16px 6px;text-transform:uppercase;display:flex;justify-content:space-between}
+.ag{display:grid;grid-template-columns:96px 112px minmax(0,1fr) minmax(0,.9fr) 86px 112px;gap:12px;align-items:center;padding:10px 16px;border-top:1px solid var(--hair-2);cursor:pointer;font-size:13.5px}
+.ag:hover{background:rgba(255,255,255,.55)}
+.ag[aria-current=true]{background:var(--amber-soft);box-shadow:inset 2px 0 0 var(--amber)}
+.ag .dt{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;color:var(--ink)}
+.ag .dt b{display:block;font-family:var(--sans);font-weight:200;font-size:26px;letter-spacing:-.02em;line-height:1}
+.ag .k{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;color:var(--cyan)}
+.ag .tt b{font-weight:500;display:block}
+.ag .tt span{color:var(--ink-2);font-size:13px}
+.ag .src{font-size:13px;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ag .cd{font-weight:300;font-size:18px;text-align:right}
+.ag .cd small{font-size:12px;color:var(--ink-2)}
+.ag .rb{height:34px;font-size:13px}
+.ag .rb[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.ag.hide{display:none}
+
+/* ===== RIGHT ===== */
+.right{grid-area:right;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.dos{flex:1;min-height:0;overflow:auto;padding:8px 18px 16px;display:flex;flex-direction:column;gap:12px}
+.dos .kind{font-family:var(--mono);font-size:10.5px;letter-spacing:.18em;color:var(--amber);display:flex;justify-content:space-between;gap:8px}
+.dos .kind em{font-style:normal;color:var(--silver)}
+.dos h3{font-weight:400;font-size:23px;letter-spacing:-.01em;line-height:1.15}
+.dos h3 small{display:block;font-size:13.5px;color:var(--ink-2);margin-top:4px;letter-spacing:0}
+.cdbig{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--hair);border-bottom:1px solid var(--hair)}
+.cdbig div{padding:10px 0 10px 12px}
+.cdbig div:first-child{padding-left:0}
+.cdbig div+div{border-left:1px solid var(--hair-2)}
+.cdbig b{display:block;font-weight:200;font-size:46px;line-height:.9;letter-spacing:-.03em}
+.from{border:1px solid var(--hair);background:rgba(255,255,255,.55)}
+.from .r{display:grid;grid-template-columns:92px minmax(0,1fr);gap:10px;padding:9px 12px;font-size:13px;align-items:baseline}
+.from .r+.r{border-top:1px solid var(--hair-2)}
+.from .r .mono{font-size:10.5px}
+.from a{color:var(--cyan);text-decoration:none;font-weight:500;word-break:break-all}
+.from a:hover{text-decoration:underline}
+.from q{color:var(--ink);quotes:"\201C" "\201D"}
+.risk{border-left:2px solid var(--amber);background:var(--amber-soft);padding:9px 12px;font-size:13px;line-height:1.45}
+.risk .mono{color:var(--amber);display:block;margin-bottom:3px}
+.chk{list-style:none;border-top:1px solid var(--hair-2)}
+.chk li{display:grid;grid-template-columns:18px minmax(0,1fr);gap:8px;font-size:13px;color:var(--ink-2);padding:7px 0;border-bottom:1px solid var(--hair-2);line-height:1.4}
+.chk li::before{content:"";width:9px;height:9px;border:1px solid var(--silver);margin-top:4px}
+.remind{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.dd{position:relative}
+.dd>button{width:100%;height:40px;border:1px solid var(--hair);background:var(--glass-hi);display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-size:13px;gap:8px}
+.dd>button::after{content:"";width:6px;height:6px;border-right:1.2px solid var(--ink);border-bottom:1.2px solid var(--ink);rotate:45deg;translate:0 -2px;flex:none}
+.dd>button[aria-expanded=true]{border-color:var(--cyan-line);box-shadow:0 0 0 3px var(--cyan-soft)}
+.menu{position:absolute;left:0;right:0;bottom:calc(100% + 4px);z-index:30;background:rgba(255,255,255,.97);border:1px solid var(--hair);box-shadow:0 18px 40px -18px rgba(40,70,95,.45);list-style:none;display:none}
+.menu.open{display:block}
+.menu li{padding:10px 12px;font-size:13.5px;cursor:pointer;display:flex;justify-content:space-between}
+.menu li[aria-selected=true],.menu li:hover{background:var(--cyan-soft)}
+.menu li span:last-child{color:var(--silver);font-size:13px}
+#remBtn[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+
+/* drawer + toast */
+.scrim{position:fixed;inset:0;background:rgba(31,42,51,.18);opacity:0;pointer-events:none;transition:opacity .3s;z-index:40}
+.scrim.on{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:12px;left:12px;bottom:12px;width:min(420px,calc(100vw - 24px));z-index:50;translate:calc(-100% - 30px) 0;transition:translate .45s var(--snap);display:flex;flex-direction:column;background:rgba(255,255,255,.92)}
+.drawer.on{translate:0 0}
+.drawer .body{flex:1;overflow:auto;padding:14px 18px;display:flex;flex-direction:column;gap:14px}
+.drawer label{display:block;margin-bottom:6px}
+.inp{display:flex;align-items:center;border:1px solid var(--hair);background:var(--glass-hi);height:44px}
+.inp:focus-within{border-color:var(--cyan-line);box-shadow:0 0 0 3px var(--cyan-soft)}
+.inp input,.inp select{flex:1;min-width:0;border:0;background:none;font:400 14px var(--sans);padding:0 12px;color:var(--ink);outline:none;height:100%}
+.errs{list-style:none}
+.errs li{font-size:13px;color:var(--amber);border-left:2px solid var(--amber);padding:3px 8px;background:var(--amber-soft);margin-bottom:4px}
+.drawer .foot{display:flex;gap:8px;padding:12px 18px;border-top:1px solid var(--hair-2)}
+.drawer .foot .btn{flex:1}
+.toast{position:fixed;left:50%;bottom:18px;translate:-50% 150%;z-index:60;display:flex;align-items:center;gap:14px;padding:12px 14px 12px 16px;min-width:300px;max-width:calc(100vw - 24px);background:rgba(255,255,255,.95);transition:translate .4s var(--snap)}
+.toast.on{translate:-50% 0}
+.toast p{font-size:13.5px;flex:1}
+.toast .mono{color:var(--cyan);display:block;margin-bottom:2px}
+.toast button{font-size:13px;font-weight:500;color:var(--cyan);padding:6px 8px}
+
+@media (max-width:1180px){.page{grid-template-columns:272px minmax(0,1fr) 330px}}
+@media (max-width:980px){
+  .page{height:auto;max-height:none;min-height:0;grid-template-columns:minmax(0,1fr);grid-template-rows:auto;grid-template-areas:"top" "orbit" "right" "left";padding:10px 12px 18px;gap:10px}
+  .top{flex-wrap:wrap;padding:10px 12px;gap:8px 12px;height:auto}
+  .tabs{margin-left:0;order:3;width:100%;overflow-x:auto;scrollbar-width:none}
+  .tabs a{flex:none;padding:9px 10px;letter-spacing:.1em}
+  .loc{margin-left:0;gap:12px;flex-wrap:wrap;white-space:normal;order:4}
+  .orbit .phead{flex-wrap:wrap}
+  .hdr{flex-wrap:wrap;gap:8px}
+  .view{flex:none}
+  #vOrbit{aspect-ratio:1}
+  .stagewrap{inset:6px}
+  .stage{width:100%;height:auto}
+  .dnum{font-size:23px}
+  .dnum.minor{display:none}
+  .lname{display:none}
+  .compass{display:none}
+  .ev{width:26px;height:26px}
+  .core .n{font-size:44px}
+  .core{width:44%}
+  .core .w{display:none}
+  #vAgenda{min-height:0}
+  .agenda{position:static;overflow:visible}
+  .ag{grid-template-columns:72px minmax(0,1fr) auto;grid-template-areas:"dt tt rb" "dt k cd";gap:4px 10px}
+  .ag .dt{grid-area:dt}.ag .tt{grid-area:tt}.ag .k{grid-area:k}.ag .cd{grid-area:cd}.ag .rb{grid-area:rb}.ag .src{display:none}
+  .left{overflow:visible}
+  .right{overflow:visible}
+  .dos{overflow:visible}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .ev{opacity:1}.sweep{display:none}
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="top glass brk">
+    <a class="crumb" href="../index.html">‹ Money Agent Studio</a>
+    <div class="mark">
+      <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="9.5" fill="none" stroke="#1f2a33" stroke-width="1"/><circle cx="11" cy="11" r="4" fill="none" stroke="#0a9fc2" stroke-width="1.2"/><path d="M11 0v5M11 17v5M0 11h5M17 11h5" stroke="#1f2a33" stroke-width="1"/></svg>
+      <b>DEAL SCOUT</b>
+    </div>
+    <nav class="tabs" aria-label="Deal Scout" data-component="tabs">
+      <a href="property-scan.html">Property</a>
+      <a href="deals-scan.html">Deals</a>
+      <a href="pipeline.html">Pipeline</a>
+      <a href="calendar.html" aria-current="page">Calendar</a>
+      <a href="sources.html">Sources</a>
+    </nav>
+    <div class="loc">
+      <div><div class="k">Zip</div><div class="v">44105</div></div>
+      <div><div class="k">Area</div><div class="v">Cleveland · Cuyahoga County, OH</div></div>
+    </div>
+  </header>
+
+  <!-- LEFT -->
+  <aside class="left glass brk" aria-label="Calendar controls">
+    <div class="phead"><h2><i>01</i>Lanes</h2><span class="mono" id="cnt">10 dates</span></div>
+    <div class="grp">
+      <div class="lanes" role="group" aria-label="Which sales to show" data-component="toggle-group" id="laneTg"></div>
+      <p class="note">Outer lane to inner. Turn one off and its dates leave the orbit and the agenda.</p>
+    </div>
+    <div class="grp">
+      <span class="mono">Reminders set</span>
+      <div class="rem"><b id="remN">0</b><span class="note" id="remTxt">Press "Remind me" on a date and it rings on your phone before the day.</span></div>
+    </div>
+    <div class="grp">
+      <span class="mono">How these dates are found</span>
+      <ol class="q">
+        <li><b>“Cuyahoga County OH tax deed sale 2027 dates”</b></li>
+        <li><b>“Cuyahoga County OH sheriff sale schedule 2027”</b></li>
+        <li><b>“Cuyahoga County OH tax lien certificate sale 2027”</b></li>
+        <li><b>“Cuyahoga County OH land bank properties available”</b></li>
+        <li><b>“Cuyahoga County OH delinquent tax list 2027”</b></li>
+      </ol>
+      <p class="note">Searched every week, plus the GSA Auctions feed for every federal surplus lot and its closing time. A date is kept once — same day, same link.</p>
+    </div>
+    <div class="grp">
+      <button class="btn pri" id="openAdd">+ Add a date</button>
+      <p class="note">Heard about a sale the search missed? Type it in; it sits on the orbit with a hollow marker.</p>
+    </div>
+  </aside>
+
+  <!-- ORBIT -->
+  <section class="orbit glass brk" aria-label="Sale dates">
+    <div class="phead">
+      <h2><i>02</i><span id="vTitle">Next 35 days · Dec 27 – Jan 30</span></h2>
+      <div class="hdr">
+        <span class="samp">Sample dates</span>
+        <div class="vt" role="tablist" aria-label="View" data-component="tabs">
+          <button role="tab" aria-selected="true" aria-controls="vOrbit" id="tOrbit">Month</button>
+          <button role="tab" aria-selected="false" aria-controls="vAgenda" id="tAgenda">Agenda</button>
+        </div>
+      </div>
+    </div>
+    <div class="view" id="vOrbit" role="tabpanel" aria-labelledby="tOrbit">
+      <div class="stagewrap">
+        <div class="stage" id="stage" data-standout="orbit">
+          <svg viewBox="0 0 800 800" aria-hidden="true">
+            <path class="wedge" id="wedge" d=""/>
+            <g id="rings"></g>
+            <g id="dticks"></g>
+            <line class="selline" id="selline" x1="400" y1="400" x2="400" y2="400"/>
+            <line class="hand" x1="400" y1="400" x2="400" y2="18"/>
+            <circle cx="400" cy="18" r="4" fill="#0a9fc2"/>
+            <text class="lname" x="410" y="14" style="fill:var(--cyan)">TODAY · SUN 27 DEC</text>
+          </svg>
+          <div class="sweep" aria-hidden="true"></div>
+          <div class="core" aria-live="polite">
+            <span class="mono" id="cK">Next sheriff sale</span>
+            <div class="n"><span id="cN">8</span><small id="cU">days</small></div>
+            <div class="t" id="cT">Sheriff sale — first offering</div>
+            <div class="w" id="cW">Mon 4 Jan · 10:00 AM</div>
+          </div>
+          <div class="tip" id="tip"></div>
+        </div>
+      </div>
+      <div class="compass" aria-hidden="true"><span>Clockwise = later</span><span>Long tick = Monday</span></div>
+    </div>
+    <div class="view" id="vAgenda" role="tabpanel" aria-labelledby="tAgenda" hidden>
+      <div class="agenda" id="agenda"></div>
+    </div>
+  </section>
+
+  <!-- RIGHT -->
+  <aside class="right glass brk" aria-label="Sale dossier" aria-live="polite">
+    <div class="phead"><h2><i>03</i>The date</h2><span class="mono" style="color:var(--amber)">Locked</span></div>
+    <div class="dos" id="dos"></div>
+  </aside>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer glass brk" id="drawer" role="dialog" aria-modal="true" aria-labelledby="dT" aria-hidden="true" data-component="vaul-drawer">
+  <div class="phead"><h2 id="dT"><i>+</i>Add a date</h2><button class="btn" id="closeAdd" style="height:32px">Close</button></div>
+  <div class="body">
+    <div><label class="mono" for="aDate">Day of the sale</label><div class="inp"><input type="date" id="aDate" min="2026-12-27" max="2027-01-30" value="2027-01-20"></div></div>
+    <div><label class="mono" for="aKind">Kind of sale</label><div class="inp"><select id="aKind"><option value="sheriff">Sheriff sale</option><option value="tax">Tax deed / lien / forfeited land</option><option value="land">Land bank release</option><option value="gsa">Government surplus closing</option></select></div></div>
+    <div><label class="mono" for="aTitle">What it is</label><div class="inp"><input id="aTitle" placeholder="e.g. Cleveland Heights surplus vehicles"></div></div>
+    <div><label class="mono" for="aUrl">Where you heard it (link)</label><div class="inp"><input id="aUrl" placeholder="https://" inputmode="url"></div></div>
+    <ul class="errs" id="errs"></ul>
+  </div>
+  <div class="foot"><button class="btn" id="cancelAdd">Cancel</button><button class="btn pri" id="saveAdd">Put it on the calendar</button></div>
+</aside>
+<div class="toast glass brk" id="toast" role="status" data-component="sonner"><p><span class="mono" id="tK">Saved</span><span id="tMsg"></span></p><button id="tUndo">Undo</button></div>
+
+<script>
+(function(){
+var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+var TODAY=new Date(2026,11,27,9,0); /* Sun 27 Dec 2026, 9 AM */
+var DAYS=35,R={sheriff:330,tax:272,land:214,gsa:156};
+var LANES=[
+ {id:'sheriff',name:'Sheriff sales',on:true},
+ {id:'tax',name:'Tax deed · lien · forfeited',on:true},
+ {id:'land',name:'Land bank releases',on:true},
+ {id:'gsa',name:'Gov surplus closings',on:true}];
+var SH={name:'Ohio Sheriff Sale Auction',url:'https://cuyahoga.sheriffsaleauction.ohio.gov'},
+    LB={name:'Cuyahoga Land Bank',url:'https://cuyahogalandbank.org'},
+    GS={name:'GSA Auctions',url:'https://gsaauctions.gov'},
+    PS={name:'Public Surplus',url:'https://www.publicsurplus.com'};
+var Q2='Cuyahoga County OH sheriff sale schedule 2027',Q1='Cuyahoga County OH tax deed sale 2027 dates',Q4='Cuyahoga County OH land bank properties available';
+var STEPS={
+ sheriff:{risk:'No inspection and often occupied. Deposit (often 10%) on the day, balance in about 30 days — cash only.',
+  steps:["Get the sheriff's sale list (county sheriff site or RealForeclose/RealAuction).","Check the judgment amount against value — the opening bid is often the bank's.","Run title, check occupancy and drive by.","Bring certified funds for the deposit, bid to your max, close the balance on time."]},
+ tax:{risk:'No inspection — you buy what you saw from the street. Some liens (federal, code enforcement, municipal) can survive the sale.',
+  steps:["Get the sale list 2-4 weeks ahead and pull each parcel on the county GIS and assessor.","Run a lien search on the shortlist; note anything that survives the sale.","Set a hard max bid with the offer calculator — include quiet title and repairs.","Register, bid online or in person, pay on time, then record the deed."]},
+ land:{risk:'You must usually prove the money to rehab and finish within a deadline. Approval takes weeks to months.',
+  steps:["Find your county or city land bank and its property list.","Tour the property (most allow it) and price the full rehab.","Apply with a rehab plan and proof of funds.","Close, finish the work by the deadline, then rent or sell."]},
+ gsa:{risk:'Sold as-is, where-is. Add the buyer\'s premium and the haul home before you set a top bid.',
+  steps:["Read the lot terms: inspection day, pickup window, payment deadline.","Price it against sold listings, not asking prices.","Set a max bid that leaves room for premium and transport.","Win, pay within the deadline, pick it up inside the window."]}};
+var KIND={sheriff:'SHERIFF SALE',tax:'TAX SALE',land:'LAND BANK',gsa:'GOV SURPLUS'};
+var EV=[
+ {d:'2026-12-29',t:'14:00',k:'land',title:'New homes and lots posted',sub:'Cuyahoga Land Bank property list',src:LB,how:'search',q:Q4},
+ {d:'2027-01-04',t:'10:00',k:'sheriff',title:'Sheriff sale — first offering',sub:'Foreclosed homes, online auction',src:SH,how:'search',q:Q2},
+ {d:'2027-01-07',t:'15:00',k:'gsa',title:'2016 Utility dry-van trailer closes',sub:'GSA surplus lot · high bid $5,000',src:GS,how:'feed'},
+ {d:'2027-01-11',t:'10:00',k:'sheriff',title:'Sheriff sale',sub:'Foreclosed homes, online auction',src:SH,how:'search',q:Q2},
+ {d:'2027-01-14',t:'10:00',k:'sheriff',title:'9811 Parkgate Ave — auction',sub:'4 bd · 1.5 ba · 70% below market',src:SH,how:'search',q:Q2},
+ {d:'2027-01-19',t:'10:00',k:'tax',title:'Forfeited land sale',sub:'Tax-foreclosed parcels, opening bid = back taxes',src:SH,how:'search',q:Q1},
+ {d:'2027-01-21',t:'13:00',k:'gsa',title:'City surplus vehicles close',sub:'Pickups and a dump truck',src:PS,how:'search',q:'Public Surplus · Cuyahoga agencies'},
+ {d:'2027-01-25',t:'10:00',k:'sheriff',title:'Sheriff sale — second offering',sub:'Homes unsold on Jan 4, lower opening bid',src:SH,how:'search',q:Q2},
+ {d:'2027-01-26',t:'14:00',k:'land',title:'Side-lot release',sub:'Vacant lots next to owner-occupied homes',src:LB,how:'search',q:Q4},
+ {d:'2027-01-28',t:'15:00',k:'gsa',title:'2014 Ford F-250 closes',sub:'GSA surplus lot · high bid $3,100',src:GS,how:'feed'}];
+var LEAD=[['2 days before','Push + email'],['The day before','Push'],['Morning of','Push']];
+EV.forEach(function(e,i){e.id='e'+i;e.bell=false;e.lead=0;e.own=false;});
+
+function parse(e){var p=e.d.split('-'),h=e.t.split(':');return new Date(+p[0],+p[1]-1,+p[2],+h[0],+h[1]);}
+function dayIdx(e){return Math.round((new Date(+e.d.slice(0,4),+e.d.slice(5,7)-1,+e.d.slice(8,10))-new Date(2026,11,27))/864e5);}
+function ang(i){return (-90+(i+.5)*360/DAYS)*Math.PI/180;}
+function pt(r,a){return [400+r*Math.cos(a),400+r*Math.sin(a)];}
+var WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],MO=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function fmt(e){var d=parse(e),h=d.getHours(),m=d.getMinutes();return WD[d.getDay()]+' '+d.getDate()+' '+MO[d.getMonth()]+' · '+((h%12)||12)+':'+(m<10?'0':'')+m+(h<12?' AM':' PM')+' ET';}
+function left(e){var ms=parse(e)-TODAY;return {d:Math.floor(ms/864e5),h:Math.floor(ms%864e5/36e5)};}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');}
+
+/* ---------- static orbit ---------- */
+var ringsH='';LANES.forEach(function(l){ringsH+='<circle class="lane" data-l="'+l.id+'" cx="400" cy="400" r="'+R[l.id]+'"/>'+
+  '<text class="lname" data-l="'+l.id+'" x="392" y="'+(400-R[l.id]-6)+'" text-anchor="end">'+l.name.toUpperCase().split(' ·')[0]+'</text>';});
+ringsH+='<circle cx="400" cy="400" r="350" fill="none" stroke="rgba(31,42,51,.3)"/><circle cx="400" cy="400" r="104" fill="rgba(255,255,255,.55)" stroke="rgba(31,42,51,.12)"/>';
+document.getElementById('rings').innerHTML=ringsH;
+var tk='';for(var i=0;i<DAYS;i++){var dt=new Date(2026,11,27+i),a=ang(i),mon=dt.getDay()===1,mo=dt.getDate()===1;
+  var a0=pt(350,a),a1=pt(mo?376:mon?368:358,a);tk+='<line class="dtick'+(mo?' mo':mon?' mon':'')+'" x1="'+a0[0].toFixed(1)+'" y1="'+a0[1].toFixed(1)+'" x2="'+a1[0].toFixed(1)+'" y2="'+a1[1].toFixed(1)+'"/>';
+  var p=pt(394,a);tk+='<text class="dnum'+(mo?' mo':'')+(mon||mo||i===0?'':' minor')+'" x="'+p[0].toFixed(1)+'" y="'+(p[1]+4).toFixed(1)+'" text-anchor="middle">'+(mo?'JAN 1':dt.getDate())+'</text>';}
+document.getElementById('dticks').innerHTML=tk;
+
+/* ---------- markers ---------- */
+var stage=document.getElementById('stage'),tip=document.getElementById('tip'),sel=null;
+function place(){[].slice.call(stage.querySelectorAll('.ev')).forEach(function(b){b.remove();});
+  EV.forEach(function(e,n){var i=dayIdx(e),p=pt(R[e.k],ang(i));var b=document.createElement('button');b.className='ev'+(e.own?' own':'')+(e.bell?' bell':'');b.dataset.id=e.id;
+    b.style.left=(p[0]/8)+'%';b.style.top=(p[1]/8)+'%';b.style.animationDelay=(reduce?0:(250+2400*i/DAYS))+'ms';
+    b.setAttribute('aria-pressed',sel===e?'true':'false');b.setAttribute('aria-label',KIND[e.k]+', '+e.title+', '+fmt(e));
+    b.innerHTML='<span class="b"><i></i><i></i><i></i><i></i></span><span class="d"></span>';
+    b.onclick=function(){pick(e);};
+    b.onmouseenter=b.onfocus=function(){tip.innerHTML='<span class="mono">'+KIND[e.k]+' · '+fmt(e).split(' ·')[0]+'</span>'+esc(e.title);tip.style.left=b.style.left;tip.style.top=b.style.top;tip.classList.add('on');};
+    b.onmouseleave=b.onblur=function(){tip.classList.remove('on');};
+    stage.appendChild(b);});
+  applyLanes();}
+
+/* ---------- agenda ---------- */
+function agenda(){var h='',wk=-1,sorted=EV.slice().sort(function(a,b){return parse(a)-parse(b);});
+  sorted.forEach(function(e){var i=dayIdx(e),w=Math.floor((i+6)/7);/* weeks start Monday */
+    if(w!==wk){wk=w;var ws=new Date(2026,11,27+Math.max(0,w*7-6));h+='<div class="wk"><span>'+(w===0?'This week':'Week of '+WD[ws.getDay()]+' '+ws.getDate()+' '+MO[ws.getMonth()])+'</span></div>';}
+    var d=parse(e),l=left(e);
+    h+='<div class="ag" data-id="'+e.id+'" data-l="'+e.k+'" tabindex="0" role="button" aria-current="'+(sel===e)+'" aria-label="'+esc(e.title+', '+fmt(e))+'">'+
+      '<span class="dt">'+WD[d.getDay()].toUpperCase()+'<b>'+d.getDate()+' '+MO[d.getMonth()]+'</b></span>'+
+      '<span class="k">'+KIND[e.k]+'</span>'+
+      '<span class="tt"><b>'+esc(e.title)+'</b><span>'+esc(e.sub)+'</span></span>'+
+      '<span class="src">'+esc(e.src.name)+'</span>'+
+      '<span class="cd">'+l.d+'<small> d '+l.h+' h</small></span>'+
+      '<button class="btn rb" aria-pressed="'+e.bell+'">'+(e.bell?'Reminder on':'Remind me')+'</button></div>';});
+  var ag=document.getElementById('agenda');ag.innerHTML=h;
+  [].slice.call(ag.querySelectorAll('.ag')).forEach(function(r){var e=EV.filter(function(x){return x.id===r.dataset.id;})[0];
+    r.onclick=function(ev){if(ev.target.closest('.rb')){toggleBell(e);return;}pick(e);};
+    r.onkeydown=function(ev){if(ev.key==='Enter'&&ev.target===r)pick(e);};});
+  applyLanes();}
+
+/* ---------- lanes ---------- */
+var laneTg=document.getElementById('laneTg');
+function lanesUI(){laneTg.innerHTML=LANES.map(function(l){var n=EV.filter(function(e){return e.k===l.id;}).length;
+  return '<button aria-pressed="'+l.on+'" data-l="'+l.id+'"><i></i><span>'+l.name+'</span><span>'+n+'</span></button>';}).join('');
+  [].slice.call(laneTg.children).forEach(function(b){b.onclick=function(){var l=LANES.filter(function(x){return x.id===b.dataset.l;})[0];l.on=!l.on;b.setAttribute('aria-pressed',l.on);applyLanes();
+    if(sel&&!isOn(sel.k)){var nx=EV.filter(function(e){return isOn(e.k);}).sort(function(a,b){return parse(a)-parse(b);})[0];if(nx)pick(nx);}};});}
+function isOn(k){return LANES.filter(function(l){return l.id===k;})[0].on;}
+function applyLanes(){var n=0;EV.forEach(function(e){if(isOn(e.k))n++;});document.getElementById('cnt').textContent=n+' dates';
+  [].slice.call(document.querySelectorAll('.ev')).forEach(function(b){var e=EV.filter(function(x){return x.id===b.dataset.id;})[0];b.classList.toggle('hide',!isOn(e.k));});
+  [].slice.call(document.querySelectorAll('.ag')).forEach(function(r){r.classList.toggle('hide',!isOn(r.dataset.l));});
+  [].slice.call(document.querySelectorAll('.lane[data-l]')).forEach(function(c){c.classList.toggle('off',!isOn(c.dataset.l));});}
+
+/* ---------- pick ---------- */
+var dos=document.getElementById('dos');
+function arc(i){var a0=ang(-.5),a1=ang(i),r=350,p0=pt(r,a0),p1=pt(r,a1),large=(a1-a0)>Math.PI?1:0;
+  return 'M400 400 L'+p0[0].toFixed(1)+' '+p0[1].toFixed(1)+' A'+r+' '+r+' 0 '+large+' 1 '+p1[0].toFixed(1)+' '+p1[1].toFixed(1)+' Z';}
+function countTo(el,to){if(reduce){el.textContent=to;return;}var t0=null;function f(t){if(!t0)t0=t;var p=Math.min(1,(t-t0)/650);el.textContent=Math.round(to*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(f);}requestAnimationFrame(f);}
+function pick(e){sel=e;var i=dayIdx(e),l=left(e),p=pt(R[e.k],ang(i));
+  document.getElementById('wedge').setAttribute('d',arc(i));
+  var sl=document.getElementById('selline');sl.setAttribute('x2',p[0].toFixed(1));sl.setAttribute('y2',p[1].toFixed(1));
+  [].slice.call(document.querySelectorAll('.ev')).forEach(function(b){b.setAttribute('aria-pressed',b.dataset.id===e.id?'true':'false');});
+  [].slice.call(document.querySelectorAll('.ag')).forEach(function(r){r.setAttribute('aria-current',r.dataset.id===e.id?'true':'false');});
+  document.getElementById('cK').textContent=KIND[e.k]+' in';
+  countTo(document.getElementById('cN'),l.d);document.getElementById('cU').textContent=l.d===1?'day':'days';
+  document.getElementById('cT').textContent=e.title;document.getElementById('cW').textContent=fmt(e).replace(' ET','');
+  var s=STEPS[e.k];
+  dos.innerHTML='<div class="kind"><span>'+KIND[e.k]+' · Cuyahoga County</span><em>'+(e.own?'ADDED BY YOU':'SAMPLE DATE')+'</em></div>'+
+    '<h3>'+esc(e.title)+'<small>'+esc(e.sub)+'</small></h3>'+
+    '<div class="cdbig" aria-label="Time left"><div><span class="mono">Days</span><b>'+l.d+'</b></div><div><span class="mono">Hours</span><b>'+l.h+'</b></div><div><span class="mono">Starts</span><b style="font-size:20px;font-weight:400;margin-top:8px">'+fmt(e).split(' · ')[1].replace(' ET','')+'</b></div></div>'+
+    '<div class="from" aria-label="Where this date came from">'+
+      '<div class="r"><span class="mono">Day</span><span>'+fmt(e)+'</span></div>'+
+      '<div class="r"><span class="mono">Source</span><a href="'+e.src.url+'" target="_blank" rel="noopener">'+esc(e.src.name)+' ↗</a></div>'+
+      '<div class="r"><span class="mono">Found by</span><span>'+(e.own?'You typed it in':e.how==='feed'?'The GSA Auctions feed — every active federal surplus lot with its closing time':'Calendar search <q>'+esc(e.q)+'</q>')+'</span></div></div>'+
+    '<div class="risk"><span class="mono">Before you go</span>'+s.risk+'</div>'+
+    '<ul class="chk" aria-label="Steps">'+s.steps.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul>'+
+    '<div class="remind"><div class="dd" data-component="dropdown"><button id="leadBtn" aria-haspopup="listbox" aria-expanded="false" aria-label="When to remind me"><span id="leadTxt">'+LEAD[e.lead][0]+' · '+LEAD[e.lead][1]+'</span></button>'+
+      '<ul class="menu" id="leadMenu" role="listbox">'+LEAD.map(function(x,j){return '<li role="option" data-j="'+j+'" aria-selected="'+(j===e.lead)+'"><span>'+x[0]+'</span><span>'+x[1]+'</span></li>';}).join('')+'</ul></div>'+
+      '<button class="btn" id="remBtn" aria-pressed="'+e.bell+'">'+(e.bell?'Reminder on ✓':'Remind me')+'</button></div>'+
+    '<div class="acts"><a class="btn" href="'+e.src.url+'" target="_blank" rel="noopener">Open the county page ↗</a><button class="btn" id="icsBtn">Add to my phone calendar</button></div>';
+  var lb=document.getElementById('leadBtn'),lm=document.getElementById('leadMenu');
+  lb.onclick=function(ev){ev.stopPropagation();var o=lm.classList.toggle('open');lb.setAttribute('aria-expanded',o);};
+  [].slice.call(lm.children).forEach(function(li){li.onclick=function(){e.lead=+li.dataset.j;document.getElementById('leadTxt').textContent=LEAD[e.lead][0]+' · '+LEAD[e.lead][1];
+    [].slice.call(lm.children).forEach(function(o){o.setAttribute('aria-selected',o===li);});lm.classList.remove('open');lb.setAttribute('aria-expanded','false');
+    if(e.bell)toast('Reminder moved',e.title+' — '+LEAD[e.lead][0].toLowerCase()+'.',null);};});
+  document.getElementById('remBtn').onclick=function(){toggleBell(e);};
+  document.getElementById('icsBtn').onclick=function(){toast('Calendar file ready',e.title+' — '+fmt(e)+'. Open it on your phone to add it.',null);};}
+document.addEventListener('click',function(ev){var lm=document.getElementById('leadMenu');if(lm&&!ev.target.closest('.dd')){lm.classList.remove('open');var lb=document.getElementById('leadBtn');if(lb)lb.setAttribute('aria-expanded','false');}});
+function toggleBell(e){e.bell=!e.bell;refreshBells();toast(e.bell?'Reminder set':'Reminder off',e.bell?e.title+' — '+LEAD[e.lead][0].toLowerCase()+', by '+LEAD[e.lead][1].toLowerCase()+'.':e.title+' will not ring.',function(){e.bell=!e.bell;refreshBells();});}
+function refreshBells(){[].slice.call(document.querySelectorAll('.ev')).forEach(function(b){var e=EV.filter(function(x){return x.id===b.dataset.id;})[0];b.classList.toggle('bell',e.bell);});
+  [].slice.call(document.querySelectorAll('.ag')).forEach(function(r){var e=EV.filter(function(x){return x.id===r.dataset.id;})[0];var b=r.querySelector('.rb');b.setAttribute('aria-pressed',e.bell);b.textContent=e.bell?'Reminder on':'Remind me';});
+  var rb=document.getElementById('remBtn');if(rb&&sel){rb.setAttribute('aria-pressed',sel.bell);rb.textContent=sel.bell?'Reminder on ✓':'Remind me';}
+  var n=EV.filter(function(e){return e.bell;}).length;document.getElementById('remN').textContent=n;
+  document.getElementById('remTxt').textContent=n?EV.filter(function(e){return e.bell;}).map(function(e){return fmt(e).split(' ·')[0];}).join(' · '):'Press "Remind me" on a date and it rings on your phone before the day.';}
+
+/* ---------- view tabs ---------- */
+var tO=document.getElementById('tOrbit'),tA=document.getElementById('tAgenda');
+function view(a){tO.setAttribute('aria-selected',!a);tA.setAttribute('aria-selected',a);document.getElementById('vOrbit').hidden=a;document.getElementById('vAgenda').hidden=!a;
+  document.getElementById('vTitle').textContent=a?'Agenda · Dec 27 – Jan 30':'Next 35 days · Dec 27 – Jan 30';}
+tO.onclick=function(){view(false);};tA.onclick=function(){view(true);};
+[tO,tA].forEach(function(t){t.onkeydown=function(e){if(e.key==='ArrowRight'||e.key==='ArrowLeft'){var other=t===tO?tA:tO;other.focus();view(other===tA);}};});
+
+/* ---------- toast ---------- */
+var tEl=document.getElementById('toast'),tT,undoFn=null;
+function toast(k,m,u){document.getElementById('tK').textContent=k;document.getElementById('tMsg').textContent=m;undoFn=u;document.getElementById('tUndo').style.display=u?'':'none';
+  tEl.classList.add('on');clearTimeout(tT);tT=setTimeout(function(){tEl.classList.remove('on');},5200);}
+document.getElementById('tUndo').onclick=function(){if(undoFn)undoFn();undoFn=null;tEl.classList.remove('on');};
+
+/* ---------- add a date ---------- */
+var dr=document.getElementById('drawer'),scrim=document.getElementById('scrim'),lf;
+function openD(){lf=document.activeElement;dr.classList.add('on');scrim.classList.add('on');dr.setAttribute('aria-hidden','false');setTimeout(function(){document.getElementById('aTitle').focus();},60);}
+function closeD(){dr.classList.remove('on');scrim.classList.remove('on');dr.setAttribute('aria-hidden','true');if(lf)lf.focus();}
+document.getElementById('openAdd').onclick=openD;document.getElementById('closeAdd').onclick=closeD;document.getElementById('cancelAdd').onclick=closeD;scrim.onclick=closeD;
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&dr.classList.contains('on'))closeD();});
+document.getElementById('saveAdd').onclick=function(){var d=document.getElementById('aDate').value,k=document.getElementById('aKind').value,t=document.getElementById('aTitle').value.trim(),u=document.getElementById('aUrl').value.trim(),err=[];
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||d<'2026-12-27'||d>'2027-01-30')err.push('Pick a day between today and Jan 30 to see it on this orbit.');
+  if(!t)err.push('Say what it is, e.g. "Cleveland Heights surplus vehicles".');
+  if(u&&!/^https?:\/\//i.test(u))err.push('The link must start with http:// or https://.');
+  if(!err.length&&EV.some(function(e){return e.d===d&&(e.src.url===u||e.title.toLowerCase()===t.toLowerCase());}))err.push('That date is already on the calendar.');
+  document.getElementById('errs').innerHTML=err.map(function(x){return '<li>'+esc(x)+'</li>';}).join('');if(err.length)return;
+  var e={id:'o'+Date.now(),d:d,t:'10:00',k:k,title:t,sub:'Added by you',src:{name:u?u.replace(/^https?:\/\/(www\.)?/,'').split('/')[0]:'Your note — see Sources',url:u||'sources.html'},how:'owner',own:true,bell:false,lead:0};
+  if(!isOn(k)){LANES.filter(function(l){return l.id===k;})[0].on=true;}
+  EV.push(e);closeD();lanesUI();place();agenda();pick(e);
+  toast('Date added',t+' — '+fmt(e).split(' ·')[0]+'.',function(){EV=EV.filter(function(x){return x!==e;});lanesUI();place();agenda();pick(EV[1]);});
+  document.getElementById('aTitle').value='';document.getElementById('aUrl').value='';};
+
+lanesUI();place();agenda();pick(EV[1]);
+})();
+</script>
+</body>
+</html>

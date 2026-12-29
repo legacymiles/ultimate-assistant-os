@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Deal Scout page board</title>
+<meta name="claude:search" content="A full-screen viewer for the ten page mockups of Deal Scout in its white-glass Tower style: property scan, deal dossier, strategies, flip finder, flip sheet, listing analyzer, pipeline, auction calendar, saved searches and sources. Flip between pages, switch phone or desktop width, and fold the menu away.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--ink:#0d1117;--glass:rgba(255,255,255,.82);--line:rgba(13,17,23,.14);--acc:#0a84ff}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#101318;font:15px/1.4 "Inter Tight",system-ui,sans-serif}
+#stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#101318}
+#stage iframe{border:0;width:100%;height:100%;background:#fff;display:block}
+#stage.phone iframe{width:390px;height:min(844px,calc(100% - 32px));border-radius:28px;box-shadow:0 0 0 10px #22262e,0 30px 80px rgba(0,0,0,.5)}
+#bar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:6px;padding:6px;border-radius:16px;background:var(--glass);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);box-shadow:0 10px 40px rgba(0,0,0,.25),inset 0 0 0 1px var(--line);color:var(--ink);max-width:calc(100% - 24px);flex-wrap:wrap;justify-content:center}
+#bar button{font:inherit;color:inherit;background:transparent;border:0;border-radius:11px;min-height:44px;padding:0 14px;cursor:pointer;white-space:nowrap}
+#bar button:hover{background:rgba(13,17,23,.07)}
+#bar button[aria-pressed=true]{background:var(--ink);color:#fff}
+#bar button:focus-visible,#show:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#bar .sep{width:1px;height:26px;background:var(--line)}
+#bar .name{padding:0 10px;font-weight:600;max-width:46ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#show{position:fixed;right:14px;bottom:14px;z-index:5;display:none;font:600 14px "Inter Tight",sans-serif;min-height:44px;padding:0 16px;border-radius:22px;border:0;cursor:pointer;background:var(--glass);color:var(--ink);backdrop-filter:blur(18px);box-shadow:0 8px 30px rgba(0,0,0,.25),inset 0 0 0 1px var(--line)}
+body.hid #bar{display:none}body.hid #show{display:block}
+@media(max-width:700px){#bar .name{display:none}#bar button{padding:0 11px}}
+</style>
+</head>
+<body>
+<div id="stage"><iframe id="view" title="Mockup" src="screens/property-scan.html"></iframe></div>
+<nav id="bar" aria-label="Mockups">
+  <button id="prev" aria-label="Previous mockup">&larr;</button>
+  <span id="lanes"></span>
+  <button id="next" aria-label="Next mockup">&rarr;</button>
+  <span class="sep"></span>
+  <span class="name" id="name"></span>
+  <span class="sep"></span>
+  <button id="desk" aria-pressed="true">Desktop</button>
+  <button id="ph" aria-pressed="false">Phone</button>
+  <button id="open">Open alone</button>
+  <button id="hide">Hide menu</button>
+</nav>
+<button id="show">Menu</button>
+<script>
+{
+const L=[{"id":"property-scan","n":"1 Property: scan a zip"},{"id":"deal-dossier","n":"2 Property: one deal + offer math"},{"id":"strategies","n":"3 Strategies: cheap, safe, capital + playbook"},{"id":"deals-scan","n":"4 Deals: flip finder"},{"id":"deal-flip","n":"5 Deals: one flip sheet"},{"id":"analyzer","n":"6 Paste-a-listing analyzer"},{"id":"pipeline","n":"7 Pipeline to real profit"},{"id":"calendar","n":"8 County auction calendar"},{"id":"watchlist","n":"9 Saved searches that watch"},{"id":"sources","n":"10 Sources: every free site"}];
+const $=i=>document.getElementById(i),view=$('view'),stage=$('stage');
+let cur=0;
+$('lanes').innerHTML=L.map((l,i)=>`<button data-i="${i}" aria-pressed="false" aria-label="${l.n}">${i+1}</button>`).join('');
+function go(i){cur=(i+L.length)%L.length;view.src='screens/'+L[cur].id+'.html';$('name').textContent=L[cur].n;
+ document.querySelectorAll('#lanes button').forEach((b,j)=>b.setAttribute('aria-pressed',j===cur));
+ if(location.hash!=='#'+L[cur].id)history.replaceState(null,'','#'+L[cur].id)}
+function mode(p){stage.classList.toggle('phone',p);$('ph').setAttribute('aria-pressed',p);$('desk').setAttribute('aria-pressed',!p)}
+$('lanes').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(+b.dataset.i)});
+$('prev').onclick=()=>go(cur-1);$('next').onclick=()=>go(cur+1);
+$('desk').onclick=()=>mode(false);$('ph').onclick=()=>mode(true);
+$('open').onclick=()=>{location.href=view.src};
+$('hide').onclick=()=>{document.body.classList.add('hid');$('show').focus()};
+$('show').onclick=()=>{document.body.classList.remove('hid');$('hide').focus()};
+addEventListener('keydown',e=>{if(e.key==='ArrowRight')go(cur+1);if(e.key==='ArrowLeft')go(cur-1);if(e.key==='h')document.body.classList.toggle('hid')});
+const start=L.findIndex(l=>'#'+l.id===location.hash);go(start<0?0:start);
+addEventListener('hashchange',()=>{const k=L.findIndex(l=>'#'+l.id===location.hash);if(k>=0&&k!==cur)go(k)});
+}
+</script>
+</body>
+</html>

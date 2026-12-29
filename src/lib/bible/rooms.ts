@@ -2,10 +2,9 @@
 // The Bible's rooms, named once.
 //
 // This app is several applications behind one front door, the way EA World and
-// Jarvis Audio Studio are (src/lib/ea-world/studios.ts). Build Plans and Funding are built;
-// the other two are declared here with `built: false` and render a panel
-// saying what they will hold. That is deliberate: the owner is filling a
-// building, and he should be able to see its shape.
+// Jarvis Audio Studio are (src/lib/ea-world/studios.ts). All four rooms are built;
+// a room declared with `built: false` renders a panel saying what it will
+// hold, so the owner can see the shape of the building while it fills.
 //
 // Deliberately not inside the shell component. The page is a server component
 // and validates `?studio=` before rendering anything, and a "use client"
@@ -43,10 +42,11 @@ export const ROOMS: RoomDef[] = [
     label: "Deal Scout",
     hint: "what is underpriced near me?",
     blurb:
-      "Marketplace, OfferUp and Craigslist watched for things worth buying to resell — ranked by "
-      + "profit per day of capital, after fees and shipping, with the sold prices it was priced "
-      + "against shown on every row. Specced, not built.",
-    built: false,
+      "Houses and things priced under what they are worth — tax sales, land banks, foreclosures, "
+      + "probate, government surplus and free stuff — and the deals you are working, with the profit "
+      + "already made, the cash tied up and the spread still on paper. Found in Money Agent Studio, "
+      + "read here live.",
+    built: true,
     hue: 168,
   },
   {

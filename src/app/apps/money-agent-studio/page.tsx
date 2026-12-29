@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-const TABS = ["radar", "approve", "pipeline", "agents", "campaigns", "earnings", "bible"] as const;
+const TABS = ["radar", "property", "deals", "approve", "pipeline", "agents", "campaigns", "earnings", "bible"] as const;
 type Tab = (typeof TABS)[number];
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ tab?: string; studio?: string }> }) {

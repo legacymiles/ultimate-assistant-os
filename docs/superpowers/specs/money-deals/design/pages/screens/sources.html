@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deal Scout — Sources · every free site</title>
+<meta name="mockup-label" content="sources">
+<meta name="mockup-reading" content="Every free site Deal Scout searches, as one spectrum band of 182 ticks over a ledger: filter, rate, pause, and watch a search link resolve to your zip before you add it.">
+<!--
+  Scene thesis (cinematic-ui, Tower): the frequency board. Each of the 182 sources is one channel tick on a
+  spectrum band; a tall cyan tick = it opens already searched for your place. Filters dim the band the way a
+  tuner narrows a range. Signature composition: spectrum band over a ruled ledger, filter column at the left.
+  Heavy interaction: the spectrum scrubber (1). Reveals: tick resolve on load, template digits resolving in the drawer.
+  Data: SEED_SOURCES from src/lib/money-deals/sourcesSeed.ts, embedded verbatim (182 rows). fillSearchUrl mirrors sources.ts.
+-->
+<link rel="stylesheet" href="../tokens.css">
+<style>
+.mono{font-size:10.5px}
+.page{position:relative;min-height:100vh;display:grid;gap:12px;padding:14px 18px 16px;
+  grid-template-columns:300px minmax(0,1fr);grid-template-rows:52px auto minmax(0,1fr);
+  grid-template-areas:"top top" "band band" "rail ledger";height:100vh;min-height:860px;max-height:1000px}
+.top{grid-area:top}
+.crumb{font-size:13px;color:var(--ink-2);text-decoration:none;white-space:nowrap}
+.crumb:hover{color:var(--ink)}
+
+/* ===== BAND ===== */
+.band{grid-area:band;display:grid;grid-template-columns:250px minmax(0,1fr) 210px;min-width:0}
+.tally{padding:14px 18px;border-right:1px solid var(--hair-2);display:flex;flex-direction:column;justify-content:center;gap:6px}
+.tally b{font-weight:200;font-size:64px;line-height:.85;letter-spacing:-.04em}
+.tally p{font-size:13px;color:var(--ink-2);line-height:1.4}
+.tally p em{font-style:normal;color:var(--ink);font-weight:500}
+.spec{padding:12px 18px 10px;min-width:0;display:flex;flex-direction:column;gap:8px}
+.spec .hd{display:flex;justify-content:space-between;gap:12px;align-items:baseline;min-width:0}
+.spec .hd .mono{white-space:nowrap}
+#readout{color:var(--ink);overflow:hidden;text-overflow:ellipsis}
+.ticks{position:relative;display:flex;align-items:flex-end;height:70px;gap:0;border-bottom:1px solid var(--hair);cursor:crosshair}
+.ticks .tk{flex:1 1 0;min-width:0;height:100%;display:flex;align-items:flex-end;justify-content:center;position:relative}
+.ticks .tk i{display:block;width:62%;max-width:3px;min-width:1px;height:34%;background:var(--silver-2);transition:height .35s var(--snap),background .25s,opacity .25s}
+.ticks .tk.s i{height:88%;background:var(--cyan)}
+.ticks .tk.a::after{content:"";position:absolute;top:2px;left:50%;width:3px;height:3px;translate:-50% 0;background:var(--ink);opacity:.5}
+.ticks .tk.gap{flex:0 0 6px}
+.ticks .tk.dim i{opacity:.16}
+.ticks .tk.hot i{background:var(--amber)!important;height:100%!important;opacity:1!important}
+.ticks .tk:not(.gap){opacity:0;animation:tk .4s var(--snap) both}
+@keyframes tk{from{opacity:0;transform:scaleY(.2)}to{opacity:1;transform:none}}
+.groups{position:relative;height:24px}
+.groups button{position:absolute;top:0;height:22px;border-top:1px solid var(--ink);font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;color:var(--ink-2);
+  text-transform:uppercase;text-align:left;padding:4px 0 0 0;white-space:nowrap;overflow:hidden;text-overflow:clip}
+.groups button[aria-pressed=true]{color:var(--cyan);border-top-color:var(--cyan)}
+.halves{display:flex;justify-content:space-between}
+.halves span{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;color:var(--silver)}
+.addcol{border-left:1px solid var(--hair-2);padding:14px 16px;display:flex;flex-direction:column;gap:10px;justify-content:center}
+.addcol p{font-size:13px;color:var(--ink-2);line-height:1.4}
+.btn{height:40px;padding:0 14px;font-size:13px;font-weight:500;border:1px solid var(--hair);background:var(--glass-hi);transition:border-color .2s,background .2s;white-space:nowrap}
+.btn:hover{border-color:var(--cyan-line)}
+.btn.pri{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn.pri:hover{background:#0f171d}
+.legend{display:flex;gap:14px;flex-wrap:wrap}
+.legend span{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--ink-2)}
+.legend i{display:inline-block;width:3px;height:14px;background:var(--cyan)}
+.legend i.f{height:6px;background:var(--silver-2)}
+.legend i.p{width:3px;height:3px;background:var(--ink);opacity:.6}
+
+/* ===== RAIL ===== */
+.rail{grid-area:rail;display:flex;flex-direction:column;min-height:0;overflow:auto}
+.grp{padding:12px 16px;border-bottom:1px solid var(--hair-2);display:flex;flex-direction:column;gap:8px}
+.grp>.mono{display:block}
+.tg{display:flex;border:1px solid var(--hair)}
+.tg button{flex:1;font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;padding:9px 6px;color:var(--ink-2);text-transform:uppercase}
+.tg button+button{border-left:1px solid var(--hair)}
+.tg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.dd{position:relative}
+.dd>button{width:100%;height:40px;border:1px solid var(--hair);background:var(--glass-hi);display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-size:13.5px}
+.dd>button::after{content:"";width:7px;height:7px;border-right:1.2px solid var(--ink);border-bottom:1.2px solid var(--ink);rotate:45deg;translate:0 -2px}
+.dd>button[aria-expanded=true]{border-color:var(--cyan-line);box-shadow:0 0 0 3px var(--cyan-soft)}
+.menu{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:30;max-height:360px;overflow:auto;background:rgba(255,255,255,.96);border:1px solid var(--hair);
+  box-shadow:0 18px 40px -18px rgba(40,70,95,.45);backdrop-filter:blur(14px);display:none;list-style:none}
+.menu.open{display:block}
+.menu li{display:flex;justify-content:space-between;gap:10px;padding:9px 12px;font-size:13.5px;cursor:pointer}
+.menu li.h{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;color:var(--silver);cursor:default;padding-top:12px;text-transform:uppercase}
+.menu li[aria-selected=true],.menu li.k:hover,.menu li.kb{background:var(--cyan-soft)}
+.menu li span:last-child{color:var(--silver)}
+.inp{display:flex;align-items:center;border:1px solid var(--hair);background:var(--glass-hi);height:40px}
+.inp:focus-within{border-color:var(--cyan-line);box-shadow:0 0 0 3px var(--cyan-soft)}
+.inp b{font-family:var(--mono);font-weight:400;font-size:10.5px;letter-spacing:.14em;color:var(--silver);padding:0 10px;flex:none;border-right:1px solid var(--hair-2);height:100%;display:flex;align-items:center}
+.inp input{flex:1;min-width:0;border:0;background:none;font:400 14px var(--sans);padding:0 10px;color:var(--ink);outline:none}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13.5px;padding:4px 0;cursor:pointer;text-align:left;width:100%}
+.sw .t{width:34px;height:18px;border:1px solid var(--hair);background:var(--glass-hi);position:relative;flex:none;transition:background .2s}
+.sw .t::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;background:var(--silver);transition:translate .25s var(--snap),background .2s}
+.sw[aria-checked=true] .t{background:var(--cyan-soft);border-color:var(--cyan-line)}
+.sw[aria-checked=true] .t::after{translate:16px 0;background:var(--cyan)}
+.note{font-size:13px;color:var(--ink-2);line-height:1.45}
+.note code{font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;color:var(--cyan)}
+
+/* ===== LEDGER ===== */
+.ledger{grid-area:ledger;display:flex;flex-direction:column;min-height:0;min-width:0}
+.phead .mono b{color:var(--ink);font-weight:400}
+.lsearch{display:flex;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--hair-2)}
+.lsearch .inp{flex:1;min-width:0}
+.colh,.row{display:grid;grid-template-columns:34px minmax(0,2.4fr) minmax(0,1fr) minmax(0,.9fr) 74px minmax(0,1.25fr) 92px 76px;gap:12px;align-items:center;padding:0 14px}
+.colh{height:32px;border-bottom:1px solid var(--hair)}
+.colh span{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;color:var(--silver);text-transform:uppercase;white-space:nowrap}
+.rows{list-style:none;flex:1;min-height:0;overflow:auto}
+.row{min-height:58px;padding-top:8px;padding-bottom:8px;border-bottom:1px solid var(--hair-2);font-size:13.5px;transition:background .2s,opacity .3s}
+.row:hover{background:rgba(255,255,255,.55)}
+.row .no{font-family:var(--mono);font-size:10.5px;color:var(--silver);letter-spacing:.06em}
+.row .nm{min-width:0}
+.row .nm b{font-weight:500;display:flex;align-items:center;gap:8px;min-width:0}
+.row .nm b span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .nm p{font-size:13px;color:var(--ink-2);line-height:1.35;margin-top:2px;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.row:hover .nm p,.row:focus-within .nm p{-webkit-line-clamp:3}
+.tag{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;padding:2px 5px;border:1px solid var(--hair);color:var(--ink-2);flex:none;text-transform:uppercase}
+.tag.own{color:var(--cyan);border-color:var(--cyan-line)}
+.tag.unv{color:var(--amber);border-color:rgba(217,138,28,.45)}
+.row .kd{font-size:13px;color:var(--ink-2);line-height:1.3}
+.row .rc{font-size:13px;color:var(--ink-2);line-height:1.3}
+.row .ac{font-size:13px}
+.row .ac.y{color:var(--ink)}
+.row .ac.n{color:var(--silver)}
+.row .op a{color:var(--cyan);text-decoration:none;font-weight:500;font-size:13px;display:inline-flex;align-items:center;gap:6px;min-width:0;max-width:100%}
+.row .op a span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .op a.fd{color:var(--ink-2);font-weight:400}
+.row .op a:hover span{text-decoration:underline}
+.row .op small{display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;color:var(--silver);margin-top:3px;text-transform:uppercase}
+.row .op .need{color:var(--amber)}
+.stars{display:flex;gap:1px}
+.stars button{width:18px;height:22px;display:grid;place-items:center}
+.stars button svg{width:13px;height:13px}
+.stars button path{fill:none;stroke:var(--silver);stroke-width:1.1}
+.stars button.on path{fill:var(--ink);stroke:var(--ink)}
+.pz{height:30px;padding:0 10px;font-size:13px;border:1px solid var(--hair);background:var(--glass-hi)}
+.pz:hover{border-color:var(--cyan-line)}
+.row.paused{opacity:.42}
+.row.paused .pz{opacity:1;background:var(--ink);color:#fff;border-color:var(--ink)}
+.row.fresh{animation:fresh 1.6s var(--ease)}
+@keyframes fresh{from{background:var(--cyan-soft)}to{background:transparent}}
+.empty{padding:40px 20px;text-align:center;font-size:14px;color:var(--ink-2)}
+.empty .btn{margin-top:12px}
+
+/* ===== DRAWER ===== */
+.scrim{position:fixed;inset:0;background:rgba(31,42,51,.18);opacity:0;pointer-events:none;transition:opacity .3s;z-index:40}
+.scrim.on{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:12px;right:12px;bottom:12px;width:min(470px,calc(100vw - 24px));z-index:50;translate:calc(100% + 30px) 0;transition:translate .45s var(--snap);
+  display:flex;flex-direction:column;background:rgba(255,255,255,.9)}
+.drawer.on{translate:0 0}
+.drawer .body{flex:1;overflow:auto;padding:14px 18px;display:flex;flex-direction:column;gap:14px}
+.drawer label.mono{display:block;margin-bottom:6px}
+.drawer .inp{height:44px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chips button{font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;padding:6px 8px;border:1px dashed var(--cyan-line);color:var(--cyan)}
+.chips button:hover{background:var(--cyan-soft)}
+.resolve{border:1px solid var(--hair);background:rgba(255,255,255,.7);padding:12px}
+.resolve .mono{display:flex;justify-content:space-between}
+.resolve output{display:block;font-size:14px;line-height:1.45;margin-top:6px;word-break:break-all;color:var(--ink)}
+.resolve output mark{background:var(--cyan-soft);color:var(--cyan);font-weight:500;padding:0 1px}
+.resolve output .ph{color:var(--amber)}
+.errs{list-style:none;display:flex;flex-direction:column;gap:4px}
+.errs li{font-size:13px;color:var(--amber);border-left:2px solid var(--amber);padding:3px 8px;background:var(--amber-soft)}
+.drawer .foot{display:flex;gap:8px;padding:12px 18px;border-top:1px solid var(--hair-2)}
+.drawer .foot .btn{flex:1}
+
+/* ===== TOAST ===== */
+.toast{position:fixed;left:50%;bottom:18px;translate:-50% 140%;z-index:60;display:flex;align-items:center;gap:14px;padding:12px 14px 12px 16px;min-width:300px;max-width:calc(100vw - 24px);
+  background:rgba(255,255,255,.95);transition:translate .4s var(--snap)}
+.toast.on{translate:-50% 0}
+.toast p{font-size:13.5px;flex:1}
+.toast .mono{color:var(--cyan);display:block;margin-bottom:2px}
+.toast button{font-size:13px;font-weight:500;color:var(--cyan);padding:6px 8px}
+
+/* ===== RESPONSIVE ===== */
+@media (max-width:1180px){.colh,.row{grid-template-columns:30px minmax(0,2.2fr) minmax(0,1fr) 64px minmax(0,1.2fr) 92px 72px}.colh .c-r,.row .rc{display:none}}
+@media (max-width:980px){
+  .page{height:auto;max-height:none;min-height:0;grid-template-columns:minmax(0,1fr);grid-template-rows:auto;grid-template-areas:"top" "band" "rail" "ledger";padding:10px 12px 18px;gap:10px}
+  .top{flex-wrap:wrap;padding:10px 12px;gap:8px 12px;height:auto}
+  .tabs{margin-left:0;order:3;width:100%;overflow-x:auto;scrollbar-width:none}
+  .tabs a{flex:none;padding:9px 10px;letter-spacing:.1em}
+  .loc{margin-left:0;gap:12px;flex-wrap:wrap;white-space:normal;order:4}
+  .band{grid-template-columns:minmax(0,1fr)}
+  .tally{border-right:0;border-bottom:1px solid var(--hair-2);flex-direction:row;align-items:flex-end;gap:12px}
+  .tally b{font-size:54px}
+  .groups{display:none}
+  .addcol{border-left:0;border-top:1px solid var(--hair-2)}
+  .rail{overflow:visible}
+  .rows{overflow:visible}
+  .colh{display:none}
+  .row{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"nm nm" "kd kd" "op op" "st pz";gap:8px;padding:12px}
+  .row .no{display:none}
+  .row .nm{grid-area:nm}.row .nm p{-webkit-line-clamp:3}
+  .row .kd{grid-area:kd}
+  .row .rc,.row .ac{display:none}
+  .row .op{grid-area:op}
+  .row .stars{grid-area:st}
+  .row .pz{grid-area:pz;height:36px}
+  .stars button{width:26px;height:32px}
+  .lsearch{flex-wrap:wrap}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .ticks .tk:not(.gap){opacity:1}
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="top glass brk">
+    <a class="crumb" href="../index.html">‹ Money Agent Studio</a>
+    <div class="mark">
+      <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="9.5" fill="none" stroke="#1f2a33" stroke-width="1"/><circle cx="11" cy="11" r="4" fill="none" stroke="#0a9fc2" stroke-width="1.2"/><path d="M11 0v5M11 17v5M0 11h5M17 11h5" stroke="#1f2a33" stroke-width="1"/></svg>
+      <b>DEAL SCOUT</b>
+    </div>
+    <nav class="tabs" aria-label="Deal Scout" data-component="tabs">
+      <a href="property-scan.html">Property</a>
+      <a href="deals-scan.html">Deals</a>
+      <a href="pipeline.html">Pipeline</a>
+      <a href="calendar.html">Calendar</a>
+      <a href="sources.html" aria-current="page">Sources</a>
+    </nav>
+    <div class="loc">
+      <div><div class="k">Zip</div><div class="v">44105</div></div>
+      <div><div class="k">Area</div><div class="v">Cleveland · Cuyahoga County, OH</div></div>
+    </div>
+  </header>
+
+  <!-- BAND: tally + spectrum + add -->
+  <section class="band glass brk" aria-label="All sources at a glance">
+    <div class="tally">
+      <b id="tTotal">182</b>
+      <p><em>free sources</em> searched<br><em>100</em> property · <em>82</em> deals<br><em>44</em> open already searched for your place</p>
+    </div>
+    <div class="spec">
+      <div class="hd"><span class="mono">Spectrum · one tick per source</span><span class="mono" id="readout">Point at a tick · click a range to filter</span></div>
+      <div class="ticks" id="ticks" data-standout="spectrum" role="img" aria-label="182 sources as ticks, grouped by kind. Tall cyan ticks open already searched for your zip."></div>
+      <div class="groups" id="groups"></div>
+      <div class="halves"><span>Property · 100</span><span class="legend"><span><i></i>Searched by zip / place</span><span><i class="f"></i>Front door</span><span><i class="p"></i>Has a data feed</span></span><span>Deals · 82</span></div>
+    </div>
+    <div class="addcol">
+      <p>Know a better site? Add it with a search link and it is searched for every zip from now on.</p>
+      <button class="btn pri" id="openAdd">+ Add a source</button>
+    </div>
+  </section>
+
+  <!-- RAIL: filters -->
+  <aside class="rail glass brk" aria-label="Filter sources">
+    <div class="phead"><h2><i>01</i>Filter</h2><button class="mono" id="reset" style="color:var(--cyan)">Reset</button></div>
+    <div class="grp">
+      <span class="mono">Which app</span>
+      <div class="tg" role="group" aria-label="Which app" data-component="toggle-group" id="appTg">
+        <button aria-pressed="true" data-app="all">All</button>
+        <button aria-pressed="false" data-app="p">Property</button>
+        <button aria-pressed="false" data-app="d">Deals</button>
+      </div>
+    </div>
+    <div class="grp">
+      <span class="mono" id="catLbl">Kind of source</span>
+      <div class="dd" data-component="dropdown">
+        <button id="catBtn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="catLbl catBtn"><span id="catTxt">Every kind · 182</span></button>
+        <ul class="menu" id="catMenu" role="listbox" aria-label="Kind of source"></ul>
+      </div>
+    </div>
+    <div class="grp">
+      <span class="mono">Search links fill in with</span>
+      <div class="inp"><b>ZIP</b><input id="zipIn" value="44105" inputmode="numeric" aria-label="Zip for search links"></div>
+      <div class="inp"><b>LOOK FOR</b><input id="qIn" placeholder="e.g. trailer" aria-label="Word to search for on deal sites"></div>
+      <p class="note">Cleveland · OH · Cuyahoga fill <code>{city}</code> <code>{state}</code> <code>{county}</code>. A link that needs a word you have not typed opens the front door instead — never a link with <code>{q}</code> left in it.</p>
+    </div>
+    <div class="grp">
+      <button class="sw" role="switch" aria-checked="false" id="swSearch"><span>Only ones searched by zip</span><span class="t"></span></button>
+      <button class="sw" role="switch" aria-checked="false" id="swAcct"><span>No account needed</span><span class="t"></span></button>
+      <button class="sw" role="switch" aria-checked="true" id="swPaused"><span>Show paused</span><span class="t"></span></button>
+    </div>
+    <div class="grp">
+      <span class="mono">Where it came from</span>
+      <div class="tg" role="group" aria-label="Where it came from" data-component="toggle-group" id="orgTg">
+        <button aria-pressed="true" data-org="all">All</button>
+        <button aria-pressed="false" data-org="seed">Researched</button>
+        <button aria-pressed="false" data-org="owner">Yours</button>
+      </div>
+      <p class="note">Researched = the 182 found and fetched on 2026-12-27. Your edits and ratings survive a re-seed.</p>
+    </div>
+  </aside>
+
+  <!-- LEDGER -->
+  <section class="ledger glass brk" aria-label="Source ledger">
+    <div class="phead"><h2><i>02</i>Ledger</h2><span class="mono" id="showing" aria-live="polite">Showing <b>182</b> of 182</span></div>
+    <div class="lsearch">
+      <div class="inp"><b>FIND</b><input id="find" placeholder="Name, site or what it gives — e.g. land bank, gsa, pallets" aria-label="Find a source"></div>
+    </div>
+    <div class="colh" aria-hidden="true"><span>#</span><span>Source · what it gives</span><span>Kind</span><span class="c-r">Reach</span><span>Account</span><span>Opens</span><span>Your rating</span><span></span></div>
+    <ul class="rows" id="rows"></ul>
+  </section>
+</div>
+
+<!-- ADD DRAWER -->
+<div class="scrim" id="scrim"></div>
+<aside class="drawer glass brk" id="drawer" role="dialog" aria-modal="true" aria-labelledby="dTitle" data-component="vaul-drawer" aria-hidden="true">
+  <div class="phead"><h2 id="dTitle"><i>+</i>Add a source</h2><button class="btn" id="closeAdd" style="height:32px">Close</button></div>
+  <div class="body">
+    <div><span class="mono">For which app</span>
+      <div class="tg" role="group" aria-label="For which app" data-component="toggle-group" id="nApp" style="margin-top:6px">
+        <button aria-pressed="true" data-app="p">Property</button><button aria-pressed="false" data-app="d">Deals</button>
+      </div></div>
+    <div><label class="mono" for="nName">Name</label><div class="inp"><input id="nName" placeholder="e.g. Cleveland city surplus auctions"></div></div>
+    <div><label class="mono" for="nUrl">Address (front door)</label><div class="inp"><input id="nUrl" placeholder="https://" inputmode="url"></div></div>
+    <div><label class="mono" for="nTpl">Search link (optional)</label><div class="inp"><input id="nTpl" value="https://cuyahoga.sheriffsaleauction.ohio.gov" placeholder="https://site.com/search?zip={zip}"></div>
+      <div class="chips" aria-label="Insert a placeholder">
+        <button data-ph="{zip}">{zip}</button><button data-ph="{q}">{q}</button><button data-ph="{city}">{city}</button><button data-ph="{state}">{state}</button><button data-ph="{stateName}">{stateName}</button><button data-ph="{county}">{county}</button>
+      </div></div>
+    <div class="resolve" aria-live="polite"><span class="mono"><span>Opens for 44105</span><span id="rState">—</span></span><output id="rOut"></output></div>
+    <ul class="errs" id="errs"></ul>
+  </div>
+  <div class="foot"><button class="btn" id="cancelAdd">Cancel</button><button class="btn pri" id="saveAdd">Save source</button></div>
+</aside>
+
+<div class="toast glass brk" id="toast" role="status" data-component="sonner"><p><span class="mono" id="tK">Saved</span><span id="tMsg"></span></p><button id="tUndo">Undo</button></div>
+
+<script>
+(function(){
+var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* SEED_SOURCES from src/lib/money-deals/sourcesSeed.ts — [id, app, name, url, category, scope, reach, searchUrl, needsAccount, api, why, unverified] */
+var SEED=[["p-bid4assets","p","Bid4Assets","https://www.bid4assets.com","tax-deed","county","by state / county","",1,0,"County tax-defaulted property and tax deed auctions nationwide (CA, PA, WA, NV, OR...), often with low opening bids; browse free, register to bid.",0],["p-realauction-realtaxdeed-florida-tax-deed","p","RealAuction RealTaxDeed (Florida tax deeds)","https://www.realauction.com","tax-deed","county","by county","https://{county}.realtaxdeed.com",0,0,"Each participating Florida county runs its tax deed auction calendar here; opening bid is often just the back taxes + costs.",0],["p-realauction-realtaxlien-arizona","p","RealAuction RealTaxLien - Arizona","https://maricopa.arizonataxsale.com","tax-lien","county","by county","https://{county}.arizonataxsale.com",0,0,"Arizona county tax lien sales (Maricopa, Pima...). Liens earn interest set by bidding down.",0],["p-realauction-realtaxlien-colorado","p","RealAuction RealTaxLien - Colorado","https://denver.coloradotaxsale.com","tax-lien","county","by county","https://{county}.coloradotaxsale.com",0,0,"Colorado county tax lien sales with premium bidding; lien lists published before the sale.",0],["p-govease","p","GovEase","https://www.govease.com","tax-lien","county","by state / county","",1,0,"Online tax lien and tax deed auctions for counties in AL, TN, MS, LA, CO and others; property lists public before sale.",0],["p-civicsource","p","CivicSource","https://corporate.civicsource.com","tax-lien","state","by state (Louisiana)","",1,0,"Louisiana tax sales and adjudicated (city-held, tax-forfeited) property auctions, e.g. New Orleans, Baton Rouge.",0],["p-lienhub-florida-tax-certificates","p","LienHub (Florida tax certificates)","https://lienhub.com","tax-lien","county","by county (Florida)","",1,0,"Florida county tax certificate sales run by Grant Street Group; certificates bid down from 18%.",0],["p-linebarger-tax-sales-map","p","Linebarger Tax Sales map","https://taxsales.lgbs.com/map","tax-deed","county","by state / county","",0,0,"Map and list of upcoming tax foreclosure sales handled by Linebarger (mostly Texas, also other states); minimum bids shown.",0],["p-perdue-brandon-tax-sales","p","Perdue Brandon Tax Sales","https://www.pbfcm.com/taxsale.html","tax-deed","county","by county (Texas)","",0,0,"Texas county tax sale lists (PDF) plus a separate tax RESALE list of struck-off properties, often below market.",0],["p-mvba-tax-sales","p","MVBA Tax Sales","https://www.mvbalaw.com/tax-sales/","tax-deed","county","by county (Texas)","",0,0,"Monthly Texas sheriff/constable tax sale lists from a major delinquent tax law firm.",0],["p-tax-sale-info-michigan-public-land-aucti","p","Tax-Sale.info (Michigan public land auctions)","https://www.tax-sale.info","tax-deed","county","by county (Michigan)","",1,0,"Michigan county tax-foreclosed property auctions; many lots start at the back taxes.",0],["p-sri-services","p","SRI Services","https://sriservices.com","tax-lien","county","by county (IN and others)","",1,0,"Runs Indiana and other county tax sales and commissioner certificate sales; lists posted ahead of sale.",0],["p-cook-county-treasurer-annual-tax-sale","p","Cook County Treasurer - Annual Tax Sale","https://www.cookcountytreasurer.com","tax-lien","county","by county (Cook, IL)","",0,0,"Delinquent tax list and annual/scavenger sale info for Chicago-area parcels.",0],["p-bid4assets-sheriff-sales-county-list","p","Bid4Assets Sheriff Sales county list","https://www.bid4assets.com/sheriffsales","sheriff-sale","county","by county","",1,0,"Index of sheriff sales Bid4Assets runs (e.g. Philadelphia, other PA/MD counties).",0],["p-bid4assets-philadelphia-sheriff-sales","p","Bid4Assets Philadelphia Sheriff Sales","https://www.bid4assets.com/philadelphia","sheriff-sale","county","by county (Philadelphia)","",1,0,"Monthly Philadelphia tax and mortgage foreclosure sheriff sales, frequent deep discounts.",0],["p-realforeclose-florida-clerk-foreclosure-","p","RealForeclose (Florida clerk foreclosure sales)","https://miamidade.realforeclose.com","sheriff-sale","county","by county","https://{county}.realforeclose.com",0,0,"Florida clerk of court mortgage foreclosure auctions, judgment amounts visible before the sale.",0],["p-ohio-sheriff-sale-auction","p","Ohio Sheriff Sale Auction","https://cuyahoga.sheriffsaleauction.ohio.gov","sheriff-sale","county","by county (Ohio)","https://{county}.sheriffsaleauction.ohio.gov",0,0,"Ohio county sheriff foreclosure sales online, appraised value and 2/3 minimum shown.",0],["p-civilview-sales-web-nj-sheriff-sales","p","CivilView Sales Web (NJ sheriff sales)","https://salesweb.civilview.com","sheriff-sale","county","by county (New Jersey, some others)","",0,0,"Lists upcoming sheriff sales for NJ counties with upset price, judgment and adjournments - free, no login.",0],["p-realauction-client-directory","p","RealAuction client directory","https://www.realauction.com","sheriff-sale","national","national (finder)","",0,0,"Find which counties run tax deed / lien / foreclosure auctions on RealAuction and their subdomain.",0],["p-center-for-community-progress-national-l","p","Center for Community Progress - National Land Bank Map","https://communityprogress.org/resources/land-banks/national-land-bank-map/","land-bank","national","national (finder)","",0,0,"Directory of 300+ US land banks - start here to find the land bank for any county.",0],["p-landbanksearch-com","p","LandBankSearch.com","https://www.landbanksearch.com","land-bank","city","by city / land bank","",0,0,"Free aggregator of land bank inventories (claims 59,000+ homes and lots).",0],["p-detroit-land-bank-authority-building-det","p","Detroit Land Bank Authority (Building Detroit)","https://buildingdetroit.org","land-bank","city","by city (Detroit)","",0,0,"Auctions and Own-It-Now sales of Detroit homes and side lots, often a few thousand dollars.",0],["p-cuyahoga-land-bank","p","Cuyahoga Land Bank","https://cuyahogalandbank.org","land-bank","county","by county (Cleveland)","",0,0,"Renovation-required homes and lots in Cuyahoga County at low prices.",0],["p-cook-county-land-bank-authority","p","Cook County Land Bank Authority","https://cookcountylandbank.org","land-bank","county","by county (Chicago area)","",0,0,"Vacant homes and lots sold to buyers who rehab them.",0],["p-genesee-county-land-bank","p","Genesee County Land Bank","https://www.thelandbank.org","land-bank","county","by county (Flint, MI)","",0,0,"Houses and lots for sale in Flint/Genesee County, many priced low.",0],["p-lucas-county-land-bank","p","Lucas County Land Bank","https://lucascountylandbank.org","land-bank","county","by county (Toledo)","",0,0,"Toledo-area homes and lots from tax foreclosure.",0],["p-philadelphia-land-bank","p","Philadelphia Land Bank","https://phillylandbank.org","land-bank","city","by city (Philadelphia)","",0,0,"City-held vacant lots and buildings; side-yard and development dispositions.",0],["p-pittsburgh-land-bank","p","Pittsburgh Land Bank","https://pghlandbank.org","land-bank","city","by city (Pittsburgh)","",0,0,"Pittsburgh land bank inventory incl. a residential rehab for-sale pilot.",0],["p-kansas-city-land-bank-open-data","p","Kansas City Land Bank - open data","https://data.kcmo.org/Neighborhoods/Land-Bank-Owned-Properties-by-Neighborhood/ansk-n3st","land-bank","city","by city (Kansas City, MO)","",0,1,"Land bank owned parcels as an open Socrata dataset. NOTE: the old kcmolandbank.org domain now serves an unrelated site - do not link it.",0],["p-milwaukee-city-real-estate","p","Milwaukee City Real Estate","https://city.milwaukee.gov/dcd/city-real-estate","land-bank","city","by city (Milwaukee)","",0,0,"City-owned tax-foreclosed homes and lots for sale, many under $20k.",0],["p-illinois-statewide-public-notices","p","Illinois statewide public notices","https://www.publicnoticeillinois.com","pre-foreclosure","county","by state (Illinois), keyword + county","",0,0,"Newspaper legal notices: notices of trustee/sheriff/foreclosure sale, lis pendens, and probate \"notice to creditors\" - the free raw feed for pre-foreclosure and probate leads.",0],["p-ohio-statewide-public-notices","p","Ohio statewide public notices","https://www.publicnoticesohio.com","pre-foreclosure","county","by state (Ohio), keyword + county","",0,0,"Newspaper legal notices: notices of trustee/sheriff/foreclosure sale, lis pendens, and probate \"notice to creditors\" - the free raw feed for pre-foreclosure and probate leads.",0],["p-texas-statewide-public-notices","p","Texas statewide public notices","https://www.texaspublicnotices.com","pre-foreclosure","county","by state (Texas), keyword + county","",0,0,"Newspaper legal notices: notices of trustee/sheriff/foreclosure sale, lis pendens, and probate \"notice to creditors\" - the free raw feed for pre-foreclosure and probate leads.",0],["p-pennsylvania-statewide-public-notices","p","Pennsylvania statewide public notices","https://www.publicnoticepa.com","pre-foreclosure","county","by state (Pennsylvania), keyword + county","",0,0,"Newspaper legal notices: notices of trustee/sheriff/foreclosure sale, lis pendens, and probate \"notice to creditors\" - the free raw feed for pre-foreclosure and probate leads.",0],["p-georgia-statewide-public-notices","p","Georgia statewide public notices","https://www.georgiapublicnotice.com","pre-foreclosure","county","by state (Georgia), keyword + county","",0,0,"Newspaper legal notices: notices of trustee/sheriff/foreclosure sale, lis pendens, and probate \"notice to creditors\" - the free raw feed for pre-foreclosure and probate leads.",0],["p-minnesota-statewide-public-notices","p","Minnesota statewide public notices","https://www.mnpublicnotice.com","pre-foreclosure","county","by state (Minnesota), keyword + county","",0,0,"Newspaper legal notices: notices of trustee/sheriff/foreclosure sale, lis pendens, and probate \"notice to creditors\" - the free raw feed for pre-foreclosure and probate leads.",0],["p-new-jersey-statewide-public-notices","p","New Jersey statewide public notices","https://www.njpublicnotices.com","pre-foreclosure","county","by state (New Jersey), keyword + county","",0,0,"Newspaper legal notices: notices of trustee/sheriff/foreclosure sale, lis pendens, and probate \"notice to creditors\" - the free raw feed for pre-foreclosure and probate leads.",0],["p-colorado-statewide-public-notices","p","Colorado statewide public notices","https://www.publicnoticecolorado.com","pre-foreclosure","county","by state (Colorado), keyword + county","",0,0,"Newspaper legal notices: notices of trustee/sheriff/foreclosure sale, lis pendens, and probate \"notice to creditors\" - the free raw feed for pre-foreclosure and probate leads.",0],["p-california-statewide-public-notices","p","California statewide public notices","https://www.capublicnotice.com","pre-foreclosure","county","by state (California), keyword + county","",0,0,"Newspaper legal notices: notices of trustee/sheriff/foreclosure sale, lis pendens, and probate \"notice to creditors\" - the free raw feed for pre-foreclosure and probate leads.",0],["p-michigan-statewide-public-notices","p","Michigan statewide public notices","https://www.mipublicnotices.com","pre-foreclosure","county","by state (Michigan), keyword + county","",0,0,"Newspaper legal notices: notices of trustee/sheriff/foreclosure sale, lis pendens, and probate \"notice to creditors\" - the free raw feed for pre-foreclosure and probate leads.",0],["p-wisconsin-statewide-public-notices","p","Wisconsin statewide public notices","https://www.wisconsinpublicnotice.org","pre-foreclosure","county","by state (Wisconsin), keyword + county","",0,0,"Newspaper legal notices: notices of trustee/sheriff/foreclosure sale, lis pendens, and probate \"notice to creditors\" - the free raw feed for pre-foreclosure and probate leads.",0],["p-florida-statewide-public-notices","p","Florida statewide public notices","https://floridapublicnotices.com","pre-foreclosure","county","by state (Florida), keyword + county","",0,0,"Newspaper legal notices: notices of trustee/sheriff/foreclosure sale, lis pendens, and probate \"notice to creditors\" - the free raw feed for pre-foreclosure and probate leads.",0],["p-new-york-statewide-public-notices","p","New York statewide public notices","https://www.nypublicnotices.com","pre-foreclosure","county","by state (New York), keyword + county","",0,0,"Newspaper legal notices: notices of trustee/sheriff/foreclosure sale, lis pendens, and probate \"notice to creditors\" - the free raw feed for pre-foreclosure and probate leads.",0],["p-publicnoticeads-com","p","PublicNoticeAds.com","https://www.publicnoticeads.com","pre-foreclosure","state","by state","",0,0,"Multi-state legal notice search used by several press associations.",1],["p-county-probate-court-clerk-records-patte","p","County probate court / clerk records (pattern)","https://www.google.com/search?q={county}+county+probate+court+case+search","probate","county","by county","",0,0,"No free national probate feed exists; each county clerk/probate court has a case search. Pair with the statewide notice sites above (notice to creditors).",1],["p-county-recorder-lis-pendens-notice-of-de","p","County recorder lis pendens / notice of default (pattern)","https://www.google.com/search?q={county}+county+recorder+official+records+search","pre-foreclosure","county","by county","",0,0,"Lis pendens (judicial states) and notices of default/trustee sale (non-judicial: CA, TX, AZ, GA...) are recorded at the county recorder - search by document type and date.",1],["p-hud-home-store","p","HUD Home Store","https://www.hudhomestore.gov","gov-owned","zip","by state / city / zip","https://www.hudhomestore.gov/searchresult?citystate={state}",0,0,"FHA-foreclosed homes; owner-occupant priority period, $100-down programs, frequent price cuts.",0],["p-fannie-mae-homepath","p","Fannie Mae HomePath","https://homepath.fanniemae.com","gov-owned","zip","by city / state / zip","",0,0,"Fannie Mae REO homes; first-look period for owner occupants, then investors.",0],["p-freddie-mac-homesteps","p","Freddie Mac HomeSteps","https://www.homesteps.com","gov-owned","city","by state / city","",0,0,"Freddie Mac REO homes for sale.",0],["p-vrm-mortgage-services-va-reo","p","VRM Mortgage Services (VA REO)","https://www.vrmco.com","gov-owned","state","by state","",0,0,"Sells VA-acquired foreclosed homes; listings and online auctions open to all buyers.",0],["p-usda-rd-fsa-resale-properties","p","USDA RD/FSA Resale Properties","https://properties.sc.egov.usda.gov/resales/public/home","gov-owned","state","by state","",0,0,"USDA Rural Development and Farm Service Agency foreclosed homes and farms, often rural and cheap.",0],["p-gsa-real-estate-sales","p","GSA Real Estate Sales","https://realestatesales.gov","gov-owned","state","by state","",1,0,"Federal surplus real property auctions - land, buildings, houses, former federal sites.",0],["p-treasury-seized-real-property-auctions","p","Treasury Seized Real Property Auctions","https://www.treasury.gov/auctions/treasury/rp/","gov-owned","national","national","",0,0,"Real estate forfeited to Treasury agencies (IRS-CI, CBP, Secret Service), sold via CWS.",0],["p-cws-marketing-finance-treasury-contracto","p","CWS Marketing & Finance (Treasury contractor)","https://cwsmarketing.com/auctions/","gov-owned","national","national","",1,0,"Runs Treasury seized real estate and general property auctions.",1],["p-irs-auctions","p","IRS Auctions","https://www.irsauctions.gov","gov-owned","national","national","",0,0,"IRS-seized real estate and personal property sold for unpaid federal taxes.",0],["p-us-marshals-asset-forfeiture","p","US Marshals Asset Forfeiture","https://www.usmarshals.gov/what-we-do/asset-forfeiture","gov-owned","national","national","",0,0,"Explains and links USMS forfeited real estate sales (run via contractors like Bid4Assets).",0],["p-auction-com","p","Auction.com","https://www.auction.com","auction","zip","by state / city / zip","",1,0,"Largest US foreclosure and bank-owned auction site; trustee sales and REO with low starting bids.",0],["p-xome","p","Xome","https://www.xome.com","auction","zip","by state / city / zip","",1,0,"Foreclosure and REO auctions from servicers.",0],["p-hubzu","p","Hubzu","https://www.hubzu.com","auction","city","by state / city","",1,0,"Online REO and short-sale auctions.",0],["p-realtybid","p","RealtyBid","https://www.realtybid.com","auction","state","by state","",1,0,"Bank-owned and HUD-adjacent online auctions.",0],["p-servicelink-auction-formerly-hudson-mars","p","ServiceLink Auction (formerly Hudson & Marshall)","https://www.servicelinkauction.com","auction","state","by state","",1,0,"REO auctions; hudsonandmarshall.com now redirects here.",0],["p-williams-williams","p","Williams & Williams","https://www.williamsauction.com","auction","state","by state","",1,0,"Residential, land and commercial auctions incl. bank-owned and absolute auctions.",0],["p-tranzon","p","Tranzon","https://www.tranzon.com","auction","state","by state","",1,0,"Network of auction firms selling residential, commercial and land.",0],["p-ten-x-commercial","p","Ten-X (commercial)","https://www.ten-x.com","auction","national","national","",1,0,"Commercial real estate online auctions, incl. distressed assets.",0],["p-crexi-commercial","p","Crexi (commercial)","https://www.crexi.com","auction","city","by city / state","",1,0,"Commercial listings and auctions; free browse.",0],["p-zillow-for-sale","p","Zillow (for sale)","https://www.zillow.com","motivated-seller","zip","by zip / city","https://www.zillow.com/homes/for_sale/{zip}_rb/",0,0,"Filter by days on market and price cuts, foreclosures, auctions; \"price cut\" badges flag motivated sellers.",0],["p-redfin","p","Redfin","https://www.redfin.com","motivated-seller","zip","by zip / city","https://www.redfin.com/zipcode/{zip}",0,0,"Listings with price-drop history and days on market.",0],["p-realtor-com","p","Realtor.com","https://www.realtor.com","motivated-seller","zip","by zip / city","https://www.realtor.com/realestateandhomes-search/{zip}",0,0,"MLS-fed listings, freshest status.",0],["p-realtor-com-price-reduced","p","Realtor.com price reduced","https://www.realtor.com","motivated-seller","zip","by zip","https://www.realtor.com/realestateandhomes-search/{zip}/show-price-reduced",0,0,"Only listings that cut price - the clearest motivated-seller signal.",1],["p-fsbo-com","p","FSBO.com","https://fsbo.com","motivated-seller","zip","by state / city / zip","",0,0,"For-sale-by-owner homes - direct negotiation, no agent.",0],["p-forsalebyowner-com","p","ForSaleByOwner.com","https://www.forsalebyowner.com","motivated-seller","zip","by state / city / zip","",0,0,"FSBO listings.",0],["p-craigslist-real-estate-by-owner","p","Craigslist real estate by owner","https://www.craigslist.org","motivated-seller","city","by city (+postal radius)","https://{city}.craigslist.org/search/reo",0,0,"Owner-posted houses/land; often unlisted elsewhere. (redirects to www.craigslist.org/search/area/{city}?cat=rea&purveyor=owner)",0],["p-facebook-marketplace-property-for-sale","p","Facebook Marketplace - property for sale","https://www.facebook.com/marketplace/","motivated-seller","city","by city","https://www.facebook.com/marketplace/{city}/propertyforsale",1,0,"Owner and wholesaler listings; many below market.",1],["p-trulia","p","Trulia","https://www.trulia.com","motivated-seller","zip","by city / zip","",0,0,"Zillow-owned listings with neighborhood crime/commute layers.",0],["p-homes-com","p","Homes.com","https://www.homes.com","motivated-seller","zip","by city / zip","",0,0,"MLS listings (CoStar).",0],["p-landwatch","p","LandWatch","https://www.landwatch.com","motivated-seller","county","by state / county","https://www.landwatch.com/{stateName}-land-for-sale",0,0,"Rural land, farms, owner-financed lots.",0],["p-land-com","p","Land.com","https://www.land.com","motivated-seller","city","by state / city","",0,0,"Land listings network.",0],["p-propwire","p","Propwire","https://propwire.com","motivated-seller","zip","by zip / county","",1,0,"Free (with account) property data: pre-foreclosure, absentee owner, high equity, vacant filters + owner info.",0],["p-regrid","p","Regrid","https://app.regrid.com","data","national","national parcels","",1,0,"Parcel boundaries and owner names on a map; free account has limited lookups.",0],["p-zillow-recently-sold","p","Zillow recently sold","https://www.zillow.com","comps","zip","by zip","https://www.zillow.com/homes/recently_sold/{zip}_rb/",0,0,"Sold prices for ARV / flip comps.",0],["p-redfin-sold-last-3-months","p","Redfin sold (last 3 months)","https://www.redfin.com","comps","zip","by zip","https://www.redfin.com/zipcode/{zip}/filter/include=sold-3mo",0,0,"Recent sold comps with photos - shows renovated vs original condition.",0],["p-realtor-com-recently-sold","p","Realtor.com recently sold","https://www.realtor.com","comps","zip","by zip","https://www.realtor.com/realestateandhomes-search/{zip}/show-recently-sold",0,0,"Sold comps.",1],["p-hud-fair-market-rent-api","p","HUD Fair Market Rent API","https://www.huduser.gov/portal/dataset/fmr-api.html","rent-data","zip","by county / metro / zip (SAFMR)","",1,1,"Official FMR by bedroom count - the rent Section 8 pays; core of cashflow math.",0],["p-hud-small-area-fmr-zip-level","p","HUD Small Area FMR (zip-level)","https://www.huduser.gov/portal/datasets/fmr/smallarea/index.html","rent-data","zip","by zip","",0,1,"Zip-code level FMRs - better than metro FMR for picking neighborhoods.",0],["p-hud-usps-zip-crosswalk-api","p","HUD-USPS ZIP Crosswalk API","https://www.huduser.gov/portal/dataset/uspszip-api.html","data","zip","by zip","",1,1,"Turns a zip into county/tract so county tax lists and FMRs can be joined to a user zip.",0],["p-hud-income-limits","p","HUD Income Limits","https://www.huduser.gov/portal/datasets/il.html","rent-data","city","by county / metro","",0,1,"Area median income - tenant pool and affordability context.",0],["p-census-acs-api-rents-home-values","p","Census ACS API (rents, home values)","https://www.census.gov/data/developers/guidance/api-user-guide.html","rent-data","zip","by zip (ZCTA) / county / tract","",1,1,"Median gross rent (B25064) and median home value (B25077) per zip - rent-to-price ratio.",0],["p-census-geocoder","p","Census Geocoder","https://geocoding.geo.census.gov","data","city","by address","https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?address={q}&benchmark=Public_AR_Current&format=json",0,1,"Address to lat/lng and census tract, free, no key.",0],["p-zillow-research-zori-rents","p","Zillow Research - ZORI rents","https://www.zillow.com/research/data/","rent-data","zip","by zip / metro","",0,1,"Observed market rent index per zip, monthly.",0],["p-zillow-research-zhvi-home-values","p","Zillow Research - ZHVI home values","https://www.zillow.com/research/data/","comps","zip","by zip / metro","",0,1,"Typical home value per zip - pair with ZORI for rent-to-value.",0],["p-redfin-data-center","p","Redfin Data Center","https://www.redfin.com/news/data-center/","comps","zip","by zip / city / metro","",0,1,"Median sale price, days on market, price drops %, sale-to-list per zip.",1],["p-realtor-com-research-data","p","Realtor.com Research Data","https://www.realtor.com/research/data/","comps","zip","by zip / county / metro","",0,1,"Inventory, price reductions share, days on market per zip - flags buyer markets.",0],["p-fhfa-house-price-index","p","FHFA House Price Index","https://www.fhfa.gov/data/hpi","comps","zip","by zip5 / county / metro / state","",0,1,"Long-run appreciation by zip - safer markets appreciate steadily.",0],["p-fema-national-flood-hazard-layer-arcgis","p","FEMA National Flood Hazard Layer (ArcGIS)","https://hazards.fema.gov/arcgis/rest/services/public/NFHL/MapServer/28","data","city","by point (lat/lng)","",0,1,"Flood zone of a property - insurance cost and risk (\"safer\").",0],["p-fema-flood-map-service-center","p","FEMA Flood Map Service Center","https://msc.fema.gov/portal/home","data","city","by address","",0,0,"Official flood maps by address.",0],["p-openfema-api","p","OpenFEMA API","https://www.fema.gov/about/openfema/api","data","county","by state / county","",0,1,"Disaster history per county - a risk input.",0],["p-fbi-crime-data-explorer","p","FBI Crime Data Explorer","https://cde.ucr.cjis.gov/","data","state","by agency / state","",1,1,"Crime rates by agency - the \"safer\" axis.",1],["p-arcgis-hub-search-county-open-data","p","ArcGIS Hub search (county open data)","https://hub.arcgis.com/search?q=tax%20delinquent","data","national","national (finder)","https://hub.arcgis.com/search?q={q}",0,1,"Finds county parcel, tax-delinquent, code-violation and vacant-property layers. Search \"{county} tax delinquent\" or \"{county} parcels\".",0],["p-arcgis-online-search-rest-api","p","ArcGIS Online search REST API","https://www.arcgis.com/sharing/rest/search?q=tax%20delinquent&f=json","data","national","national (finder)","https://www.arcgis.com/sharing/rest/search?q={q}&f=json",0,1,"Machine search for public layers: \"tax delinquent\" returned 1,103 items; each item has a FeatureServer URL you can /query.",0],["p-socrata-discovery-api","p","Socrata Discovery API","https://api.us.socrata.com/api/catalog/v1?q=tax%20delinquent","data","national","national (finder)","https://api.us.socrata.com/api/catalog/v1?q={q}",0,1,"Searches every city/county Socrata portal (Cook County, Detroit, KC...) for tax-sale, vacant, code-violation datasets.",0],["d-craigslist-free-stuff","d","Craigslist free stuff","https://www.craigslist.org","free","zip","by city + zip radius","https://{city}.craigslist.org/search/zip?postal={zip}&search_distance=25",0,0,"Curb alerts and move-out giveaways; first to show up wins.",0],["d-craigslist-for-sale-all","d","Craigslist for sale (all)","https://www.craigslist.org","marketplace","city","by city","https://{city}.craigslist.org/search/sss?query={q}",0,0,"Underpriced local items from people who want them gone today.",0],["d-craigslist-heavy-equipment","d","Craigslist heavy equipment","https://www.craigslist.org","equipment","city","by city","https://{city}.craigslist.org/search/hva?query={q}",0,0,"Owner-sold tractors, trailers, skid steers - often far under dealer price.",0],["d-craigslist-farm-garden","d","Craigslist farm & garden","https://www.craigslist.org","equipment","city","by city","https://{city}.craigslist.org/search/gra?query={q}",0,0,"Implements, mowers, small tractors.",0],["d-craigslist-cars-trucks-by-owner","d","Craigslist cars & trucks by owner","https://www.craigslist.org","vehicles","city","by city","https://{city}.craigslist.org/search/cto?query={q}",0,0,"Private-party vehicles, room to negotiate.",0],["d-facebook-marketplace-free","d","Facebook Marketplace - free","https://www.facebook.com/marketplace/","free","city","by city","https://www.facebook.com/marketplace/{city}/free",1,0,"Largest local free-item feed today.",1],["d-facebook-marketplace-search","d","Facebook Marketplace search","https://www.facebook.com/marketplace/","marketplace","city","by city","https://www.facebook.com/marketplace/{city}/search?query={q}",1,0,"Biggest local resale volume; mispriced items common.",1],["d-freecycle","d","Freecycle","https://www.freecycle.org","free","city","by town group","",1,0,"Local groups giving items away free.",0],["d-trash-nothing","d","Trash Nothing","https://trashnothing.com","free","city","by location","",1,1,"Aggregates Freecycle and other free groups; has an official API.",0],["d-buy-nothing-project","d","Buy Nothing Project","https://buynothingproject.org","free","city","by neighborhood","",1,0,"Hyper-local gift economy groups (app).",0],["d-nextdoor","d","Nextdoor","https://nextdoor.com","free","city","by neighborhood","",1,0,"Neighbors list free and cheap items, estate clean-outs.",0],["d-offerup","d","OfferUp","https://offerup.com","marketplace","city","by location","https://offerup.com/search?q={q}",0,0,"Local resale; search \"free\" for giveaways.",0],["d-habitat-for-humanity-restore","d","Habitat for Humanity ReStore","https://www.habitat.org/restores","free","zip","by zip (store finder)","",0,0,"Donated building materials, appliances, furniture at a fraction of retail - great for flips.",0],["d-gsalr-com","d","gsalr.com","https://gsalr.com","estate","zip","by map / zip","",0,0,"Map of garage, yard and estate sales.",0],["d-yardsalesearch","d","YardSaleSearch","https://www.yardsalesearch.com","estate","zip","by zip","",0,0,"Garage sale listings by area.",0],["d-govdeals","d","GovDeals","https://www.govdeals.com","gov-surplus","zip","by state / zip radius","https://www.govdeals.com/en/search?kWord={q}",1,1,"City/county/school surplus: trucks, tractors, buses, equipment - often well under market.",1],["d-allsurplus","d","AllSurplus","https://www.allsurplus.com","gov-surplus","national","national","",1,0,"Liquidity Services umbrella marketplace for surplus (incl. federal).",0],["d-gsa-auctions","d","GSA Auctions","https://gsaauctions.gov","gov-surplus","state","by state","",1,1,"Federal surplus vehicles, equipment, electronics; official JSON of every active auction.",0],["d-public-surplus","d","Public Surplus","https://www.publicsurplus.com","gov-surplus","state","by state / agency","https://www.publicsurplus.com/sms/browse/search?posting=y&keyword={q}",1,0,"Agencies and universities selling surplus with low reserves.",0],["d-municibid","d","Municibid","https://municibid.com","gov-surplus","state","by state","https://municibid.com/search?q={q}",1,0,"Municipal surplus auctions (police cars, plows, equipment).",0],["d-govplanet","d","GovPlanet","https://www.govplanet.com","gov-surplus","national","national","",1,0,"Military surplus: Humvees, trucks, trailers, generators.",0],["d-us-marshals-asset-forfeiture","d","US Marshals asset forfeiture","https://www.usmarshals.gov/what-we-do/asset-forfeiture","gov-surplus","national","national","",0,0,"Forfeited vehicles, jewelry, real estate via contractors.",0],["d-treasury-general-property-auctions","d","Treasury General Property Auctions","https://www.treasury.gov/auctions/treasury/gp/","gov-surplus","national","national","",0,0,"CBP/IRS-CI/Secret Service seized vehicles and goods.",0],["d-cws-marketing-finance","d","CWS Marketing & Finance","https://cwsmarketing.com/auctions/","gov-surplus","national","national","",1,0,"Treasury's seized-asset auction contractor.",1],["d-irs-auctions","d","IRS Auctions","https://www.irsauctions.gov","gov-surplus","national","national","",0,0,"IRS-seized property sold for tax debts.",0],["d-propertyroom","d","PropertyRoom","https://www.propertyroom.com","gov-surplus","national","national","https://www.propertyroom.com/s/{q}",1,0,"Police-recovered and seized items, $1 starting bids.",0],["d-ritchie-bros-rb-global","d","Ritchie Bros (RB Global)","https://www.ritchiebros.com","equipment","city","national / by location","https://www.ritchiebros.com/search?freeText={q}",1,0,"Unreserved heavy equipment and truck auctions - everything sells.",0],["d-ironplanet","d","IronPlanet","https://www.ironplanet.com","equipment","national","national","",1,0,"Online equipment auctions with inspection reports.",0],["d-purple-wave","d","Purple Wave","https://www.purplewave.com","equipment","state","by state","",1,0,"No-reserve farm/construction/truck auctions - true market prices, sometimes steals.",0],["d-bidspotter","d","BidSpotter","https://www.bidspotter.com","equipment","national","national","",1,0,"Industrial and plant liquidation auctions.",0],["d-proxibid","d","Proxibid","https://www.proxibid.com","equipment","national","national","",1,0,"Live/online auctions of equipment, farm, vehicles.",0],["d-hibid","d","HiBid","https://hibid.com","auction","zip","by zip radius","https://hibid.com/lots?q={q}&zip={zip}&miles=100",1,0,"Thousands of small local auctioneers - rural sales with few bidders.",0],["d-machinery-pete","d","Machinery Pete","https://www.machinerypete.com","sold-price","national","national","",0,0,"Farm equipment for sale + auction SOLD prices (the reference for tractor values).",0],["d-tractorhouse","d","TractorHouse","https://www.tractorhouse.com","equipment","national","national","",0,0,"Farm equipment classifieds + auction results.",0],["d-truckpaper","d","TruckPaper","https://www.truckpaper.com","equipment","national","national","",0,0,"Semi trucks and trailers for sale (158k+ listings) - asking-price comps for tractor trailers.",0],["d-machinerytrader","d","MachineryTrader","https://www.machinerytrader.com","equipment","national","national","",0,0,"Construction equipment classifieds.",0],["d-equipmenttrader","d","EquipmentTrader","https://www.equipmenttrader.com","equipment","zip","by zip","",0,0,"Equipment classifieds by distance.",0],["d-commercial-truck-trader","d","Commercial Truck Trader","https://www.commercialtrucktrader.com","equipment","zip","by zip","",0,0,"Commercial trucks and trailers by distance.",0],["d-auctiontime","d","AuctionTime","https://www.auctiontime.com","equipment","national","national","",1,0,"Sandhills online truck/farm/equipment auctions with public results.",0],["d-bigiron","d","BigIron","https://www.bigiron.com","equipment","national","national","",1,0,"Weekly no-reserve farm and construction auctions.",0],["d-equipmentfacts","d","EquipmentFacts","https://www.equipmentfacts.com","equipment","national","national","",1,0,"Live/online auctions from many auctioneers.",0],["d-jj-kane","d","JJ Kane","https://www.jjkane.com","equipment","national","national","",1,0,"Utility and municipal fleet trucks (bucket trucks, diggers, pickups).",0],["d-bidadoo","d","bidadoo","https://www.bidadoo.com","equipment","national","national","",1,0,"Fleet equipment and trucks, online auctions + buy-it-now.",0],["d-iaa-insurance-auto-auctions","d","IAA (Insurance Auto Auctions)","https://www.iaai.com","vehicles","city","by location","https://www.iaai.com/Search?Keyword={q}",1,0,"Insurance total-loss and repairable cars; public buyers via registered brokers.",0],["d-copart","d","Copart","https://www.copart.com","vehicles","city","by location","",1,0,"Salvage/clean-title auctions; browse free, state licensing rules for some lots.",0],["d-cars-bids","d","Cars & Bids","https://carsandbids.com","vehicles","national","national","",1,0,"Enthusiast car auctions; sold results public.",0],["d-bring-a-trailer","d","Bring a Trailer","https://bringatrailer.com","vehicles","national","national","",1,0,"Enthusiast/classic auctions.",0],["d-bring-a-trailer-results","d","Bring a Trailer results","https://bringatrailer.com/auctions/results/","sold-price","national","national","",0,0,"Every past sale price - the reference for classic/enthusiast values.",0],["d-cargurus","d","CarGurus","https://www.cargurus.com","vehicles","zip","by zip","",0,0,"Labels listings Great/Good/Fair deal vs market.",0],["d-autotempest","d","AutoTempest","https://www.autotempest.com","vehicles","zip","by zip","https://www.autotempest.com/results?keywords={q}&zip={zip}",0,0,"One search across many car sites incl. eBay Motors, Cars & Bids.",1],["d-searchtempest","d","SearchTempest","https://www.searchtempest.com","marketplace","zip","by zip radius","",0,0,"Searches Craigslist (all cities) + Facebook Marketplace at once.",0],["d-liquidation-com","d","Liquidation.com","https://www.liquidation.com","liquidation","national","national","https://www.liquidation.com/auction/search?flag=new&searchparam_words={q}",1,0,"Retail returns and overstock pallets/truckloads at auction.",0],["d-b-stock","d","B-Stock","https://bstock.com","liquidation","national","national","",1,0,"Official returns marketplaces of big retailers; some require a business resale certificate.",0],["d-direct-liquidation","d","Direct Liquidation","https://www.directliquidation.com","liquidation","national","national","",1,0,"Returns and overstock pallets from major retailers.",0],["d-via-trading","d","Via Trading","https://www.viatrading.com","liquidation","national","national","",1,0,"Wholesale liquidation pallets and truckloads.",0],["d-estatesales-net","d","EstateSales.net","https://www.estatesales.net","estate","city","by state / city","https://www.estatesales.net/{state}/{city}",0,0,"Professional estate sales with photos; last-day 50% off.",0],["d-estatesales-org","d","EstateSales.org","https://estatesales.org","estate","city","by location","",0,0,"Estate sales + online estate auctions.",0],["d-auctionzip","d","AuctionZip","https://www.auctionzip.com","auction","zip","by state / zip","https://www.auctionzip.com/{state}.html",0,0,"Directory of local live auctions: estates, farms, equipment.",0],["d-auctionninja","d","AuctionNinja","https://www.auctionninja.com","estate","state","by region","",1,0,"Online estate sale auctions, often low bids.",0],["d-maxsold","d","MaxSold","https://maxsold.com","estate","state","by region","",1,0,"Online estate clear-outs, no reserves - many items go for a few dollars.",0],["d-liveauctioneers","d","LiveAuctioneers","https://www.liveauctioneers.com","auction","national","national","",1,0,"Auction houses worldwide; past SOLD prices searchable free.",0],["d-invaluable","d","Invaluable","https://www.invaluable.com","auction","national","national","",1,0,"Auction house aggregator incl. estate auctions.",0],["d-storagetreasures","d","StorageTreasures","https://www.storagetreasures.com","storage","zip","by zip / city","",1,0,"Abandoned storage unit auctions - buy a unit, resell contents.",0],["d-lockerfox","d","Lockerfox","https://www.lockerfox.com","storage","city","by location","",1,0,"Online storage auctions.",0],["d-storageauctions-com","d","StorageAuctions.com","https://www.storageauctions.com","storage","city","by location","",1,0,"Storage auction listings.",0],["d-bid13","d","Bid13","https://bid13.com","storage","city","by location","",1,0,"Storage unit auctions (US + Canada).",0],["d-ebay-local-pickup-ending-soon","d","eBay (local pickup, ending soon)","https://www.ebay.com","marketplace","zip","by zip radius","https://www.ebay.com/sch/i.html?_nkw={q}&_stpos={zip}&_sadis=50&_sop=1",0,1,"Pickup-only and ending-soon auctions with few bidders sell under value.",1],["d-mercari","d","Mercari","https://www.mercari.com","marketplace","national","national","https://www.mercari.com/search/?keyword={q}",0,0,"Casual sellers underprice; ship-to-you resale.",0],["d-slickdeals","d","Slickdeals","https://slickdeals.net","clearance","national","national","https://slickdeals.net/newsearch.php?q={q}&searcharea=deals&searchin=first",0,1,"Community-voted deals and price errors; RSS works without a key.",0],["d-dealnews","d","DealNews","https://www.dealnews.com","clearance","national","national","",0,1,"Editor-checked deals across retailers.",0],["d-brickseek","d","BrickSeek","https://brickseek.com","clearance","zip","by zip (store inventory)","",0,0,"Finds in-store clearance and penny items at Walmart, Target, Lowe's etc. (some features paid).",0],["d-camelcamelcamel","d","camelcamelcamel","https://camelcamelcamel.com","clearance","national","national","",0,0,"Amazon price history and price-drop alerts.",0],["d-keepa","d","Keepa","https://keepa.com","clearance","national","national","",0,0,"Amazon price history charts (free tier).",0],["d-woot","d","Woot","https://www.woot.com","clearance","national","national","",0,0,"Amazon-owned daily deals and closeouts.",0],["d-ben-s-bargains","d","Ben's Bargains","https://bensbargains.com","clearance","national","national","",0,0,"Long-running deal aggregator.",1],["d-ebay-sold-listings","d","eBay sold listings","https://www.ebay.com","sold-price","national","national","https://www.ebay.com/sch/i.html?_nkw={q}&LH_Sold=1&LH_Complete=1",0,0,"Real sold prices of anything - the resale value check for every flip.",0],["d-pricecharting","d","PriceCharting","https://www.pricecharting.com","sold-price","national","national","https://www.pricecharting.com/search-products?q={q}&type=prices",0,0,"Sold-price guides for video games, trading cards, comics.",0],["d-kelley-blue-book","d","Kelley Blue Book","https://www.kbb.com","sold-price","zip","by zip","",0,0,"Private-party and trade-in values for cars.",0],["d-edmunds","d","Edmunds","https://www.edmunds.com","sold-price","zip","by zip","",0,0,"True Market Value appraisals.",0],["d-j-d-power-nada-guides","d","J.D. Power (NADA Guides)","https://www.jdpower.com/cars","sold-price","national","national","",0,0,"Car, RV, boat, motorcycle values (former NADA Guides).",0],["d-classic-com","d","Classic.com","https://www.classic.com","sold-price","national","national","",0,0,"Classic car market values from tracked auction sales.",0],["d-hagerty-valuation-tools","d","Hagerty Valuation Tools","https://www.hagerty.com/valuation-tools","sold-price","national","national","",0,0,"Classic car values by condition.",1]];
+var LABEL={"tax-lien":"Delinquent tax sale (lien)","tax-deed":"Tax deed sale","land-bank":"Land bank property","pre-foreclosure":"Pre-foreclosure","probate":"Probate","sheriff-sale":"Sheriff sale",
+ "gov-owned":"Government seized / owned","motivated-seller":"Motivated seller","auction":"Auction sites","comps":"Sold comps (what it is worth)","rent-data":"Rent data","data":"Free data & maps",
+ "free":"Free stuff","gov-surplus":"Government surplus","equipment":"Trucks & heavy equipment","vehicles":"Cars & salvage","liquidation":"Liquidation & returns","estate":"Estate sales & auctions",
+ "storage":"Storage auctions","marketplace":"Underpriced listings","clearance":"Clearance & price errors","sold-price":"Sold prices (what it is worth)"};
+var ORDER={p:["tax-lien","tax-deed","sheriff-sale","land-bank","pre-foreclosure","probate","gov-owned","auction","motivated-seller","comps","rent-data","data"],
+ d:["free","gov-surplus","equipment","vehicles","liquidation","estate","storage","marketplace","clearance","sold-price"]};
+var SHORT={"tax-lien":"Lien","tax-deed":"Deed","sheriff-sale":"Sheriff","land-bank":"Land bank","pre-foreclosure":"Pre-fcl","probate":"Prob.","gov-owned":"Gov","auction":"Auctions","motivated-seller":"Motivated","comps":"Comps","rent-data":"Rent","data":"Data",
+ "free":"Free","gov-surplus":"Surplus","equipment":"Equipment","vehicles":"Cars","liquidation":"Liq.","estate":"Estate","storage":"Stor.","marketplace":"Market","clearance":"Clearance","sold-price":"Sold $"};
+var all=SEED.map(function(r){return {id:r[0],app:r[1],name:r[2],url:r[3],cat:r[4],scope:r[5],reach:r[6],tpl:r[7],acct:!!r[8],api:!!r[9],why:r[10],unv:!!r[11],origin:'seed',rating:0,paused:false};});
+/* stable display order: by app, then category order */
+function rank(s){return (s.app==='p'?0:100)+ORDER[s.app].indexOf(s.cat);}
+all.sort(function(a,b){return rank(a)-rank(b);});
+var st={app:'all',cat:'all',onlySearch:false,noAcct:false,showPaused:true,org:'all',find:'',zip:'44105',q:''};
+var place={city:'Cleveland',state:'OH',stateName:'Ohio',county:'Cuyahoga'};
+
+/* fillSearchUrl — same rules as sources.ts */
+var PH=/\{(zip|q|city|state|stateName|county)\}/g;
+function fill(t,terms){var miss=false;var out=t.replace(PH,function(m,k,at){var raw=(terms[k]||'').toString().trim();if(!raw){miss=true;return '';}
+  var sch=t.indexOf('//'),he=t.indexOf('/',sch+2),inHost=sch>=0&&at>sch&&(he<0||at<he);return inHost?raw.toLowerCase().replace(/[^a-z0-9]/g,''):encodeURIComponent(raw);});return miss?null:out;}
+function terms(){return {zip:st.zip,q:st.q,city:place.city,state:place.state,stateName:place.stateName,county:place.county};}
+function opens(s){if(s.tpl){var f=fill(s.tpl,terms());if(f)return {href:f,searched:true};}return {href:s.url,searched:false};}
+function host(u){try{return new URL(u).hostname.replace(/^www\./,'');}catch(e){return u;}}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+function match(s){
+  if(st.app!=='all'&&s.app!==st.app)return false;
+  if(st.cat!=='all'&&s.cat!==st.cat)return false;
+  if(st.onlySearch&&!s.tpl)return false;
+  if(st.noAcct&&s.acct)return false;
+  if(!st.showPaused&&s.paused)return false;
+  if(st.org!=='all'&&s.origin!==st.org)return false;
+  if(st.find){var f=st.find.toLowerCase();if((s.name+' '+s.url+' '+s.why+' '+(LABEL[s.cat]||'')).toLowerCase().indexOf(f)<0)return false;}
+  return true;
+}
+
+/* ---------- spectrum ---------- */
+var ticksEl=document.getElementById('ticks'),groupsEl=document.getElementById('groups'),readout=document.getElementById('readout');
+function drawTicks(){
+  var h='',prev=null,i=0;
+  all.forEach(function(s){if(prev&&prev!==s.app)h+='<span class="tk gap" aria-hidden="true"></span>';prev=s.app;
+    h+='<span class="tk'+(s.tpl?' s':'')+(s.api?' a':'')+'" data-id="'+s.id+'" style="animation-delay:'+(reduce?0:(200+i*6))+'ms"><i></i></span>';i++;});
+  ticksEl.innerHTML=h;
+  /* group buttons positioned over their tick range */
+  var kids=[].slice.call(ticksEl.children),W=ticksEl.clientWidth,gb='',seen={};
+  all.forEach(function(s,idx){if(seen[s.cat])return;seen[s.cat]=1;
+    var els=kids.filter(function(k){var x=k.dataset.id&&byId[k.dataset.id];return x&&x.cat===s.cat;});
+    var a=els[0].offsetLeft,b=els[els.length-1].offsetLeft+els[els.length-1].offsetWidth;
+    gb+='<button data-cat="'+s.cat+'" aria-pressed="false" style="left:'+(a/W*100).toFixed(2)+'%;width:calc('+((b-a)/W*100).toFixed(2)+'% - 2px)" title="'+esc(LABEL[s.cat])+'" aria-label="Filter: '+esc(LABEL[s.cat])+'">'+(b-a>34?SHORT[s.cat]:'')+'</button>';});
+  groupsEl.innerHTML=gb;
+  [].slice.call(groupsEl.children).forEach(function(b){b.onclick=function(){setCat(st.cat===b.dataset.cat?'all':b.dataset.cat);};});
+}
+var byId={};all.forEach(function(s){byId[s.id]=s;});
+function paintTicks(){[].slice.call(ticksEl.querySelectorAll('.tk[data-id]')).forEach(function(t){var s=byId[t.dataset.id];t.classList.toggle('dim',!s||!match(s));});
+  [].slice.call(groupsEl.children).forEach(function(b){b.setAttribute('aria-pressed',b.dataset.cat===st.cat?'true':'false');});}
+ticksEl.addEventListener('mousemove',function(e){var t=e.target.closest('.tk[data-id]');if(!t)return;var s=byId[t.dataset.id];
+  [].slice.call(ticksEl.querySelectorAll('.hot')).forEach(function(x){x.classList.remove('hot');});t.classList.add('hot');
+  readout.textContent=s.name+' · '+(LABEL[s.cat]||s.cat)+(s.tpl?' · searched by place':'');});
+ticksEl.addEventListener('mouseleave',function(){[].slice.call(ticksEl.querySelectorAll('.hot')).forEach(function(x){x.classList.remove('hot');});readout.textContent=catReadout();});
+ticksEl.addEventListener('click',function(e){var t=e.target.closest('.tk[data-id]');if(!t)return;var s=byId[t.dataset.id];setCat(s.cat);
+  setTimeout(function(){var r=document.querySelector('.row[data-id="'+s.id+'"]');if(r){r.scrollIntoView({block:'center',behavior:reduce?'auto':'smooth'});r.classList.remove('fresh');void r.offsetWidth;r.classList.add('fresh');}},30);});
+function catReadout(){if(st.cat==='all')return 'Point at a tick · click a range to filter';var l=all.filter(function(s){return s.cat===st.cat;});
+  return (LABEL[st.cat]||st.cat)+' · '+l.length+' sources · '+l.filter(function(s){return s.tpl;}).length+' by place';}
+
+/* ---------- category dropdown ---------- */
+var catBtn=document.getElementById('catBtn'),catMenu=document.getElementById('catMenu'),catTxt=document.getElementById('catTxt');
+function count(c){return all.filter(function(s){return s.cat===c;}).length;}
+function buildMenu(){var h='<li class="k" role="option" data-cat="all" aria-selected="'+(st.cat==='all')+'"><span>Every kind</span><span>'+all.length+'</span></li>';
+  [['p','Property'],['d','Deals']].forEach(function(g){h+='<li class="h" role="presentation">'+g[1]+'</li>';ORDER[g[0]].forEach(function(c){h+='<li class="k" role="option" data-cat="'+c+'" aria-selected="'+(st.cat===c)+'"><span>'+esc(LABEL[c])+'</span><span>'+count(c)+'</span></li>';});});
+  catMenu.innerHTML=h;[].slice.call(catMenu.querySelectorAll('.k')).forEach(function(li){li.onclick=function(){setCat(li.dataset.cat);closeMenu();catBtn.focus();};});}
+function openMenu(){buildMenu();catMenu.classList.add('open');catBtn.setAttribute('aria-expanded','true');ki=-1;}
+function closeMenu(){catMenu.classList.remove('open');catBtn.setAttribute('aria-expanded','false');}
+var ki=-1;
+catBtn.onclick=function(){catMenu.classList.contains('open')?closeMenu():openMenu();};
+catBtn.addEventListener('keydown',function(e){var opts=[].slice.call(catMenu.querySelectorAll('.k'));
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!catMenu.classList.contains('open'))openMenu();opts=[].slice.call(catMenu.querySelectorAll('.k'));
+    ki=Math.max(0,Math.min(opts.length-1,ki+(e.key==='ArrowDown'?1:-1)));opts.forEach(function(o,i){o.classList.toggle('kb',i===ki);});opts[ki].scrollIntoView({block:'nearest'});}
+  if(e.key==='Enter'&&catMenu.classList.contains('open')&&ki>=0){e.preventDefault();setCat(opts[ki].dataset.cat);closeMenu();}
+  if(e.key==='Escape')closeMenu();});
+document.addEventListener('click',function(e){if(!e.target.closest('.dd'))closeMenu();});
+function setCat(c){st.cat=c;catTxt.textContent=c==='all'?'Every kind · '+all.length:LABEL[c]+' · '+count(c);readout.textContent=catReadout();
+  if(c!=='all'){var app=all.filter(function(s){return s.cat===c;})[0].app;if(st.app!=='all'&&st.app!==app)setApp('all',true);}render();}
+
+/* ---------- ledger ---------- */
+var rowsEl=document.getElementById('rows'),showing=document.getElementById('showing');
+var star='<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1.2l1.75 3.6 3.95.55-2.86 2.78.68 3.92L7 10.2l-3.52 1.85.68-3.92L1.3 5.35l3.95-.55z"/></svg>';
+function rowHtml(s,n){var o=opens(s),needQ=s.tpl&&!o.searched;
+  var st5='';for(var i=1;i<=5;i++)st5+='<button class="'+(i<=s.rating?'on':'')+'" data-r="'+i+'" aria-label="Rate '+i+' of 5" aria-pressed="'+(i<=s.rating)+'">'+star+'</button>';
+  return '<li class="row'+(s.paused?' paused':'')+'" data-id="'+s.id+'">'+
+    '<span class="no">'+String(n).padStart(3,'0')+'</span>'+
+    '<div class="nm"><b><span>'+esc(s.name)+'</span>'+(s.origin==='owner'?'<i class="tag own">Yours</i>':'')+(s.unv?'<i class="tag unv" title="Exists, but a fetch could not confirm it">Unconfirmed</i>':'')+(s.api?'<i class="tag" title="Has a JSON / RSS / map endpoint">Feed</i>':'')+'</b><p>'+esc(s.why)+'</p></div>'+
+    '<span class="kd">'+esc(LABEL[s.cat]||s.cat)+'<br><span style="color:var(--silver)">'+(s.app==='p'?'Property':'Deals')+'</span></span>'+
+    '<span class="rc">'+esc(s.reach||s.scope)+'</span>'+
+    '<span class="ac '+(s.acct?'y':'n')+'">'+(s.acct?'Sign-in':'None')+'</span>'+
+    '<span class="op"><a href="'+esc(o.href)+'" target="_blank" rel="noopener" class="'+(o.searched?'':'fd')+'"><span>'+esc(o.searched?host(o.href)+' · '+(s.tpl.indexOf('{zip}')>=0?st.zip:s.tpl.indexOf('{q}')>=0?'“'+st.q+'”':place.city):host(o.href))+'</span> ↗</a>'+
+      '<small class="'+(needQ?'need':'')+'">'+(o.searched?'Opens searched':needQ?'Type a word to search it':'Front door')+'</small></span>'+
+    '<span class="stars" role="group" aria-label="Your rating for '+esc(s.name)+'">'+st5+'</span>'+
+    '<button class="pz" aria-pressed="'+s.paused+'">'+(s.paused?'Resume':'Pause')+'</button></li>';}
+function render(){var list=all.filter(match);
+  rowsEl.innerHTML=list.length?list.map(function(s,i){return rowHtml(s,all.indexOf(s)+1);}).join(''):
+    '<li class="empty">No source matches those filters.<br><button class="btn" id="clr">Clear the filters</button></li>';
+  showing.innerHTML='Showing <b>'+list.length+'</b> of '+all.length;
+  var c=document.getElementById('clr');if(c)c.onclick=resetAll;
+  paintTicks();}
+rowsEl.addEventListener('click',function(e){var row=e.target.closest('.row');if(!row)return;var s=byId[row.dataset.id];
+  var r=e.target.closest('[data-r]');if(r){var v=+r.dataset.r;s.rating=s.rating===v?0:v;row.outerHTML=rowHtml(s,all.indexOf(s)+1);toast('Rated',s.rating?s.name+' — '+s.rating+' of 5. Better-rated sources are searched first.':s.name+' — rating cleared.',null);return;}
+  if(e.target.closest('.pz')){s.paused=!s.paused;var was=!s.paused;render();toast(s.paused?'Paused':'Resumed',s.paused?s.name+' is skipped on every search until you resume it.':s.name+' is searched again.',function(){s.paused=was;render();});}});
+
+/* ---------- filters ---------- */
+function setApp(a,silent){st.app=a;[].slice.call(document.querySelectorAll('#appTg button')).forEach(function(b){b.setAttribute('aria-pressed',b.dataset.app===a?'true':'false');});
+  if(st.cat!=='all'&&a!=='all'&&all.filter(function(s){return s.cat===st.cat;})[0].app!==a){st.cat='all';catTxt.textContent='Every kind · '+all.length;readout.textContent=catReadout();}
+  if(!silent)render();}
+[].slice.call(document.querySelectorAll('#appTg button')).forEach(function(b){b.onclick=function(){setApp(b.dataset.app);};});
+[].slice.call(document.querySelectorAll('#orgTg button')).forEach(function(b){b.onclick=function(){st.org=b.dataset.org;
+  [].slice.call(document.querySelectorAll('#orgTg button')).forEach(function(o){o.setAttribute('aria-pressed',o===b?'true':'false');});render();};});
+function sw(id,key){var el=document.getElementById(id);el.onclick=function(){st[key]=!st[key];el.setAttribute('aria-checked',st[key]?'true':'false');render();};}
+sw('swSearch','onlySearch');sw('swAcct','noAcct');sw('swPaused','showPaused');
+document.getElementById('find').oninput=function(e){st.find=e.target.value.trim();render();};
+document.getElementById('zipIn').oninput=function(e){var z=(e.target.value.match(/\d{5}/)||[''])[0];st.zip=z;render();};
+document.getElementById('qIn').oninput=function(e){st.q=e.target.value;render();};
+function resetAll(){st={app:'all',cat:'all',onlySearch:false,noAcct:false,showPaused:true,org:'all',find:'',zip:st.zip,q:st.q};
+  setApp('all',true);catTxt.textContent='Every kind · '+all.length;readout.textContent=catReadout();
+  [['swSearch',false],['swAcct',false],['swPaused',true]].forEach(function(p){document.getElementById(p[0]).setAttribute('aria-checked',p[1]);});
+  [].slice.call(document.querySelectorAll('#orgTg button')).forEach(function(o){o.setAttribute('aria-pressed',o.dataset.org==='all'?'true':'false');});
+  document.getElementById('find').value='';render();}
+document.getElementById('reset').onclick=resetAll;
+
+/* ---------- toast ---------- */
+var tEl=document.getElementById('toast'),tT,undoFn=null;
+function toast(k,msg,undo){document.getElementById('tK').textContent=k;document.getElementById('tMsg').textContent=msg;undoFn=undo;
+  document.getElementById('tUndo').style.display=undo?'':'none';tEl.classList.add('on');clearTimeout(tT);tT=setTimeout(function(){tEl.classList.remove('on');},5200);}
+document.getElementById('tUndo').onclick=function(){if(undoFn)undoFn();undoFn=null;tEl.classList.remove('on');};
+
+/* ---------- add drawer ---------- */
+var dr=document.getElementById('drawer'),scrim=document.getElementById('scrim'),lastFocus=null,nApp='p';
+function openD(){lastFocus=document.activeElement;dr.classList.add('on');scrim.classList.add('on');dr.setAttribute('aria-hidden','false');setTimeout(function(){document.getElementById('nName').focus();},60);resolve();}
+function closeD(){dr.classList.remove('on');scrim.classList.remove('on');dr.setAttribute('aria-hidden','true');if(lastFocus)lastFocus.focus();}
+document.getElementById('openAdd').onclick=openD;document.getElementById('closeAdd').onclick=closeD;document.getElementById('cancelAdd').onclick=closeD;scrim.onclick=closeD;
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&dr.classList.contains('on'))closeD();});
+[].slice.call(document.querySelectorAll('#nApp button')).forEach(function(b){b.onclick=function(){nApp=b.dataset.app;[].slice.call(document.querySelectorAll('#nApp button')).forEach(function(o){o.setAttribute('aria-pressed',o===b?'true':'false');});};});
+var tpl=document.getElementById('nTpl');
+[].slice.call(document.querySelectorAll('.chips button')).forEach(function(b){b.onclick=function(){var p=tpl.selectionStart==null?tpl.value.length:tpl.selectionStart;
+  tpl.value=tpl.value.slice(0,p)+b.dataset.ph+tpl.value.slice(tpl.selectionEnd||p);tpl.focus();tpl.setSelectionRange(p+b.dataset.ph.length,p+b.dataset.ph.length);resolve();};});
+var rTimer;
+function resolve(){var t=tpl.value.trim(),out=document.getElementById('rOut'),rs=document.getElementById('rState');clearInterval(rTimer);
+  if(!t){out.innerHTML='<span style="color:var(--ink-2)">No search link — the front door opens.</span>';rs.textContent='Front door';return;}
+  var tm=terms(),parts=[],last=0;t.replace(PH,function(m,k,at){parts.push(esc(t.slice(last,at)));parts.push({k:k,at:at});last=at+m.length;return m;});parts.push(esc(t.slice(last)));
+  var hasPh=parts.some(function(p){return typeof p!=='string';});
+  function val(p){var raw=(tm[p.k]||'').toString().trim();if(!raw)return null;var sch=t.indexOf('//'),he=t.indexOf('/',sch+2),inHost=sch>=0&&p.at>sch&&(he<0||p.at<he);return inHost?raw.toLowerCase().replace(/[^a-z0-9]/g,''):encodeURIComponent(raw);}
+  var missing=parts.some(function(p){return typeof p!=='string'&&val(p)===null;});
+  rs.textContent=!hasPh?'Needs a placeholder':missing?'Needs a word':'Opens searched';
+  var step=0,steps=reduce?1:8;
+  function frame(){step++;var f=step/steps;out.innerHTML=parts.map(function(p){if(typeof p==='string')return p;var v=val(p);if(v===null)return '<span class="ph">{'+p.k+'}</span>';
+    if(f>=1)return '<mark>'+esc(v)+'</mark>';return '<mark>'+v.split('').map(function(ch,i){return i/v.length<f?esc(ch):String.fromCharCode(48+Math.floor(Math.random()*10));}).join('')+'</mark>';}).join('');
+    if(step>=steps)clearInterval(rTimer);}
+  frame();if(!reduce)rTimer=setInterval(frame,45);}
+tpl.addEventListener('input',resolve);
+function check(n,u,t){var e=[];if(!n)e.push('Give it a name.');if(!/^https?:\/\/[^\s/]+\.[^\s]+/i.test(u))e.push('The address must start with http:// or https://.');
+  if(t&&!/^https?:\/\//i.test(t))e.push('The search link must start with http:// or https://.');
+  if(t&&!/\{(zip|q|city|state|stateName|county)\}/.test(t))e.push('A search link needs at least one of {zip}, {q}, {city}, {state} or {county} where the search goes.');
+  if(u&&all.some(function(s){return s.app===nApp&&host(s.url)===host(u)&&s.name.trim().toLowerCase()===n.toLowerCase();}))e.push('That site is already on the list.');return e;}
+document.getElementById('saveAdd').onclick=function(){var n=document.getElementById('nName').value.trim(),u=document.getElementById('nUrl').value.trim(),t=tpl.value.trim();
+  var e=check(n,u,t);document.getElementById('errs').innerHTML=e.map(function(x){return '<li>'+esc(x)+'</li>';}).join('');if(e.length)return;
+  var id='own-'+n.toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,32)+'-'+Math.random().toString(36).slice(2,7);
+  var cat=st.cat!=='all'&&all.filter(function(s){return s.cat===st.cat;})[0].app===nApp?st.cat:(nApp==='p'?'auction':'gov-surplus');
+  var s={id:id,app:nApp,name:n,url:u,cat:cat,scope:'county',reach:'added by you',tpl:t,acct:false,api:false,why:'Added by you on '+new Date().toLocaleDateString('en-US',{month:'short',day:'numeric'})+'.',unv:false,origin:'owner',rating:0,paused:false};
+  all.unshift(s);byId[id]=s;closeD();resetAll();drawTicks();paintTicks();document.getElementById('tTotal').textContent=all.length;
+  var r=document.querySelector('.row[data-id="'+id+'"]');if(r){r.classList.add('fresh');r.scrollIntoView({block:'nearest'});}
+  toast('Source added',n+' is searched for every zip from now on.',function(){all=all.filter(function(x){return x.id!==id;});delete byId[id];document.getElementById('tTotal').textContent=all.length;drawTicks();render();});
+  ['nName','nUrl'].forEach(function(i){document.getElementById(i).value='';});document.getElementById('errs').innerHTML='';};
+
+drawTicks();render();
+var rz;addEventListener('resize',function(){clearTimeout(rz);rz=setTimeout(function(){drawTicks();paintTicks();},120);});
+})();
+</script>
+</body>
+</html>

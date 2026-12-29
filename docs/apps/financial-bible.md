@@ -68,6 +68,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 ### Data & database rules
 
 - Saved data `bible:v1` — `src/lib/bible/store.ts`
+- Saved data `money-deals:v1` — `src/components/bible/rooms/ScoutRoom.tsx`
 
 ### Keys & outside services
 

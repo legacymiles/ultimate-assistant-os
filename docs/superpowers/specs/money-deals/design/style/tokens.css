@@ -1,0 +1,29 @@
+/* Money Deals — Broadside tokens (hallmark theme broadside: bill). The one source of colour and type for every mockup and the app. */
+@import url("https://fonts.googleapis.com/css2?family=Six+Caps&family=Bevan&family=Archivo+Narrow:wght@400;500;600&display=swap");
+:root {
+  --color-paper: oklch(92% 0.028 88); --color-paper-2: oklch(88.5% 0.032 88); --color-paper-3: oklch(85% 0.036 86);
+  --color-ink: oklch(18% 0.01 50); --color-ink-2: oklch(30% 0.012 50); --color-muted: oklch(43% 0.02 62);
+  --color-rule: oklch(75% 0.028 82);
+  --color-accent: oklch(53% 0.19 33); --color-accent-ink: oklch(95.5% 0.018 88); --color-focus: oklch(53% 0.19 33);
+  /* State only, never decoration: a loss and a gain on the ledger. */
+  --color-loss: oklch(53% 0.19 33); --color-gain: oklch(45% 0.09 150);
+  --font-display: "Six Caps", "Impact", sans-serif; --font-display-2: "Bevan", Georgia, serif;
+  --font-body: "Archivo Narrow", "Arial Narrow", ui-sans-serif, sans-serif;
+  --radius: 0; --rule-hair: 1px; --rule-bar: 5px; --rule-frame: 3px;
+  --tracking-display: 0.02em; --grain: 0.08;
+  --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 32px; --space-2xl: 48px; --space-3xl: 72px;
+  --text-xs: 0.8125rem; --text-sm: 0.9375rem; --text-md: 1.0625rem; --text-lg: 1.375rem; --text-xl: 2rem;
+  --dur-micro: 120ms; --dur-short: 220ms; --ease-out: cubic-bezier(.2,.8,.2,1);
+  --container: 1320px;
+}
+html, body { overflow-x: clip; }
+body { margin: 0; background: var(--color-paper); color: var(--color-ink); font: 400 var(--text-md)/1.5 var(--font-body); }
+h1, .display { font-family: var(--font-display); font-weight: 400; text-transform: uppercase; line-height: .88; letter-spacing: var(--tracking-display); overflow-wrap: break-word; min-width: 0; margin: 0; }
+h2, h3, .slab { font-family: var(--font-display-2); font-weight: 400; text-transform: uppercase; line-height: 1; margin: 0; }
+.num { font-variant-numeric: tabular-nums; }
+.rule-bar { border-top: var(--rule-bar) solid var(--color-ink); }
+.frame { border: var(--rule-frame) solid var(--color-ink); box-shadow: inset 0 0 0 3px var(--color-paper), inset 0 0 0 4px var(--color-ink); }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 var(--space-xl); border: 3px solid var(--color-ink); background: var(--color-ink); color: var(--color-paper); font: 600 var(--text-sm)/1 var(--font-body); text-transform: uppercase; cursor: pointer; transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out); }
+.btn--frame { background: transparent; color: var(--color-ink); box-shadow: inset 0 0 0 3px var(--color-paper), inset 0 0 0 4px var(--color-ink); }
+:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

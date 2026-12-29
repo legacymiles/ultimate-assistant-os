@@ -187,6 +187,22 @@ export const KEY_SOURCES: Record<string, KeySource> = {
     url: "https://developer.ticketmaster.com/",
     how: "Sign in → My Apps → copy the Consumer Key.",
   },
+  HUD_API_TOKEN: {
+    site: "HUD User",
+    url: "https://www.huduser.gov/hudapi/public/register",
+    how: "Register (free), sign in, then Create New Token and copy it.",
+    cost: "Free",
+    steps: [
+      { text: "Make a free HUD User API account.", url: "https://www.huduser.gov/hudapi/public/register", cta: "Register" },
+      { text: "Sign in, press Create New Token, name it Deal Scout, and copy the long token.", url: "https://www.huduser.gov/hudapi/public/login", cta: "Sign in" },
+    ],
+  },
+  GSA_API_KEY: {
+    site: "api.data.gov",
+    url: "https://api.data.gov/signup/",
+    how: "Fill in your name and email; the key arrives on the page and by email.",
+    cost: "Free (1,000 calls an hour; without it a shared demo key allows only a few)",
+  },
   YOUTUBE_API_KEY: {
     site: "Google Cloud",
     url: "https://console.cloud.google.com/apis/library/youtube.googleapis.com",

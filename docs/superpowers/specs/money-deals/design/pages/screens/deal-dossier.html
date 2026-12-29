@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deal Scout — Dossier · 3417 E 116th St</title>
+<meta name="mockup-label" content="deal-dossier">
+<meta name="mockup-reading" content="One locked target, full screen: the house as a hairline plan, a value altimeter where asking price, the 70% max offer, the rehab and the after-repair value stand on one scale, and the offer calculator that moves them.">
+<!--
+  Scene thesis (cinematic-ui, Tower, page 2 of the Property arc): the target is locked — now you read it.
+  Signature composition: cutaway monolith — subject plate / one tall value altimeter / calculator console, a checklist track below.
+  Standout: the value altimeter — every calculator input moves its markers on one dollar scale, so "does it pass?" is a height you can see.
+  Motion budget: 1 heavy (altimeter markers snapping to new values), 2 reveals (plan draw-in, digits resolving). Off under reduced motion.
+  All figures from src/lib/money-deals/math.ts (rental, maxOffer70, flip) — the card's +$412/mo is the rental result on these inputs.
+-->
+<link rel="stylesheet" href="../tokens.css">
+<style>
+.scene{position:relative;display:grid;gap:12px;padding:14px 18px 16px;min-height:100vh;
+  grid-template-columns:420px 250px minmax(0,1fr);
+  grid-template-rows:52px minmax(660px,1fr) auto;
+  grid-template-areas:"top top top" "subj alt calc" "strip strip strip"}
+.crumb{font-size:13px;color:var(--ink-2);text-decoration:none;white-space:nowrap}
+.crumb:hover{color:var(--ink)}
+.top .sep{width:1px;height:22px;background:var(--hair)}
+.btn{height:42px;padding:0 14px;font-size:14px;font-weight:500;border:1px solid var(--hair);background:var(--glass-hi);transition:border-color .2s,background .2s;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;color:var(--ink);white-space:nowrap}
+.btn:hover{border-color:var(--cyan-line)}
+.btn.pri{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn.pri:hover{background:#0f171d}
+.back{font-size:13px;color:var(--cyan);text-decoration:none;font-weight:500}
+.back:hover{text-decoration:underline}
+
+/* ============ SUBJECT PLATE ============ */
+.subj{grid-area:subj;display:flex;flex-direction:column;min-width:0;overflow:hidden}
+.subj .body{padding:16px 18px;display:flex;flex-direction:column;gap:14px;flex:1;min-height:0}
+.kindrow{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.lockb{font-family:var(--mono);font-size:10.5px;letter-spacing:.18em;color:var(--amber);border:1px solid rgba(217,138,28,.5);padding:5px 8px;display:inline-flex;align-items:center;gap:8px}
+.lockb::before{content:"";width:6px;height:6px;background:var(--amber);rotate:45deg}
+h1{font-weight:300;font-size:34px;line-height:1.05;letter-spacing:-.02em}
+h1 small{display:block;font-size:14px;color:var(--ink-2);font-weight:400;letter-spacing:0;margin-top:6px}
+.below{display:flex;align-items:flex-end;gap:14px;border-top:1px solid var(--hair);border-bottom:1px solid var(--hair);padding:12px 0}
+.below b{font-weight:200;font-size:96px;line-height:.82;letter-spacing:-.05em}
+.below b sup{font-size:30px;font-weight:300;vertical-align:top;margin-left:2px;letter-spacing:0}
+.below p{font-family:var(--mono);font-size:11px;letter-spacing:.18em;color:var(--ink);line-height:1.6;padding-bottom:6px}
+.below p span{display:block;font-family:var(--sans);letter-spacing:0;font-size:13px;color:var(--ink-2);text-transform:none}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--hair)}
+.facts div{padding:9px 12px;min-width:0;border-top:1px solid var(--hair-2)}
+.facts div:nth-child(-n+2){border-top:0}
+.facts div:nth-child(even){border-left:1px solid var(--hair-2)}
+.facts b{display:block;font-weight:400;font-size:19px;margin-top:4px;white-space:nowrap}
+.facts b.cy{color:var(--cyan);font-weight:500}
+.facts em{display:block;font-style:normal;font-size:13px;color:var(--silver);margin-top:2px}
+.plan{position:relative;flex:1;min-height:180px;border:1px solid var(--hair-2);background:
+  linear-gradient(rgba(31,42,51,.04) 1px,transparent 1px) 0 0/20px 20px,linear-gradient(90deg,rgba(31,42,51,.04) 1px,transparent 1px) 0 0/20px 20px,rgba(255,255,255,.4)}
+.plan svg{position:absolute;inset:8px;width:calc(100% - 16px);height:calc(100% - 16px)}
+.plan .w{fill:none;stroke:var(--ink);stroke-width:2;vector-effect:non-scaling-stroke}
+.plan .iw{fill:none;stroke:var(--ink-2);stroke-width:1;vector-effect:non-scaling-stroke}
+.plan .dm{stroke:var(--cyan);stroke-width:1;vector-effect:non-scaling-stroke;fill:none}
+.plan text{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;fill:var(--ink-2)}
+.plan text.d{fill:var(--cyan)}
+.plan .draw{stroke-dasharray:1400;stroke-dashoffset:1400;animation:drawin 1.6s var(--ease) .3s forwards}
+@keyframes drawin{to{stroke-dashoffset:0}}
+.plan .cap{position:absolute;left:10px;bottom:8px}
+
+/* ============ VALUE ALTIMETER ============ */
+.alt{grid-area:alt;display:flex;flex-direction:column;min-width:0;overflow:hidden}
+.col{position:relative;flex:1;min-height:520px;margin:12px 14px 16px}
+.scale{position:absolute;left:50%;top:10px;bottom:10px;width:16px;translate:-50% 0;border:1px solid var(--hair);background:rgba(255,255,255,.6)}
+.tick{position:absolute;left:50%;width:30px;height:1px;translate:-50% 0;background:var(--hair)}
+.tick span{position:absolute;right:calc(100% + 8px);top:-7px;font-family:var(--mono);font-size:10.5px;color:var(--silver);white-space:nowrap}
+.band{position:absolute;left:50%;width:16px;translate:-50% 0;transition:bottom .6s var(--snap),height .6s var(--snap)}
+.band.rep{background:repeating-linear-gradient(135deg,rgba(31,42,51,.18) 0 2px,transparent 2px 6px)}
+.band.eq{background:var(--cyan);opacity:.75}
+.band.eq.neg{background:var(--amber)}
+.mk{position:absolute;left:0;right:0;height:0;transition:bottom .6s var(--snap)}
+.mk::before{content:"";position:absolute;left:50%;translate:-50% 0;width:42px;height:1.5px;top:-.75px;background:var(--ink)}
+.mk .lb{position:absolute;bottom:-1px;white-space:nowrap;line-height:1.15}
+.mk .lb .mono{display:block;font-size:10.5px}
+.mk .lb b{font-weight:300;font-size:20px;letter-spacing:-.01em}
+.mk.l .lb{right:calc(50% + 26px);text-align:right}
+.mk.r .lb{left:calc(50% + 26px);text-align:left}
+.mk.ask::before{background:var(--amber);height:3px;top:-1.5px;width:50px}
+.mk.ask .lb .mono,.mk.ask .lb b{color:var(--amber)}
+.mk.max::before{background:var(--cyan);height:2px;top:-1px}
+.mk.max .lb .mono{color:var(--cyan)}
+.mk.max .lb{bottom:auto;top:4px}
+.mk.ask .lb{bottom:2px}
+.gapnote{position:absolute;right:0;left:calc(50% + 26px);font-size:13px;color:var(--ink-2);line-height:1.3;transition:bottom .6s var(--snap)}
+.gapnote b{display:block;font-weight:500;color:var(--cyan);font-size:15px}
+.gapnote.neg b{color:var(--amber)}
+.alt .foot{border-top:1px solid var(--hair-2);padding:12px 14px;font-size:13px;line-height:1.4;color:var(--ink-2)}
+.alt .foot b{color:var(--ink);font-weight:500}
+.alt .foot.fail b{color:var(--amber)}
+
+/* ============ OFFER CALCULATOR ============ */
+.calc{grid-area:calc;display:flex;flex-direction:column;min-width:0;overflow:hidden}
+.tabsc{display:flex;border:1px solid var(--hair)}
+.tabsc button{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;padding:9px 14px;color:var(--ink-2)}
+.tabsc button+button{border-left:1px solid var(--hair)}
+.tabsc button[aria-selected=true]{background:var(--ink);color:#fff}
+.cbody{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);flex:1;min-height:0}
+.ins{padding:14px 18px;border-right:1px solid var(--hair-2);display:flex;flex-direction:column;gap:0}
+.ins .mono{margin-bottom:6px}
+.inrow{display:grid;grid-template-columns:minmax(0,1fr) 34px 112px 34px;gap:0;align-items:center;border-top:1px solid var(--hair-2);height:46px}
+.inrow:last-child{border-bottom:1px solid var(--hair-2)}
+.inrow label{font-size:14px;color:var(--ink-2);padding-right:8px}
+.inrow label em{display:block;font-style:normal;font-size:13px;color:var(--silver)}
+.inrow button{height:32px;border:1px solid var(--hair);background:var(--glass-hi);font-size:16px}
+.inrow button:hover{border-color:var(--cyan-line)}
+.inrow input{height:32px;width:100%;min-width:0;border:1px solid var(--hair);border-left:0;border-right:0;background:rgba(255,255,255,.85);text-align:center;font:400 16px var(--sans);color:var(--ink);font-feature-settings:"tnum" 1}
+.inrow input:focus{outline:none;box-shadow:inset 0 0 0 2px var(--cyan-line)}
+.inrow.lock input{background:transparent;border:1px dashed var(--hair);color:var(--ink-2)}
+.outs{padding:14px 18px;display:flex;flex-direction:column;gap:12px}
+.hero-out .mono{display:block}
+.hero-out b{display:block;font-weight:200;font-size:72px;line-height:.9;letter-spacing:-.04em;margin-top:6px}
+.hero-out b.cy{color:var(--cyan)}
+.hero-out p{font-size:14px;color:var(--ink-2);margin-top:6px;line-height:1.4}
+.vd{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;padding:6px 9px;border:1px solid var(--cyan-line);color:var(--cyan);width:max-content}
+.vd.warn{border-color:rgba(217,138,28,.55);color:var(--amber)}
+.ledg{list-style:none;border-top:1px solid var(--hair)}
+.ledg li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--hair-2);font-size:14px;color:var(--ink-2)}
+.ledg li b{color:var(--ink);font-weight:500;white-space:nowrap}
+.note{font-size:13px;color:var(--silver);line-height:1.4}
+.pane[hidden]{display:none}
+.riskbox{border-top:1px solid var(--hair);display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:0}
+.rk{padding:14px 18px;border-right:1px solid var(--hair-2)}
+.rk .mono{color:var(--amber);display:block;margin-bottom:8px}
+.rk ul{list-style:none;display:grid;gap:6px}
+.rk li{font-size:14px;line-height:1.4;padding-left:16px;position:relative}
+.rk li::before{content:"";position:absolute;left:0;top:7px;width:7px;height:7px;border:1px solid var(--amber)}
+.rk li:first-child{font-weight:500}
+.meters{padding:14px 18px;display:grid;gap:8px;align-content:start}
+.meter{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
+.meter .mono{font-size:10.5px}
+.pips{display:flex;gap:3px}
+.pips i{width:12px;height:10px;background:var(--hair)}
+.pips i.on{background:var(--ink)}
+.acts{display:flex;gap:8px;flex-wrap:wrap;padding:14px 18px;border-top:1px solid var(--hair)}
+
+/* ============ STRIP ============ */
+.strip{grid-area:strip;display:grid;grid-template-columns:minmax(0,1fr) 380px;min-width:0}
+.track{padding:14px 18px;min-width:0}
+.track .hd{display:flex;justify-content:space-between;gap:10px;margin-bottom:12px}
+.track ol{list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;counter-reset:s;position:relative}
+.track ol::before{content:"";position:absolute;left:12px;right:12px;top:12px;height:1px;background:var(--hair)}
+.track li{position:relative;padding-right:18px}
+.track li button{display:flex;flex-direction:column;align-items:flex-start;gap:8px;text-align:left;width:100%}
+.track li .n{width:25px;height:25px;border:1px solid var(--ink);background:var(--sky-3);display:grid;place-items:center;font-family:var(--mono);font-size:10.5px;position:relative;z-index:1;transition:background .25s,color .25s}
+.track li span.t{font-size:14px;line-height:1.4;color:var(--ink-2)}
+.track li[data-done=true] .n{background:var(--cyan);border-color:var(--cyan);color:#fff}
+.track li[data-done=true] span.t{color:var(--ink)}
+.links{border-left:1px solid var(--hair-2);padding:14px 18px;display:flex;flex-direction:column;gap:2px}
+.links a{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--hair-2);font-size:14px;color:var(--ink);text-decoration:none}
+.links a span:last-child{color:var(--cyan);white-space:nowrap}
+.links a:hover span:first-child{text-decoration:underline}
+
+.toasts{position:fixed;right:20px;bottom:20px;z-index:80;display:flex;flex-direction:column;gap:8px;align-items:flex-end;pointer-events:none}
+.toast{pointer-events:auto;display:flex;align-items:center;gap:14px;min-width:300px;max-width:calc(100vw - 40px);padding:12px 14px;font-size:14px;
+  background:rgba(255,255,255,.95);border:1px solid var(--hair);box-shadow:0 18px 40px -16px rgba(40,70,95,.45);backdrop-filter:blur(14px);animation:tin .35s var(--snap)}
+.toast::before{content:"";width:3px;align-self:stretch;background:var(--cyan)}
+.toast .x{margin-left:auto;display:flex;gap:12px}
+.toast button,.toast a{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;color:var(--cyan);text-decoration:none;text-transform:uppercase}
+@keyframes tin{from{opacity:0;translate:0 10px}}
+
+@media (max-width:1240px){.scene{grid-template-columns:360px 230px minmax(0,1fr)}.cbody{grid-template-columns:minmax(0,1fr)}.ins{border-right:0;border-bottom:1px solid var(--hair-2)}}
+@media (max-width:980px){
+  .scene{grid-template-columns:minmax(0,1fr);grid-template-rows:auto;grid-template-areas:"top" "subj" "alt" "calc" "strip";padding:10px 12px 18px;gap:10px}
+  .top{flex-wrap:wrap;padding:10px 12px;gap:10px;height:auto}
+  .top .sep{display:none}
+  .tabs{margin-left:0;order:3;width:100%;overflow-x:auto;scrollbar-width:none}
+  .tabs a{flex:none;padding:9px 10px}
+  .loc{margin-left:0;gap:14px;flex-wrap:wrap;white-space:normal;order:4;width:100%}
+  h1{font-size:28px}
+  .below b{font-size:76px}
+  .plan{min-height:220px}
+  .col{min-height:440px}
+  .riskbox{grid-template-columns:minmax(0,1fr)}
+  .rk{border-right:0;border-bottom:1px solid var(--hair-2)}
+  .strip{grid-template-columns:minmax(0,1fr)}
+  .track ol{grid-template-columns:minmax(0,1fr);gap:14px}
+  .track ol::before{left:12px;right:auto;top:12px;bottom:12px;width:1px;height:auto}
+  .track li button{flex-direction:row;align-items:center;gap:12px}
+  .track li .n{flex:none}
+  .links{border-left:0;border-top:1px solid var(--hair-2)}
+  .acts .btn{flex:1 1 100%}
+  .toasts{left:12px;right:12px;bottom:12px;align-items:stretch}
+  .toast{min-width:0}
+}
+@media (max-width:420px){
+  .inrow{grid-template-columns:minmax(0,1fr) 34px 96px 34px}
+  .hero-out b{font-size:60px}
+  .mk .lb b{font-size:17px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none !important;transition:none !important}
+  .plan .draw{stroke-dashoffset:0}
+}
+</style>
+</head>
+<body>
+<div class="scene">
+
+  <header class="top glass brk">
+    <a class="crumb" href="../index.html">‹ Money Agent Studio</a>
+    <span class="sep" aria-hidden="true"></span>
+    <div class="mark">
+      <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="9.5" fill="none" stroke="#1f2a33" stroke-width="1"/><circle cx="11" cy="11" r="4" fill="none" stroke="#0a9fc2" stroke-width="1.2"/><path d="M11 0v5M11 17v5M0 11h5M17 11h5" stroke="#1f2a33" stroke-width="1"/></svg>
+      <b>DEAL SCOUT</b>
+    </div>
+    <nav class="tabs" aria-label="Deal Scout" data-component="tabs">
+      <a href="property-scan.html" aria-current="page">Property</a>
+      <a href="deals-scan.html">Deals</a>
+      <a href="pipeline.html">Pipeline</a>
+      <a href="calendar.html">Calendar</a>
+      <a href="sources.html">Sources</a>
+    </nav>
+    <div class="loc">
+      <div><div class="k">Zip</div><div class="v">44105</div></div>
+      <div><div class="k">Area</div><div class="v">Cleveland · Cuyahoga County, OH</div></div>
+    </div>
+  </header>
+
+  <!-- SUBJECT PLATE -->
+  <section class="subj glass brk" aria-label="The property">
+    <div class="phead"><h2><i>01</i>Target</h2><a class="back" href="property-scan.html">← Back to the scan</a></div>
+    <div class="body">
+      <div class="kindrow"><span class="lockb">LAND BANK</span><span class="mono" style="color:var(--amber)">Sample listing</span></div>
+      <h1>3417 E 116th St<small>Cleveland, OH 44105 · Cuyahoga County</small></h1>
+      <div class="below">
+        <b><span id="pct">93</span><sup>%</sup></b>
+        <p>BELOW MARKET<span>asking $4,500 against an estimated $61,000</span></p>
+      </div>
+      <div class="facts">
+        <div><span class="mono">Price</span><b>$4,500</b><em>land bank asking</em></div>
+        <div><span class="mono">Est. value</span><b>$61,000</b><em>county</em></div>
+        <div><span class="mono">Home</span><b>3 bd · 1 ba</b><em>1,240 sqft</em></div>
+        <div><span class="mono">Est. rent</span><b>$1,150/mo</b><em>HUD fair market rent</em></div>
+        <div style="grid-column:1/-1"><span class="mono">Cash flow · your numbers</span><b class="cy" id="cfFact">+$412/mo</b><em id="cfNote">rental calculator, $42,500 all-in, 25% down at 7.5%</em></div>
+      </div>
+      <div class="plan" aria-label="Floor plan, schematic">
+        <svg viewBox="0 0 400 240" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+          <rect class="w draw" x="60" y="30" width="280" height="180"/>
+          <path class="iw draw" d="M200 30 V120 M60 120 H340 M270 120 V210 M130 120 V210 M200 66 H340"/>
+          <path class="dm" d="M60 222 H340 M60 217 V227 M340 217 V227 M352 30 V210 M347 30 H357 M347 210 H357"/>
+          <text x="200" y="236" text-anchor="middle" class="d">40' 0"</text>
+          <text x="368" y="124" class="d" transform="rotate(90 368 124)" text-anchor="middle">31' 0"</text>
+          <text x="130" y="80" text-anchor="middle">LIVING</text>
+          <text x="270" y="52" text-anchor="middle">BATH</text>
+          <text x="270" y="98" text-anchor="middle">KITCHEN</text>
+          <text x="95" y="170" text-anchor="middle">BED 1</text>
+          <text x="200" y="170" text-anchor="middle">BED 2</text>
+          <text x="305" y="170" text-anchor="middle">BED 3</text>
+        </svg>
+        <span class="mono cap">Plan · schematic · 1,240 sqft</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- VALUE ALTIMETER -->
+  <section class="alt glass brk" aria-label="Value altimeter" data-standout="value-altimeter">
+    <div class="phead"><h2><i>02</i>Value</h2><span class="mono">$ scale</span></div>
+    <div class="col" id="col">
+      <div class="scale"></div>
+      <div id="ticks"></div>
+      <div class="band rep" id="bRep"></div>
+      <div class="band eq" id="bEq"></div>
+      <div class="mk r" id="mArv"><span class="lb"><span class="mono">After-repair value</span><b id="vArv">$61,000</b></span></div>
+      <div class="mk l" id="mAll"><span class="lb"><span class="mono">All-in after rehab</span><b id="vAll">$42,500</b></span></div>
+      <div class="mk r max" id="mMax"><span class="lb"><span class="mono">70% max offer</span><b id="vMax">$4,700</b></span></div>
+      <div class="mk l ask" id="mAsk"><span class="lb"><span class="mono">Asking</span><b>$4,500</b></span></div>
+      <div class="gapnote" id="gap"><b id="gapV">$18,500</b>equity once the rehab is done</div>
+    </div>
+    <div class="foot" id="altFoot"><b>Passes the 70% rule by $200.</b> Asking sits just under the most you should pay.</div>
+  </section>
+
+  <!-- OFFER CALCULATOR -->
+  <section class="calc glass brk" aria-label="Offer calculator">
+    <div class="phead">
+      <h2><i>03</i>Offer math</h2>
+      <div class="tabsc" role="tablist" aria-label="Calculator" data-component="tabs">
+        <button role="tab" aria-selected="true" aria-controls="p70" id="t70">70% RULE</button>
+        <button role="tab" aria-selected="false" aria-controls="pbr" id="tbr">BRRRR</button>
+        <button role="tab" aria-selected="false" aria-controls="prn" id="trn">RENTAL</button>
+      </div>
+    </div>
+    <div class="cbody">
+      <div class="ins" id="ins"></div>
+      <div class="outs">
+        <div class="pane" id="p70" role="tabpanel" aria-labelledby="t70"></div>
+        <div class="pane" id="pbr" role="tabpanel" aria-labelledby="tbr" hidden></div>
+        <div class="pane" id="prn" role="tabpanel" aria-labelledby="trn" hidden></div>
+      </div>
+    </div>
+    <div class="riskbox">
+      <div class="rk">
+        <span class="mono">Risk check — in plain words</span>
+        <ul>
+          <li>Title may carry liens — get a title search, about $250.</li>
+          <li>You must usually prove the money to rehab and finish within a deadline.</li>
+          <li>Approval takes weeks to months, and the land bank picks who gets it.</li>
+          <li>Many homes need a full gut — the low price is the price of the work.</li>
+        </ul>
+      </div>
+      <div class="meters">
+        <div class="meter"><span class="mono">Risk</span><span class="pips" data-n="2"></span><span>2 of 5</span></div>
+        <div class="meter"><span class="mono">Capital</span><span class="pips" data-n="3"></span><span>3 of 5</span></div>
+        <div class="meter"><span class="mono">Skill</span><span class="pips" data-n="3"></span><span>3 of 5</span></div>
+        <div class="meter"><span class="mono">Money in</span><span>6–18 months</span><span></span></div>
+        <div class="meter"><span class="mono">Bank loan</span><span>Usually not</span><span></span></div>
+      </div>
+    </div>
+    <div class="acts">
+      <button class="btn pri" id="addP">Add to my pipeline</button>
+      <a class="btn" href="https://cuyahogalandbank.org" target="_blank" rel="noopener">Open on Cuyahoga Land Bank ↗</a>
+      <a class="btn" href="strategies.html">Land bank playbook</a>
+    </div>
+  </section>
+
+  <!-- STRIP -->
+  <section class="strip glass brk" aria-label="Before you bid">
+    <div class="track">
+      <div class="hd"><h2 class="mono" style="color:var(--ink)"><span style="color:var(--cyan)">04</span>&nbsp;&nbsp;Before you apply — tap a step when it is done</h2><span class="mono" id="doneN">0 of 4 done</span></div>
+      <ol id="steps">
+        <li data-done="false"><button><span class="n">1</span><span class="t">Find your county or city land bank and its property list.</span></button></li>
+        <li data-done="false"><button><span class="n">2</span><span class="t">Tour the property (most allow it) and price the full rehab.</span></button></li>
+        <li data-done="false"><button><span class="n">3</span><span class="t">Apply with a rehab plan and proof of funds.</span></button></li>
+        <li data-done="false"><button><span class="n">4</span><span class="t">Close, finish the work by the deadline, then rent or sell.</span></button></li>
+      </ol>
+    </div>
+    <div class="links">
+      <span class="mono" style="margin-bottom:4px">Where these numbers come from</span>
+      <a href="https://cuyahogalandbank.org" target="_blank" rel="noopener"><span>Cuyahoga Land Bank</span><span>listing ↗</span></a>
+      <a href="https://www.huduser.gov/portal/datasets/fmr/smallarea/index.html" target="_blank" rel="noopener"><span>HUD Small Area FMR (zip-level)</span><span>rent ↗</span></a>
+      <a href="https://hazards.fema.gov/arcgis/rest/services/public/NFHL/MapServer/28" target="_blank" rel="noopener"><span>FEMA National Flood Hazard Layer</span><span>flood ↗</span></a>
+    </div>
+  </section>
+</div>
+<div class="toasts" id="toasts" aria-live="polite" data-component="sonner-toast"></div>
+
+<script>
+(function(){
+  var reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function el(id){return document.getElementById(id);}
+  function $(n){var s=n<0?'-':'';return s+'$'+Math.abs(Math.round(n)).toLocaleString('en-US');}
+  function sgn(n){return (n>=0?'+':'-')+'$'+Math.abs(Math.round(n)).toLocaleString('en-US');}
+
+  /* ---------- math.ts, ported line for line ---------- */
+  function monthlyPayment(P,r,y){if(P<=0)return 0;var n=Math.max(1,Math.round(y*12)),i=r/100/12;if(i===0)return P/n;return P*i/(1-Math.pow(1+i,-n));}
+  function rental(o){var i=Object.assign({downPct:25,ratePct:7.5,years:30,taxYear:0,insuranceYear:0,vacancyPct:8,maintenancePct:8,managementPct:0,hoaMonth:0,repairs:0,closingPct:3},o);
+    var price=Math.max(0,i.price),tax=i.taxYear>0?i.taxYear:price*.012,ins=i.insuranceYear>0?i.insuranceYear:Math.max(600,price*.005),down=Math.min(100,Math.max(0,i.downPct));
+    var loan=price*(1-down/100),m=monthlyPayment(loan,i.ratePct,i.years),res=i.rent*(i.vacancyPct+i.maintenancePct+i.managementPct)/100,op=tax/12+ins/12+res+i.hoaMonth;
+    var noi=i.rent-op,cf=noi-m,inv=price*(down/100)+price*(i.closingPct/100)+i.repairs,cap=price>0?noi*12/price*100:0,coc=inv>0?cf*12/inv*100:0;
+    return {loan:Math.round(loan),mortgage:Math.round(m),noi:Math.round(noi),cf:Math.round(cf),inv:Math.round(inv),cap:Math.round(cap*10)/10,coc:Math.round(coc*10)/10,rtp:Math.round(i.rent/price*10000)/100,
+      verdict:cf<0?'loses':(coc>=12&&cf>=250?'strong':coc>=6?'ok':'thin')};}
+  function maxOffer70(arv,rep,pct){return Math.max(0,Math.round(arv*(pct||70)/100-rep));}
+  function flip(i){var b=i.price*2/100,s=i.arv*8/100,r=i.repairs*1.1,h=Math.max(400,i.price*.012)*Math.max(0,i.months),t=i.price+b+r+h+s,p=i.arv-t,o=i.price+b+r+h,roi=o>0?p/o*100:0;
+    return {total:Math.round(t),profit:Math.round(p),roi:Math.round(roi*10)/10,verdict:p<0?'loses':(roi>=20&&p>=25000?'strong':roi>=10?'ok':'thin')};}
+
+  /* ---------- state (sample listing; repairs are a sample estimate) ---------- */
+  var v={price:4500,arv:61000,repairs:38000,rule:70,months:6,ltv:75,rent:1150,down:25,rate:7.5,vac:8,maint:8,mgmt:10,tax:1990};
+  var fields={
+    r70:[['price','Asking','land bank',500,1],['arv','After-repair value','county estimate',1000],['repairs','Repairs','sample estimate',1000],['rule','Rule','% of ARV',5],['months','Months to sell','holding time',1]],
+    br:[['price','Buy','land bank',500,1],['repairs','Rehab','sample estimate',1000],['arv','Appraises at','after rehab',1000],['ltv','Refinance','% of value',5],['rate','Rate','% a year',.25],['rent','Rent','HUD FMR',25]],
+    rn:[['rent','Rent','HUD fair market rent',25],['down','Down payment','%',5],['rate','Rate','% a year, 30 years',.25],['vac','Vacancy','% of rent kept aside',1],['maint','Repairs reserve','% of rent',1],['mgmt','Management','% of rent',1],['tax','Property tax','$ a year (county, sample)',50]]};
+  var tab='r70';
+  function fmt(k){var n=v[k];if(['rule','ltv','down','vac','maint','mgmt'].indexOf(k)>=0)return n+'%';if(k==='rate')return n.toFixed(2)+'%';if(k==='months')return n+' mo';return $(n);}
+  function drawIns(){var f=fields[tab];
+    el('ins').innerHTML='<span class="mono">Your numbers — change any</span>'+f.map(function(r){
+      return '<div class="inrow'+(r[4]?' lock':'')+'"><label for="in-'+r[0]+'">'+r[1]+'<em>'+r[2]+'</em></label><button data-k="'+r[0]+'" data-d="-1" aria-label="Less '+r[1]+'">−</button><input id="in-'+r[0]+'" data-k="'+r[0]+'" value="'+fmt(r[0])+'" inputmode="decimal"><button data-k="'+r[0]+'" data-d="1" aria-label="More '+r[1]+'">+</button></div>';}).join('')+
+      (tab==='rn'?'<p class="note" style="margin-top:10px">All-in basis $'+(v.price+v.repairs).toLocaleString('en-US')+' = price + repairs. Insurance $600 a year.</p>':'');
+    [].slice.call(el('ins').querySelectorAll('button')).forEach(function(b){b.onclick=function(){var r=f.filter(function(x){return x[0]===b.dataset.k;})[0];
+      v[r[0]]=Math.max(0,Math.round((v[r[0]]+r[3]*(+b.dataset.d))*100)/100);if(r[0]==='rule')v.rule=Math.min(90,Math.max(50,v.rule));if(r[0]==='ltv')v.ltv=Math.min(85,Math.max(50,v.ltv));update(true);};});
+    [].slice.call(el('ins').querySelectorAll('input')).forEach(function(inp){inp.onchange=function(){var n=parseFloat(inp.value.replace(/[^0-9.]/g,''));if(!isNaN(n))v[inp.dataset.k]=n;update(true);};
+      inp.onkeydown=function(e){if(e.key==='Enter')inp.onchange();};});}
+
+  /* ---------- value altimeter ---------- */
+  var col=el('col');
+  function y(n,top){return 10+(col.clientHeight-20)*Math.min(1,Math.max(0,n/top));}
+  function drawAlt(){
+    var top=Math.max(70000,Math.ceil((v.arv*1.08)/10000)*10000),allIn=v.price+v.repairs,mx=maxOffer70(v.arv,v.repairs,v.rule);
+    var t='';for(var k=0;k<=top;k+=10000)t+='<div class="tick" style="bottom:'+y(k,top).toFixed(1)+'px"><span>'+(k/1000)+'K</span></div>';el('ticks').innerHTML=t;
+    el('mArv').style.bottom=y(v.arv,top)+'px';el('mAll').style.bottom=y(allIn,top)+'px';el('mMax').style.bottom=y(mx,top)+'px';el('mAsk').style.bottom=y(v.price,top)+'px';
+    el('vArv').textContent=$(v.arv);el('vAll').textContent=$(allIn);el('vMax').textContent=$(mx);
+    el('mMax').querySelector('.mono').textContent=v.rule+'% max offer';
+    var r=el('bRep');r.style.bottom=y(v.price,top)+'px';r.style.height=Math.max(0,y(allIn,top)-y(v.price,top))+'px';
+    var lo=Math.min(allIn,v.arv),hi=Math.max(allIn,v.arv),e=el('bEq');e.style.bottom=y(lo,top)+'px';e.style.height=(y(hi,top)-y(lo,top))+'px';e.classList.toggle('neg',allIn>v.arv);
+    var gap=v.arv-allIn,g=el('gap');g.style.bottom=(y((lo+hi)/2,top)-20)+'px';g.classList.toggle('neg',gap<0);
+    el('gapV').textContent=gap>=0?$(gap):'−'+$(-gap);g.lastChild.textContent=gap>=0?'equity once the rehab is done':'under water after the rehab';
+    var head=mx-v.price,f=el('altFoot');f.classList.toggle('fail',head<0);
+    f.innerHTML=head>=0?'<b>Passes the '+v.rule+'% rule by '+$(head)+'.</b> Asking sits under the most you should pay.':'<b>Over the '+v.rule+'% max by '+$(-head)+'.</b> Offer '+$(mx)+' or less, or price the rehab again.';
+  }
+
+  /* ---------- outputs ---------- */
+  function vd(x){var m={strong:'STRONG',ok:'OK',thin:'THIN',loses:'LOSES MONEY'};return '<span class="vd'+(x==='thin'||x==='loses'?' warn':'')+'">VERDICT · '+m[x]+'</span>';}
+  function li(a,b){return '<li><span>'+a+'</span><b>'+b+'</b></li>';}
+  function update(snap){
+    var mx=maxOffer70(v.arv,v.repairs,v.rule),fl=flip({price:v.price,arv:v.arv,repairs:v.repairs,months:v.months}),head=mx-v.price;
+    el('p70').innerHTML='<div class="hero-out"><span class="mono">Most to pay</span><b>'+$(mx)+'</b><p>'+v.rule+'% of '+$(v.arv)+' minus '+$(v.repairs)+' repairs. Asking is '+(head>=0?$(head)+' under it.':$(-head)+' over it.')+'</p></div>'+
+      vd(fl.verdict)+'<ul class="ledg">'+li('Flip profit after '+v.months+' months',$(fl.profit))+li('Return on cash put in',fl.roi.toFixed(1)+'%')+li('Total cost to buy, fix, hold, sell',$(fl.total))+'</ul>'+
+      '<p class="note">Adds 10% repair contingency, 2% buying and 8% selling costs, as the flip calculator does.</p>';
+    var cashIn=v.price+v.price*.03+v.repairs,loan=v.arv*v.ltv/100,left=cashIn-loan,br=rental({price:v.arv,rent:v.rent,downPct:100-v.ltv,ratePct:v.rate,vacancyPct:v.vac,maintenancePct:v.maint,managementPct:v.mgmt,taxYear:v.tax});
+    el('pbr').innerHTML='<div class="hero-out"><span class="mono">Cash left in the deal</span><b class="'+(left<=0?'cy':'')+'">'+(left<=0?'$0':$(left))+'</b><p>'+(left<=0?'The refinance hands back all '+$(cashIn)+' you put in, plus '+$(-left)+'.':'You get '+$(loan)+' back from the refinance; '+$(left)+' stays in.')+'</p></div>'+
+      vd(br.verdict)+'<ul class="ledg">'+li('Cash in (buy + 3% closing + rehab)',$(cashIn))+li('New loan at '+v.ltv+'% of '+$(v.arv),$(loan))+li('Cash flow after the refinance',sgn(br.cf)+'/mo')+li('Mortgage on the new loan',$(br.mortgage)+'/mo')+'</ul>';
+    var rn=rental({price:v.price+v.repairs,rent:v.rent,downPct:v.down,ratePct:v.rate,vacancyPct:v.vac,maintenancePct:v.maint,managementPct:v.mgmt,taxYear:v.tax});
+    el('prn').innerHTML='<div class="hero-out"><span class="mono">Cash flow every month</span><b class="cy">'+sgn(rn.cf)+'</b><p>Rent '+$(v.rent)+' minus mortgage, tax, insurance and '+(v.vac+v.maint+v.mgmt)+'% kept aside.</p></div>'+
+      vd(rn.verdict)+'<ul class="ledg">'+li('Cash on cash',rn.coc.toFixed(1)+'%')+li('Cap rate',rn.cap.toFixed(1)+'%')+li('Cash you put in',$(rn.inv))+li('Mortgage',$(rn.mortgage)+'/mo')+li('Rent to price (1% rule)',rn.rtp.toFixed(2)+'%')+'</ul>';
+    el('cfFact').textContent=sgn(rn.cf)+'/mo';
+    el('cfNote').textContent='rental calculator, '+$(v.price+v.repairs)+' all-in, '+v.down+'% down at '+v.rate.toFixed(2).replace(/0$/,'')+'%';
+    [].slice.call(el('ins').querySelectorAll('input')).forEach(function(inp){if(document.activeElement!==inp)inp.value=fmt(inp.dataset.k);});
+    drawAlt();
+  }
+
+  /* ---------- tabs ---------- */
+  var tabs=[['t70','p70','r70'],['tbr','pbr','br'],['trn','prn','rn']];
+  tabs.forEach(function(t,i){var b=el(t[0]);b.onclick=function(){go(i);};b.onkeydown=function(e){if(e.key==='ArrowRight'){go((i+1)%3);}if(e.key==='ArrowLeft'){go((i+2)%3);}};});
+  function go(i){tabs.forEach(function(t,j){el(t[0]).setAttribute('aria-selected',i===j);el(t[0]).tabIndex=i===j?0:-1;el(t[1]).hidden=i!==j;});tab=tabs[i][2];drawIns();update();el(tabs[i][0]).focus();}
+
+  /* ---------- pips, steps, pipeline, toast ---------- */
+  [].slice.call(document.querySelectorAll('.pips')).forEach(function(p){var s='';for(var i=1;i<=5;i++)s+='<i'+(i<=+p.dataset.n?' class="on"':'')+'></i>';p.innerHTML=s;});
+  var st=[].slice.call(document.querySelectorAll('#steps li'));
+  st.forEach(function(li){li.querySelector('button').onclick=function(){li.dataset.done=li.dataset.done!=='true';
+    var n=st.filter(function(x){return x.dataset.done==='true';}).length;el('doneN').textContent=n+' of 4 done';if(n===4)toast('All four steps done — ready to apply.');};});
+  var added=false;
+  el('addP').onclick=function(){if(added){toast('Already in your pipeline at Watch.','<a href="pipeline.html">Open</a>');return;}
+    added=true;el('addP').textContent='In my pipeline ✓';
+    toast('Added 3417 E 116th St to Pipeline · Watch','<button type="button" id="undo">Undo</button><a href="pipeline.html">Open</a>');
+    var u=el('undo');if(u)u.onclick=function(){added=false;el('addP').textContent='Add to my pipeline';this.closest('.toast').remove();toast('Taken back out of the pipeline.');};};
+  function toast(msg,extra){var t=document.createElement('div');t.className='toast';t.innerHTML='<span>'+msg+'</span><span class="x">'+(extra||'<button type="button">Close</button>')+'</span>';
+    el('toasts').appendChild(t);[].slice.call(t.querySelectorAll('button')).forEach(function(b){if(b.textContent==='Close')b.onclick=function(){t.remove();};});setTimeout(function(){t.remove();},5200);}
+
+  /* ---------- digits resolving on the headline ---------- */
+  if(!reduce){var p=el('pct'),t0=null;p.textContent='0';requestAnimationFrame(function f(ts){if(!t0)t0=ts;var k=Math.min(1,(ts-t0)/900);p.textContent=Math.round(93*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(f);});}
+
+  drawIns();update();
+  window.addEventListener('resize',drawAlt);
+})();
+</script>
+</body>
+</html>
