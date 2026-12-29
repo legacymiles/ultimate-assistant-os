@@ -10,12 +10,39 @@
 import { getProject } from "@/lib/catalog";
 import type { HomeSection } from "./sections";
 
-export type GameSection = "projects" | "create" | "unfinished";
+/**
+ * The browsable game catalog — Catalog section.
+ *
+ * It is a self-contained static page under `public/game-catalog/` (its own
+ * HTML, CSS, JS and a 1.9 MB `games.json`), framed same-origin by
+ * `GameCatalog.tsx`. Deliberately NOT ported into React: 4,697 rows with their
+ * own lazy renderer, facet tallies and cover-fallback chain already work, and
+ * keeping the data out of the hub bundle keeps it out of the Worker script —
+ * `public/` ships as Workers Assets, which the 63.9 MiB script limit ignores.
+ *
+ * `?embed=1` tells the page it is inside the studio, so it drops its own
+ * wordmark and the studio's header is the only one on screen.
+ *
+ * `index.html` is spelled out on purpose. Next serves `public/` by exact path
+ * and resolves no directory index, so `/game-catalog/` is a 308 to
+ * `/game-catalog` and then a 404 — measured, not assumed. Cloudflare's Workers
+ * Assets would resolve the bare folder, so the short path would have worked
+ * live and 404'd in dev; the explicit file works in both.
+ */
+export const CATALOG_PATH = "/game-catalog/index.html";
+export const CATALOG_EMBED_PATH = "/game-catalog/index.html?embed=1";
+
+/** Rows in `public/game-catalog/games.json` — shown before the page loads. */
+export const CATALOG_COUNT = 4_697;
+export const CATALOG_COUNT_LABEL = CATALOG_COUNT.toLocaleString("en-US");
+
+export type GameSection = "projects" | "catalog" | "create" | "unfinished";
 
 export const GAME_FOLDER = "app:game-studio";
 
 export const GAME_SECTIONS: readonly HomeSection<GameSection>[] = [
   { id: "projects", label: "Projects", hint: "reference to playable game, with proof", icon: "Target", hue: 45 },
+  { id: "catalog", label: "Catalog", hint: `browse ${CATALOG_COUNT_LABEL} PS4 & PS5 titles`, icon: "Grid", hue: 212 },
   { id: "create", label: "Unreal builds", hint: "describe it, Unreal on your PC builds it", icon: "Sparkles", hue: 285 },
   { id: "unfinished", label: "Unfinished games", hint: "play them, finish them", icon: "Flag", hue: 32 },
 ];

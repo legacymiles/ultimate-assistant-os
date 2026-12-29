@@ -988,7 +988,10 @@ export const PROJECTS: CatalogProject[] = [
     tag: "Make a game, finish the ones in progress",
     category: "Apps",
     overview:
-      "Every game in one place. Create is Game Creator: describe a game and Unreal Engine on your PC designs it, builds " +
+      "Every game in one place. Catalog is the browsable wall of 4,697 PS4 and PS5 titles — search by name, studio, " +
+      "publisher or title ID, narrow by platform, genre, year, region, download size, host and feature, as a cover grid " +
+      "or a dense table, and open any one for its art, score, size and hosts. Create is Game Creator: describe a game " +
+      "and Unreal Engine on your PC designs it, builds " +
       "the gameplay, playtests it, takes screenshots from the player's eye and packages it, all in a gallery that updates " +
       "live. Unfinished games is the shelf of games that play but are not done yet — Slippery Escape and Item Storm Arena " +
       "today — each playable right there in the list, one tap from full screen, with a Finish it button that hands the " +

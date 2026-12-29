@@ -2,7 +2,7 @@
 
 Route: `/apps/game-studio` · Category: Apps · Live
 
-Record reviewed: 2026-12-13
+Record reviewed: 2026-12-29
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -18,7 +18,7 @@ only (no score without a run or a look). Jarvis chat (`game_studio` tool), Claud
 connector tools) and the page itself all run the same operations, so a game has one project
 whichever door it came in by. God's Army is the first project.
 
-Every game in one place. Create is Game Creator: describe a game and Unreal Engine on your PC designs it, builds the gameplay, playtests it, takes screenshots from the player's eye and packages it, all in a gallery that updates live. Unfinished games is the shelf of games that play but are not done yet — Slippery Escape and Item Storm Arena today — each playable right there in the list, one tap from full screen, with a Finish it button that hands the rest of the work to Claude Code through your In Queue.
+Every game in one place. **Catalog** is the browsable wall of 4,697 PS4 and PS5 titles — the list from the Overdrive catalog, searchable and filterable. Create is Game Creator: describe a game and Unreal Engine on your PC designs it, builds the gameplay, playtests it, takes screenshots from the player's eye and packages it, all in a gallery that updates live. Unfinished games is the shelf of games that play but are not done yet — Slippery Escape and Item Storm Arena today — each playable right there in the list, one tap from full screen, with a Finish it button that hands the rest of the work to Claude Code through your In Queue.
 
 ## Features
 
@@ -56,6 +56,17 @@ Every game in one place. Create is Game Creator: describe a game and Unreal Engi
   shows it under the gates; the Final gate fails until it is release-ready. Theme-free, so every
   shooter is held to it — the skill is `shooter-quality-standard`.
 - **Playtest proves turning round** — a deliberate 360° mouse turn mid-run, checked as `turned`.
+- **Catalog** (`?section=catalog`) — 4,697 PS4 and PS5 titles to browse: search by name, studio,
+  publisher or title ID; narrow by platform, genre, download-size band, release year, region,
+  feature, host, VR and flags (direct link, rated, has art, twin release); nine sorts; cover grid or
+  dense table; a detail drawer per title with hero art, release, region, size, Metacritic, hosts and
+  click-to-filter pills. The filters live in the page's own `#hash`, so a view can be linked.
+  The catalog is a self-contained static page under `public/game-catalog/` (`index.html`,
+  `styles.css`, `app.js`, `games.json` — 4,697 rows built from the Overdrive `catalog.js`), framed
+  same origin by `src/components/game-studio/GameCatalog.tsx` with `?embed=1`, which makes the page
+  drop its own wordmark and show a **Full screen** link in its toolbar instead. Deliberately not
+  ported to React: the lazy renderer, facet tallies and cover-fallback chain already work, and
+  `public/` ships as Workers Assets, so its 1.9 MB of data never enters the Worker script.
 - **Unreal builds** (Game Creator) and **Unfinished games** stay as sections.
 
 ## Must keep working
@@ -66,6 +77,14 @@ Every game in one place. Create is Game Creator: describe a game and Unreal Engi
 - Screenshots on a run are uploaded with it; a capture left on the PC says so instead of breaking.
 - A high scorecard total never hides a failing or untested critical test; a category score with no
   evidence counts as zero.
+- Catalog paginates as you scroll — 120 rows at a time, past the first page. Proven in a real
+  browser at 390 and 1440 px, standalone and framed.
+- Catalog's path is spelled `/game-catalog/index.html`. Next serves `public/` by exact path and
+  resolves no directory index, so the bare folder is a 404 in dev even though Workers Assets would
+  resolve it live.
+- A catalog frame that does not come up shows a panel with plain words, **Try again** and a link to
+  the page, and the failure reaches the error log. The frame fires `load` for its own error page
+  too, so `GameCatalog.tsx` checks the frame really contains the catalog before calling it ready.
 
 ## Requested, not built yet
 
