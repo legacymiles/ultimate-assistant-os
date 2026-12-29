@@ -42,8 +42,8 @@ describe("the built-in library", () => {
     }
   });
 
-  it("is the first eight plus at least 25 director styles, all distinct and approved", () => {
-    expect(BUILT_IN_PRESETS.length).toBeGreaterThanOrEqual(33);
+  it("is the 30 VFX editing styles plus the director styles, all distinct and approved", () => {
+    expect(BUILT_IN_PRESETS.length).toBeGreaterThanOrEqual(55);
     expect(new Set(BUILT_IN_PRESETS.map((p) => p.id)).size).toBe(BUILT_IN_PRESETS.length);
     expect(new Set(BUILT_IN_PRESETS.map((p) => p.name)).size).toBe(BUILT_IN_PRESETS.length);
     for (const p of BUILT_IN_PRESETS) expect(p.status).toBe("approved");
@@ -79,24 +79,24 @@ describe("the approval lifecycle", () => {
   });
 
   it("research cannot edit a production preset", () => {
-    expect(() => editPreset(emptyPresetState(), "velvet-noir", { tagline: "x" }, "research", "tweak")).toThrow();
+    expect(() => editPreset(emptyPresetState(), "velvet-suspension", { tagline: "x" }, "research", "tweak")).toThrow();
   });
 
   it("disables, and rolls back to an earlier version", () => {
-    let s = editPreset(emptyPresetState(), "velvet-noir", { tagline: "Edited" }, "owner", "new tagline");
-    expect(allPresets(s).find((p) => p.id === "velvet-noir")!.version).toBe(2);
-    s = rollback(s, "velvet-noir", 1);
-    const back = allPresets(s).find((p) => p.id === "velvet-noir")!;
-    expect(back.tagline).toBe(BUILT_IN_PRESETS.find((p) => p.id === "velvet-noir")!.tagline);
+    let s = editPreset(emptyPresetState(), "velvet-suspension", { tagline: "Edited" }, "owner", "new tagline");
+    expect(allPresets(s).find((p) => p.id === "velvet-suspension")!.version).toBe(2);
+    s = rollback(s, "velvet-suspension", 1);
+    const back = allPresets(s).find((p) => p.id === "velvet-suspension")!;
+    expect(back.tagline).toBe(BUILT_IN_PRESETS.find((p) => p.id === "velvet-suspension")!.tagline);
     expect(back.version).toBe(3);
     expect(back.history.map((h) => h.what)).toEqual(["new tagline", "rolled back to v1"]);
-    s = disable(s, "velvet-noir");
-    expect(publishedPresets(s).some((p) => p.id === "velvet-noir")).toBe(false);
+    s = disable(s, "velvet-suspension");
+    expect(publishedPresets(s).some((p) => p.id === "velvet-suspension")).toBe(false);
   });
 
   it("recommends by genre without hiding anything", () => {
     const list = recommend(BUILT_IN_PRESETS, "country");
-    expect(list[0].id).toBe("cinematic-story");
+    expect(list[0].id).toBe("golden-hour-road");
     expect(list).toHaveLength(BUILT_IN_PRESETS.length);
   });
 });

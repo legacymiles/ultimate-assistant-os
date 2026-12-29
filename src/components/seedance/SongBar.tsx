@@ -63,7 +63,8 @@ export function SongBar({
       ctx.setLineDash([3, 5]);
       ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.moveTo(0, mid);
+      // Starts after the words, so it never runs through them.
+      ctx.moveTo(100, mid);
       ctx.lineTo(songW, mid);
       ctx.stroke();
       return;
@@ -89,7 +90,7 @@ export function SongBar({
       />
       {!hasSong && (
         <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center whitespace-nowrap text-[11px] text-ink-faint">
-          No song yet — the timeline runs on a 60-second runway until you load one.
+          No song yet
         </span>
       )}
     </div>

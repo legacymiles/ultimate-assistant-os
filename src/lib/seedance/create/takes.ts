@@ -25,6 +25,7 @@ import type { MusicMap } from "../audio/music-map";
 import { momentsOf, beatOf, energyOf, recipeFor } from "../direction/energy";
 import type { Direction } from "../direction/director";
 import { maxFlashesPerSecond } from "../direction/qc";
+import { builtInById } from "../presets/library";
 import type { DirectorPreset } from "../presets/types";
 import type { FootageSource } from "./footage";
 
@@ -71,11 +72,13 @@ export function judgeTake(d: Direction, map: MusicMap, sources: FootageSource[] 
 
   // 2. Drops: every drop lands a hit (effects on the downbeat and a transition or a hard cut onto it).
   const moments = momentsOf(map);
+  // A composited effect is worth more than a filter: it is IN the shot.
+  const hitsOn = (e: (typeof ev)[number]) => e.fx.length + (e.vfx?.length ?? 0) * 1.6 + (e.vfxIn ? 1 : 0);
   const landed = moments.drops.map((m) => {
     const e = ev.find((x) => Math.abs(x.atSec - m.at) < 0.02);
     if (!e) return 0;
     if (smooth && e.transitionIn && e.transitionIn.durSec >= 0.45) return clamp(0.7 + e.fx.length * 0.15, 0, 1);
-    return clamp((e.fx.length >= 3 ? 0.7 : e.fx.length * 0.22) + (e.transitionIn ? 0.3 : 0.15), 0, 1);
+    return clamp((hitsOn(e) >= 3 ? 0.7 : hitsOn(e) * 0.22) + (e.transitionIn ? 0.3 : 0.15), 0, 1);
   });
   const dropScore = landed.length ? landed.reduce((a, b) => a + b, 0) / landed.length : 0.8;
   parts.push({
@@ -188,7 +191,7 @@ const distance = (a: number[], b: number[]) => Math.sqrt(a.reduce((s, x, i) => s
  */
 export function pickTakes(ranked: DirectorPreset[], chosenId: string | null, count = 3): DirectorPreset[] {
   if (!ranked.length) return [];
-  const first = ranked.find((p) => p.id === chosenId) ?? ranked[0];
+  const first = ranked.find((p) => p.id === chosenId) ?? (chosenId ? builtInById(chosenId) : undefined) ?? ranked[0];
   const out = [first];
   const pool = ranked.filter((p) => p.id !== first.id).slice(0, 18);
   while (out.length < count && pool.length) {

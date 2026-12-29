@@ -16,7 +16,7 @@ import {
   type CinemaSelection,
 } from "@/lib/studio/cinema";
 import { lookPrompt, setupFor, setupOverrides } from "./filmSetup";
-import type { Reel, VideoPrompt } from "./types";
+import type { Reel, UserClip, VideoPrompt } from "./types";
 
 /** A block's own rails win; the reel's deck fills in everything it left alone. */
 export function mergedCinema(reel: Reel, block: VideoPrompt): CinemaSelection {
@@ -35,9 +35,9 @@ export function overrideCount(block: VideoPrompt): number {
   return cinema + setupOverrides(block);
 }
 
-/** The image a block wears until it has a rendered clip of its own. */
-export function posterOf(block: VideoPrompt): string | null {
-  return block.refs.find((r) => r.kind === "image" && r.url)?.url ?? null;
+/** The image a block wears until it has a rendered clip of its own: its picture, or a frame of the video on it. */
+export function posterOf(block: VideoPrompt, clips?: UserClip[]): string | null {
+  return block.refs.find((r) => r.kind === "image" && r.url)?.url ?? (block.clip && clips?.find((c) => c.id === block.clip!.clipId)?.thumb) ?? null;
 }
 
 const railPrompt = (sel: CinemaSelection, railId: string): string =>

@@ -2382,6 +2382,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `NEXT_PUBLIC_IPHONE_SETUP_VIDEO` — `src/components/new-jarvis/IphoneGuide.tsx`
 - `NEXT_PUBLIC_JARVIS_BUILD_HARNESS` — `src/lib/new-jarvis/harness/choice.ts`
 - `NEXT_PUBLIC_RELEASE` — `src/app/api/site-errors/autofile/route.ts`, `src/components/new-jarvis/SiteErrors.tsx` +2 more
+- `NEXT_PUBLIC_STUDIO_BRIDGE_URL` — `src/lib/studio/render.ts`
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY` — `src/lib/new-jarvis/server/requestsAuth.ts`
 - `NEXT_PUBLIC_SUPABASE_URL` — `src/lib/new-jarvis/server/requestsAuth.ts`
 - `OPENROUTER_API_KEY` — `src/lib/jarvis/server/embed.ts`

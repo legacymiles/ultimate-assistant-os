@@ -27,7 +27,7 @@ export interface Idea {
 export const IDEAS: Idea[] = [
   {
     id: "corridor",
-    presetId: "velvet-noir",
+    presetId: "velvet-suspension",
     look: "cinematic-realism",
     title: "Hotel corridor, one take",
     line: "r&b · slow light",
@@ -35,7 +35,7 @@ export const IDEAS: Idea[] = [
   },
   {
     id: "stage",
-    presetId: "live-wire",
+    presetId: "handheld-riot",
     look: "photoreal",
     title: "Stage, hard red light",
     line: "rock · fast cuts",
@@ -43,7 +43,7 @@ export const IDEAS: Idea[] = [
   },
   {
     id: "lasers",
-    presetId: "afterhours-pulse",
+    presetId: "laser-grid-lock",
     look: "cinematic-realism",
     title: "Lasers on the drop",
     line: "house · light as rhythm",
@@ -51,7 +51,7 @@ export const IDEAS: Idea[] = [
   },
   {
     id: "impossible-room",
-    presetId: "surreal-frequency",
+    presetId: "liquid-reverie",
     look: "surreal-illustration",
     title: "A room that shouldn't exist",
     line: "electronic · dreamlike",
@@ -59,7 +59,7 @@ export const IDEAS: Idea[] = [
   },
   {
     id: "colour-wall",
-    presetId: "larger-than-life",
+    presetId: "out-of-frame",
     look: "cinematic-realism",
     title: "Colour wall, wide lens",
     line: "rap · monumental",
@@ -67,7 +67,7 @@ export const IDEAS: Idea[] = [
   },
   {
     id: "street",
-    presetId: "raw-kinetic",
+    presetId: "streetframe-collage",
     look: "photoreal",
     title: "Street at night, handheld",
     line: "drill · restless",
@@ -75,7 +75,7 @@ export const IDEAS: Idea[] = [
   },
   {
     id: "kitchen",
-    presetId: "cinematic-story",
+    presetId: "golden-hour-road",
     look: "cinematic-realism",
     title: "Kitchen, late afternoon",
     line: "country · a short film",
@@ -83,7 +83,7 @@ export const IDEAS: Idea[] = [
   },
   {
     id: "panels",
-    presetId: "art-directed-montage",
+    presetId: "comic-panel-punch",
     look: "comic-book",
     title: "Rooms as panels",
     line: "pop · graphic",

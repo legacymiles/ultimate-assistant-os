@@ -30,6 +30,12 @@ interface Pending {
   error?: string;
 }
 
+/** Phone and AI-tool files share a long start and differ at the end, so the end is the part that stays. */
+export function shortName(name: string, max = 18): string {
+  const base = name.replace(/\.[a-z0-9]{2,4}$/i, "");
+  return base.length <= max ? base : `${base.slice(0, 5)}…${base.slice(-(max - 6))}`;
+}
+
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
 
 /**
@@ -141,7 +147,7 @@ export function YourVideos({
     >
       <div className="mvy-head">
         <b>Your videos</b>
-        <span>{clips.length ? clipsLine(clips) : "add as many as you like — I cut, trim and rearrange them to the song"}</span>
+        <span>{clips.length ? clipsLine(clips) : "add as many as you like: I cut, trim and rearrange them to the song"}</span>
         <button type="button" className="mvy-add" onClick={() => input.current?.click()}>
           + Add videos
         </button>
@@ -170,7 +176,7 @@ export function YourVideos({
                 <span className="mvy-noimg" aria-hidden>▶</span>
               )}
               <span className="mvy-meta">
-                <b title={c.name}>{c.name}</b>
+                <b title={c.name}>{shortName(c.name)}</b>
                 <s>
                   {fmt(c.durationSec)}
                   {c.motion?.length ? ` · ${busyWord(c.motion)}` : ""}
@@ -185,7 +191,7 @@ export function YourVideos({
             <li key={p.key} className={`mvy-clip is-pending${p.error ? " is-bad" : ""}`}>
               <span className="mvy-noimg" aria-hidden>{p.error ? "!" : "↑"}</span>
               <span className="mvy-meta">
-                <b title={p.file.name}>{p.file.name}</b>
+                <b title={p.file.name}>{shortName(p.file.name)}</b>
                 {p.error ? <s className="mvy-err">{p.error}</s> : <s>copying to your PC · {Math.round(p.progress * 100)}%</s>}
                 {!p.error && (
                   <span className="mvy-bar" role="progressbar" aria-valuenow={Math.round(p.progress * 100)} aria-valuemin={0} aria-valuemax={100} aria-label={`Copying ${p.file.name}`} data-component="@magicui/animated-circular-progress-bar">

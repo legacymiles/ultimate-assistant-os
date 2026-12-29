@@ -9,6 +9,7 @@
 // production would store media in object storage (R2); nothing does yet.
 // ---------------------------------------------------------------------------
 
+import { SETTINGS, type Setting } from "./treatment/watch";
 import { cleanSelection } from "@/lib/studio/cinema";
 import { saveSynced } from "@/lib/sync/appState";
 import { scopedKey } from "@/lib/sync/identity";
@@ -48,6 +49,10 @@ export function clipsOf(list: unknown): UserClip[] {
       width: Math.max(0, num(x.width, 0)),
       height: Math.max(0, num(x.height, 0)),
       ...(typeof x.thumb === "string" && /^data:image\/(jpeg|png|webp);base64,/.test(x.thumb) && x.thumb.length < 40_000 ? { thumb: x.thumb } : {}),
+      ...(typeof x.about === "string" && x.about ? { about: x.about.slice(0, 320) } : {}),
+      ...(SETTINGS.includes(x.setting as Setting) ? { setting: x.setting } : {}),
+      ...(x.performs === true ? { performs: true } : {}),
+      ...(x.busy === true ? { busy: true } : {}),
       ...(Array.isArray(x.motion) ? { motion: x.motion.slice(0, 600).map((m) => Math.min(1, Math.max(0, num(m, 0.5)))) } : {}),
     }))
     .slice(0, 200);

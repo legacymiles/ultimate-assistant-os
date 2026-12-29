@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 import { recut } from "../direction/director";
 import { EDM, POP } from "../direction/director.test.helpers";
 import { validateEdl, sourceSec } from "../direction/edl";
-import { BUILT_IN_PRESETS } from "../presets/library";
+import { BUILT_IN_PRESETS, builtInById } from "../presets/library";
 import { planFootage, windowMotion, type FootageClip } from "./footage";
 import { judgeTake, pickTakes } from "./takes";
 
-const preset = (id: string) => BUILT_IN_PRESETS.find((p) => p.id === id)!;
+const preset = (id: string) => builtInById(id)!;
 
 /** A clip whose motion rises or falls, so "busiest window" has one right answer. */
 const clip = (id: string, sec: number, shape: (x: number) => number): FootageClip => ({
@@ -93,8 +93,8 @@ describe("laying the user's clips across the song", () => {
 
 describe("three takes and a judge", () => {
   it("picks the chosen style first, then two that are unlike it and unlike each other", () => {
-    const takes = pickTakes(BUILT_IN_PRESETS, "velvet-noir");
-    expect(takes.map((p) => p.id)[0]).toBe("velvet-noir");
+    const takes = pickTakes(BUILT_IN_PRESETS, "velvet-suspension");
+    expect(takes.map((p) => p.id)[0]).toBe("velvet-suspension");
     expect(new Set(takes.map((p) => p.id)).size).toBe(3);
   });
 

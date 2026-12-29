@@ -242,6 +242,8 @@ export interface DirectionBlock {
   createdAt: number;
   /** Set when the AI Director suggested it and the owner approved it. */
   suggested?: boolean;
+  /** Timing only: the pacing sets the cuts, speed and joins, and the VFX editing style keeps the effects. */
+  light?: boolean;
   /**
    * The video prompt this pacing belongs to, when it was set from that prompt's
    * sheet. Its time then follows the prompt (see followPrompts) — a shot that is
@@ -684,6 +686,7 @@ export function applyDirections(edlIn: Edl, input: DirectionsInput): DirectionsR
 
   for (const span of spans) {
     const p = pacing(span.lead.pacing);
+    const light = !!span.lead.light;
     for (const t of [span.from, span.to]) events = splitAt(events, t);
     const inSpan = events.filter((e) => e.atSec >= span.from - 1e-6 && e.atSec < span.to - 1e-6);
     const before = events.filter((e) => e.atSec < span.from - 1e-6);
@@ -692,7 +695,15 @@ export function applyDirections(edlIn: Edl, input: DirectionsInput): DirectionsR
     // so the subject and the scene carry on.
     const pool = [...new Set(inSpan.map((e) => e.slot))];
     const cursor = new Map<number, number>(inSpan.map((e) => [e.slot, e.inSec]));
-    const cuts = [span.from, ...cutPoints(span, map), span.to];
+    let inside = cutPoints(span, map);
+    if (light) {
+      // Where the story moves on is always a cut; the pacing cuts in between.
+      const turns = coverage.map((s) => r3(s.startSec)).filter((t) => t > span.from + 0.2 && t < span.to - 0.2);
+      // The drop itself is one held picture: that is where the biggest thing in the film happens.
+      const drops = p.behaviour === "burst" ? momentsOf(map).drops.map((d) => d.at) : [];
+      inside = [...turns, ...inside.filter((t) => turns.every((x) => Math.abs(x - t) > 0.45) && !drops.some((d) => t > d + 0.1 && t < d + 8 * beat - 0.05))].sort((a, b) => a - b);
+    }
+    const cuts = [span.from, ...inside, span.to];
     const trig = span.lead.response === "none" ? [] : triggersFor(map, span.lead.response, span.from, span.to);
     const fresh: EdlEvent[] = [];
     const loopLen = 2 + Math.floor(rand(span.lead.id, 99) * 2);
@@ -711,10 +722,13 @@ export function applyDirections(edlIn: Edl, input: DirectionsInput): DirectionsR
         slot = lipSlot;
         inSec = r3(Math.max(0, at - coverage[lipSlot].startSec));
       } else {
+        // On a story every moment shows what was planned for it; only a fast stretch may glance at its neighbours.
+        const planned = light && !(["rapid", "chaos"].includes(p.behaviour) && k % 3 === 1) ? slotAt(at) : -1;
         const order = p.behaviour === "loop" ? k % Math.min(loopLen, Math.max(1, pool.length)) : p.behaviour === "chaos" ? Math.floor(rand(span.lead.id, k + 7) * pool.length) : k;
-        slot = pool.length ? pool[order % pool.length] : Math.max(0, slotAt(at));
+        slot = planned >= 0 ? planned : pool.length ? pool[order % pool.length] : Math.max(0, slotAt(at));
         const slotDur = coverage[slot]?.durSec ?? dur;
-        if (p.behaviour === "loop") inSec = r3(Math.min(Math.max(0, slotDur - dur), cursor.get(slot) ?? 0));
+        if (planned >= 0) inSec = r3(Math.max(0, at - coverage[planned].startSec));
+        else if (p.behaviour === "loop") inSec = r3(Math.min(Math.max(0, slotDur - dur), cursor.get(slot) ?? 0));
         else {
           const c = cursor.get(slot) ?? 0;
           inSec = c + dur * 1.6 > slotDur ? 0 : c;
@@ -733,10 +747,10 @@ export function applyDirections(edlIn: Edl, input: DirectionsInput): DirectionsR
         reason: `${p.name} (${fmtRange(span.lead)})${span.lead.prompt ? ` — "${span.lead.prompt.slice(0, 60)}"` : ""}`,
       };
       // Base treatments, at the curve's strength.
-      for (const id of p.base) if (id !== "speed-ramp") ev.fx.push({ id, intensity: r3(clamp01(0.35 + 0.65 * strength)) });
+      if (!light) for (const id of p.base) if (id !== "speed-ramp") ev.fx.push({ id, intensity: r3(clamp01(0.35 + 0.65 * strength)) });
       // Hits on the triggers inside this shot.
       const hitsHere = trig.filter((t) => t.atSec >= at - 1e-6 && t.atSec < at + dur - 1e-6);
-      for (const [h, t] of hitsHere.entries()) {
+      if (!light) for (const [h, t] of hitsHere.entries()) {
         const pickFrom = p.behaviour === "chaos" ? [p.hits[Math.floor(rand(span.lead.id, k * 13 + h) * p.hits.length)], p.hits[Math.floor(rand(span.lead.id, k * 17 + h + 3) * p.hits.length)]] : p.hits.slice(0, t.strength >= 0.8 ? 3 : 1);
         for (const id of pickFrom) {
           if (!id || ev.fx.some((f) => f.id === id && (f.fromSec ?? 0) === r3(t.atSec - at))) continue;
@@ -746,13 +760,13 @@ export function applyDirections(edlIn: Edl, input: DirectionsInput): DirectionsR
       }
       // Secondary blocks in a compatible overlap add their own signature, softer.
       for (const other of span.blocks) {
-        if (other.id === span.lead.id) continue;
+        if (light || other.id === span.lead.id) continue;
         const o = pacing(other.pacing);
         const sig = o.base[0] ?? o.hits[0];
         if (sig && sig !== "speed-ramp" && !ev.fx.some((f) => f.id === sig)) ev.fx.push({ id: sig, intensity: r3(clamp01(0.6 * curveAt(other, mid, map) * other.intensity)) });
       }
       // Each behaviour's own motion.
-      switch (p.behaviour) {
+      switch (light && !["float", "ramp"].includes(p.behaviour) ? "" : p.behaviour) {
         case "float": ev.speed = { kind: "constant", rate: r3(0.75 - 0.25 * strength) }; break;
         case "ramp": ev.speed = k % 2 === 0 ? { kind: "ramp", from: 0.5, to: r3(1 + strength) } : { kind: "ramp", from: r3(1 + strength), to: 0.6 }; break;
         case "loop": if (dur >= beat && k % 4 === 3) ev.stutter = { sliceSec: r3(Math.max(2 / 24, beat / 4)), repeats: 3 }; break;
@@ -772,7 +786,7 @@ export function applyDirections(edlIn: Edl, input: DirectionsInput): DirectionsR
         default: break;
       }
       // The join from the shot before.
-      if (k > 0 && p.joins.length) {
+      if (k > 0 && p.joins.length && !light) {
         const id = p.behaviour === "chaos" ? p.joins[Math.floor(rand(span.lead.id, k * 3) * p.joins.length)] : p.joins[k % p.joins.length];
         const prevDur = fresh[fresh.length - 1]?.durSec ?? dur;
         const len = r3(Math.min(p.joinBeats * beat, dur * 0.45, prevDur * 0.45, 1.5));
@@ -781,7 +795,7 @@ export function applyDirections(edlIn: Edl, input: DirectionsInput): DirectionsR
       fresh.push(ev);
     }
     // Enter and exit: how the block arrives from what was before it.
-    if (fresh.length) {
+    if (fresh.length && !light) {
       const prevEvent = before[before.length - 1];
       const enterT = edgeTransition(span.lead.enter, "enter", span, prevEvent, singsAt(span.from - 0.01) !== singsAt(span.from + 0.01), beat, fresh[0].durSec, prevEvent?.durSec ?? 0);
       if (span.from > 0.01 && Math.abs(span.from - span.lead.startSec) < 0.01) fresh[0].transitionIn = enterT ?? undefined;
@@ -802,8 +816,8 @@ export function applyDirections(edlIn: Edl, input: DirectionsInput): DirectionsR
     // The preset's grade and finish over the stretch — light and colour work
     // around a performer too, so they stay on during lip sync.
     const gi = clamp01(0.35 + 0.5 * span.lead.intensity);
-    if (p.grade.length) grades.push({ fromSec: r3(span.from), toSec: r3(span.to), stack: p.grade.map((id, i) => ({ id, intensity: r3(gi * (i ? 0.6 : 1)) })) });
-    for (const id of p.overlays) overlays.push({ id, intensity: r3(clamp01(0.3 + 0.4 * span.lead.intensity)), fromSec: r3(span.from), toSec: r3(span.to) });
+    if (!light && p.grade.length) grades.push({ fromSec: r3(span.from), toSec: r3(span.to), stack: p.grade.map((id, i) => ({ id, intensity: r3(gi * (i ? 0.6 : 1)) })) });
+    if (!light) for (const id of p.overlays) overlays.push({ id, intensity: r3(clamp01(0.3 + 0.4 * span.lead.intensity)), fromSec: r3(span.from), toSec: r3(span.to) });
     notes.push(`${fmtRange({ startSec: span.from, durationSec: span.to - span.from })}: ${p.name}${span.blocks.length > 1 ? ` + ${span.blocks.filter((b) => b !== span.lead).map((b) => pacing(b.pacing).name).join(", ")}` : ""} — ${fresh.length} shots${span.lead.response !== "none" ? `, on the ${RESPONSES.find((r) => r.id === span.lead.response)?.name.toLowerCase()}` : ""}`);
   }
 
@@ -1147,6 +1161,7 @@ export function cleanDirection(raw: unknown): DirectionBlock | null {
     enabled: r.enabled !== false,
     createdAt: Number.isFinite(Number(r.createdAt)) ? Number(r.createdAt) : 0,
     ...(r.suggested === true ? { suggested: true } : {}),
+    ...(r.light === true ? { light: true } : {}),
     ...(typeof r.promptId === "string" && r.promptId ? { promptId: r.promptId.slice(0, 80) } : {}),
   };
 }

@@ -26,6 +26,8 @@
 import type { DirectorPreset } from "../presets/types";
 import { cutsPerMinute } from "./styles";
 import { type MixSpec, mixLabel, resolveMix } from "./mix";
+import { techniqueById, techniquesFromWords } from "../vfx/techniques";
+import { refused } from "./vfxEdit";
 
 export interface TuneResult {
   /** The new choice. Unchanged when nothing could be read. */
@@ -170,6 +172,20 @@ export function interpretTune(
         return named({ a: a.id, b: p.id, blend: 0.5 }, `Mixed in ${p.name}, half and half.`);
       }
     }
+  }
+
+  // An effect named in plain words: bring in the style that is built on it.
+  const want = techniquesFromWords(text)[0];
+  const unwanted = techniqueById(refused(text)[0] ?? "");
+  if (!want && unwanted) {
+    return { spec, said: `This page only mixes styles. To leave ${unwanted.name} out, say the same thing in the main chat, or open a shot in Director and clear its effects.`, changed: false };
+  }
+  if (want) {
+    const has = (p: DirectorPreset | null) => !!p?.vfxStyle && [...p.vfxStyle.recipe.steps.map((s) => s.technique), ...p.vfxStyle.recipe.joins].includes(want.id);
+    if (has(resolveMix(spec, presets))) return { spec, said: `${want.name} is already part of ${mixLabel(a, b, spec.blend)}. It lands where the audio and the shot can carry it.`, changed: false };
+    const known = presets.filter((p) => p.id !== a.id && has(p)).sort((x, y) => Number(y.vfxStyle!.recipe.steps.some((s) => s.role === "signature" && s.technique === want.id)) - Number(x.vfxStyle!.recipe.steps.some((s) => s.role === "signature" && s.technique === want.id)))[0];
+    if (known) return named({ a: a.id, b: known.id, blend: 0.4 }, `Mixed in ${known.name}, which uses ${want.name}.`);
+    return { spec, said: `No style here is built on ${want.name}, but you can still have it: say it in the main chat, or open a shot in Director and add it under Effects.`, changed: false };
   }
 
   const can = b

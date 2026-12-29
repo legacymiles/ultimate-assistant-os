@@ -47,6 +47,7 @@ interface Props {
   photos: string[];
   onUse: (p: DirectorPreset) => void;
   onBack: () => void;
+  backLabel?: string;
 }
 
 const CHIPS: { key: keyof WallFilter; label: string; options: { id: string; name: string }[] }[] = [
@@ -136,7 +137,6 @@ function Detail({ p, song, photos, picked, onUse, onClose }: { p: DirectorPreset
   const t = tagsOf(p);
   const bpm = song?.bpm ?? 100;
   const fit = song ? fitFor(p, song) : null;
-  const [sound, setSound] = useState(false);
   const [tab, setTab] = useState<"film" | "yours">("film");
   const [noClip, setNoClip] = useState(false);
   const look = LOOKS.find((l) => l.id === p.visual.renderingStyles[0]);
@@ -154,22 +154,17 @@ function Detail({ p, song, photos, picked, onUse, onClose }: { p: DirectorPreset
       <div className="mvw-sheet" role="dialog" aria-modal="true" aria-labelledby="mvw-d-h">
         <button ref={close} type="button" className="mvw-x" onClick={onClose} aria-label="Close and go back to all styles">← All styles</button>
         <div className="mvw-seg" role="tablist" aria-label="Which preview">
-          <button type="button" role="tab" aria-selected={tab === "film"} onClick={() => setTab("film")}>The style, cut to a song</button>
+          <button type="button" role="tab" aria-selected={tab === "film"} onClick={() => setTab("film")}>The style in motion</button>
           <button type="button" role="tab" aria-selected={tab === "yours"} onClick={() => setTab("yours")}>{song ? `Its rhythm on ${song.name.replace(/\.[^.]+$/, "")}` : "Its rhythm at 100 BPM"}</button>
         </div>
         {tab === "film" ? (
           <div className="mvw-big">
             {!noClip ? (
-              <video key={p.id} src={previewVideo(p.id)} poster={previewPoster(p.id)} autoPlay loop playsInline muted={!sound} onError={() => { setNoClip(true); reportCaught(new Error(`no preview clip for ${p.id}`), "seedance-studio/style-wall/detail"); }} />
+              <video key={p.id} src={previewVideo(p.id)} poster={previewPoster(p.id)} autoPlay loop playsInline muted onError={() => { setNoClip(true); reportCaught(new Error(`no preview clip for ${p.id}`), "seedance-studio/style-wall/detail"); }} />
             ) : (
               <Poster id={p.id} alt={`${p.name} preview frame`} />
             )}
-            {!noClip && (
-              <button type="button" className="mvw-sound" onClick={() => setSound((s) => !s)} aria-pressed={sound}>
-                {sound ? "🔊 Sound on" : "🔇 Sound off — tap to hear it cut to the beat"}
-              </button>
-            )}
-            <p className="mvw-note">Rendered by the real editor on a demo song. Yours is cut the same way to your own audio — its beats, or its energy and pauses if it has no beat.</p>
+            <p className="mvw-note">Rendered by the real editor, shown without sound. Yours is cut the same way to your own audio: its beats, or its energy and pauses if it has no beat.</p>
           </div>
         ) : (
           <div className="mvw-big mvw-yours">
@@ -209,7 +204,7 @@ function Detail({ p, song, photos, picked, onUse, onClose }: { p: DirectorPreset
   );
 }
 
-export function StyleWall({ presets, song, selectedId, photos, onUse, onBack }: Props) {
+export function StyleWall({ presets, song, selectedId, photos, onUse, onBack, backLabel = "← Back to the audio" }: Props) {
   const [filter, setFilter] = useState<WallFilter>({});
   const [sort, setSort] = useState<"fit" | "library">(song ? "fit" : "library");
   const [hover, setHover] = useState<string | null>(null);
@@ -232,7 +227,7 @@ export function StyleWall({ presets, song, selectedId, photos, onUse, onBack }: 
         Pick a <em>director</em>
       </h1>
       <p className="mvw-lede">
-        {presets.length} VFX editing styles, each with its own camera, transitions and effects. <span className="mvw-mouse">Hover one to watch it.</span><span className="mvw-touch">The one in the middle of your screen plays.</span>
+        {presets.length} music video directors, each with its own camera, transitions and effects. <span className="mvw-mouse">Hover one to watch it.</span><span className="mvw-touch">The one in the middle of your screen plays.</span>
         {song ? ` Sorted by how well it suits ${song.name.replace(/\.[^.]+$/, "")} (${song.beat === false ? "no steady beat — matched on its energy" : `${Math.round(song.bpm)} BPM`}).` : " Drop your audio first and they're ranked for it."}
       </p>
 
@@ -277,7 +272,7 @@ export function StyleWall({ presets, song, selectedId, photos, onUse, onBack }: 
       )}
 
       <div className="mvw-next">
-        <button type="button" className="mvc-ghost" onClick={onBack}>← Back to the audio</button>
+        <button type="button" className="mvc-ghost" onClick={onBack}>{backLabel}</button>
       </div>
 
       {opened && (

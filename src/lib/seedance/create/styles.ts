@@ -16,6 +16,8 @@
 
 import type { DirectorPreset } from "../presets/types";
 import { RENDERING_STYLES, type RenderingStyleId } from "../taxonomy";
+import { BRIDGE } from "@/lib/studio/render";
+import { vfxStyleById } from "../vfx/styles";
 
 /** A bar, in seconds. 4/4 unless the song says otherwise. */
 export function barSeconds(bpm: number, beatsPerBar = 4): number {
@@ -112,7 +114,11 @@ export const LOOKS: LookOption[] = RENDERING_STYLES.map((s) => ({
 }));
 
 export const lookImage = (id: RenderingStyleId): string => `/seedance/looks/${id}.webp`;
-export const cutImage = (presetId: string): string => `/seedance/cuts/${presetId}.webp`;
+export const cutImage = (presetId: string): string =>
+  presetId.startsWith("my-") ? `${BRIDGE}/styles/${presetId}/poster` : vfxStyleById(presetId) ? stylePoster(presetId) : `/seedance/cuts/${presetId}.webp`;
+
+/** A VFX editing style's promo poster: 2:3 key art, its lower third left dark for the title. */
+export const stylePoster = (presetId: string): string => `/seedance/posters/${presetId}.webp`;
 
 /**
  * "Surprise me": a different cut AND a different look, in one press.

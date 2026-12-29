@@ -55,8 +55,22 @@
 //                             it has its own one-at-a-time queue and never waits on the GPU
 //   GET  /edit/:id            { status, stage, progress 0–1, warnings, error, seconds }
 //   GET  /edit/:id/file       the finished edit
+//   GET  /edit/:id/before     the same cut without its effects (only when it has some)
 //   POST /clip?name=a.mp4     the raw bytes of one of the user's own videos → { id, durationSec, width, height }
 //                             (Music Video Studio › Your footage); kept in out/clips
+//   GET  /clip/:id/file       that video itself, in pieces, for Director's preview
+//   GET  /clip/:id/look       what is really in that clip, half a second at a time: people, faces, camera,
+//                             light (vfx/analyse.py). { status: queued|reading|done|error, look? }
+//   GET  /clip/:id/strip      its beginning, middle and end in one small picture, for the director's reader → { image }
+//   GET  /styles              the person's own VFX styles (styles.mjs) → { styles: [{ record, original, preview, poster }] }
+//   POST /styles/:id/read?clip=  keep that uploaded clip as the style's original and read it →
+//                             { pace, frames: [{ at, image }], look? }: what a reader needs to describe it
+//   PUT  /styles/:id          { record } save it · DELETE moves it to _removed
+//   POST /styles/:id/preview?edit=  a finished edit becomes the style's preview and poster
+//   POST /styles/:id/art      { image } its promo poster, drawn by the page
+//   GET  /styles/:id/(original|preview|poster|art)
+//   GET  /demo                stand-in clips, their look, and a measured song, for previews with nothing uploaded
+//   GET  /demo/song
 //   POST /film/:id/clips      a finished film's shots registered as clips → { clips: [{ id, durationSec, shot }] }
 //   POST /edit … clips: [{ slot, clipId, fromSec }]  cut the user's clips instead of a film
 //
@@ -69,6 +83,7 @@
 // ---------------------------------------------------------------------------
 
 import http from "node:http";
+import { createHash } from "node:crypto";
 import { spawn } from "node:child_process";
 import {
   createReadStream,
@@ -88,7 +103,9 @@ import { fileURLToPath } from "node:url";
 import { analyzeClip, probeClip } from "./handover.mjs";
 import { stitchWindows } from "./windows.mjs";
 import { renderEdit } from "./edit.mjs";
+import { runPy, vfxReady } from "./vfx.mjs";
 import { allowedOrigin } from "./origins.mjs";
+import { goodStyleId, paceOf, readingTimes, styleRoot, styleStore } from "./styles.mjs";
 import { clipFileName, CLIP_EXTS, MAX_CLIP_BYTES, MOTION_H, MOTION_STEP, MOTION_W, motionFrom } from "./clips.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -1488,6 +1505,102 @@ async function clipLook(file, durationSec) {
   return { motion, thumb };
 }
 
+async function clipStrip(file) {
+  const { durationSec: d } = await clipInfo(file);
+  const at = [0.12, 0.5, 0.88].map((k) => Math.max(0, Math.min(d * k, d - 0.15)));
+  const args = ["-v", "error"];
+  for (const t of at) args.push("-ss", String(t), "-i", file);
+  const fit = at.map((_, i) => `[${i}:v]scale=320:320:force_original_aspect_ratio=decrease,setsar=1[v${i}]`).join(";");
+  args.push("-filter_complex", `${fit};[v0][v1][v2]hstack=3`, "-frames:v", "1", "-q:v", "5", "-f", "image2", "-c:v", "mjpeg", "-");
+  const jpg = await runBytes(args, 4 << 20);
+  if (!jpg.length) throw new Error("no picture came out of it");
+  return `data:image/jpeg;base64,${jpg.toString("base64")}`;
+}
+
+/**
+ * Watching the clips. Every upload is read once (people, faces, camera, light)
+ * and the answer kept beside it, so the second edit of the same footage knows
+ * it already. One Python at a time takes everything waiting: loading the models
+ * costs more than reading a short clip.
+ */
+const looks = new Map(); // id → { status, look?, error? }
+const lookFile = (id) => join(OUT, "clips", `${id}.look.json`);
+/** The same video sent again is the same footage: what was seen is kept by its contents too. */
+const prints = new Map(); // id → sha1 of the file
+const seenFile = (id) => (prints.has(id) ? join(OUT, "clips", "seen", `${prints.get(id)}.json`) : null);
+function keepLook(id, look) {
+  writeFileSync(lookFile(id), JSON.stringify(look));
+  const f = seenFile(id);
+  if (!f) return;
+  mkdirSync(dirname(f), { recursive: true });
+  writeFileSync(f, JSON.stringify(look));
+}
+function seenBefore(id) {
+  try {
+    return { ...JSON.parse(readFileSync(seenFile(id), "utf8")), id };
+  } catch {
+    return null; // new footage, or no fingerprint: watch it
+  }
+}
+let watching = false;
+function lookOf(id) {
+  const known = looks.get(id);
+  if (known) return known;
+  let v = null;
+  try {
+    v = { status: "done", look: JSON.parse(readFileSync(lookFile(id), "utf8")) };
+  } catch {
+    const again = seenBefore(id);
+    const ready = vfxReady();
+    v = again ? { status: "done", look: again } : ready.ok && ready.cutout ? { status: "queued" } : { status: "error", error: ready.why };
+    if (again) writeFileSync(lookFile(id), JSON.stringify(again));
+  }
+  looks.set(id, v);
+  if (v.status === "queued") void watchClips();
+  return v;
+}
+async function watchClips() {
+  if (watching) return;
+  watching = true;
+  try {
+    for (;;) {
+      const ids = [...looks].filter(([, v]) => v.status === "queued").map(([id]) => id).slice(0, 12);
+      if (!ids.length) break;
+      for (const id of ids) looks.set(id, { status: "reading" });
+      const job = join(OUT, "clips", "_watch.json");
+      writeFileSync(job, JSON.stringify({ clips: ids.map((id) => ({ id, file: clips.get(id) })) }));
+      try {
+        await runPy("analyse.py", job, (m) => {
+          if (!m.id) return;
+          if (!m.look) return looks.set(m.id, { status: "error", error: m.error ?? "unreadable" });
+          looks.set(m.id, { status: "done", look: m.look });
+          keepLook(m.id, m.look);
+        });
+      } catch (e) {
+        console.log(`! watching clips: ${e.message}`);
+      }
+      for (const id of ids) if (looks.get(id)?.status === "reading") looks.set(id, { status: "error", error: "This clip couldn't be read." });
+    }
+  } finally {
+    watching = false;
+  }
+}
+
+/** "@place" in a cut is the person's own picture. A page may name a picture of ours, never a file on this PC. */
+function ownPlace(edl, file) {
+  for (const e of edl.events) {
+    for (const u of Array.isArray(e.vfx) ? e.vfx : []) {
+      if (!u?.params || typeof u.params !== "object") continue;
+      for (const k of ["plate", "plates"]) {
+        const v = u.params[k];
+        if (v === undefined) continue;
+        if (v === "@place" && file) u.params[k] = file;
+        else if (typeof v !== "string" || !/^[a-z0-9,-]+$/.test(v)) delete u.params[k];
+      }
+    }
+  }
+}
+
 /** Per slot, the clip and where in it the slot's take starts. */
 function clipSources(list) {
   const sources = [];
@@ -1495,9 +1608,69 @@ function clipSources(list) {
     const slot = Number(c?.slot);
     const file = typeof c?.clipId === "string" ? clips.get(c.clipId) : null;
     if (!Number.isInteger(slot) || slot < 0 || slot > 4000 || !file || !existsSync(file)) continue;
-    sources[slot] = { file, fromSec: Math.max(0, Number(c.fromSec) || 0), gain: 1 };
+    sources[slot] = { file, fromSec: Math.max(0, Number(c.fromSec) || 0), gain: 1, footage: true };
   }
   return sources.length ? Array.from(sources, (x) => x ?? null) : null;
+}
+
+// ----- the person's own styles ---------------------------------------------------
+
+const styles = styleStore(styleRoot(join(OUT, "my-styles")));
+
+/** Where the shots change, from ffmpeg's own scene score. */
+async function cutsOf(file) {
+  const text = await new Promise((ok) => {
+    const p = spawn(FFMPEG, ["-hide_banner", "-t", "180", "-i", file, "-vf", "scale=320:-2,select='gt(scene,0.3)',showinfo", "-an", "-f", "null", "-"], { windowsHide: true });
+    let s = "";
+    p.stderr.on("data", (c) => (s += c));
+    p.on("error", () => ok(""));
+    p.on("close", () => ok(s));
+  });
+  return [...text.matchAll(/pts_time:([\d.]+)/g)].map((m) => Number(m[1]));
+}
+
+async function readStyle(id, clipId) {
+  const file = clips.get(clipId);
+  const kept = styles.keepOriginal(id, file);
+  const { durationSec, width, height } = await clipInfo(kept);
+  const cuts = await cutsOf(kept);
+  const frames = [];
+  for (const at of readingTimes(cuts, durationSec)) {
+    const jpg = await runBytes(["-v", "error", "-ss", String(at), "-i", kept, "-frames:v", "1", "-vf", "scale=512:512:force_original_aspect_ratio=decrease", "-q:v", "5", "-f", "image2", "-c:v", "mjpeg", "-"], 2 << 20).catch(() => null);
+    if (jpg?.length) frames.push({ at, image: `data:image/jpeg;base64,${jpg.toString("base64")}` });
+  }
+  return { durationSec, width, height, pace: paceOf(cuts, durationSec), frames, look: looks.get(clipId)?.look ?? null };
+}
+
+/** A finished edit, made small, becomes what the style's card plays. */
+async function stylePreview(id, editId, posterAt) {
+  const job = edits.get(editId);
+  const mp4 = styles.path(id, "preview.mp4");
+  await run(FFMPEG, ["-v", "error", "-y", "-i", job.file, "-vf", "scale=640:640:force_original_aspect_ratio=decrease:force_divisible_by=2", "-c:v", "libx264", "-preset", "slow", "-crf", "27", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart", mp4]);
+  await run(FFMPEG, ["-v", "error", "-y", "-ss", String(posterAt), "-i", job.file, "-frames:v", "1", "-vf", "scale=640:640:force_original_aspect_ratio=decrease", "-quality", "78", styles.path(id, "poster.webp")]);
+  const now = styles.read(id);
+  return now ? styles.save(id, { ...now.record, previewKind: "rendered" }) : null;
+}
+
+/** Stand-in footage and a song this PC has measured, so a style can be shown before anything is uploaded. */
+const DEMO = process.env.STUDIO_DEMO_DIR || "C:/dev/music-video-studio/demo";
+async function demoKit() {
+  try {
+    const at = join(DEMO, "vfx-demo.json");
+    const kit = JSON.parse(readFileSync(at, "utf8"));
+    const list = kit.clips.filter((c) => existsSync(join(DEMO, c.file)));
+    // Measured once, then kept in the kit itself.
+    const raw = list.filter((c) => !Array.isArray(c.motion));
+    for (const c of raw) Object.assign(c, await clipInfo(join(DEMO, c.file)), await clipLook(join(DEMO, c.file), c.durationSec));
+    if (raw.length) writeFileSync(at, JSON.stringify(kit, null, 1));
+    for (const c of list) {
+      clips.set(c.id, join(DEMO, c.file));
+      if (c.look) looks.set(c.id, { status: "done", look: { ...c.look, id: c.id } });
+    }
+    return { ok: list.length > 2, clips: list.map(({ file: _f, look: _l, ...c }) => c), map: kit.map, title: kit.title, song: join(DEMO, kit.song) };
+  } catch {
+    return { ok: false, why: "There is no demo footage on this PC. Add your own videos and a song, and the preview is made from those." };
+  }
 }
 
 async function runEdit(id) {
@@ -1506,7 +1679,7 @@ async function runEdit(id) {
   job.started = Date.now();
   console.log(`▶ edit ${id} — ${job.edl.events.length} events, ${job.sources ? "from film " + job.filmId : "animatic"}`);
   try {
-    const { file, warnings } = await renderEdit({
+    const { file, warnings, before, vfx } = await renderEdit({
       edl: job.edl,
       sources: job.sources,
       coverage: job.coverage,
@@ -1514,12 +1687,15 @@ async function runEdit(id) {
       soundtrack: job.soundtrackFile,
       dir: job.dir,
       hd: job.hd === true,
-      onProgress: ({ stage, progress }) => {
+      onProgress: ({ stage, progress, say }) => {
         job.stage = stage;
         job.progress = progress;
+        job.say = say;
       },
     });
     job.file = file;
+    job.before = before ?? null;
+    job.vfx = vfx ?? null;
     job.warnings.push(...warnings);
     job.status = "done";
     job.progress = 1;
@@ -1716,7 +1892,7 @@ function cors(req, res) {
   if (!allowedOrigin(origin)) return false;
   res.setHeader("Access-Control-Allow-Origin", origin);
   res.setHeader("Vary", "Origin");
-  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type");
   // Lets an https page reach this local address (Chrome's private-network check).
   res.setHeader("Access-Control-Allow-Private-Network", "true");
@@ -1747,7 +1923,22 @@ const MEDIA_TYPE = {
 };
 
 function sendFile(res, file, type) {
-  res.writeHead(200, { "Content-Type": type, "Content-Length": statSync(file).size });
+  const size = statSync(file).size;
+  // A player can only jump inside a video it may ask for in pieces.
+  const r = /^bytes=(\d*)-(\d*)$/.exec(res.req?.headers.range ?? "");
+  if (r && (r[1] || r[2])) {
+    const from = r[1] ? Number(r[1]) : Math.max(0, size - Number(r[2]));
+    const to = r[1] && r[2] ? Math.min(Number(r[2]), size - 1) : size - 1;
+    if (from > to) {
+      res.writeHead(416, { "Content-Range": `bytes */${size}` });
+      return void res.end();
+    }
+    res.writeHead(206, { "Content-Type": type, "Accept-Ranges": "bytes", "Content-Range": `bytes ${from}-${to}/${size}`, "Content-Length": to - from + 1 });
+    const cut = createReadStream(file, { start: from, end: to });
+    res.on("close", () => cut.destroy());
+    return void cut.pipe(res);
+  }
+  res.writeHead(200, { "Content-Type": type, "Accept-Ranges": "bytes", "Content-Length": size });
   createReadStream(file).pipe(res);
 }
 
@@ -1772,6 +1963,9 @@ const server = http.createServer(async (req, res) => {
       // The edit bay is separate from the GPU queue above, and the page needs
       // to know this bridge has one before it offers "Cut the edit".
       edit: true,
+      // And whether it can composite: an older bridge would cut the film and
+      // silently leave every effect out, which the page must never call done.
+      vfx: vfxReady(),
       editQueue: editQueue.length + (editing ? 1 : 0),
       // What the page needs to know before it decides where to send a still:
       // that this bridge can paint one at all, and with what.
@@ -1947,11 +2141,13 @@ const server = http.createServer(async (req, res) => {
     const id = file.id;
     const path = join(OUT, "clips", `${id}.${file.ext}`);
     let bytes = 0;
+    const print = createHash("sha1");
     try {
       await new Promise((ok, fail) => {
         const out = createWriteStream(path);
         req.on("data", (c) => {
           bytes += c.length;
+          print.update(c);
           if (bytes > MAX_CLIP_BYTES) {
             req.destroy();
             fail(new Error("too large"));
@@ -1980,7 +2176,82 @@ const server = http.createServer(async (req, res) => {
       return json(res, 422, { error: `ffmpeg couldn't read "${name}" as a video.` });
     }
     clips.set(id, path);
+    prints.set(id, print.digest("hex"));
+    lookOf(id);
     return json(res, 200, { id, ...info, bytes, ...(await clipLook(path, info.durationSec)) });
+  }
+
+  const clipFileAt = /^\/clip\/([a-z0-9]+)\/file$/.exec(url.pathname);
+  if (clipFileAt && req.method === "GET") {
+    const f = clips.get(clipFileAt[1]);
+    return f && existsSync(f) ? sendFile(res, f, MEDIA_TYPE[extname(f).toLowerCase()] ?? "video/mp4") : json(res, 404, { error: "That clip isn't on this PC any more." });
+  }
+
+  // Beginning, middle and end in one small picture: what the director's reader is shown of a clip.
+  const clipStripAt = /^\/clip\/([a-z0-9]+)\/strip$/.exec(url.pathname);
+  if (req.method === "GET" && clipStripAt) {
+    const file = clips.get(clipStripAt[1]);
+    if (!file) return json(res, 404, { error: "That video isn't on this PC any more." });
+    try {
+      return json(res, 200, { image: await clipStrip(file) });
+    } catch (e) {
+      return json(res, 422, { error: `This video couldn't be read: ${e.message}` });
+    }
+  }
+  const clipLookAt = /^\/clip\/([a-z0-9]+)\/look$/.exec(url.pathname);
+  if (clipLookAt && req.method === "GET") {
+    if (!clips.has(clipLookAt[1])) return json(res, 404, { error: "That clip isn't on this PC any more." });
+    return json(res, 200, lookOf(clipLookAt[1]));
+  }
+
+  if (req.method === "GET" && url.pathname === "/styles") return json(res, 200, { styles: styles.list() });
+  if (req.method === "GET" && url.pathname === "/demo") {
+    const { song: _s, ...kit } = await demoKit();
+    return json(res, 200, kit);
+  }
+  if (req.method === "GET" && url.pathname === "/demo/song") {
+    const kit = await demoKit();
+    return kit.ok && existsSync(kit.song) ? sendFile(res, kit.song, "audio/mpeg") : json(res, 404, { error: kit.why ?? "no demo song" });
+  }
+  const styleAt = /^\/styles\/([a-z0-9-]+)(?:\/(read|preview|poster|art|original))?$/.exec(url.pathname);
+  if (styleAt) {
+    const [, id, what] = styleAt;
+    if (!goodStyleId(id)) return json(res, 400, { error: "That isn't one of your styles." });
+    try {
+      if (req.method === "POST" && what === "read") {
+        const clipId = url.searchParams.get("clip") ?? "";
+        if (!clips.has(clipId)) return json(res, 404, { error: "That video isn't on this PC any more — add it again." });
+        return json(res, 200, await readStyle(id, clipId));
+      }
+      if (req.method === "POST" && what === "preview") {
+        const editId = url.searchParams.get("edit") ?? "";
+        if (!styles.has(id)) return json(res, 404, { error: "Save the style first." });
+        if (edits.get(editId)?.status !== "done") return json(res, 409, { error: "That preview hasn't finished rendering." });
+        return json(res, 200, await stylePreview(id, editId, Math.max(0, Number(url.searchParams.get("at")) || 1)));
+      }
+      if (req.method === "POST" && what === "art") {
+        const { image } = await readBody(req);
+        const m = /^data:image\/(?:png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/.exec(String(image ?? ""));
+        if (!m || !styles.has(id)) return json(res, 400, { error: "That poster couldn't be read." });
+        const raw = styles.path(id, "art.part");
+        writeFileSync(raw, Buffer.from(m[1], "base64"));
+        await run(FFMPEG, ["-v", "error", "-y", "-i", raw, "-vf", "scale=704:-2", "-quality", "82", styles.path(id, "art.webp")]).finally(() => existsSync(raw) && unlinkSync(raw));
+        return json(res, 200, styles.read(id));
+      }
+      if (req.method === "PUT" && !what) {
+        const { record } = await readBody(req);
+        if (!record || typeof record.name !== "string" || !Array.isArray(record.techniques)) return json(res, 400, { error: "A style needs a name and its techniques." });
+        return json(res, 200, styles.save(id, record));
+      }
+      if (req.method === "DELETE" && !what) return json(res, styles.remove(id) ? 200 : 404, { ok: true });
+      if (req.method === "GET" && what && what !== "read") {
+        const f = styles.file(id, what);
+        return f ? sendFile(res, f, what === "poster" || what === "art" ? "image/webp" : "video/mp4") : json(res, 404, { error: "not made yet" });
+      }
+    } catch (e) {
+      console.log(`! style ${id}: ${e instanceof Error ? e.message : e}`);
+      return json(res, 500, { error: "Your PC couldn't finish that. Try it again." });
+    }
   }
 
   const filmClips = /^\/film\/([a-z0-9]+)\/clips$/.exec(url.pathname);
@@ -2015,6 +2286,9 @@ const server = http.createServer(async (req, res) => {
     if (Array.isArray(input.clips) && input.clips.length && !fromClips) {
       return json(res, 404, { error: "Those clips aren't on this PC any more — add them again." });
     }
+    // One missing video would leave a test card in the middle of somebody's film: stop and say so.
+    const gone = fromClips ? input.clips.filter((c) => !fromClips[Number(c?.slot)] && edl.events.some((e) => e.slot === Number(c?.slot))).length : 0;
+    if (gone) return json(res, 404, { error: `${gone} of the videos this cut uses ${gone === 1 ? "isn't" : "aren't"} on this PC any more. Add ${gone === 1 ? "it" : "them"} again, then press Try again.` });
     // Without a film or clips there is nothing to cut but cards, so that IS the animatic.
     const animatic = input.animatic === true || (!filmId && !fromClips);
     const sources = animatic ? null : fromClips ?? editSources(filmId);
@@ -2033,6 +2307,8 @@ const server = http.createServer(async (req, res) => {
         return m ? saveDataUrl(join(dir, `panel-${i}.${m[1] === "jpeg" ? "jpg" : m[1]}`), p) : null;
       })
       : null;
+    const place = /^data:image\/(png|jpeg|webp);base64,/.exec(typeof input.place === "string" ? input.place : "");
+    ownPlace(edl, place ? resolve(saveDataUrl(join(dir, `place.${place[1] === "jpeg" ? "jpg" : place[1]}`), input.place)) : null);
     edits.set(id, {
       status: "queued",
       stage: "queued",
@@ -2052,7 +2328,7 @@ const server = http.createServer(async (req, res) => {
     return json(res, 200, { id });
   }
 
-  const editMatch = /^\/edit\/([a-z0-9]+)(?:\/(file))?$/.exec(url.pathname);
+  const editMatch = /^\/edit\/([a-z0-9]+)(?:\/(file|before))?$/.exec(url.pathname);
   if (editMatch && req.method === "GET") {
     const job = edits.get(editMatch[1]);
     if (!job) return json(res, 404, { error: "unknown edit" });
@@ -2060,11 +2336,17 @@ const server = http.createServer(async (req, res) => {
       if (job.status !== "done" || !job.file) return json(res, 409, { error: "not ready" });
       return sendFile(res, job.file, "video/mp4");
     }
+    if (editMatch[2] === "before") {
+      if (!job.before) return json(res, 404, { error: "This edit has no effects to compare against." });
+      return sendFile(res, job.before, "video/mp4");
+    }
     return json(res, 200, {
       status: job.status,
       stage: job.stage,
       progress: Math.round(job.progress * 1000) / 1000,
       warnings: job.warnings,
+      ...(job.say && job.status === "rendering" ? { say: job.say } : {}),
+      ...(job.vfx ? { vfx: job.vfx, before: Boolean(job.before) } : {}),
       ...(job.error ? { error: job.error } : {}),
       ...(job.status === "queued" ? { position: editQueue.indexOf(editMatch[1]) + 1 } : {}),
       ...(job.started ? { seconds: Math.round(((job.finished ?? Date.now()) - job.started) / 1000) } : {}),

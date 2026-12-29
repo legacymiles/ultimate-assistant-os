@@ -24,11 +24,11 @@ import { LipRangeView, PacingBlockView, VideoBlockView } from "./Blocks";
 import { followPrompts } from "@/lib/seedance/direction/vfxBlocks";
 import { SONG_HEIGHT, SongBar } from "./SongBar";
 
-const LABEL_W = 122;
+const LABEL_W = 140;
 const RULER_H = 26;
-const VIDEO_H = 86;
+const VIDEO_H = 92;
 const SONG_ROW_H = SONG_HEIGHT + 10;
-const LIP_H = 46;
+const LIP_H = 76;
 const TAIL = 120;
 
 const MIN_PPS = 2;
@@ -92,7 +92,7 @@ export function Spine(p: SpineProps) {
     [reel.directions, placed],
   );
   const lip = useMemo(() => sortLip(reel.lipsync), [reel.lipsync]);
-  const PACE_H = 42;
+  const PACE_H = 76;
   const sungSec = lip.reduce((s, r) => s + r.durationSec, 0);
 
   const every = tickEvery(pxPerSec);
@@ -102,13 +102,17 @@ export function Spine(p: SpineProps) {
     return out;
   }, [total, every]);
 
+  const shots = reel.prompts.length;
+  const first = Math.max(1, reel.prompts[0]?.durationSec ?? 5);
   const fit = useCallback(() => {
     const el = scrollRef.current;
     const avail = (el?.clientWidth ?? 0) - LABEL_W - 28;
     // Before first layout clientWidth is 0, which would clamp the whole song
     // down to the minimum zoom and leave the lanes as a stub. Wait for width.
-    if (avail > 40) setPxPerSec(clampPps(avail / total));
-  }, [total]);
+    // A phone can't show thirty shots at once and still say which is which: it shows about seven and slides.
+    // And a lone short shot on a long runway is still wide enough to carry its name.
+    if (avail > 40) setPxPerSec(clampPps(avail < 480 ? Math.max(avail / total * Math.max(1, shots / 7), shots === 1 ? 72 / first : 0) : avail / total));
+  }, [total, shots, first]);
 
   useEffect(() => {
     const el = scrollRef.current;
@@ -140,10 +144,10 @@ export function Spine(p: SpineProps) {
   };
 
   return (
-    <section className="mvd-well flex shrink-0 flex-col">
+    <section className="mvd-well flex shrink-0 flex-col" data-standout="your song as the ruler: every clip, lip sync and pacing change sits on its waveform">
       {/* Toolbar */}
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 border-b border-line px-3 py-2">
-        <h2 className="text-[11px] font-semibold uppercase tracking-[0.1em] text-ink">Timeline</h2>
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-2 border-b border-line px-3 py-2">
+        <h2 className="mvd-serif">Timeline</h2>
         <span className="rounded bg-panel-2 px-1.5 py-0.5 text-[10px] tabular-nums text-ink-muted">
           {timecode(cut)} cut
         </span>
@@ -151,11 +155,11 @@ export function Spine(p: SpineProps) {
           className="text-[10px] tabular-nums"
           style={{ color: cut > song ? "var(--color-ink-muted)" : "var(--color-ink-faint)" }}
         >
-          of {timecode(song)} song
+          {reel.song ? `of ${timecode(song)} song` : "add a song and the timeline takes its length"}
         </span>
-        <span className="text-[10px] tabular-nums" style={{ color: SINGS.text }}>
+        {(reel.song || sungSec > 0) && <span className="text-[10px] tabular-nums" style={{ color: SINGS.text }}>
           {timecode(sungSec)} lip sync
-        </span>
+        </span>}
 
         {reel.song ? (
           <button
@@ -172,11 +176,11 @@ export function Spine(p: SpineProps) {
             className="ml-1 inline-flex items-center gap-1.5 rounded-md border border-dashed border-line px-2 py-1 text-[10px] font-medium text-ink-muted transition hover:border-accent hover:text-ink"
           >
             <Icon.Upload width={11} height={11} />
-            Load the song
+            Add your song
           </button>
         )}
 
-        <div className="ml-auto flex items-center gap-1.5">
+        <div className="ml-auto flex items-center gap-2">
           <button
             onClick={() => {
               userZoomed.current = false;
@@ -188,6 +192,7 @@ export function Spine(p: SpineProps) {
           </button>
           <ZoomBtn label="Zoom out" onClick={() => zoomTo(pxPerSec / 1.45)}>
             <Icon.ZoomOut width={13} height={13} />
+            Out
           </ZoomBtn>
           <input
             type="range"
@@ -196,10 +201,11 @@ export function Spine(p: SpineProps) {
             value={toSlider(pxPerSec)}
             onChange={(e) => zoomTo(fromSlider(Number(e.target.value)))}
             aria-label="Timeline zoom"
-            className="sd-range w-24"
+            className="sd-range w-16 sm:w-24"
           />
           <ZoomBtn label="Zoom in" onClick={() => zoomTo(pxPerSec * 1.45)}>
             <Icon.ZoomIn width={13} height={13} />
+            In
           </ZoomBtn>
         </div>
       </div>
@@ -238,8 +244,8 @@ export function Spine(p: SpineProps) {
               {ticks.map((t) => (
                 <div
                   key={t}
-                  className="absolute bottom-0 flex flex-col items-center"
-                  style={{ left: t * pxPerSec }}
+                  className="absolute bottom-0 flex flex-col items-start"
+                  style={t && t * pxPerSec > laneW - 40 ? { right: 4 } : { left: t * pxPerSec }}
                 >
                   <span className="mb-px whitespace-nowrap text-[8.5px] tabular-nums text-ink-faint">
                     {timecode(t, every < 1)}
@@ -263,10 +269,11 @@ export function Spine(p: SpineProps) {
                 onClick={() => p.onAddPrompt()}
                 aria-label="Add a video prompt at the end"
                 title="Add a video prompt"
-                className="flex h-5 w-5 items-center justify-center rounded border text-ink-muted transition hover:text-ink"
+                className="flex h-11 items-center justify-center gap-1 rounded-md border px-2.5 text-[15px] font-medium text-ink transition hover:bg-panel-2"
                 style={{ borderColor: PLAYS.edge }}
               >
                 <Icon.Plus width={12} height={12} />
+                Add
               </button>
             }
           >
@@ -275,6 +282,7 @@ export function Spine(p: SpineProps) {
                 <VideoBlockView
                   key={ps.block.id}
                   placed={ps}
+                  clips={reel.clips}
                   cinema={mergedCinema(reel, ps.block)}
                   selected={p.selectedId === ps.block.id}
                   pxPerSec={pxPerSec}
@@ -296,8 +304,8 @@ export function Spine(p: SpineProps) {
               <button
                 onClick={() => p.onAddPrompt()}
                 aria-label="Add a video prompt at the end"
-                className="absolute top-1 bottom-1 flex w-[54px] flex-col items-center justify-center gap-1 rounded-[8px] border border-dashed border-line text-ink-muted transition hover:border-accent hover:text-accent"
-                style={{ left: cut * pxPerSec + 6 }}
+                className="absolute top-1 bottom-1 flex w-[72px] flex-col items-center justify-center gap-1 rounded-[8px] border border-dashed border-line text-ink-muted transition hover:border-accent hover:text-accent"
+                style={{ left: cut * pxPerSec + 9 }}
               >
                 <Icon.Plus width={16} height={16} />
                 <span className="text-[9px] font-medium">Prompt</span>
@@ -337,10 +345,11 @@ export function Spine(p: SpineProps) {
                 onClick={() => p.onAddLip()}
                 aria-label="Add a lip sync range"
                 title="Add a lip sync range"
-                className="flex h-5 w-5 items-center justify-center rounded border text-ink-muted transition hover:text-ink"
+                className="flex h-11 items-center justify-center gap-1 rounded-md border px-2.5 text-[15px] font-medium text-ink transition hover:bg-panel-2"
                 style={{ borderColor: SINGS.edge }}
               >
                 <Icon.Plus width={12} height={12} />
+                Add
               </button>
             }
           >
@@ -349,13 +358,19 @@ export function Spine(p: SpineProps) {
                   way to aim at a line you just heard. */}
               <button
                 type="button"
-                aria-label="Add a lip sync range at the clicked moment"
-                className="absolute inset-0 z-0 cursor-copy"
+                aria-label="Press here to mark singing at that moment"
+                className="absolute inset-x-0 inset-y-1 z-0 cursor-copy"
                 onClick={(e) => {
                   const box = e.currentTarget.getBoundingClientRect();
                   p.onAddLip(Math.max(0, Math.min(total, (e.clientX - box.left) / pxPerSec)));
                 }}
-              />
+              >
+                {!lip.length && (
+                  <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center whitespace-nowrap text-[11px] text-ink-faint">
+                    Press here to mark singing
+                  </span>
+                )}
+              </button>
               {lip.map((r) => (
                 <LipRangeView
                   key={r.id}
@@ -373,11 +388,6 @@ export function Spine(p: SpineProps) {
                   onDelete={() => p.onDeleteLip(r.id)}
                 />
               ))}
-              {!lip.length && (
-                <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center whitespace-nowrap text-[11px] text-ink-faint">
-                  Click anywhere here to mark a stretch that gets sung.
-                </span>
-              )}
             </div>
           </Row>
 
@@ -394,22 +404,29 @@ export function Spine(p: SpineProps) {
                 onClick={() => p.onAddPacing()}
                 aria-label="Add Custom VFX pacing"
                 title="Add Custom VFX pacing"
-                className="flex h-5 w-5 items-center justify-center rounded border border-line text-ink-muted transition hover:text-ink"
+                className="flex h-11 items-center justify-center gap-1 rounded-md border border-line px-2.5 text-[15px] font-medium text-ink transition hover:bg-panel-2"
               >
                 <Icon.Plus width={12} height={12} />
+                Add
               </button>
             }
           >
             <div className="relative" style={{ width: laneW, height: PACE_H }}>
               <button
                 type="button"
-                aria-label="Add Custom VFX pacing at the clicked moment"
-                className="absolute inset-0 z-0 cursor-copy"
+                aria-label="Press here to set how it cuts at that moment"
+                className="absolute inset-x-0 inset-y-1 z-0 cursor-copy"
                 onClick={(e) => {
                   const box = e.currentTarget.getBoundingClientRect();
                   p.onAddPacing(Math.max(0, Math.min(total, (e.clientX - box.left) / pxPerSec)));
                 }}
-              />
+              >
+                {!pacingBlocks.length && (
+                  <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center whitespace-nowrap text-[11px] text-ink-faint">
+                    Press here to set how it cuts
+                  </span>
+                )}
+              </button>
               {pacingBlocks.map((b) => (
                 <PacingBlockView
                   key={b.id}
@@ -422,11 +439,6 @@ export function Spine(p: SpineProps) {
                   onDelete={() => p.onDeletePacing(b.id)}
                 />
               ))}
-              {!pacingBlocks.length && (
-                <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center whitespace-nowrap text-[11px] text-ink-faint">
-                  Click here to set how a stretch is cut — Slow Burn up to Chaos Mode.
-                </span>
-              )}
             </div>
           </Row>
 
@@ -444,7 +456,7 @@ export function Spine(p: SpineProps) {
         </div>
       </div>
 
-      {cut < song && (
+      {cut < song && reel.song && (
         <p className="border-t border-line bg-panel-2 px-3 py-1.5 text-[10px] text-ink-muted">
           The cut is {secs(song - cut)} shorter than the song. Add prompts with the
           <span className="mx-1 text-accent">+</span>
@@ -484,11 +496,11 @@ function Row({
   return (
     <div className="flex border-b border-line-soft last:border-b-0" style={{ background: tint }}>
       <div
-        className="sticky left-0 z-10 flex shrink-0 flex-col justify-center gap-1 border-r border-line-soft bg-panel px-2"
+        className="sticky left-0 z-10 flex shrink-0 flex-col justify-center gap-0.5 border-r border-line-soft bg-panel px-2"
         style={{ width: LABEL_W, height }}
       >
         <span
-          className="flex items-center gap-1 text-[9.5px] font-semibold uppercase tracking-[0.07em]"
+          className="flex items-center gap-1.5 text-[15px] font-semibold leading-tight"
           style={{ color: accent ?? "var(--color-ink-faint)" }}
         >
           {icon}
@@ -522,7 +534,7 @@ function ZoomBtn({
       onClick={onClick}
       aria-label={label}
       title={label}
-      className="flex h-6 w-6 items-center justify-center rounded-md border border-line text-ink-muted transition hover:bg-panel-2 hover:text-ink"
+      className="flex h-8 items-center justify-center gap-1 rounded-md border border-line px-2 text-[15px] text-ink-muted transition hover:bg-panel-2 hover:text-ink"
     >
       {children}
     </button>

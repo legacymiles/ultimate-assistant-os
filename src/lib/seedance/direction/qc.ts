@@ -25,6 +25,7 @@
 
 import type { MusicMap } from "../audio/music-map";
 import { flashCost, technique } from "../fx/catalog";
+import { techniqueById } from "../vfx/techniques";
 import type { DirectorPreset } from "../presets/types";
 import { MAX_FLASHES_PER_SEC, type Edl, type EdlEvent } from "./edl";
 import { contentWords, literalOverlap, type LyricInterpretation } from "./lyrics";
@@ -65,6 +66,9 @@ export function flashTimes(edl: Edl): { atSec: number; source: string }[] {
         for (let k = 0; k < n; k++) out.push({ atSec: from, source: `${ev.id}:${f.id}` });
       }
     }
+    // The compositor's flashes count too: one limit for the whole picture.
+    for (const u of ev.vfx ?? []) if (techniqueById(u.technique)?.flashes) out.push({ atSec: ev.atSec + u.fromSec, source: `${ev.id}:vfx-${u.technique}` });
+    if (ev.vfxIn && techniqueById(ev.vfxIn.technique)?.flashes) out.push({ atSec: ev.atSec, source: `${ev.id}:join-${ev.vfxIn.technique}` });
   }
   return out.sort((a, b) => a.atSec - b.atSec);
 }
@@ -101,7 +105,11 @@ export function enforceFlashBudget(edl: Edl): { edl: Edl; removed: string[] } {
     const [id, fx] = offender.split(":");
     const ev = events.find((e) => e.id === id);
     if (!ev) break;
-    if (ev.transitionIn?.id === fx) {
+    if (fx.startsWith("vfx-")) {
+      ev.vfx = ev.vfx?.filter((u) => u.technique !== fx.slice(4));
+    } else if (fx.startsWith("join-")) {
+      delete ev.vfxIn;
+    } else if (ev.transitionIn?.id === fx) {
       ev.transitionIn = { id: "dissolve", durSec: Math.min(ev.transitionIn.durSec, 0.3) };
     } else {
       const k = ev.fx.findIndex((f) => f.id === fx);

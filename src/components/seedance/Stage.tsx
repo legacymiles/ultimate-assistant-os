@@ -6,6 +6,8 @@
 // timeline: one shot, and the whole picture.
 // ---------------------------------------------------------------------------
 
+import { useEffect, useRef, useState } from "react";
+import { BRIDGE } from "@/lib/studio/render";
 import { ASPECT_CSS, ASPECT_RATIOS, SINGS, blockSkin, timecode } from "@/lib/seedance/constants";
 import { lookImage } from "@/lib/seedance/create/styles";
 import { reelSetup, setupFor } from "@/lib/seedance/filmSetup";
@@ -17,7 +19,39 @@ import { Icon } from "../icons";
 import { CinemaBar } from "../jarvis/CinemaDeck";
 
 /** The still the stage wears before anything is rendered or chosen. */
-const DEFAULT_PLATE = "/seedance/looks/cinematic-realism.webp";
+const DEFAULT_PLATE = "/seedance/story/small-stage.webp";
+
+/**
+ * The owner's own clip under the playhead: the real footage at the real moment,
+ * from their PC. A helper that is off (or too old to serve it) leaves the
+ * clip's still showing underneath, so this never becomes a hole.
+ */
+function StageClip({ clipId, atSec, playing }: { clipId: string; atSec: number; playing: boolean }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    const v = ref.current;
+    if (!v || !on) return;
+    if (Math.abs(v.currentTime - atSec) > (playing ? 0.35 : 0.04)) v.currentTime = Math.min(atSec, Math.max(0, v.duration - 0.05));
+    // Refused playback just holds the frame; the next playhead tick asks again.
+    if (playing && v.paused) void v.play().catch(() => undefined);
+    if (!playing && !v.paused) v.pause();
+  }, [atSec, playing, on]);
+  return (
+    <video
+      ref={ref}
+      src={`${BRIDGE}/clip/${clipId}/file`}
+      muted
+      playsInline
+      preload="auto"
+      aria-label="Your clip at this moment"
+      onLoadedData={() => setOn(true)}
+      onError={() => setOn(false)}
+      className="absolute inset-0 h-full w-full object-cover"
+      style={{ opacity: on ? 1 : 0 }}
+    />
+  );
+}
 
 export function Stage({
   reel,
@@ -51,7 +85,7 @@ export function Stage({
   const skin = blockSkin(Boolean(placed?.lipSynced));
   const merged = placed ? mergedCinema(reel, placed.block) : {};
   const palette = paletteOf(merged);
-  const poster = block ? posterOf(block) : null;
+  const poster = block ? posterOf(block, reel.clips) : null;
   // The plate behind an unrendered shot is the film's own look, so the stage
   // is never a blank rectangle. Unset, it is the house still.
   const setup = placed ? setupFor(reel, placed.block) : reelSetup(reel);
@@ -59,6 +93,17 @@ export function Stage({
   // The scan line and the transport read the same number the beam downstairs
   // does, which is the whole design: one playhead, shown in three places.
   const pct = totalSec > 0 ? Math.min(100, (playheadSec / totalSec) * 100) : 0;
+
+  const caption = !block?.videoUrl && !block?.clip && (
+    <span className="mvd-captwrap pointer-events-none absolute inset-x-[8%] top-[44%] z-[5] text-center">
+      <span className="mvd-capt line-clamp-3 text-[13.5px] leading-snug text-ink">
+        {block?.prompt?.trim() ||
+          (placed
+            ? "No prompt on this shot yet. Open it and say what happens."
+            : "The cut ends before this point.")}
+      </span>
+    </span>
+  );
 
   return (
     <section className="mvd-screen" style={{ aspectRatio: ASPECT_CSS[reel.aspectRatio] }}>
@@ -86,7 +131,10 @@ export function Stage({
               {/* Until a clip exists, the block's own image stands in for it. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={poster} alt="" className="absolute inset-0 h-full w-full object-cover" />
-              <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/85 to-black/10" />
+              {block?.clip && placed && (
+                <StageClip key={block.clip.clipId} clipId={block.clip.clipId} atSec={Math.max(0, block.clip.fromSec + playheadSec - placed.startSec)} playing={playing} />
+              )}
+              <span aria-hidden className={`absolute inset-0 bg-gradient-to-t ${block?.clip ? "from-black/60 via-transparent to-transparent" : "from-black/85 to-black/10"}`} />
             </>
           ) : (
             <>
@@ -97,6 +145,8 @@ export function Stage({
               <img
                 src={plate}
                 alt=""
+                width={1280}
+                height={720}
                 className="mvd-plate absolute inset-0 h-full w-full object-cover"
               />
               <span
@@ -105,13 +155,13 @@ export function Stage({
                 style={{
                   background: palette
                     ? `linear-gradient(153deg, ${palette.slice(0, 6).join(", ")})`
-                    : `radial-gradient(118% 112% at 72% 16%, hsl(${skin.hue} 72% 46% / 0.42), rgba(7, 5, 14, 0.9) 68%)`,
+                    : `radial-gradient(118% 112% at 72% 16%, hsl(${skin.hue} 72% 46% / 0.22), rgba(7, 5, 14, 0.3) 78%)`,
                   opacity: palette ? 0.72 : 1,
                 }}
               />
               <span
                 aria-hidden
-                className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-black/45"
+                className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/20"
               />
             </>
           )}
@@ -128,40 +178,43 @@ export function Stage({
           : "Nothing here yet"}
       </span>
 
-      {!block?.videoUrl && (
-        <div className="mvd-captwrap pointer-events-none absolute inset-x-[8%] top-[44%] z-[5] text-center">
-          <p className="mvd-capt line-clamp-3 text-[13.5px] leading-snug text-ink">
-            {block?.prompt?.trim() ||
-              (placed
-                ? "No prompt on this shot yet — open it and say what happens."
-                : "The cut ends before this point.")}
-          </p>
-        </div>
-      )}
-
+      {/* The caption is part of the button: what it says is what a press does. */}
+      {!placed && caption}
       {placed && (
         <button
           onClick={onOpen}
           className="absolute inset-0 z-[5] focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-accent"
-          aria-label="Open this shot's prompt"
-        />
+        >
+          {caption}
+          <span
+            className={
+              "absolute right-4 rounded-lg border border-line bg-black/70 px-2.5 py-1 text-[15px] text-ink sm:bottom-[78px] " +
+              (caption ? "top-3" : "bottom-[78px]") + " sm:top-auto"
+            }
+          >
+            Open this shot
+          </span>
+        </button>
       )}
 
       {/* ----- the transport, floating on the glass ----- */}
-      <div className="mvd-glass absolute inset-x-3 bottom-3 z-[6] flex items-center gap-3 rounded-2xl px-3 py-2.5">
+      <div className="mvd-glass absolute inset-x-3 bottom-3 z-[6] flex items-center gap-2 rounded-2xl px-3 py-2.5 sm:gap-3">
         <button
           onClick={onRewind}
+          disabled={playheadSec < 0.05}
           aria-label="Back to the top"
-          className="shrink-0 rounded-md p-1.5 text-ink-muted transition hover:bg-white/10 hover:text-ink"
+          className="disabled:opacity-45 flex shrink-0 items-center gap-1 rounded-md p-1.5 text-[15px] text-ink-muted transition hover:bg-white/10 hover:text-ink"
         >
           <Icon.Rewind width={14} height={14} />
+          Top
         </button>
         <button
           onClick={onTogglePlay}
           aria-label={playing ? "Pause" : "Play the reel"}
-          className="mvd-play flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
+          className="mvd-play flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full px-3.5 text-[15px] font-semibold"
         >
           {playing ? <Icon.Pause width={14} height={14} /> : <Icon.Play width={14} height={14} />}
+          {playing ? "Pause" : "Play"}
         </button>
         <span className="shrink-0 text-[11.5px] font-medium tabular-nums text-ink">
           {timecode(playheadSec, true)}
@@ -218,7 +271,7 @@ export function FilmPanel({
         <h2 className="text-[11px] font-semibold uppercase tracking-[0.1em] text-ink">The film</h2>
         <span className="text-[10px] text-ink-faint">
           {set
-            ? `${set} rail${set === 1 ? "" : "s"} set — every prompt inherits them`
+            ? `${set} rail${set === 1 ? "" : "s"} set, and every prompt inherits them`
             : "Every prompt inherits this"}
         </span>
         <div className="ml-auto flex overflow-hidden rounded-md border border-line">
@@ -245,7 +298,7 @@ export function FilmPanel({
         value={reel.direction}
         onChange={(e) => onDirection(e.target.value)}
         rows={3}
-        placeholder="The whole video in a sentence — who it is about, where it lives, what it is doing to the viewer…"
+        placeholder="The whole video in a sentence: who it is about, where it lives, what it is doing to the viewer…"
         className="w-full resize-none rounded-lg border border-line bg-canvas px-2.5 py-2 text-[13px] leading-relaxed text-ink outline-none transition placeholder:text-ink-faint focus:border-accent focus:ring-2 focus:ring-accent/25"
       />
 

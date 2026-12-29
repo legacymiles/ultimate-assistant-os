@@ -118,6 +118,7 @@
 }
 .mvd-h1 em {
   font-style: italic;
+  padding-right: 0.09em;
   background: var(--mvd-ribbon);
   -webkit-background-clip: text;
   background-clip: text;
@@ -213,7 +214,7 @@
   left: -26%;
   width: 22%;
   transform: skewX(-17deg);
-  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.17), transparent);
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.1), transparent);
   animation: mvd-sheen 3s linear infinite;
 }
 
@@ -225,6 +226,10 @@
   border-top: 1px dashed rgba(0, 202, 224, 0.42);
   background: rgba(0, 202, 224, 0.055);
   transition: background 0.25s var(--mvd-ease);
+}
+.mvd-song.is-lead {
+  border-top: 0;
+  border-bottom: 1px dashed rgba(255, 143, 174, 0.4);
 }
 .mvd-song:hover,
 .mvd-song:focus-within {
@@ -251,7 +256,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  height: 58px;
+  height: 24px;
   display: flex;
   align-items: flex-end;
   gap: 3px;
@@ -344,7 +349,7 @@
   border: 1px solid rgba(255, 255, 255, 0.17);
 }
 .mvd-play {
-  background: var(--mvd-ribbon);
+  background: var(--color-ink);
   color: #17100a;
   transition: transform 0.2s var(--mvd-ease);
 }
@@ -393,21 +398,19 @@
   transition: transform 0.3s var(--mvd-ease);
 }
 /* Nothing picked yet is a state, not a hole: an empty slate with a frame mark
-   on it, so the row reads as "the director chooses" rather than as a bug. */
+   on it, so the row reads as "the director chooses" rather than as a bug.
+   Three pictures side by side: any of these, none chosen. */
 .mvd-rl .mvd-th[data-set="0"] {
-  position: relative;
-  overflow: hidden;
-  background-image:
-    radial-gradient(130% 130% at 22% 12%, rgba(232, 163, 61, 0.28), transparent 64%),
-    linear-gradient(150deg, #241d50, #14102c);
+  background-repeat: no-repeat;
+  background-size: 34% 100%;
+  background-position: 0 50%, 50% 50%, 100% 50%;
+  background-image: url(/seedance/looks/cinematic-realism.webp), url(/seedance/looks/anime.webp), url(/seedance/looks/ink-wash.webp);
 }
-.mvd-rl .mvd-th[data-set="0"]::after {
-  content: "";
-  position: absolute;
-  inset: 11px 14px;
-  border: 1px solid rgba(244, 241, 255, 0.34);
-  border-radius: 3px;
-  box-shadow: 0 0 0 3px rgba(244, 241, 255, 0.07);
+.mvd-rl .mvd-th[data-set="0"][data-any="cut"] {
+  background-image: url(/seedance/posters/detonation-theory.webp), url(/seedance/posters/dimension-type.webp), url(/seedance/posters/urban-reality-shift.webp);
+}
+.mvd-rl + .mvd-rl {
+  margin-top: 8px;
 }
 .mvd-rl > summary:hover .mvd-th {
   transform: scale(1.07);
@@ -509,8 +512,8 @@
   padding: 3px 0;
 }
 .mvd .mvd-keys dt {
-  flex: 0 0 76px;
-  font-size: 10px;
+  flex: 0 0 96px;
+  font-size: 15px;
   font-weight: 700;
   text-align: center;
   letter-spacing: 0.02em;
@@ -523,11 +526,17 @@
 }
 .mvd .mvd-keys dd {
   margin: 0;
-  font-size: 11.5px;
+  font-size: 15px;
   line-height: 1.45;
   color: var(--color-ink-faint);
 }
 
+
+/* Nothing in the Director reads below 15px. Said once, for every small class at
+   once, so a new label can't slip in under it. */
+.mvd :is([class*="text-[8"], [class*="text-[9"], [class*="text-[10"], [class*="text-[11"], [class*="text-[12"], [class*="text-[13"], [class*="text-[14"], .text-xs, .text-sm) {
+  font-size: 15px;
+}
 
 /* A short stage is a phone stage: the caption rides higher and stays two lines,
    so the transport never eats the end of the sentence. */
@@ -536,9 +545,15 @@
     top: 24%;
   }
   .mvd .mvd-capt {
-    font-size: 12px;
     line-height: 1.32;
     -webkit-line-clamp: 2;
+  }
+  /* A thumb needs more than a mouse does. The little + on a shot is left alone:
+     the shot itself is the target. */
+  .mvd button:not(.sd-split):not(.h-5),
+  .mvd a[aria-label="Back"] {
+    min-height: 44px;
+    min-width: 44px;
   }
 }
 
@@ -558,7 +573,7 @@
     opacity: 0.45;
   }
   .mvd-ghostwave {
-    opacity: 0.3;
+    opacity: 0;
   }
   .mvd-levels i {
     height: 62%;
@@ -599,4 +614,23 @@
   border: 1px solid var(--color-line);
   border-left: 3px solid var(--mvd-amber);
   background: linear-gradient(100deg, rgba(232, 163, 61, 0.1), rgba(30, 24, 64, 0.72) 42%);
+}
+
+/* ---- one hand through the whole page ------------------------------------ */
+.mvd-serif { font-family: var(--font-h3-serif, Georgia, serif); font-size: 26px; font-weight: 400; line-height: 1; letter-spacing: -.01em; color: var(--color-ink); }
+/* The ribbon means "this is next". Until there is a song, making is not next. */
+.mvd-prime[data-wait] { background: transparent; color: var(--color-ink); box-shadow: inset 0 0 0 1.5px var(--color-line); }
+.mvd-prime[data-wait]::after { display: none; }
+/* A second-rank button fills from its own floor, like a level coming up. */
+@media (hover: hover) {
+  .mvd button.border:not(:disabled):not(.cursor-grab) { box-shadow: inset 0 0 0 0 var(--color-accent); transition: box-shadow .25s var(--mvd-ease), color .2s, border-color .2s; }
+  .mvd button.border:not(:disabled):not(.cursor-grab):hover { box-shadow: inset 0 -120px 0 0 var(--color-accent); color: #17100a; border-color: var(--color-accent); }
+}
+@media (max-width: 640px) {
+  .mvd-levels[data-on="0"] { display: none; }
+  /* The controls sit under the picture, so the picture can be seen. */
+  .mvd-screen { overflow: visible; margin-bottom: 78px; }
+  .mvd-screen > .inset-0, .mvd-screen::before, .mvd-screen::after { border-radius: 17px; overflow: hidden; }
+  .mvd-screen .mvd-captwrap { top: auto; bottom: 18px; }
+  .mvd-screen > .mvd-glass { inset: calc(100% + 10px) 0 auto; }
 }

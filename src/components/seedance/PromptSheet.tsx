@@ -24,6 +24,8 @@ import type { LipRange, PlacedPrompt, Reel, UserClip, VideoPrompt } from "@/lib/
 import { pacing, type DirectionBlock, type PacingId } from "@/lib/seedance/direction/vfxBlocks";
 import { Icon } from "../icons";
 import { PacingPicker } from "./PacingPicker";
+import { EffectPicker } from "./fx/EffectPicker";
+import type { ShotLook } from "@/lib/seedance/vfx/look";
 
 export type SheetTarget =
   | { kind: "prompt"; placed: PlacedPrompt }
@@ -37,6 +39,8 @@ export interface SheetExtras {
   onPickPacing: (id: PacingId) => void;
   onPatchPacing: (patch: Partial<DirectionBlock>) => void;
   onRemovePacing: () => void;
+  /** What the PC saw in this shot; null until it has looked. */
+  look: ShotLook | null;
   clips: UserClip[];
   onAddVideos: () => void;
 }
@@ -291,6 +295,12 @@ function BlockPanel({
             placeholder="Subject, action, place. What is on screen for these seconds…"
             className="w-full resize-y rounded-lg border border-line bg-canvas px-2.5 py-2 text-[13px] leading-relaxed text-ink outline-none transition placeholder:text-ink-faint focus:border-accent focus:ring-2 focus:ring-accent/25"
           />
+        </section>
+
+        {/* ----- Effects, for this shot ----- */}
+        <section className="space-y-1.5">
+          <h3 className="text-[15px] font-semibold text-ink">Effects on this shot</h3>
+          <EffectPicker value={block.vfx} look={extras.look} onChange={(vfx) => onPatch({ vfx })} />
         </section>
 
         {/* ----- Custom VFX pacing, for this shot ----- */}

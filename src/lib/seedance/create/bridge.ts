@@ -9,7 +9,12 @@
 // ---------------------------------------------------------------------------
 
 import type { CoverageSlot, Edl } from "../direction/edl";
+import { reportCaught } from "@/lib/site-errors/client";
+export { BRIDGE } from "@/lib/studio/render";
 import { BRIDGE } from "@/lib/studio/render";
+import type { ClipLook } from "../vfx/look";
+import type { Capability } from "../vfx/craft";
+import type { VfxOutcome } from "./vfxEdit";
 
 export interface EditView {
   status: "queued" | "rendering" | "done" | "error";
@@ -19,6 +24,12 @@ export interface EditView {
   error?: string;
   position?: number;
   seconds?: number;
+  /** What the renderer is doing this second, in words. */
+  say?: string;
+  /** What the compositor really did, once done; absent when the cut asked for no effects. */
+  vfx?: VfxOutcome;
+  /** True when the same cut without its effects can be fetched to compare. */
+  before?: boolean;
 }
 
 export type BridgeState = "ok" | "offline" | "outdated";
@@ -39,6 +50,55 @@ export async function bridgeState(): Promise<BridgeState> {
   }
 }
 
+/**
+ * Whether this PC can put VFX into the picture. A renderer from before the
+ * compositor would cut the film and silently drop every effect, so a VFX style
+ * asks this first and never calls that result finished.
+ */
+const NEEDS: Record<string, Capability[]> = { depth: ["depth-map", "surface-light"], pose: ["joint-track"], clean: ["inpaint"] };
+
+export async function vfxState(): Promise<{ ok: boolean; why: string; cannot: Capability[] }> {
+  try {
+    const h = (await (await fetchHealth()).json()) as { vfx?: { ok: boolean; why?: string; models?: Record<string, boolean> } };
+    if (!h.vfx) return { ok: false, cannot: [], why: "Your PC's renderer is an older copy that can cut but can't composite effects. Run tools/studio-bridge/install-autostart.cmd from the current copy of the hub once: it replaces the old one." };
+    // A model that is not on this PC takes away exactly the effects that stand on it, and the plan leaves them out.
+    const cannot = Object.entries(NEEDS).flatMap(([model, caps]) => (h.vfx!.models?.[model] === false ? caps : []));
+    return { ok: h.vfx.ok, why: h.vfx.why ?? "", cannot };
+  } catch {
+    return { ok: false, cannot: [], why: BRIDGE_HELP.offline };
+  }
+}
+
+const looked = new Map<string, ClipLook>();
+
+/**
+ * What is in each clip, as the PC saw it: people, faces, camera, light. Reads
+ * once per clip and remembers. A clip that cannot be read is simply missing
+ * from the answer: the edit still works, it just knows less about it.
+ */
+export async function looksOf(ids: string[], onProgress: (done: number, total: number) => void = () => {}, maxMinutes = 8): Promise<Map<string, ClipLook>> {
+  const want = [...new Set(ids)];
+  const waiting = new Set(want.filter((id) => !looked.has(id)));
+  const deadline = Date.now() + maxMinutes * 60_000;
+  while (waiting.size && Date.now() < deadline) {
+    await Promise.all([...waiting].map(async (id) => {
+      try {
+        const res = await fetch(`${BRIDGE}/clip/${id}/look`, { signal: AbortSignal.timeout(8000) });
+        const v = (await res.json()) as { status?: string; look?: ClipLook; error?: string };
+        if (v.look) looked.set(id, v.look);
+        if (v.look || v.status === "error" || !res.ok) waiting.delete(id);
+        if (v.status === "error") reportCaught(new Error(v.error ?? "clip not read"), "seedance-studio/footage/look");
+      } catch (e) {
+        reportCaught(e, "seedance-studio/footage/look");
+        waiting.delete(id);
+      }
+    }));
+    onProgress(want.length - waiting.size, want.length);
+    if (waiting.size) await sleep(1500);
+  }
+  return new Map(want.flatMap((id) => (looked.has(id) ? [[id, looked.get(id)!] as const] : [])));
+}
+
 export const BRIDGE_HELP: Record<Exclude<BridgeState, "ok">, string> = {
   offline:
     "Your PC's free renderer isn't running. Double-click tools/studio-bridge/install-autostart.cmd once — it starts now "
@@ -56,6 +116,8 @@ export async function startEdit(body: {
   soundtrack?: string;
   /** Per slot, one of the user's clips on the PC (POST /clip) and where in it to start. */
   clips?: { slot: number; clipId: string; fromSec: number }[];
+  /** The person's own picture of a place (data URL): what "@place" in the cut means. */
+  place?: string;
 }): Promise<string> {
   const res = await fetch(`${BRIDGE}/edit`, {
     method: "POST",
@@ -69,8 +131,21 @@ export async function startEdit(body: {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+export interface FinishedEdit {
+  id: string;
+  /** A playable URL for this session. */
+  url: string;
+  /** The same cut without its effects, to compare against. */
+  beforeUrl: string | null;
+  vfx: VfxOutcome | null;
+  warnings: string[];
+}
+
 /** Poll an edit until it is cut; resolves with a playable URL for this session. */
-export async function watchEdit(id: string, onView: (v: EditView) => void, maxMinutes = 30): Promise<string> {
+export const watchEdit = async (id: string, onView: (v: EditView) => void, maxMinutes = 30): Promise<string> => (await watchEditFull(id, onView, maxMinutes, false)).url;
+
+/** The same, with the before picture and the compositor's own account of what it did. */
+export async function watchEditFull(id: string, onView: (v: EditView) => void, maxMinutes = 60, compare = true): Promise<FinishedEdit> {
   const deadline = Date.now() + maxMinutes * 60_000;
   while (Date.now() < deadline) {
     await sleep(1500);
@@ -78,8 +153,12 @@ export async function watchEdit(id: string, onView: (v: EditView) => void, maxMi
     onView(v);
     if (v.status === "error") throw new Error(v.error ?? "The edit failed.");
     if (v.status === "done") {
-      const blob = await (await fetch(`${BRIDGE}/edit/${id}/file`)).blob();
-      return URL.createObjectURL(blob);
+      const get = async (what: string) => {
+        const res = await fetch(`${BRIDGE}/edit/${id}/${what}`);
+        if (!res.ok) throw new Error("The finished video couldn't be fetched from your PC. Press the button again: the cut is kept.");
+        return URL.createObjectURL(await res.blob());
+      };
+      return { id, url: await get("file"), beforeUrl: compare && v.before ? await get("before") : null, vfx: v.vfx ?? null, warnings: v.warnings };
     }
   }
   throw new Error("The edit is taking far longer than it should — check the renderer window.");

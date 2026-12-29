@@ -211,6 +211,7 @@ interface Raw {
  *   last + falling or wordless            outro
  *   contains a repeated line              chorus (the hook)
  *   high/peak, starts on a drop, few words  drop
+ *   jumps to the top of a song with no hook    drop
  *   energy climbing across it, leads into louder  build
  *   sudden fall after a loud section, kick thinned, mid-song  breakdown
  *   short, sung, right before a chorus    pre-chorus
@@ -242,6 +243,9 @@ export function labelStructure(raw: Raw[], peakEnergy: number): { label: Structu
     const lastSung = raw.reduce((a, x, k) => (x.vocals > sungAt || x.hook ? k : a), -1);
     if (lastSung >= 0 && i > lastSung && !sung && i >= n - 3 && e < 0.75) return set("outro", 0.6, "wordless, after the last sung section, near the end");
     if (e >= 0.8 && s.dropAtStart && s.vocals < 0.35) return set("drop", 0.8, "loudest stretch, arrives on a measured drop, few words");
+    // A dance drop often has a chopped voice over it, and a listener finds words in
+    // one. The music decides: a jump to the top of the track, with no hook anywhere.
+    if (e >= 0.85 && prev && s.energy >= prev.energy * 1.3 && !raw.some((x) => x.hook)) return set("drop", 0.6, "jumps to the loudest part of a track with no repeating hook");
     if (rising && next && next.energy > s.energy * 1.1) return set("build", 0.7, "energy climbs across it into a louder section");
     if (prev && rel(prev.energy) >= 0.65 && e < rel(prev.energy) * 0.6 && s.kickDensity < Math.max(0.5, prev.kickDensity * 0.5) && i > 0 && i < n - 1) {
       return set("breakdown", 0.7, "energy falls away after a loud section and the kick thins out");

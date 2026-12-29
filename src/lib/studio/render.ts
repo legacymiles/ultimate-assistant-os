@@ -192,8 +192,8 @@ async function post(url: string, body: unknown): Promise<Response> {
   return fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 }
 
-/** The owner's free local renderer (tools/studio-bridge → WanGP on Pinokio). */
-export const BRIDGE = "http://127.0.0.1:42010";
+/** The owner's free local renderer (tools/studio-bridge → WanGP on Pinokio). The address can be overridden so a second copy of the helper can be tested beside the running one. */
+export const BRIDGE = process.env.NEXT_PUBLIC_STUDIO_BRIDGE_URL || "http://127.0.0.1:42010";
 
 /** Is the local bridge running on this PC? */
 export async function bridgeStatus(): Promise<{ ok: boolean; wangp?: boolean; queue?: number }> {

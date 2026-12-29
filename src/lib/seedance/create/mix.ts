@@ -33,7 +33,9 @@
 import type { StructureLabel } from "../audio/music-map";
 import type { FxUse } from "../direction/edl";
 import type { DirectorPreset, PacingRule, Weighted } from "../presets/types";
+import { builtInById } from "../presets/library";
 import type { RenderingStyleId } from "../taxonomy";
+import { mixRecipes } from "../vfx/recipe";
 import { cutsPerMinute } from "./styles";
 
 /** What the user chose: one style, or two and how far between them. */
@@ -312,6 +314,17 @@ export function mixPresets(a: DirectorPreset, b: DirectorPreset, blend: number):
       cliches: mixList(a.guidance.cliches, b.guidance.cliches),
     },
 
+    // Two recipes blend step by step; one recipe thins out toward the other end.
+    ...(lead.vfxStyle || sub.vfxStyle
+      ? {
+          vfxStyle: {
+            ...(lead.vfxStyle ?? sub.vfxStyle)!,
+            signature: mixList(lead.vfxStyle?.signature ?? [], sub.vfxStyle?.signature ?? []),
+            recipe: mixRecipes(a.vfxStyle?.recipe ?? null, b.vfxStyle?.recipe ?? null, t)!,
+          },
+        }
+      : {}),
+
     history: [],
     tests: [],
   };
@@ -319,10 +332,12 @@ export function mixPresets(a: DirectorPreset, b: DirectorPreset, blend: number):
 
 /** Resolve a `MixSpec` against the styles available. Returns null if `a` is gone. */
 export function resolveMix(spec: MixSpec, presets: DirectorPreset[]): DirectorPreset | null {
-  const a = presets.find((p) => p.id === spec.a);
+  // A retired style is on no list, but work saved with one still opens.
+  const find = (id: string) => presets.find((p) => p.id === id) ?? builtInById(id);
+  const a = find(spec.a);
   if (!a) return null;
   if (!spec.b) return a;
-  const b = presets.find((p) => p.id === spec.b);
+  const b = find(spec.b);
   if (!b || b.id === a.id) return a;
   return mixPresets(a, b, spec.blend);
 }

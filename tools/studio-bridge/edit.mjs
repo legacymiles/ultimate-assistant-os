@@ -35,7 +35,8 @@
 import { spawn } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { cpus } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
+import { compositeEvents, vfxReady, wantsVfx } from "./vfx.mjs";
 
 const FFMPEG = process.env.FFMPEG_PATH || "ffmpeg";
 const FFPROBE = process.env.FFPROBE_PATH || "ffprobe";
@@ -250,21 +251,31 @@ def("fx", "handheld-drift", (g, inL, I, a, b) => {
   return g.chain(inL, [perspectiveZoom(num(1 + 2.2 * A), dx, dy, `:${enableT(a, b)}`)]);
 });
 
-// Barrel distortion. lenscorrection samples from further out at the edges, so
-// the picture is first pushed in by exactly the corner's reach (1+k1+k2) —
-// otherwise the corners fill with black.
+/** How far to push in AFTER a barrel bend so its black rim is off the frame: the crop whose corner still lands on the picture. */
+export function barrelZoom(k1, k2 = 0) {
+  let lo = 0.4, hi = 1;
+  for (let n = 0; n < 40; n++) {
+    const s = (lo + hi) / 2;
+    if (s * (1 + k1 * s * s + k2 * s ** 4) <= 1) lo = s; else hi = s;
+  }
+  return 1.004 / lo;
+}
+
+// Barrel distortion. lenscorrection samples from further out at the edges, which
+// leaves a black rim. Pushing in first cannot help (what is outside the frame is
+// already gone), so the bend comes first and the push-in crops its rim away.
 def("fx", "fisheye", (g, inL, I, a, b) => {
   const k1 = 0.22 + 0.3 * I;
   const k2 = 0.04 + 0.08 * I;
   return g.chain(inL, [
-    perspectiveZoom(num(1 + k1 + k2), "0", "0", `:${enableT(a, b)}`),
     `lenscorrection=k1=${num(k1)}:k2=${num(k2)}:i=bilinear:${enableT(a, b)}`,
+    perspectiveZoom(num(barrelZoom(k1, k2)), "0", "0", `:${enableT(a, b)}`),
   ]);
 });
 
 // Barrel ↔ pincushion breathing. lenscorrection's k1 cannot be an expression,
 // but it accepts runtime commands, so a sendcmd file steps it every two frames
-// along a 2-second sine. Pushed in by the barrel end's reach so no black shows.
+// along a 2-second sine. Pushed in afterwards by the barrel end's reach so no black shows.
 def("fx", "lens-distortion", (g, inL, I, a, b, ctx) => {
   const amp = 0.04 + 0.1 * I;
   const name = `ld${ctx.uid}${g.n}`;
@@ -277,8 +288,8 @@ def("fx", "lens-distortion", (g, inL, I, a, b, ctx) => {
   ctx.files[file] = lines.join("\n") + "\n";
   return g.chain(inL, [
     `sendcmd=f=${file}`,
-    perspectiveZoom(num(1 + amp), "0", "0", `:${enableT(a, b)}`),
     `lenscorrection@${name}=k1=0:i=bilinear:${enableT(a, b)}`,
+    perspectiveZoom(num(barrelZoom(amp)), "0", "0", `:${enableT(a, b)}`),
   ]);
 });
 
@@ -387,7 +398,7 @@ def("fx", "strobe", (g, inL, I, a, b) => {
 // One blown-out frame on the accent.
 def("fx", "flash-frame", (g, inL, I, a) => {
   const f = Math.round(a * FPS);
-  return g.chain(inL, [`eq=brightness=${num(0.55 + 0.4 * I)}:contrast=${num(1 - 0.3 * I)}:enable=${q(`eq(n,${f})`)}`]);
+  return g.chain(inL, [`eq=gamma=${num(1.4 + 0.5 * I)}:contrast=${num(1.3 + 0.3 * I)}:brightness=${num(0.1 + 0.1 * I)}:saturation=0.75:enable=${q(`eq(n,${f})`)}`]);
 });
 
 // Two inverted frames on a hit.
@@ -419,11 +430,18 @@ def("overlay", "film-grain", (g, inL, I, a, b) =>
 
 // Warm blobs drifting across black, screened over the picture: black does
 // nothing under screen, so only the warm patches show.
+// Light getting in past the camera door: it spills from outside ONE edge and falls
+// off to nothing. Colours alternating with black drew a bullseye over the picture.
 def("overlay", "light-leak", (g, inL, I, a, b, ctx) => {
   const leak = g.label();
+  const seed = Math.abs(ctx.seed | 0);
+  const right = seed % 2 === 0;
+  const y = ctx.H * (0.15 + 0.7 * ((seed * 37) % 100) / 100);
+  const x = right ? ctx.W - 1 : 0; // a start point past the frame is ignored and lands anywhere
   g.raw(
-    `gradients=s=${ctx.W}x${ctx.H}:r=${FPS}:d=${num(ctx.frames / FPS + 1)}:c0=0xff5a10:c1=0x000000:c2=0xffb347:c3=0x000000:c4=0xff2a00:nb_colors=5`
-    + `:speed=0.015:type=radial:seed=${Math.abs(ctx.seed | 0)},format=gbrp[${leak}]`,
+    `gradients=s=${ctx.W}x${ctx.H}:r=${FPS}:d=${num(ctx.frames / FPS + 1)}:c0=0xffc070:c1=0xff6a1c:c2=0x8a1c04:c3=0x000000:nb_colors=4`
+    + `:x0=${Math.round(x)}:y0=${Math.round(y)}:x1=${Math.round(right ? ctx.W * 0.5 : ctx.W * 0.54)}:y1=${Math.round(ctx.H * 0.5)}`
+    + `:speed=${right ? 0.003 : 0.0035}:type=radial:seed=${seed},format=gbrp[${leak}]`,
   );
   const pic = g.chain(inL, ["format=gbrp"]);
   const out = g.label();
@@ -437,7 +455,7 @@ def("overlay", "scanlines", (g, inL, I, a, b) =>
   g.chain(inL, [`drawgrid=w=iw:h=${I > 0.6 ? 4 : 3}:t=1:c=black@${num(0.2 + 0.4 * I)}:${enableT(a, b)}`]));
 
 def("overlay", "vignette", (g, inL, I, a, b) =>
-  g.chain(inL, [`vignette=angle=${num(Math.PI / 6 + (I * Math.PI) / 5)}:${enableT(a, b)}`]));
+  g.chain(inL, [`vignette=angle=${num(Math.PI / 12 + (I * Math.PI) / 6)}:${enableT(a, b)}`]));
 
 // Cinema bars. Full intensity is a true 2.39:1 picture inside the frame.
 def("overlay", "letterbox", (g, inL, I, a, b, ctx) => {
@@ -580,13 +598,28 @@ const sideBlur = (sizes) => (side, a, b) =>
 const envelope = (side, a, b) =>
   side === "out" ? `clip((t-${num(a)})/${num(b - a)},0,1)` : `clip(1-(t-${num(a)})/${num(b - a)},0,1)`;
 
+/** A camera's own flash: the exposure opens up and closes again. Highlights go first, shadows stay down. */
+const overexpose = (side, a, b) => {
+  const e = envelope(side, a, b);
+  return `eq=gamma=${q(`1+0.75*${e}`)}:contrast=${q(`1+0.55*${e}`)}:brightness=${q(`0.16*${e}`)}:saturation=${q(`1-0.35*${e}`)}:eval=frame:${enableT(a, b)}`;
+};
+
 export const TRANSITIONS = {
   dissolve: { xfade: "fade" },
   "dip-black": { xfade: "fadeblack" },
-  "flash-white": { xfade: "fadewhite" },
+  // Overexposure, not a white card: the picture blows out and comes back, and can still be read at its brightest.
+  "flash-white": { xfade: "fade", edge: (side, a, b) => [overexpose(side, a, b)] },
   "whip-pan": { xfade: "slideleft", edge: sideBlur([12, 28, 48]) },
   "swish-pan": { xfade: "coverleft", edge: sideBlur([24, 48, 72]) },
-  "zoom-in": { xfade: "zoomin" },
+  // Not xfade's own "zoomin": that one zooms until the picture is a single flat colour, a blank frame in the middle of the cut.
+  // The camera drives in and lands: the zoom only ever covers a real part of the picture, and the blur hides the change.
+  "zoom-in": {
+    xfade: "fade",
+    edge: (side, a, b) => [
+      perspectiveZoom(side === "out" ? `1+1.1*pow(${envelope(side, a, b).replaceAll("(t-", "(tt-")},2)` : `1+0.3*pow(${envelope(side, a, b).replaceAll("(t-", "(tt-")},2)`, "0", "0", `:${enableT(a, b)}`),
+      ...steps(a, b, [1.5, 4, 8], side === "out", (s, x, y) => `gblur=sigma=${s}:${enableT(x, y)}`),
+    ],
+  },
   push: { xfade: "slideleft" },
   squeeze: { xfade: "squeezev" },
   "glitch-cut": {
@@ -614,8 +647,8 @@ export const TRANSITIONS = {
   "film-burn": {
     xfade: "fade",
     edge: (side, a, b) => [
-      `colortemperature=temperature=1900:mix=1:${enableT(a, b)}`,
-      `eq=brightness=${q(`0.55*${envelope(side, a, b)}`)}:saturation=1.5:contrast=1.15:eval=frame:${enableT(a, b)}`,
+      `colortemperature=temperature=3000:mix=0.75:${enableT(a, b)}`,
+      overexpose(side, a, b),
     ],
   },
   "blur-through": {
@@ -843,7 +876,7 @@ export function eventFilters(event, ctx) {
   const srcStart = sliceF; // the moving part picks up where the stutter slice ends
   const inputs = [{ slot: ev.slot, inSec: Math.max(0, ev.inSec || 0), needSec: (srcStart + needF) / FPS, durSec: (srcStart + needF) / FPS + 1 }];
 
-  const src = g.chain("0:v", normChain(W, H, ctx.gain?.[ev.slot] ?? 1));
+  const src = g.chain("0:v", [...normChain(W, H, ctx.gain?.[ev.slot] ?? 1), ...matchFilter(ctx.match?.[ev.slot])]);
   const parts = [];
   const [stutSrc, moveSrc] = S > 0 && M > 0 ? g.split(src, 2) : [src, src];
 
@@ -1174,11 +1207,40 @@ export function textFilters(texts, ctx) {
   return { filters, files };
 }
 
+/**
+ * A tint that leaves brightness alone. ffmpeg's own "preserve lightness" (pl=1) turns strong yellows and
+ * oranges grey, so the brightness is taken out of the tint here instead.
+ */
+const tint = ([r, g, b]) => { const y = 0.2126 * r + 0.7152 * g + 0.0722 * b; return [r - y, g - y, b - y]; };
+
+/** A take brought to the film's own light and warmth before anything is put on it (src/lib/seedance/vfx/colour.ts). */
+export function matchFilter(m) {
+  if (!m) return [];
+  const gamma = clamp(Number(m.gamma) || 1, 0.7, 1.4);
+  const w = clamp(Number(m.warm) || 0, -0.12, 0.12);
+  return [
+    ...(Math.abs(gamma - 1) > 0.01 ? [`eq=gamma=${num(gamma)}`] : []),
+    ...(Math.abs(w) > 0.004 ? [((m, h) => `colorbalance=rm=${num(m[0])}:gm=${num(m[1])}:bm=${num(m[2])}:rh=${num(h[0])}:gh=${num(h[1])}:bh=${num(h[2])}`)(tint([w, 0, -w]), tint([w * 0.6, 0, -w * 0.6]))] : []),
+  ];
+}
+
+/** The locked colour of the whole film: its palette in the darks and the lights, skin left alone between them. */
+export function filmFilter(c) {
+  if (!c || !Array.isArray(c.shadows) || !Array.isArray(c.lights)) return [];
+  const v = num;
+  const [s, h] = [c.shadows, c.lights].map((x) => tint([0, 1, 2].map((i) => clamp(Number(x[i]) || 0, -0.3, 0.3))));
+  return [
+    `colorbalance=rs=${v(s[0])}:gs=${v(s[1])}:bs=${v(s[2])}:rh=${v(h[0])}:gh=${v(h[1])}:bh=${v(h[2])}`,
+    `eq=contrast=${num(clamp(Number(c.contrast) || 1, 0.7, 1.4))}:saturation=${num(clamp(Number(c.saturation) || 1, 0, 1.6))}`,
+  ];
+}
+
 /** The pass-3 graph: input 0 is the joined picture, input 1 the song (if any). Outputs [vout] and [aout]. */
 export function finishGraph(edl, ctx) {
   const g = new Graph("f");
   const fctx = { ...ctx, files: {}, warnings: [], seed: edl.seed ?? 0 };
   let cur = g.chain("0:v", ["settb=1/24", "setpts=N", "format=yuv420p"]);
+  cur = g.chain(cur, filmFilter(edl.colour));
   for (const grade of edl.grades ?? []) cur = gradeChain(g, cur, grade, fctx);
   cur = overlayChain(g, cur, edl.overlays ?? [], fctx);
   const text = textFilters(edl.text ?? [], fctx);
@@ -1313,13 +1375,22 @@ async function pool(items, limit, work) {
 const X264 = (crf) => ["-c:v", "libx264", "-preset", "veryfast", "-crf", String(crf), "-pix_fmt", "yuv420p", "-r", String(FPS)];
 
 /**
+ * How much sooner a shot may start so it does not run off the end of its clip:
+ * all of the shortfall when the footage before the take covers it, nothing
+ * otherwise. Only for shots cut from an uploaded video: a generated
+ * take's own offset skips its warm-up and keeps it in step with the lyric.
+ */
+export const startSooner = (short, inSec, fromSec) => (short > 0 && fromSec > 0 && fromSec + inSec >= short ? short : 0);
+
+/**
  * Render an EDL.
  *
  *   edl         the Edl (edl.ts)
  *   sources     per slot: a file path, or { file, fromSec, gain } (fromSec = where
  *               the slot's usable clip starts inside the file — past H3's warm-up
  *               or a chained shot's duplicated head), or null. null, or a file
- *               that is not there, becomes a stand-in card. Pass null for the
+ *               that is not there, becomes a stand-in card. footage: true marks
+ *               an uploaded video, which may start sooner to fill its shot. Pass null for the
  *               whole array to render the animatic.
  *   coverage    CoverageSlot[] — titles and lengths for the cards
  *   panels      optional per-slot still images (file paths) for the cards
@@ -1328,7 +1399,12 @@ const X264 = (crf) => ["-c:v", "libx264", "-preset", "veryfast", "-crf", String(
  *   hd          true: 720p (the user's own footage); false: the generator's own size
  *   onProgress  ({ stage, progress }) progress 0–1 across the whole render
  *
- * Returns { file, warnings, seconds }.
+ * When the cut carries VFX (events[].vfx / vfxIn, written by the studio's
+ * planner) a compositing pass runs between 1 and 2, and the same cut without the
+ * effects is rendered too, so the page can show one against the other.
+ *
+ * Returns { file, warnings, seconds, before?, vfx? }: before = the cut without
+ * its effects, vfx = what the compositor really did (vfx.mjs › vfxOutcome).
  */
 export async function renderEdit({ edl, sources = null, coverage = [], panels = null, soundtrack = null, dir, hd = false, onProgress = () => {} }) {
   const started = Date.now();
@@ -1338,10 +1414,14 @@ export async function renderEdit({ edl, sources = null, coverage = [], panels = 
   const warnings = [];
   // Each stage owns a slice of the bar, sized by what it usually costs: the
   // per-event renders are most of the work, the cards and the join are quick.
-  const SPAN = { cards: [0, 0.1], events: [0.1, 0.75], join: [0.75, 0.85], finish: [0.85, 1], done: [1, 1] };
-  const report = (stage, p) => {
+  // With effects to composite, that pass is most of the wait.
+  const fxPass = wantsVfx(edl);
+  const SPAN = fxPass
+    ? { cards: [0, 0.05], events: [0.05, 0.25], vfx: [0.25, 0.88], join: [0.88, 0.92], finish: [0.92, 1], done: [1, 1] }
+    : { cards: [0, 0.1], events: [0.1, 0.75], join: [0.75, 0.85], finish: [0.85, 1], done: [1, 1] };
+  const report = (stage, p, say) => {
     const [lo, hi] = SPAN[stage];
-    onProgress({ stage, progress: lo + (hi - lo) * clamp(Number(p) || 0, 0, 1) });
+    onProgress({ stage, progress: lo + (hi - lo) * clamp(Number(p) || 0, 0, 1), ...(say ? { say } : {}) });
   };
 
   // Font copied in, so graphs name it by a bare relative path.
@@ -1376,7 +1456,7 @@ export async function renderEdit({ edl, sources = null, coverage = [], panels = 
     if (file && existsSync(file)) {
       const fromSec = Math.max(0, Number(given?.fromSec) || 0);
       const durSec = Math.max(0, (await probeDuration(file)) - fromSec);
-      src.set(slot, { file, fromSec, durSec });
+      src.set(slot, { file, fromSec, durSec, footage: given?.footage === true });
       if (Number.isFinite(given?.gain)) gain[slot] = given.gain;
       continue;
     }
@@ -1430,6 +1510,7 @@ export async function renderEdit({ edl, sources = null, coverage = [], panels = 
       uid: `e${i}`,
       seed: cut.seed ?? 0,
       gain,
+      match: cut.colour?.match,
     });
     warnings.push(...built.warnings);
     for (const [name, body] of Object.entries(built.files)) writeFileSync(join(dir, name), body);
@@ -1446,7 +1527,11 @@ export async function renderEdit({ edl, sources = null, coverage = [], panels = 
       // is rounded UP to whole frames), not a real hold: start that much
       // earlier instead, invisibly, and only report a real shortfall.
       const short = inp.inSec + inp.needSec - s.durSec;
-      if (s.durSec > 0 && short > 0 && short <= 3 / FPS) inp.inSec = Math.max(0, inp.inSec - short);
+      // A take cut out of an uploaded video has more footage in front of it:
+      // start sooner rather than freeze on the last frame.
+      const spare = s.footage && s.durSec > 0 && inp.inSec < s.durSec ? startSooner(short, inp.inSec, s.fromSec) : 0;
+      if (spare) inp.inSec -= spare;
+      else if (s.durSec > 0 && short > 0 && short <= 3 / FPS) inp.inSec = Math.max(0, inp.inSec - short);
       else if (s.durSec > 0 && inp.inSec < s.durSec && short > 3 / FPS) {
         warnings.push(`Event ${e.id}: needs ${(inp.inSec + inp.needSec).toFixed(2)}s of slot ${inp.slot + 1}'s ${s.durSec.toFixed(2)}s clip — holding its last frame.`);
       }
@@ -1465,37 +1550,79 @@ export async function renderEdit({ edl, sources = null, coverage = [], panels = 
     report("events", doneEvents / tl.events.length);
   });
 
-  // --- pass 2: the join
-  report("join", 0);
+  // --- passes 2 and 3, over any set of event clips: the join, then the grades,
+  // overlays, type and the song underneath.
+  // ffmpeg runs inside the job's own folder, where a relative path would point nowhere.
+  if (soundtrack) soundtrack = resolve(soundtrack);
+  const hasSong = Boolean(soundtrack && existsSync(soundtrack));
   writeFileSync(join(dir, "join.fg"), joinGraph(tl));
-  await ffmpeg(
-    ["-y", ...evFiles.flatMap((f) => ["-i", f]), "-/filter_complex", "join.fg", "-map", "[vout]", "-an", ...X264(14), "joined.mp4"],
-    { cwd: dir, onTime: (t) => report("join", t / (tl.frames / FPS)) },
-  );
-
-  // --- pass 3: grade, overlays, type, and the song underneath
-  report("finish", 0);
-  const fin = finishGraph(cut, { W, H, frames: tl.frames, font, hasAudio: Boolean(soundtrack && existsSync(soundtrack)) });
+  const fin = finishGraph(cut, { W, H, frames: tl.frames, font, hasAudio: hasSong });
   warnings.push(...fin.warnings);
   for (const [name, body] of Object.entries(fin.files)) writeFileSync(join(dir, name), body);
   writeFileSync(join(dir, "finish.fg"), fin.graph);
-  await ffmpeg(
-    [
-      "-y",
-      "-i", "joined.mp4",
-      ...(soundtrack && existsSync(soundtrack) ? ["-i", soundtrack] : []),
-      "-/filter_complex", "finish.fg",
-      "-map", "[vout]", "-map", "[aout]",
-      ...X264(18),
-      "-c:a", "aac", "-b:a", "256k",
-      // Exactly the film's length: the picture is already exact, and the song
-      // either runs on past it (cut here) or was padded with silence to reach it.
-      "-t", num(tl.frames / FPS),
-      "-movflags", "+faststart",
-      "edit.mp4",
-    ],
-    { cwd: dir, onTime: (t) => report("finish", t / (tl.frames / FPS)) },
-  );
+  const assemble = async (files, joined, out, tell) => {
+    tell("join", 0);
+    await ffmpeg(
+      ["-y", ...files.flatMap((f) => ["-i", f]), "-/filter_complex", "join.fg", "-map", "[vout]", "-an", ...X264(14), joined],
+      { cwd: dir, onTime: (t) => tell("join", t / (tl.frames / FPS)) },
+    );
+    tell("finish", 0);
+    await ffmpeg(
+      [
+        "-y",
+        "-i", joined,
+        ...(hasSong ? ["-i", soundtrack] : []),
+        "-/filter_complex", "finish.fg",
+        "-map", "[vout]", "-map", "[aout]",
+        ...X264(18),
+        "-c:a", "aac", "-b:a", "256k",
+        // Exactly the film's length: the picture is already exact, and the song
+        // either runs on past it (cut here) or was padded with silence to reach it.
+        "-t", num(tl.frames / FPS),
+        "-movflags", "+faststart",
+        out,
+      ],
+      { cwd: dir, onTime: (t) => tell("finish", t / (tl.frames / FPS)) },
+    );
+    return join(dir, out);
+  };
+
+  // --- the VFX pass: the style's techniques, composited into the shots
+  let vfx;
+  let before;
+  if (fxPass) {
+    report("vfx", 0, "finding the performer");
+    const ready = vfxReady();
+    if (!ready.ok) vfx = { ok: false, why: ready.why };
+    else {
+      if (ready.why) warnings.push(ready.why);
+      try {
+        vfx = await compositeEvents({ edl: cut, tl, dir, w: W, h: H, fps: FPS, onProgress: (p, say) => report("vfx", p, say) });
+        if (!vfx.ok) vfx.why = "None of this style's effects could be put into these shots.";
+      } catch (e) {
+        // The cut is still a cut. It is handed over as one, never as the effect.
+        vfx = { ok: false, why: `The effects engine stopped: ${e instanceof Error ? e.message : e}` };
+        tl.events.forEach((_, i) => existsSync(join(dir, `raw-${i}.mp4`)) && copyFileSync(join(dir, `raw-${i}.mp4`), join(dir, `ev-${i}.mp4`)));
+      }
+      // The comparison is a copy beside the edit. Losing it must never cost the effects.
+      if (vfx.ok) {
+        try {
+          before = await assemble(tl.events.map((_, i) => `raw-${i}.mp4`), "before-joined.mp4", "before.mp4", () => {});
+        } catch (e) {
+          warnings.push(`The before-and-after copy couldn't be made: ${e instanceof Error ? e.message : e}`);
+        }
+      }
+    }
+    if (vfx.why) warnings.push(vfx.why);
+  }
+
+  await assemble(evFiles, "joined.mp4", "edit.mp4", report);
   report("done", 1);
-  return { file: join(dir, "edit.mp4"), warnings: [...new Set(warnings)], seconds: Math.round((Date.now() - started) / 100) / 10 };
+  return {
+    file: join(dir, "edit.mp4"),
+    warnings: [...new Set(warnings)],
+    seconds: Math.round((Date.now() - started) / 100) / 10,
+    ...(before ? { before } : {}),
+    ...(vfx ? { vfx } : {}),
+  };
 }

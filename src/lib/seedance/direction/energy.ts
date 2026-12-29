@@ -43,7 +43,7 @@ export interface EnergyRecipe {
   /** `beats`: the longest piece of the accelerating cut; `shortest`: the last pieces, in beats. */
   build: { accelerate: boolean; fx: string[]; ramp: boolean; beats: number; shortest: number };
   /** `smooth`: the style melts into its drop (a long dissolve or morph) instead of hitting it. */
-  drop: { fx: string[]; smooth: boolean; transition: string | null; grade: string | null; beatCutBars: number };
+  drop: { fx: string[]; smooth: boolean; transition: string | null; grade: string | null; beatCutBars: number; /** Beats between those cuts: a style whose effect is the point holds each shot twice as long. */ beatStep: 1 | 2 };
   breakdown: { fx: string[]; slowmo: boolean; grade: string | null };
   outro: { fx: string[]; slowmo: boolean; overlay: string | null; fadeOut: boolean };
 }
@@ -120,6 +120,7 @@ export function recipeFor(preset: DirectorPreset): EnergyRecipe {
       transition: sectionChange[0] ?? palette[0] ?? (energy >= 3 ? "flash-white" : "dip-black"),
       grade: mono ? null : grades.includes("high-saturation") || grades.includes("neon") ? null : "high-saturation",
       beatCutBars: smooth ? 0 : energy >= 4 ? 2 : energy >= 3 ? 1 : 0,
+      beatStep: preset.vfxStyle && energy < 5 ? 2 : 1,
     },
     breakdown: {
       fx: dream.slice(0, 1),
@@ -434,7 +435,10 @@ export function applyEnergy(edl: Edl, map: MusicMap, preset: DirectorPreset, slo
     const holds = landing?.reason.includes("hard-hold");
     if (recipe.drop.beatCutBars > 0 && !holds) {
       const lockEnd = Math.min(d.at + recipe.drop.beatCutBars * bar, d.section.endSec, dur - beat);
-      for (let t = d.at + beat * 2; t < lockEnd - 0.01; t += beat) splitAt(events, r3(t));
+      // Holding for effects still lands on beats, but never in equal lengths.
+      const steps = recipe.drop.beatStep === 2 ? [2, 3, 1] : [1];
+      let q = 0;
+      for (let t = d.at + beat * 2; t < lockEnd - 0.01; t += beat * steps[q++ % steps.length]) splitAt(events, r3(t));
       let k = 0;
       for (const e of events) {
         if (e.atSec <= d.at + 0.01 || e.atSec >= lockEnd - 0.001) continue;
@@ -551,7 +555,7 @@ export function describeRecipe(preset: DirectorPreset): { moment: "Intro" | "Bui
   const shortest = r.build.shortest >= 1 ? "beat" : r.build.shortest >= 0.5 ? "half-beat" : "quarter-beat";
   const build = [r.build.accelerate ? `cuts speed up from every ${r.build.beats} beats to every ${shortest}` : "holds the shot as the tension rises", list(r.build.fx) + " rising", r.build.ramp && "the last beat speeds up into the hit"].filter(Boolean);
   out.push({ moment: "Build-up", text: cap(build.join(", ")) });
-  const drop = [`${list(r.drop.fx)} on the downbeat`, r.drop.transition && (r.drop.smooth ? `melts in on a long ${nameOf(r.drop.transition)}` : `lands on a ${nameOf(r.drop.transition)}`), r.drop.grade && "colour floods in", r.intro.bars && "the bars open", r.drop.beatCutBars > 0 && `then a cut on every beat for ${r.drop.beatCutBars === 1 ? "a bar" : `${r.drop.beatCutBars} bars`}`].filter(Boolean);
+  const drop = [`${list(r.drop.fx)} on the downbeat`, r.drop.transition && (r.drop.smooth ? `melts in on a long ${nameOf(r.drop.transition)}` : `lands on a ${nameOf(r.drop.transition)}`), r.drop.grade && "colour floods in", r.intro.bars && "the bars open", r.drop.beatCutBars > 0 && `then a cut on every ${r.drop.beatStep === 2 ? "second beat" : "beat"} for ${r.drop.beatCutBars === 1 ? "a bar" : `${r.drop.beatCutBars} bars`}`].filter(Boolean);
   out.push({ moment: "Drop", text: cap(drop.join(", ")) });
   const bd = [r.breakdown.slowmo && "half speed", r.breakdown.fx.length && list(r.breakdown.fx), r.breakdown.grade && `${nameOf(r.breakdown.grade)} grade`].filter(Boolean);
   out.push({ moment: "Breakdown", text: cap(bd.join(", ")) });
