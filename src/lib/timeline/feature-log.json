@@ -1,5 +1,32 @@
 [
  {
+  "id": "f1a40c88:seedance-studio",
+  "date": "2026-12-29",
+  "slug": "seedance-studio",
+  "title": "A director that tells you the story first, 30 VFX editing styles, and effects that are really performed",
+  "detail": "- The story comes back in the chat: accept it, or say what to change. Create and Director share it. - 30 VFX editing styles, My styles, and a separate library of professional VFX techniques, each with what it needs, how it is performed and what it cannot do yet (docs/music-video-vfx.md). - Real trac",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "f1a40c88:jarvis",
+  "date": "2026-12-29",
+  "slug": "jarvis",
+  "title": "A director that tells you the story first, 30 VFX editing styles, and effects that are really performed",
+  "detail": "- The story comes back in the chat: accept it, or say what to change. Create and Director share it. - 30 VFX editing styles, My styles, and a separate library of professional VFX techniques, each with what it needs, how it is performed and what it cannot do yet (docs/music-video-vfx.md). - Real trac",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "f1a40c88:projects-timeline",
+  "date": "2026-12-29",
+  "slug": "projects-timeline",
+  "title": "A director that tells you the story first, 30 VFX editing styles, and effects that are really performed",
+  "detail": "- The story comes back in the chat: accept it, or say what to change. Create and Director share it. - 30 VFX editing styles, My styles, and a separate library of professional VFX techniques, each with what it needs, how it is performed and what it cannot do yet (docs/music-video-vfx.md). - Real trac",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "c81d3399:jarvis",
   "date": "2026-12-29",
   "slug": "jarvis",
