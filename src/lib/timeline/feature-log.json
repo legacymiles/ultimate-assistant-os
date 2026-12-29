@@ -1,5 +1,32 @@
 [
  {
+  "id": "b2f0e483:projects-timeline",
+  "date": "2026-12-29",
+  "slug": "projects-timeline",
+  "title": "Keep both app-record entries after the rebase, regenerate the records",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "b54d24bf:jarvis-chat",
+  "date": "2026-12-29",
+  "slug": "jarvis-chat",
+  "title": "The Forms chat answers you and shows what it will write before saving",
+  "detail": "Say a detail in the Forms chat and it reads it back on a card in the conversation: what it understood, which profile it is going to, and why. Nothing is written until you tap Keep it.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "b54d24bf:jarvis",
+  "date": "2026-12-29",
+  "slug": "jarvis",
+  "title": "The Forms chat answers you and shows what it will write before saving",
+  "detail": "Say a detail in the Forms chat and it reads it back on a card in the conversation: what it understood, which profile it is going to, and why. Nothing is written until you tap Keep it.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "f80cc493:website-studio",
   "date": "2026-12-29",
   "slug": "website-studio",
