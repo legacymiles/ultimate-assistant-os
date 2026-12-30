@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useRef } from "react";
 import type { SpeechClock } from "@/lib/new-jarvis/useWakeVoice";
 import { loadVoiceSettings, ttsBody } from "@/lib/voice-settings/settings";
+import { phononSpeak } from "@/lib/voice-settings/localPhonon";
 
 export function useVoiceOnly() {
   const analyser = useRef<AnalyserNode | null>(null);

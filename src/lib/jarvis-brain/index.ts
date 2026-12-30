@@ -108,6 +108,9 @@ export async function askBrain(o: AskBrainOptions): Promise<BrainAnswer> {
               : o.cloud;
       if (!runner) throw new Error("No model on this PC is set up to answer.");
       const reply = await runner(rung);
+      // No words and nothing to do is not an answer. It used to end the turn with
+      // a blank reply; now it steps down like any other failure.
+      if (!reply.toolCall && !reply.malformed && !String(reply.text ?? "").trim()) throw new Error("it sent back an empty answer");
       const last = failures[failures.length - 1];
       return { ...reply, brain: rung.brain, note: last ? stepNote(last.rung, rung, last.why) : "" };
     } catch (e) {
@@ -123,11 +126,21 @@ export async function askBrain(o: AskBrainOptions): Promise<BrainAnswer> {
   throw out;
 }
 
+/** Browser and server shorthand, in words a person can act on. */
+export function plainReason(message: string): string {
+  if (!message) return "it didn't say why";
+  if (/^(TypeError: )?(failed to fetch|load failed|networkerror\b.*|fetch failed)$/i.test(message)) return "the connection dropped, so check your internet";
+  if (/^(unauthori[sz]ed|sign in required|401)$/i.test(message)) return "you're signed out, so sign in again";
+  if (/^(rate[ -]?limited|too many requests|429)$/i.test(message)) return "it's busy right now, so try again in a minute";
+  if (/timed? ?out/i.test(message) && message.length < 60) return "it took too long to answer";
+  return message;
+}
+
 /** Whatever went wrong on a rung, as a sentence. Bridge failures get the bridge's vocabulary. */
 export function plainBrainError(e: unknown): string {
   if (e instanceof BridgeError) return plainBridgeError(e.status, e.message);
   const message = String((e as Error)?.message ?? e ?? "").trim();
-  return message || "it didn't say why";
+  return plainReason(message);
 }
 
 // --- the two rungs everyone wants ------------------------------------------

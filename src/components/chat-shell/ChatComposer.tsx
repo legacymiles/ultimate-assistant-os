@@ -166,6 +166,10 @@ export interface ChatComposerProps {
   mic?: boolean;
   /** Words on the send button, for a page where "send" is not the verb ("Draw it"). */
   sendLabel?: string;
+  /** Marks Send as THIS page's one primary action (data-primary). Set it on a
+   *  page whose main job is the chat; leave it off where the page's primary is
+   *  something else, so a screen never carries two. */
+  sendIsPrimary?: boolean;
   /** One line under the dock: what this will cost, why it is disabled, what went wrong. */
   footnote?: ReactNode;
   /**
@@ -232,6 +236,7 @@ export function ChatComposer({
   mic = true,
   compact = false,
   sendLabel = "Send",
+  sendIsPrimary = false,
   footnote,
   above,
   overlay,
@@ -522,6 +527,7 @@ export function ChatComposer({
               type="button"
               onClick={send}
               disabled={!canSend}
+              data-primary={sendIsPrimary ? "" : undefined}
               title={sendLabel}
               className={`chat-send relative inline-flex shrink-0 items-center gap-2 overflow-hidden font-bold tracking-wide text-white shadow-[0_10px_30px_rgba(124,92,255,.42)] transition hover:brightness-110 disabled:text-ink-faint disabled:shadow-none ${
                 compact ? "h-11 gap-1.5 rounded-full px-4 text-[14px]" : "h-12 rounded-2xl px-5 text-[16px] sm:px-6"

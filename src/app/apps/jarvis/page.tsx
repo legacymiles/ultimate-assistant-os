@@ -15,10 +15,14 @@ import { callerIsMember } from "@/lib/recall/lists/session";
 const mono = njMono;
 const display = njDisplay;
 
+const BLURB = "The assistant console: every request becomes a block with its steps, its results and a way out when one fails.";
+
 export const metadata: Metadata = {
   title: "Jarvis",
-  description:
-    "The assistant console: every request becomes a block with its steps and its results, voice waiting on its name, and a local agent that can drive a real browser and this PC.",
+  description: BLURB,
+  alternates: { canonical: "/apps/jarvis" },
+  openGraph: { title: "Jarvis", description: BLURB, url: "/apps/jarvis", type: "website" },
+  twitter: { card: "summary_large_image", title: "Jarvis", description: BLURB },
 };
 
 /**
@@ -55,6 +59,11 @@ export default async function Page() {
   return (
     // data-nj-fonts: sheets render at the top of the page (SheetPortal) and borrow these faces.
     <div className={`${mono.variable} ${display.variable} ${njChat.variable}`} data-nj-fonts>
+      {/* The console is drawn in the browser, so the HTML that is SERVED had no
+          heading at all — nothing for a screen reader landing here before the
+          page wakes up, and nothing for a search engine. This is that heading;
+          the chat's own visible title takes over once it has drawn. */}
+      <h1 className="sr-only">Jarvis</h1>
       <NewJarvis />
     </div>
   );

@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import io
 import json
+import re
 import os
 import shutil
 import subprocess
@@ -154,6 +155,11 @@ def transcode(wav: bytes, fmt: str, speed: float) -> tuple[bytes, str]:
         return wav, "audio/wav"
 
 
+# The owner's own hub, and any dev server on this machine.
+ALLOWED_ORIGINS = {"https://bighomieai.com", "https://www.bighomieai.com"}
+LOCAL_ORIGIN = re.compile(r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$")
+
+
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     server_version = "phonon-tts"
@@ -161,8 +167,36 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt: str, *args) -> None:
         log(fmt % args)
 
+    def _cors(self) -> None:
+        """Let the hub's own page speak through this server.
+
+        The hub runs as a Cloudflare Worker, which cannot reach 127.0.0.1, so
+        the browser tab asks Phonon itself (src/lib/voice-settings/localPhonon.ts).
+        A cross-origin request needs these, and without them every spoken answer
+        on the live site fell back to the browser's robot voice.
+
+        Only the owner's own sites are allowed, and the server still listens on
+        127.0.0.1 alone, so nothing off this machine can reach it either way.
+        """
+        origin = self.headers.get("Origin", "")
+        if origin in ALLOWED_ORIGINS or LOCAL_ORIGIN.match(origin or ""):
+            self.send_header("Access-Control-Allow-Origin", origin)
+            self.send_header("Vary", "Origin")
+            if KEY:
+                self.send_header("Access-Control-Allow-Credentials", "true")
+
+    def do_OPTIONS(self) -> None:  # noqa: N802 - BaseHTTPRequestHandler's spelling
+        self.send_response(204)
+        self._cors()
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
+        self.send_header("Access-Control-Max-Age", "86400")
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
     def _send(self, code: int, body: bytes, ctype: str) -> None:
         self.send_response(code)
+        self._cors()
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { askBrain, type BrainReply, type RungRunner } from "./index";
+import { askBrain, plainReason, type BrainReply, type RungRunner } from "./index";
 import { exhaustedMessage, FREE_BRAIN_MODEL, isAbort, ladder, stepNote } from "./ladder";
 
 const PLAN = "claude-subscription:claude-opus-5-5";
@@ -119,6 +119,27 @@ describe("exhaustedMessage", () => {
     expect(exhaustedMessage([{ rung: { brain: "cloud", model: "" }, why: "Your OpenRouter key isn't working." }])).toBe(
       "Your OpenRouter key isn't working.",
     );
+  });
+
+  it("says one shared cause once, with what to do", () => {
+    const why = "the connection dropped, so check your internet";
+    const msg = exhaustedMessage([{ rung: { brain: "cloud", model: "" }, why }, { rung: { brain: "free", model: "" }, why }]);
+    expect(msg.match(/connection dropped/g)).toHaveLength(1);
+    expect(msg).toContain("press Again");
+  });
+
+  it("puts browser shorthand into plain words", () => {
+    expect(plainReason("Failed to fetch")).toContain("check your internet");
+    expect(plainReason("unauthorized")).toContain("sign in again");
+    expect(plainReason("rate limited")).toContain("try again in a minute");
+    expect(plainReason("Your OpenRouter account is out of credit.")).toBe("Your OpenRouter account is out of credit.");
+  });
+
+  it("steps down past an empty answer instead of showing a blank reply", async () => {
+    let n = 0;
+    const out = await askBrain({ model: "", planReachable: false, plan: async () => ({ text: "" }), cloud: async () => (++n === 1 ? { text: " " } : { text: "Two meetings." }) });
+    expect(out.text).toBe("Two meetings.");
+    expect(out.note).toContain("empty answer");
   });
 
   it("names BOTH when both failed", () => {

@@ -23,6 +23,7 @@
 //      Waiting for final adds a second of dead air to every single turn.
 // ---------------------------------------------------------------------------
 
+import { reportCaught } from "@/lib/site-errors/client";
 import { useCallback, useEffect, useRef, useState, type MutableRefObject } from "react";
 import {
   DEFAULT_WAKE_WORDS,
@@ -33,6 +34,7 @@ import {
   shouldEndpoint,
 } from "./wake";
 import { loadVoiceSettings, ttsBody } from "@/lib/voice-settings/settings";
+import { phononSpeak } from "@/lib/voice-settings/localPhonon";
 import { HEARING_MARK } from "@/lib/ai-live-studio/localRecognition";
 import { voiceSink } from "./voiceSink";
 
@@ -290,11 +292,19 @@ export function useWakeVoice({ onCommand, onInterrupt, speakReplies = true }: Wa
         // The real face, lip-synced by LiveTalking on this PC, says it instead
         // (voiceSink.ts) — LiveTalking reads WAV, so ask for that.
         const sink = voiceSink.get();
-        const res = await fetch("/api/tts", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ...ttsBody(say.slice(0, 2000), loadVoiceSettings()), ...(sink ? { format: "wav" } : {}) }),
-        });
+        const wire = ttsBody(say.slice(0, 2000), loadVoiceSettings());
+        const want = sink ? "wav" : "mp3";
+        // Phonon on this PC, asked by this tab — the Worker serving the page
+        // cannot reach 127.0.0.1, so /api/tts alone meant the robot voice on
+        // the live site. See localPhonon.ts.
+        const mine = await phononSpeak(wire, want);
+        const res = mine
+          ? new Response(mine, { headers: { "content-type": mine.type || "audio/wav" } })
+          : await fetch("/api/tts", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ ...wire, ...(sink ? { format: "wav" } : {}) }),
+            });
         if (res.ok && (res.headers.get("content-type") ?? "").startsWith("audio")) {
           const blob = await res.blob();
           if (sink) {
@@ -570,14 +580,16 @@ export function useWakeVoice({ onCommand, onInterrupt, speakReplies = true }: Wa
     r.onerror = (e) => {
       if (e.error === "not-allowed" || e.error === "service-not-allowed") {
         wantOn.current = false;
-        setError("Microphone permission was refused. Allow it in the address bar and switch voice back on.");
+        setError("The microphone is blocked. Allow it from the icon in the address bar, then try again.");
         setState("off");
         return;
       }
       // "no-speech" and "aborted" are normal in a session that runs all day.
       if (e.error !== "no-speech" && e.error !== "aborted") {
         failures.current += 1;
-        setError(e.error === "network" ? "Speech recognition lost its connection." : `Microphone error: ${e.error}`);
+        // A refusal above is the person's choice; this is a fault, so it is logged.
+        if (failures.current === 1) reportCaught(new Error(`speech recognition: ${e.error}`), "voice/listen");
+        setError(e.error === "network" ? "I lost the connection while listening. Check your internet." : e.error === "audio-capture" ? "I can't find a microphone. Plug one in or turn it on." : "The microphone stopped working. Try again.");
       }
     };
 

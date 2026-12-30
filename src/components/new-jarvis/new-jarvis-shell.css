@@ -137,6 +137,10 @@
   .nj-dock__line {
     padding-right: 0.5rem;
   }
+  /* 8px between Status and the section buttons above it. */
+  /* 8px is the floor: under it a thumb can hit the wrong one, and the rail
+     sits right above the dock on a phone. Measured at 390px. */
+  .nj-rail__core, .nj-rail__btn { margin-bottom: 8px; }
 
   .nj-dock__facts {
     display: flex;

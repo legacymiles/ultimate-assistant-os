@@ -95,7 +95,7 @@
 
 /* Room for it beside the chat, so the pop-up never lies on the chat box. */
 @media (min-width: 1200px) {
-  body:has(.wd-panel) .njc-main { padding-right: 484px; }
+  body:has(.wd-panel) .njc-main { padding-right: min(484px, 34vw); }
 }
 
 /* --- off, and why --------------------------------------------------------------- */
