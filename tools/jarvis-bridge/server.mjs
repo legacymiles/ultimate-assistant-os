@@ -348,6 +348,9 @@ const ROUTES = {
   // Not "discard this one" but "let go of every thread that no longer exists".
   // The 24/7 runner calls it when a run ends; the bridge calls it at start.
   "POST /harness/reap": () => harness.reapThreads({ log: (line) => console.log(`  ${line}`) }),
+  // The same idea for build output: a `.next` nothing is building into or
+  // serving from is 3+ GB of rebuildable cache. See next-cache.mjs.
+  "POST /harness/reap-caches": () => harness.reapCaches({ log: (line) => console.log(`  ${line}`) }),
   "POST /harness/preview": (b) => harness.previewThread(b),
   "POST /harness/preview/stop": (b) => harness.previewStopThread(b),
 
@@ -763,6 +766,15 @@ server.listen(PORT, "127.0.0.1", async () => {
       for (const row of reaped.failed) console.error(`  ${row.name} needs removing by hand: ${row.why}`);
     } catch (e) {
       console.error(`  could not tidy old worktrees: ${e?.message ?? e}`);
+    }
+    // And the build caches in the app's own worktrees, which are the same leak
+    // in rebuildable form. Safe beside the resume above: a cache being built
+    // into holds a live lock, and this skips those.
+    try {
+      const caches = await harness.reapCaches({ log: (line) => console.log(`  ${line}`) });
+      for (const row of caches.failed) console.error(`  ${row.worktree}/${row.name} is in use: ${row.why}`);
+    } catch (e) {
+      console.error(`  could not tidy build caches: ${e?.message ?? e}`);
     }
   };
   setTimeout(() => void resume(), 3_000);

@@ -44,6 +44,7 @@ import {
   createProject, createWorktree, landWorktree, removeWorktree, reapWorktrees, worktreeDiff, worktreeStatus,
   DEFAULT_REPO, WORKTREE_ROOT,
 } from "./worktree.mjs";
+import { reapNextCaches } from "./next-cache.mjs";
 import { startPreview, stopPreview, publicView } from "./harness-preview.mjs";
 import { resumeAction } from "./harness-verify.mjs";
 import { createVerifier, verifyView } from "./harness-verify-loop.mjs";
@@ -1192,4 +1193,22 @@ export async function reapThreads({ log = () => {} } = {}) {
     ...buildJobs.resumable().map((j) => j.id),
   ];
   return reapWorktrees({ repo: DEFAULT_REPO, root: WORKTREE_ROOT, live, log });
+}
+
+/**
+ * Free the build caches nothing is using, in the desktop app's own worktrees.
+ *
+ * The other half of the worktree leak. Each of those worktrees grows a `.next`
+ * of 3+ GB plus one `.next-preview-<port>` per preview server that has run in
+ * it, and nothing collected them: clearing 21 of them by hand freed 17.8 GB on
+ * 2026-12-30, and they came straight back.
+ *
+ * A cache is not a worktree: it holds no work, only output rebuilt from the
+ * source beside it, so losing one costs a cold rebuild and nothing else. The
+ * question is therefore not "whose is it" but "is anything using it" — a live
+ * build lock, or a preview server on the port the folder names. See
+ * next-cache.mjs.
+ */
+export async function reapCaches({ root = path.join(DEFAULT_REPO, ".claude", "worktrees"), log = () => {} } = {}) {
+  return reapNextCaches({ root, log });
 }
