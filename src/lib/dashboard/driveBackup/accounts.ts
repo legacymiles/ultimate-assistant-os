@@ -43,6 +43,23 @@ export interface BackedUpFile {
   modified?: string;
   size?: number;
   link?: string;
+  /** Drive's own md5Checksum (binary files only) — how a copy in another account is recognised. */
+  md5?: string;
+  /** The dashboardVersion the backup wrote. */
+  version?: string;
+}
+
+/**
+ * The note the owner asked for: this item was NOT stored here because the
+ * same file is already in another drive. Keyed by the item's dashboardKey.
+ */
+export interface KeptIn {
+  email: string;
+  name: string;
+  why: "same-item" | "same-bytes";
+  /** The Drive file that holds it. */
+  fileId?: string;
+  at: string;
 }
 
 export interface AccountRun {
@@ -54,6 +71,8 @@ export interface AccountRun {
   failed: { name: string; error: string }[];
   notBackedUp: { title: string; reason: string }[];
   notOnThisDevice: number;
+  /** Left alone because another drive already holds them. */
+  keptElsewhere?: number;
 }
 
 export interface DriveAccount {
@@ -76,6 +95,8 @@ export interface AccountsState {
   accounts: DriveAccount[];
   /** Where new backups go. */
   target: string | null;
+  /** Items that live in another drive instead of the target (see ./ledger). */
+  keptIn?: Record<string, KeptIn>;
 }
 
 const EMPTY: AccountsState = { accounts: [], target: null };
@@ -83,7 +104,11 @@ const EMPTY: AccountsState = { accounts: [], target: null };
 export function getAccounts(): AccountsState {
   try {
     const s = loadLocal<AccountsState>(ACCOUNTS_KEY, EMPTY);
-    return { accounts: Array.isArray(s?.accounts) ? s.accounts : [], target: s?.target ?? null };
+    return {
+      accounts: Array.isArray(s?.accounts) ? s.accounts : [],
+      target: s?.target ?? null,
+      keptIn: s?.keptIn && typeof s.keptIn === "object" ? s.keptIn : {},
+    };
   } catch {
     return { ...EMPTY };
   }
@@ -135,6 +160,7 @@ interface RawFile {
   modifiedTime?: string;
   size?: string;
   webViewLink?: string;
+  md5Checksum?: string;
 }
 
 /** Rebuild each backed-up file's folder path from its Drive parents. */
@@ -162,6 +188,8 @@ export function buildInventory(raw: RawFile[]): { files: BackedUpFile[]; folders
       modified: f.modifiedTime,
       size: f.size ? Number(f.size) : undefined,
       link: f.webViewLink,
+      md5: f.md5Checksum || undefined,
+      version: f.appProperties?.dashboardVersion,
     }))
     .sort((a, b) => (b.modified ?? "").localeCompare(a.modified ?? ""));
   return { files: files.slice(0, MAX_FILES), folders: folders.length, rootId: root?.id ?? null, truncated: files.length > MAX_FILES };
@@ -172,7 +200,7 @@ async function readAccount(email: string, token: string): Promise<DriveAccount> 
     await driveJson("https://www.googleapis.com/drive/v3/about?fields=user(emailAddress,displayName,photoLink),storageQuota", token),
   );
   const q = `trashed = false and appProperties has { key='dashboardApp' and value='${APP_VALUE}' }`;
-  const fields = "nextPageToken,files(id,name,parents,mimeType,appProperties,modifiedTime,size,webViewLink)";
+  const fields = "nextPageToken,files(id,name,parents,mimeType,appProperties,modifiedTime,size,webViewLink,md5Checksum)";
   const raw: RawFile[] = [];
   let pageToken = "";
   do {
@@ -227,7 +255,7 @@ export function setTarget(email: string): AccountsState {
 export function forgetAccount(email: string): AccountsState {
   const s = getAccounts();
   const accounts = s.accounts.filter((a) => a.email !== email.toLowerCase());
-  return save({ accounts, target: s.target === email.toLowerCase() ? (accounts[0]?.email ?? null) : s.target });
+  return save({ ...s, accounts, target: s.target === email.toLowerCase() ? (accounts[0]?.email ?? null) : s.target });
 }
 
 /** File a finished backup run under the account it went to. */
@@ -241,10 +269,14 @@ export function recordRun(email: string, summary: BackupSummary): AccountsState 
     failed: summary.failed.slice(0, 50),
     notBackedUp: summary.notBackedUp.slice(0, 50),
     notOnThisDevice: summary.notOnThisDevice.length,
+    keptElsewhere: (summary.keptElsewhere?.length ?? 0) + (summary.sameFile?.length ?? 0),
   };
   const before = getAccounts().accounts.find((a) => a.email === email.toLowerCase());
+  const keptIn = { ...(getAccounts().keptIn ?? {}) };
+  for (const k of summary.keptElsewhere ?? []) keptIn[k.key] = { email: k.email, name: k.name, fileId: k.fileId, why: "same-item", at: summary.finishedAt };
+  for (const k of summary.sameFile ?? []) keptIn[k.key] = { email: k.email, name: k.as, fileId: k.fileId, why: "same-bytes", at: summary.finishedAt };
   return save(
-    upsertAccount(getAccounts(), {
+    upsertAccount({ ...getAccounts(), keptIn }, {
       email,
       rootId: summary.rootId ?? before?.rootId ?? null,
       lastRun: run,
@@ -282,7 +314,7 @@ export interface Coverage {
 }
 
 /** Which Folders items are on which account — matched by the id each backup carries. */
-export function coverage(items: Item[], accounts: DriveAccount[]): Coverage {
+export function coverage(items: Item[], accounts: DriveAccount[], keptIn: Record<string, KeptIn> | undefined = getAccounts().keptIn): Coverage {
   const where = new Map<string, { email: string; file: BackedUpFile }[]>();
   for (const a of accounts) {
     for (const f of a.inventory?.files ?? []) {
@@ -302,6 +334,14 @@ export function coverage(items: Item[], accounts: DriveAccount[]): Coverage {
     if (!LIST_KINDS.has(i.kind) || where.has(i.id)) continue;
     const hit = lists.get(i.folderId ? `folder:${i.folderId}` : "unfiled");
     if (hit) where.set(i.id, hit);
+  }
+  // The note for a file kept in another drive: it IS backed up, just not twice.
+  for (const i of items) {
+    if (where.has(i.id)) continue;
+    const kept = keptIn?.[`item:${i.id}`];
+    const holder = kept && accounts.find((a) => a.email === kept.email);
+    const file = holder?.inventory?.files.find((f) => (kept!.fileId ? f.id === kept!.fileId : f.name === kept!.name));
+    if (holder && file) where.set(i.id, [{ email: holder.email, file }]);
   }
   const eligible = items;
   const missing = eligible.filter((i) => !where.has(i.id));

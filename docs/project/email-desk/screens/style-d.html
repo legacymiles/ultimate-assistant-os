@@ -1,0 +1,1084 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Email desk · Profiles</title>
+<meta name="mockup-label" content="D · The wallet">
+<meta name="mockup-reading" content="Every address is a pass card in a coral leather wallet, tucked into pockets by owner and coloured by its job; pull one out and it flips to show what may and may never go in it.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#23120d; --ink2:#3d2119; --cream:#fff6ec; --paper:#fffaf4; --red:#b3261e;
+  --display:"Bricolage Grotesque","Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+  --body:"Instrument Sans","Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+  --spring:cubic-bezier(.34,1.56,.64,1);
+  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; font:400 17px/1.5 var(--body); color:var(--ink); min-height:100vh; overflow-x:hidden;
+  -webkit-font-smoothing:antialiased;
+  background-color:#f48a63;
+  background-image:
+    radial-gradient(900px 640px at 6% 2%, #ff8466 0%, rgba(255,132,102,0) 70%),
+    radial-gradient(820px 620px at 96% 4%, #ffa049 0%, rgba(255,160,73,0) 70%),
+    radial-gradient(1000px 900px at 88% 52%, #f0798c 0%, rgba(240,121,140,0) 66%),
+    radial-gradient(1000px 800px at 6% 70%, #f6bb52 0%, rgba(246,187,82,0) 64%),
+    radial-gradient(900px 700px at 60% 100%, #ff9a5a 0%, rgba(255,154,90,0) 70%),
+    linear-gradient(165deg,#f6826a 0%,#f79a55 46%,#f2846f 100%);
+}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:40;background-image:var(--grain);opacity:.05;mix-blend-mode:multiply}
+button{font:inherit;color:inherit;cursor:pointer}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.page{max-width:1440px;margin:0 auto;padding:30px 28px 64px}
+
+/* ---------- buttons ---------- */
+.btn{position:relative;min-height:48px;padding:0 20px;border-radius:14px;border:0;display:inline-flex;align-items:center;justify-content:center;gap:10px;font:600 17px/1 var(--body);text-decoration:none;white-space:nowrap;transition:transform .25s var(--spring),box-shadow .25s}
+.btn:hover{transform:translateY(-2px)}
+.btn:active{transform:translateY(1px)}
+.btn-ink{background:var(--ink);color:var(--cream);box-shadow:0 8px 16px -8px rgba(60,15,5,.6)}
+.btn-ink::before{content:"";position:absolute;inset:4px;border:1.5px dashed rgba(255,246,236,.42);border-radius:10px;pointer-events:none}
+.btn-line{background:rgba(255,250,244,.86);color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+.btn-primary{min-height:60px;padding:0 28px;font-size:18px;font-weight:700;border-radius:18px;box-shadow:0 14px 24px -10px rgba(60,15,5,.7),0 2px 0 rgba(255,255,255,.25) inset}
+.btn-primary::before{border-radius:14px}
+.btn svg{flex:none}
+
+/* ---------- header ---------- */
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:32px;align-items:end}
+.crumbs{margin:0;display:flex;gap:10px;align-items:center;font-size:15px;font-weight:700;letter-spacing:.02em}
+.crumbs .pill{padding:5px 12px;border-radius:999px;background:rgba(255,250,244,.7)}
+h1{margin:8px 0 12px;font:800 84px/.9 var(--display);font-stretch:88%;letter-spacing:-.035em}
+.lede{margin:0;font-size:19px;line-height:1.45;max-width:46ch;color:var(--ink2)}
+.counts{display:flex;gap:12px;filter:drop-shadow(0 10px 14px rgba(80,20,5,.28))}
+.count{min-width:156px;padding:16px 28px 16px;background:var(--paper);
+  -webkit-mask:radial-gradient(circle 10px at 0 50%,#0000 97%,#000) left/51% 100% no-repeat,radial-gradient(circle 10px at 100% 50%,#0000 97%,#000) right/51% 100% no-repeat;
+          mask:radial-gradient(circle 10px at 0 50%,#0000 97%,#000) left/51% 100% no-repeat,radial-gradient(circle 10px at 100% 50%,#0000 97%,#000) right/51% 100% no-repeat;
+  position:relative}
+.count::after{content:"";position:absolute;left:16px;right:16px;bottom:8px;border-bottom:2px dashed rgba(35,18,13,.16)}
+.count b{display:block;font:800 58px/1 var(--display);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.count span{display:block;margin-top:4px;font-size:15px;font-weight:700}
+.count.hot b{color:var(--red)}
+
+.tools{display:flex;gap:12px;margin-top:28px;align-items:center;flex-wrap:wrap}
+.cmdk{flex:1 1 420px;max-width:640px;min-height:60px;display:flex;align-items:center;gap:14px;padding:0 12px 0 18px;border:0;border-radius:18px;text-align:left;background:rgba(255,250,244,.92);box-shadow:inset 0 2px 5px rgba(80,20,5,.2),0 1px 0 rgba(255,255,255,.7)}
+.cmdk .q{font-weight:700;font-size:17px}
+.cmdk .hint{font-size:15px;color:var(--ink2)}
+.cmdk kbd{margin-left:auto;font:700 15px/1 var(--body);padding:8px 11px;border-radius:10px;background:#f2e1d1;box-shadow:inset 0 -2px 0 rgba(80,20,5,.18)}
+.tools .push{margin-left:auto;display:flex;gap:12px;flex-wrap:wrap}
+
+.rail{margin-top:20px;position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;padding:10px;border-radius:26px;background:rgba(255,248,240,.58);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 14px 28px -18px rgba(80,20,5,.6)}
+.rail::before{content:"";position:absolute;inset:5px;border:2px dashed rgba(170,70,35,.32);border-radius:21px;pointer-events:none}
+.rail-item{position:relative;display:flex;gap:12px;align-items:center;min-height:78px;padding:10px 14px;border:0;border-radius:18px;background:transparent;text-decoration:none;text-align:left;color:var(--ink);transition:background .2s,transform .3s var(--spring)}
+.rail-item:hover{background:rgba(255,255,255,.72);transform:translateY(-2px)}
+.ri-ico{flex:none;width:46px;height:46px;border-radius:15px;display:grid;place-items:center;background:var(--ic);color:var(--icn,#fff);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 4px 8px -4px rgba(60,15,5,.5)}
+.ri-t b{display:block;font:700 18px/1.15 var(--display)}
+.ri-t span{display:block;font-size:15px;line-height:1.3;color:var(--ink2);margin-top:2px}
+
+/* ---------- desk ---------- */
+.desk{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:24px;margin-top:36px;align-items:start}
+.main{min-width:0}
+
+/* ---------- pulled-out card ---------- */
+.stage{position:relative;z-index:6;display:grid;grid-template-columns:minmax(0,620px) minmax(0,1fr);gap:34px;align-items:center;margin-bottom:-58px;padding:0 6px}
+.sheet{perspective:1900px;transform:rotate(-1.4deg)}
+.handle,.sheet-cap{display:none}
+.flip{display:grid;transform-style:preserve-3d;transform:rotateY(180deg);transition:transform .9s var(--spring)}
+.flip.front-up{transform:rotateY(0deg)}
+.flip.anim{animation:flipIn 1.35s cubic-bezier(.3,1.22,.45,1) .3s both}
+.flip.empty{transform:none}
+@keyframes flipIn{0%{transform:translateY(130px) rotateY(0deg) scale(.9);opacity:0}30%{transform:translateY(-20px) rotateY(0deg) scale(1);opacity:1}100%{transform:rotateY(180deg)}}
+.face{grid-area:1/1;position:relative;border-radius:28px;-webkit-backface-visibility:hidden;backface-visibility:hidden;
+  box-shadow:0 2px 4px rgba(60,15,5,.22),0 34px 60px -20px rgba(60,15,5,.62),0 70px 100px -50px rgba(60,15,5,.5)}
+.flip:not(.front-up) .front{pointer-events:none}
+.flip.front-up .back{pointer-events:none}
+.back{transform:rotateY(180deg);background:var(--paper);background-image:radial-gradient(120% 80% at 100% 100%,rgba(42,63,191,.05),transparent 60%)}
+.face.front{display:flex;flex-direction:column;gap:20px;justify-content:space-between;padding:30px 32px;background-color:var(--c);color:var(--on);overflow:hidden}
+.face.front::before,.back-head::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(158deg,rgba(255,255,255,.34),rgba(255,255,255,.07) 30%,rgba(255,255,255,0) 48%,rgba(0,0,0,.08))}
+.face.front>*,.back-head>*{position:relative;z-index:1}
+.ff-top{display:flex;justify-content:space-between;align-items:center}
+.ff-lbl{margin:0;font:800 52px/1 var(--display);font-stretch:88%;letter-spacing:-.02em}
+.ff-addr{font-size:22px!important;margin:10px 0 0}
+.ff-row{display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+.ff-goes{margin:0;font-size:17px;max-width:40ch}
+.ff-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;font-weight:700}
+
+.back-head{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;align-items:center;padding:22px 22px 20px 26px;border-radius:28px 28px 0 0;background-color:var(--c);color:var(--on)}
+.bh-eyebrow{margin:0;font-size:15px;font-weight:700;letter-spacing:.04em}
+.back-head h2{margin:2px 0 4px;font:800 36px/1 var(--display);font-stretch:88%;letter-spacing:-.02em}
+.back-head .addr{font-size:17px}
+.x{width:48px;height:48px;flex:none;border-radius:50%;border:0;display:grid;place-items:center;font:500 30px/1 var(--body);background:rgba(0,0,0,.24);color:inherit;transition:transform .25s var(--spring)}
+.x:hover{transform:rotate(90deg)}
+.x-ink{background:rgba(35,18,13,.1);color:var(--ink)}
+.stripe{height:30px;background:linear-gradient(180deg,#2b2320,#15100e 60%,#2b2320);position:relative}
+.stripe::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.12) 45%,transparent 60%)}
+.back-body{padding:20px 26px 24px;display:grid;gap:16px}
+.flag{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px 14px 14px 16px;border-radius:18px;background:#fde3dc;color:#7f1910;box-shadow:inset 0 0 0 2px rgba(179,38,30,.28)}
+.flag-ico{width:44px;height:44px;border-radius:14px;background:var(--red);color:#fff;display:grid;place-items:center}
+.flag b{display:block;font:800 19px/1.2 var(--display)}
+.flag span{display:block;font-size:15px;margin-top:2px}
+.btn-red{background:var(--red);color:#fff;box-shadow:0 8px 14px -8px rgba(127,25,16,.7)}
+.rules{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.rules section{padding:14px 16px;border-radius:16px;background:#f1ece4}
+.rules h4{margin:0 0 8px;font:800 17px/1.2 var(--display);letter-spacing:.02em}
+.rules .no{background:#fdeee9;box-shadow:inset 0 0 0 2px rgba(179,38,30,.28)}
+.rules .no h4{color:var(--red)}
+.rules ul{margin:0;padding:0;list-style:none;display:grid;gap:7px}
+.rules li{display:flex;gap:9px;font-size:16px;line-height:1.35}
+.rules li::before{content:"";flex:none;width:19px;height:19px;margin-top:1px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='12' fill='%231f5a3e'/%3E%3Cpath d='m7 12.5 3.2 3.2L17 9' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
+.rules .no li::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='12' fill='%23b3261e'/%3E%3Cpath d='M8 8l8 8M16 8l-8 8' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E")}
+.rules .no li{color:#7f1910;font-weight:600}
+.logins h4,.purpose-l{margin:0 0 8px;font:800 17px/1.2 var(--display)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.lchip{display:inline-flex;align-items:center;gap:8px;padding:6px 13px;border-radius:999px;background:#efe6da;font-size:15px;font-weight:700}
+.vault{display:flex;gap:9px;align-items:center;margin:10px 0 0;font-size:15px;font-weight:600;color:var(--ink2)}
+.drive-line{margin:0;padding:12px 14px;border-radius:14px;background:#efe9fb;font-weight:600;font-size:16px}
+.purpose{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.purpose-l{margin:0}
+.select{position:relative}
+.sel-trig{min-height:52px;min-width:230px;display:flex;align-items:center;gap:12px;padding:0 14px 0 16px;border:0;border-radius:14px;background:#fff;font-weight:700;text-align:left;box-shadow:inset 0 0 0 2px rgba(35,18,13,.22),0 2px 0 rgba(35,18,13,.08)}
+.sel-trig .v{flex:1}
+.sel-trig[aria-expanded="true"] svg{transform:rotate(180deg)}
+.sel-trig svg{transition:transform .25s}
+.dot{display:inline-block;flex:none;width:16px;height:16px;border-radius:50%;background-color:var(--c);box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.18)}
+.sel-list{position:absolute;left:0;bottom:calc(100% + 8px);z-index:30;min-width:270px;max-height:330px;overflow:auto;margin:0;padding:6px;list-style:none;background:#fff;border-radius:16px;box-shadow:0 24px 44px -12px rgba(60,15,5,.5),0 0 0 1px rgba(35,18,13,.08);animation:popIn .3s var(--spring) both}
+.sel-list[hidden]{display:none}
+.sel-list button{width:100%;min-height:44px;display:flex;align-items:center;gap:10px;padding:0 12px;border:0;border-radius:10px;background:none;text-align:left;font-weight:500;font-size:16px}
+.sel-list button:hover,.sel-list button:focus-visible{background:#f7eee4}
+.sel-list button[aria-selected="true"]{font-weight:800;background:#f2e8fb}
+@keyframes popIn{from{opacity:0;transform:translateY(8px) scale(.97)}}
+.back-foot{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.sig{flex:1 1 180px;min-height:48px;display:flex;align-items:center;gap:10px;padding:0 16px;border-radius:10px;background:repeating-linear-gradient(-45deg,#f3ede4 0 8px,#ebe3d7 8px 16px);font-size:15px;font-weight:600}
+.sig em{font:italic 600 21px/1 Georgia,"Times New Roman",serif}
+.bf-btns{display:flex;gap:10px;flex-wrap:wrap}
+.empty-card{grid-area:1/1;min-height:300px;padding:34px;border-radius:28px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:12px;background:rgba(255,250,244,.55);outline:3px dashed rgba(35,18,13,.4);outline-offset:-10px}
+.empty-card h3{margin:0;font:800 32px/1.05 var(--display)}
+.empty-card p{margin:0;font-size:17px;max-width:34ch}
+
+.stage-note .eyebrow{margin:0;font-size:15px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.stage-note h2{margin:6px 0 12px;font:800 44px/1 var(--display);font-stretch:88%;letter-spacing:-.02em}
+.stage-note p{margin:0 0 16px;font-size:17px;max-width:30ch}
+.facts{display:grid;gap:8px;margin-bottom:18px}
+.fact{display:flex;gap:10px;align-items:center;padding:11px 14px;border-radius:14px;background:rgba(255,250,244,.66);font-weight:700;font-size:16px}
+.back-arrow{display:block;margin:-4px 0 0 30px;color:var(--ink)}
+
+/* ---------- wallet ---------- */
+.wallet{position:relative;z-index:1;padding:96px 26px 30px;border-radius:42px;
+  background:radial-gradient(120% 70% at 50% 0%,#f27c5a 0%,#e2623f 55%,#cf5236 100%);
+  box-shadow:inset 0 2px 0 rgba(255,222,200,.4),inset 0 -4px 0 rgba(90,20,5,.28),0 34px 70px -26px rgba(80,20,5,.65),0 4px 10px rgba(80,20,5,.22)}
+.wallet::before{content:"";position:absolute;inset:12px;border:2.5px dashed rgba(255,236,220,.62);border-radius:31px;pointer-events:none}
+.wallet::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background-image:var(--grain);opacity:.16;mix-blend-mode:multiply}
+.brand{position:absolute;top:30px;right:44px;margin:0;font:800 17px/1 var(--display);letter-spacing:.14em;text-transform:uppercase;color:var(--ink);text-shadow:0 1px 0 rgba(255,210,190,.55)}
+.leaves{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:46px}
+.leaves::before{content:"";position:absolute;top:-56px;bottom:-14px;left:50%;width:46px;transform:translateX(-50%);background:linear-gradient(90deg,rgba(90,20,5,0),rgba(90,20,5,.26) 44%,rgba(255,215,195,.22) 54%,rgba(90,20,5,0));pointer-events:none}
+.leaf{display:flex;flex-direction:column;gap:24px;min-width:0}
+
+.pocket{--peek:92px;--ch:222px;position:relative;padding:14px 12px 0;border-radius:24px 24px 20px 20px;background:linear-gradient(180deg,rgba(90,20,5,.3),rgba(90,20,5,.12) 75%);box-shadow:inset 0 12px 18px -8px rgba(60,10,0,.55),inset 0 0 0 1px rgba(90,20,5,.14)}
+.pocket.is-storage{--peek:150px;--ch:284px}
+.stack{position:relative;height:calc((var(--n) - 1) * var(--peek) + var(--ch));margin-bottom:-34px}
+.lip-wrap{position:relative;z-index:40;margin:0 -12px;filter:drop-shadow(0 -5px 6px rgba(70,15,5,.38))}
+.lip{position:relative;min-height:76px;padding:24px 20px 14px;border-radius:0 0 20px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;
+  background:linear-gradient(180deg,#f8a56c,#ef8851);
+  -webkit-mask:radial-gradient(70px 17px at 50% 0,#0000 97%,#000 100%);mask:radial-gradient(70px 17px at 50% 0,#0000 97%,#000 100%)}
+.lip::before{content:"";position:absolute;left:10px;right:10px;top:12px;bottom:8px;border:2px dashed rgba(120,35,10,.4);border-top:0;border-radius:0 0 13px 13px;pointer-events:none}
+.lip::after{content:"";position:absolute;inset:0;border-radius:inherit;background-image:var(--grain);opacity:.12;mix-blend-mode:multiply;pointer-events:none}
+.lip h3{position:relative;margin:0;font:800 21px/1.1 var(--display);font-stretch:90%}
+.lip .cnt{position:relative;font-size:15px;font-weight:800;padding:6px 12px;border-radius:999px;background:rgba(255,246,236,.75)}
+
+.card{position:absolute;left:0;top:0;width:calc(100% - (var(--n) - 1) * var(--xo,12px));height:var(--ch);padding:16px 18px 40px;border-radius:18px;
+  background-color:var(--c);color:var(--on);z-index:calc(var(--i) + 1);cursor:pointer;
+  transform:translate(calc(var(--i) * var(--xo,12px)),calc(var(--i) * var(--peek))) rotate(var(--r));transform-origin:50% 100%;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -1px 0 rgba(0,0,0,.18),0 2px 3px rgba(70,20,8,.24),0 16px 28px -12px rgba(70,20,8,.55);
+  animation:fan 1.05s var(--spring) both;animation-delay:calc(var(--i) * 85ms + var(--pd,0ms));
+  transition:translate .45s var(--spring),box-shadow .3s}
+.settled .card{animation:none}
+.card:hover,.card:focus-visible{translate:0 -16px;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 4px 6px rgba(70,20,8,.22),0 30px 40px -14px rgba(70,20,8,.6)}
+.card:focus-visible{outline:3px solid var(--cream);outline-offset:3px}
+@keyframes fan{from{transform:translate(0,calc((var(--n) - 1) * var(--peek))) rotate(0deg) scale(.95);opacity:0}55%{opacity:1}}
+.card::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(160deg,rgba(255,255,255,.36) 0%,rgba(255,255,255,.08) 28%,rgba(255,255,255,0) 46%,rgba(0,0,0,.07) 100%)}
+.card::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2);background:repeating-linear-gradient(115deg,rgba(255,255,255,.05) 0 1px,rgba(255,255,255,0) 1px 8px)}
+.card>*{position:relative;z-index:1}
+.band{display:grid;grid-template-columns:40px minmax(0,1fr) auto;grid-template-areas:"mono lbl chip" "addr addr meter" "gauge gauge gauge";column-gap:10px;row-gap:10px;align-items:center}
+.band>.mono{grid-area:mono}.band>.lbl{grid-area:lbl}.band>.chip{grid-area:chip}.band>.addr{grid-area:addr}.band>.meter{grid-area:meter;justify-self:end}.band>.r3{grid-area:gauge}
+.mono{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:#fff6ea;color:var(--oc);font:800 17px/1 var(--display);letter-spacing:-.02em;box-shadow:inset 0 0 0 2px var(--oc),inset 0 0 0 4px #fff6ea,inset 0 0 0 5px color-mix(in srgb,var(--oc) 30%,transparent),0 1px 2px rgba(0,0,0,.3)}
+.face .mono{width:52px;height:52px;border-radius:15px;font-size:21px}
+.lbl{margin:0;font:800 22px/1.1 var(--display);font-stretch:86%;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip{font-size:15px;font-weight:700;padding:5px 11px;border-radius:999px;background:rgba(0,0,0,.1);white-space:nowrap;line-height:1.3}
+.dark .chip{background:rgba(0,0,0,.26)}
+.addr{margin:0;font:600 16px/1.3 var(--body);letter-spacing:.02em;overflow-wrap:anywhere;text-shadow:0 1px 0 rgba(255,255,255,.55),0 -1px 0 rgba(0,0,0,.14)}
+.dark .addr{text-shadow:0 -1px 0 rgba(0,0,0,.45),0 1px 0 rgba(255,255,255,.22)}
+.meter{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
+.meter i{width:9px;height:9px;border-radius:50%;background:currentColor;opacity:.24}
+.meter i.on{opacity:1}
+.meter b{margin-left:5px;font-size:15px;font-weight:700;line-height:1.3}
+.meter.drown b{background:#fff;color:var(--red);padding:2px 9px;border-radius:999px}
+.r3{display:flex;align-items:center;gap:12px;font-size:16px}
+.ring-svg{transform:rotate(-90deg);flex:none}
+.ring-svg .track{fill:none;stroke:rgba(26,18,38,.17)}
+.ring-svg .bar{fill:none;stroke:#2b1747;stroke-linecap:round;stroke-dashoffset:var(--off);animation:sweep 1.9s cubic-bezier(.2,.9,.2,1) .6s both}
+@keyframes sweep{from{stroke-dashoffset:var(--C)}}
+.goes{margin:14px 0 0;font-size:15px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.goes b{margin-right:6px}
+.foot{position:absolute!important;left:18px;right:18px;bottom:42px;display:flex;gap:8px;align-items:center;font-size:15px;font-weight:700}
+.foot .tag{padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.88);color:var(--ink)}
+.foot .tag.new{background:var(--ink);color:var(--cream)}
+
+.card.ghost{background-color:#ee8868;background-image:none;color:var(--ink);box-shadow:inset 0 6px 12px -6px rgba(80,20,5,.5);outline:2.5px dashed rgba(35,18,13,.5);outline-offset:-8px}
+.card.ghost::before,.card.ghost::after{display:none}
+.card.ghost:hover{translate:0 0}
+.ghost-in{padding:4px 6px}
+.ghost-in b{display:block;font:800 19px/1.2 var(--display)}
+.ghost-in span{display:block;font-size:15px;font-weight:600;margin-top:2px}
+
+/* job colours */
+.c-sky{--c:#9fd4f5;--on:#14110f}
+.c-tomato{--c:#c8361f;--on:#fff}
+.c-green{--c:#1f5a3e;--on:#fff}
+.c-ultra{--c:#2a3fbf;--on:#fff}
+.c-mustard{--c:#e3b23c;--on:#1a120a}
+.c-lilac{--c:#cbb9f2;--on:#1a1226}
+.c-amber{--c:#f4a63c;--on:#1a120a}
+.c-grey{--c:#d7d3cc;--on:#17130f}
+.c-grey2{--c:#bdb7ae;--on:#17130f}
+.c-pink{--c:#f5aecb;--on:#1d0f14}
+.c-plum{--c:#5e2a52;--on:#fff}
+.c-teal{--c:#11706c;--on:#fff}
+.c-grey.card,.c-grey2.card,.c-grey.face,.c-grey2.face,.c-grey.back-head,.c-grey2.back-head{background-image:radial-gradient(rgba(30,22,18,.3) 1px,transparent 1.7px),radial-gradient(rgba(255,255,255,.75) 1px,transparent 1.7px),radial-gradient(rgba(30,22,18,.16) 1.4px,transparent 2.1px);background-size:11px 11px,17px 17px,23px 23px;background-position:0 0,5px 8px,9px 3px}
+
+/* colour key window */
+.window{position:relative;padding:20px 20px 22px;border-radius:22px;background:linear-gradient(135deg,rgba(255,255,255,.36),rgba(255,255,255,.14) 42%,rgba(255,255,255,.26));box-shadow:inset 0 0 0 2px rgba(255,240,228,.6),inset 0 12px 22px -12px rgba(90,20,5,.4)}
+.window::before{content:"";position:absolute;inset:-7px;border:2px dashed rgba(255,236,220,.55);border-radius:28px;pointer-events:none}
+.window::after{content:"";position:absolute;top:8px;right:8px;width:30%;height:40%;border-radius:0 16px 0 60px;background:linear-gradient(200deg,rgba(255,255,255,.3),rgba(255,255,255,0) 70%);pointer-events:none}
+.window h3{margin:0;font:800 21px/1.1 var(--display)}
+.window p{margin:4px 0 0;font-size:15px;font-weight:600}
+.keys{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;position:relative}
+.key{display:inline-flex;align-items:center;gap:8px;padding:6px 12px 6px 6px;border-radius:999px;background:rgba(255,250,244,.9);font-size:15px;font-weight:700}
+.key i{width:26px;height:18px;border-radius:5px;background-color:var(--c);box-shadow:inset 0 0 0 1px rgba(0,0,0,.14)}
+.key i.c-grey,.key i.c-grey2{background-image:radial-gradient(rgba(30,22,18,.35) 1px,transparent 1.6px);background-size:6px 6px}
+
+/* ---------- chat ---------- */
+.chat{position:sticky;top:20px;display:flex;flex-direction:column;max-height:calc(100vh - 40px);min-height:660px;border-radius:30px;background:var(--paper);box-shadow:0 34px 64px -26px rgba(80,20,5,.6),0 3px 8px rgba(80,20,5,.16);overflow:hidden}
+.chat::before{content:"";position:absolute;inset:7px;border:2px dashed rgba(210,100,60,.32);border-radius:24px;pointer-events:none;z-index:2}
+.chat-head{display:flex;gap:14px;align-items:center;padding:24px 22px 16px;border-bottom:2px dashed rgba(35,18,13,.12)}
+.jv{flex:none;width:50px;height:50px;border-radius:17px;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,#f7a24a,#e5603d);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 6px 12px -6px rgba(170,60,20,.8)}
+.chat-head h2{margin:0;font:800 27px/1 var(--display)}
+.chat-head p{margin:5px 0 0;font-size:15px;line-height:1.35;color:var(--ink2)}
+.msgs{flex:1;overflow:auto;padding:18px 18px 10px;display:flex;flex-direction:column;gap:12px}
+.b{max-width:90%;padding:12px 16px;border-radius:20px;font-size:16px;line-height:1.45;animation:popIn .5s var(--spring) both}
+.b .who{display:block;margin:0 0 3px;font-size:15px;font-weight:800}
+.b.me{align-self:flex-end;background:var(--ink);color:var(--cream);border-bottom-right-radius:6px}
+.b.jv-b{align-self:flex-start;background:#fff;box-shadow:inset 0 0 0 1.5px rgba(35,18,13,.12);border-bottom-left-radius:6px}
+.b:nth-child(1){animation-delay:.2s}.b:nth-child(2){animation-delay:.45s}.b:nth-child(3){animation-delay:.75s}
+.props{padding:14px;border-radius:20px;background:#fff1e2;box-shadow:inset 0 0 0 2px rgba(240,140,80,.4);animation:popIn .5s var(--spring) .95s both}
+.props h3{margin:0 0 10px;display:flex;align-items:center;justify-content:space-between;font:800 18px/1.2 var(--display)}
+.props h3 span{font:800 15px/1 var(--body);padding:5px 10px;border-radius:999px;background:var(--ink);color:var(--cream)}
+.alist{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:8px}
+.alist li{display:grid;grid-template-columns:42px minmax(0,1fr);gap:12px;align-items:center;padding:10px 12px;border-radius:16px;background:#fff;box-shadow:0 8px 16px -10px rgba(80,20,5,.45),0 0 0 1px rgba(35,18,13,.06);animation:listIn .75s var(--spring) both}
+.alist li:nth-child(1){animation-delay:1.3s}.alist li:nth-child(2){animation-delay:2.1s}
+@keyframes listIn{from{opacity:0;transform:translateY(-18px) scale(.92)}}
+.alist .ico{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:#cbb9f2;color:#1a1226;box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
+.alist .ico.fc{background:#e3b23c;color:#1a120a}
+.alist b{display:block;font-size:15px;font-weight:800;color:var(--ink2)}
+.alist span{display:block;font-size:16px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+.props-btns{display:flex;gap:10px}
+.props-btns .btn{flex:1}
+.saved-line{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;flex:1}
+.suggest{display:flex;flex-wrap:wrap;gap:8px;padding:8px 18px 10px}
+.sg{min-height:44px;padding:0 15px;border:0;border-radius:999px;background:#f3e4d5;font-weight:700;font-size:15px;transition:transform .25s var(--spring)}
+.sg:hover{transform:translateY(-2px);background:#f0dcc8}
+.composer{display:flex;gap:10px;align-items:flex-end;padding:12px 16px 18px;border-top:2px dashed rgba(35,18,13,.12)}
+.composer textarea{flex:1;min-width:0;min-height:56px;max-height:130px;resize:none;border:0;border-radius:16px;padding:15px 16px;font:500 17px/1.4 var(--body);color:var(--ink);background:#fff;box-shadow:inset 0 0 0 2px rgba(35,18,13,.18)}
+.composer textarea::placeholder{color:#6b4a3d}
+.composer textarea:focus{outline:none;box-shadow:inset 0 0 0 2.5px var(--ink)}
+.send{min-height:56px}
+
+/* ---------- storage ---------- */
+.storage{position:relative;margin-top:44px;padding:78px 34px 34px;border-radius:42px;
+  background:radial-gradient(110% 130% at 0% 0%,#f8c760 0%,#f1a842 52%,#eb913b 100%);
+  box-shadow:inset 0 2px 0 rgba(255,240,200,.55),inset 0 -4px 0 rgba(120,60,10,.25),0 34px 70px -28px rgba(110,45,5,.6)}
+.storage::before{content:"";position:absolute;inset:12px;border:2.5px dashed rgba(255,248,230,.7);border-radius:31px;pointer-events:none}
+.storage::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background-image:var(--grain);opacity:.12;mix-blend-mode:multiply}
+.storage>*{position:relative;z-index:1}
+.zip{position:absolute!important;left:44px;right:44px;top:30px;height:20px;border-radius:10px;background:#5b2f12;box-shadow:inset 0 2px 4px rgba(0,0,0,.45),0 1px 0 rgba(255,240,210,.5)}
+.zip::before{content:"";position:absolute;left:6px;right:6px;top:5px;height:10px;background:repeating-linear-gradient(90deg,#e3bb72 0 5px,rgba(0,0,0,0) 5px 10px);border-radius:3px}
+.zip::after{content:"";position:absolute;right:16%;top:-9px;width:28px;height:44px;border-radius:9px 9px 14px 14px;background:linear-gradient(180deg,#f1cd85,#b98a3d);box-shadow:0 6px 10px -4px rgba(80,40,5,.7),inset 0 1px 0 rgba(255,255,255,.6)}
+.s-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:28px;align-items:end;margin-bottom:30px}
+.s-head .eyebrow{margin:0;font-size:15px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.s-head h2{margin:6px 0 14px;font:800 60px/.95 var(--display);font-stretch:88%;letter-spacing:-.03em}
+.rule{margin:0;font:800 30px/1.12 var(--display);max-width:28ch;letter-spacing:-.01em}
+.rule-sub{margin:10px 0 0;font-size:17px;max-width:58ch;color:#3a1d0c}
+.s-sum{padding:16px 22px;border-radius:20px;background:rgba(255,250,240,.75);text-align:right;box-shadow:0 10px 20px -14px rgba(110,45,5,.7)}
+.s-sum b{display:block;font:800 40px/1 var(--display)}
+.s-sum span{font-size:15px;font-weight:700}
+.chain{display:grid;grid-template-columns:minmax(0,1fr) 60px minmax(0,1fr) 60px minmax(0,.8fr);align-items:stretch}
+.arrow{display:grid;place-items:center;color:rgba(35,18,13,.6)}
+.drive{position:relative;padding:24px 24px 24px;border-radius:26px;background-color:var(--c);color:var(--on);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(0,0,0,.14),0 3px 5px rgba(90,40,10,.22),0 30px 44px -22px rgba(90,40,10,.6);
+  animation:rise .9s var(--spring) both}
+.drive:nth-child(3){animation-delay:.12s}
+@keyframes rise{from{opacity:0;transform:translateY(30px) rotate(-1deg)}}
+.drive::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(160deg,rgba(255,255,255,.4),rgba(255,255,255,0) 40%)}
+.drive>*{position:relative}
+.drive header{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:14px;align-items:start}
+.drive h3{margin:0;font:800 28px/1.04 var(--display);font-stretch:88%;letter-spacing:-.01em}
+.drive .addr{margin-top:6px}
+.order{font-size:15px;font-weight:800;padding:6px 12px;border-radius:999px;background:rgba(26,18,38,.12);white-space:nowrap}
+.drive-mid{display:grid;grid-template-columns:132px minmax(0,1fr);gap:22px;align-items:center;margin:22px 0 16px}
+.ringbox{position:relative;width:132px;height:132px}
+.ringbox svg{width:100%;height:100%}
+.ring-num{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.ring-num b{font:800 32px/1 var(--display)}
+.ring-num span{font-size:15px;font-weight:700}
+.drive dl{margin:0;display:grid;gap:10px}
+.drive dt{font-size:15px;font-weight:600}
+.drive dd{margin:2px 0 0;font-size:18px;font-weight:800}
+.state{display:inline-flex;align-items:center;padding:4px 12px;border-radius:999px;font-size:15px;font-weight:800;letter-spacing:.04em}
+.state.full{background:#7f1910;color:#fff}
+.state.filling{background:#1f5a3e;color:#fff}
+.state.next{background:var(--ink);color:var(--cream)}
+.gb{margin:0 0 10px;font:800 20px/1.2 var(--display)}
+.holds{margin:0 0 14px;font-size:16px}
+.last{display:flex;gap:10px;align-items:center;margin:0;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.6);font-size:16px;font-weight:700}
+.site-tag{position:absolute!important;top:-20px;right:22px;transform:rotate(3deg);padding:10px 16px 10px 30px;border-radius:12px;background:var(--ink);color:var(--cream);font-weight:800;font-size:16px;box-shadow:0 10px 18px -8px rgba(40,10,0,.7)}
+.site-tag::before{content:"";position:absolute;left:11px;top:50%;width:9px;height:9px;margin-top:-4.5px;border-radius:50%;background:#f1a842;box-shadow:inset 0 1px 2px rgba(0,0,0,.6)}
+.slot{border-radius:26px;padding:24px;display:flex;flex-direction:column;gap:12px;justify-content:center;background:rgba(255,250,240,.55);outline:3px dashed rgba(35,18,13,.45);outline-offset:-3px}
+.slot h3{margin:0;font:800 25px/1.1 var(--display);font-stretch:90%}
+.slot p{margin:0;font-size:16px}
+.slot .btn{align-self:flex-start;min-height:52px}
+.slot-ico{width:48px;height:48px;border-radius:15px;display:grid;place-items:center;background:var(--red);color:#fff}
+.slot-hint{font-size:15px!important;font-weight:700}
+.slot.next{background-color:var(--c);outline:3px dashed rgba(26,18,38,.4);animation:rise .8s var(--spring) both}
+.notes{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:28px}
+.note{display:grid;grid-template-columns:50px minmax(0,1fr);gap:16px;align-items:start;padding:20px 22px;border-radius:22px;background:rgba(255,250,244,.86);box-shadow:0 12px 24px -16px rgba(110,45,5,.7)}
+.note-ico{width:50px;height:50px;border-radius:16px;display:grid;place-items:center;background:#f4a63c;color:#1a120a}
+.note.good .note-ico{background:#1f5a3e;color:#fff}
+.note h4{margin:0 0 6px;font:800 21px/1.2 var(--display)}
+.note p{margin:0 0 12px;font-size:16px}
+.note.good p{margin:0}
+.copies{margin-top:12px;padding:14px 16px;border-radius:14px;background:#fff;display:grid;gap:8px;box-shadow:inset 0 0 0 1.5px rgba(35,18,13,.1)}
+.copies[hidden]{display:none}
+.copies p{margin:0}
+.copies .btn{justify-self:start}
+
+.foot-note{margin:30px 0 0;text-align:center;font-size:15px;font-weight:700;color:var(--ink2)}
+
+/* ---------- command palette + toast ---------- */
+.cmdk-wrap{position:fixed;inset:0;z-index:60;display:grid;place-items:start center;padding:12vh 16px 16px;background:rgba(70,20,8,.42);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.cmdk-wrap[hidden]{display:none}
+.cmdk-panel{width:min(600px,100%);border-radius:24px;background:var(--paper);box-shadow:0 40px 80px -30px rgba(40,10,0,.8);overflow:hidden;animation:popIn .35s var(--spring) both}
+.cmdk-top{display:flex;gap:12px;align-items:center;padding:12px 12px 12px 20px;border-bottom:2px dashed rgba(35,18,13,.12)}
+.cmdk-top input{flex:1;min-width:0;min-height:52px;border:0;background:none;font:600 18px var(--body);color:var(--ink)}
+.cmdk-top input:focus{outline:none}
+.cmdk-top input::placeholder{color:#6b4a3d}
+.cmdk-list{max-height:52vh;overflow:auto;padding:8px;display:grid;gap:4px}
+.cmdk-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;min-height:58px;padding:8px 14px;border:0;border-radius:14px;background:none;text-align:left}
+.cmdk-row:hover,.cmdk-row:focus-visible{background:#f6ece1}
+.cmdk-row b{display:block;font:800 17px/1.2 var(--display)}
+.cmdk-row span span{display:block;font-size:15px;color:var(--ink2)}
+.cmdk-row em{font-style:normal;font-size:15px;font-weight:700}
+.cmdk-row .dot{width:26px;height:18px;border-radius:5px}
+.cmdk-none{padding:20px;font-size:16px;font-weight:600}
+.toast{position:fixed;left:50%;bottom:24px;z-index:70;max-width:min(560px,calc(100% - 32px));padding:15px 20px;border-radius:16px;background:var(--ink);color:var(--cream);font-size:16px;font-weight:600;box-shadow:0 20px 40px -14px rgba(40,10,0,.8);transform:translate(-50%,140%);opacity:0;transition:transform .45s var(--spring),opacity .3s}
+.toast.on{transform:translate(-50%,0);opacity:1}
+
+/* ---------- in between ---------- */
+@media (max-width:1240px){
+  .desk{grid-template-columns:1fr}
+  .chat{position:relative;top:auto;max-height:none;min-height:0}
+  .msgs{overflow:visible}
+  .rail{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+
+/* ---------- phone ---------- */
+@media (max-width:760px){
+  .page{padding:18px 14px 48px;display:flex;flex-direction:column}
+  .desk{display:contents}
+  .main{order:3;margin-top:30px}
+  .storage{order:4}
+  .chat{order:5;margin-top:28px}
+  .foot-note{order:6}
+  .top{grid-template-columns:1fr;gap:18px}
+  h1{font-size:58px}
+  .lede{font-size:17px}
+  .counts{width:100%}
+  .count{flex:1;min-width:0;padding:12px 14px 14px}
+  .count b{font-size:42px}
+  .tools{flex-direction:column;align-items:stretch;margin-top:20px}
+  .tools .push{margin-left:0;flex-direction:column}
+  .tools .btn{width:100%}
+  .cmdk{flex:none;max-width:none}
+  .cmdk .hint{display:none}
+  .rail{grid-template-columns:1fr;gap:2px;padding:8px}
+  .rail-item{min-height:64px}
+  .stage{grid-template-columns:1fr;margin:0 -14px -34px;padding:0}
+  .stage-note{display:none}
+  .sheet{transform:none;perspective:1400px;padding:10px 12px 46px;border-radius:30px 30px 0 0;background:var(--cream);box-shadow:0 -26px 44px -18px rgba(60,15,5,.55),inset 0 1px 0 rgba(255,255,255,.8)}
+  .handle{display:block;width:60px;height:6px;border-radius:3px;margin:4px auto 10px;background:rgba(35,18,13,.28)}
+  .sheet-cap{display:block;margin:0 6px 12px;font-size:15px;font-weight:800;letter-spacing:.04em}
+  .face{border-radius:24px}
+  .face.front{padding:22px}
+  .ff-lbl{font-size:40px}
+  .ff-addr{font-size:18px!important}
+  .back-head{padding:18px 14px 16px 18px;gap:12px;border-radius:24px 24px 0 0}
+  .back-head h2{font-size:30px}
+  .back-head .addr{font-size:16px}
+  .back-head .mono{display:none}
+  .back-head{grid-template-columns:minmax(0,1fr) auto}
+  .back-body{padding:16px 16px 20px;gap:14px}
+  .flag{grid-template-columns:auto minmax(0,1fr)}
+  .flag .btn{grid-column:1/-1}
+  .rules{grid-template-columns:1fr}
+  .purpose{flex-direction:column;align-items:stretch}
+  .select,.sel-trig{width:100%}
+  .sel-list{min-width:0;width:100%}
+  .bf-btns{width:100%}
+  .bf-btns .btn{flex:1}
+  .empty-card{padding:24px}
+  .wallet{padding:66px 12px 18px;border-radius:32px}
+  .wallet::before{inset:8px;border-radius:25px}
+  .brand{top:auto;bottom:auto;position:relative;right:auto;margin:0 0 18px 6px;font-size:15px}
+  .leaves{grid-template-columns:1fr;gap:22px}
+  .leaves::before{display:none}
+  .leaf{gap:22px}
+  .pocket{--peek:128px;--ch:254px;padding:12px 10px 0}
+  .pocket.is-storage{--peek:184px;--ch:310px}
+  .lip-wrap{margin:0 -10px}
+  .card{width:calc(100% - (var(--n) - 1) * 6px);padding:14px 14px 40px;transform:translate(calc(var(--i) * 6px),calc(var(--i) * var(--peek))) rotate(calc(var(--r) * .6))}
+  .band{grid-template-areas:"mono lbl lbl" "addr addr addr" "chip meter meter" "gauge gauge gauge";row-gap:8px}
+  .chip{justify-self:start}
+  .foot{left:14px;right:14px}
+  .storage{margin-top:30px;padding:64px 16px 20px;border-radius:32px}
+  .storage::before{inset:8px;border-radius:25px}
+  .zip{left:26px;right:26px;top:26px}
+  .s-head{grid-template-columns:1fr;gap:16px}
+  .s-head h2{font-size:44px}
+  .rule{font-size:24px}
+  .s-sum{text-align:left}
+  .chain{grid-template-columns:1fr}
+  .arrow{height:52px}
+  .arrow svg{transform:rotate(90deg)}
+  .drive{padding:20px 18px}
+  .drive h3{font-size:25px}
+  .drive header{grid-template-columns:minmax(0,1fr) auto}
+  .drive header .mono{display:none}
+  .drive .addr{font-size:15px}
+  .drive-mid{grid-template-columns:112px minmax(0,1fr);gap:16px}
+  .ringbox{width:112px;height:112px}
+  .ring-num b{font-size:26px}
+  .site-tag{right:14px;font-size:15px}
+  .notes{grid-template-columns:1fr}
+  .note{grid-template-columns:1fr;padding:18px}
+  .note .btn{width:100%}
+  .chat{border-radius:28px}
+  .chat-head{padding:22px 18px 14px}
+  .msgs{padding:16px 14px 8px}
+  .props-btns{flex-direction:column}
+  .suggest{padding:8px 14px 10px}
+  .composer{padding:12px 14px 18px}
+}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="top">
+    <div>
+      <p class="crumbs"><span class="pill">Profiles</span><span aria-hidden="true">›</span><span aria-current="page">Email desk</span></p>
+      <h1>Email desk</h1>
+      <p class="lede">Every address you own is a card in your wallet — what it's for, who it belongs to, what may go in it, and where your files are kept.</p>
+    </div>
+    <div class="counts" data-component="@magicui/number-ticker" aria-label="Desk totals">
+      <div class="count"><b class="tick" id="cnt-addr" data-to="15">15</b><span>addresses</span></div>
+      <div class="count hot"><b class="tick" data-to="2">2</b><span>drowning in junk</span></div>
+      <div class="count"><b class="tick" data-to="2">2</b><span>storage drives</span></div>
+    </div>
+  </header>
+
+  <div class="tools">
+    <button class="cmdk" type="button" data-component="cmdk" data-act="cmdk">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <span class="q">Find an email</span><span class="hint">by name, address or job</span><kbd>Ctrl K</kbd>
+    </button>
+    <div class="push">
+      <button class="btn btn-line" type="button" data-act="copy">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>
+        Copy for AGENTS.md
+      </button>
+      <button class="btn btn-ink btn-primary" type="button" data-primary data-act="add">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        Add an email
+      </button>
+    </div>
+  </div>
+
+  <nav class="rail" data-rail="email-desk" aria-label="What the email desk does">
+    <a class="rail-item" href="#jarvis" data-act="add"><span class="ri-ico" style="--ic:#c8361f"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m3 7 9 6 9-6"/></svg></span><span class="ri-t"><b>Add emails</b><span>Type it, or tell Jarvis</span></span></a>
+    <a class="rail-item" href="#key"><span class="ri-ico" style="--ic:#2a3fbf"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5z"/><path d="m3 13 9 5 9-5"/></svg></span><span class="ri-t"><b>Sort by job</b><span>The colour tells you the job</span></span></a>
+    <a class="rail-item" href="#storage"><span class="ri-ico" style="--ic:#cbb9f2;--icn:#1a1226"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 14h14l-2.4-8H7.4z"/><rect x="3" y="14" width="18" height="6" rx="2"/><path d="M16.5 17h.01"/></svg></span><span class="ri-t"><b>Storage drives</b><span>One file, one drive</span></span></a>
+    <a class="rail-item" href="#jarvis"><span class="ri-ico" style="--ic:#e5603d"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg></span><span class="ri-t"><b>Ask Jarvis</b><span>Plain words — he files it</span></span></a>
+    <button class="rail-item" type="button" data-act="copy"><span class="ri-ico" style="--ic:#23120d"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></span><span class="ri-t"><b>Copy for agents</b><span>A paste-ready AGENTS.md block</span></span></button>
+  </nav>
+
+  <div class="desk">
+    <main class="main">
+      <section class="stage" id="pulled" data-standout aria-label="The card you pulled out">
+        <div class="sheet" data-component="vaul">
+          <div class="handle" aria-hidden="true"></div>
+          <p class="sheet-cap" id="sheet-cap">Pulled out of Yours · Money</p>
+          <div class="flip" id="flip"></div>
+        </div>
+        <aside class="stage-note" id="stage-note"></aside>
+      </section>
+
+      <section class="wallet" id="wallet" aria-label="Your wallet of email addresses">
+        <p class="brand">Your wallet · 7 pockets</p>
+        <div class="leaves">
+          <div class="leaf">
+            <section class="pocket" data-pocket="money" data-component="@aceternity/card-stack" aria-label="Pocket: Yours · Money">
+              <div class="stack"></div>
+              <div class="lip-wrap"><div class="lip"><h3>Yours · Money</h3><span class="cnt">3 cards</span></div></div>
+            </section>
+            <section class="pocket is-storage" data-pocket="storage" data-component="@aceternity/card-stack" aria-label="Pocket: Yours · Storage">
+              <div class="stack"></div>
+              <div class="lip-wrap"><div class="lip"><h3>Yours · Storage</h3><span class="cnt">2 cards</span></div></div>
+            </section>
+            <section class="pocket" data-pocket="northside" data-component="@aceternity/card-stack" aria-label="Pocket: Northside Prints">
+              <div class="stack"></div>
+              <div class="lip-wrap"><div class="lip"><h3>Northside Prints</h3><span class="cnt">2 cards</span></div></div>
+            </section>
+            <div class="window" id="key">
+              <h3>The colour is the job</h3>
+              <p>Same colour, same rules — wherever the card sits.</p>
+              <div class="keys" id="keys"></div>
+            </div>
+          </div>
+          <div class="leaf">
+            <section class="pocket" data-pocket="everyday" data-component="@aceternity/card-stack" aria-label="Pocket: Yours · Everyday">
+              <div class="stack"></div>
+              <div class="lip-wrap"><div class="lip"><h3>Yours · Everyday</h3><span class="cnt">5 cards</span></div></div>
+            </section>
+            <section class="pocket" data-pocket="work" data-component="@aceternity/card-stack" aria-label="Pocket: Yours · Work">
+              <div class="stack"></div>
+              <div class="lip-wrap"><div class="lip"><h3>Yours · Work</h3><span class="cnt">1 card</span></div></div>
+            </section>
+            <section class="pocket" data-pocket="food" data-component="@aceternity/card-stack" aria-label="Pocket: Food channel">
+              <div class="stack"></div>
+              <div class="lip-wrap"><div class="lip"><h3>Food channel</h3><span class="cnt">1 card</span></div></div>
+            </section>
+            <section class="pocket" data-pocket="gaming" data-component="@aceternity/card-stack" aria-label="Pocket: Gaming channel">
+              <div class="stack"></div>
+              <div class="lip-wrap"><div class="lip"><h3>Gaming channel</h3><span class="cnt">1 card</span></div></div>
+            </section>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <aside class="chat" id="jarvis" aria-label="Ask Jarvis">
+      <div class="chat-head">
+        <span class="jv"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v5M12 16v5M3 12h5M16 12h5M6.3 6.3l2.8 2.8M14.9 14.9l2.8 2.8M6.3 17.7l2.8-2.8M14.9 9.1l2.8-2.8"/></svg></span>
+        <div><h2>Ask Jarvis</h2><p>Jarvis reads your desk and files what you tell it. It never sees a password.</p></div>
+      </div>
+      <div class="msgs" id="msgs">
+        <div class="b jv-b"><span class="who">Jarvis</span>Your desk has 15 addresses. Two are drowning in junk — and Trading is a money address, so I pulled it out for you.</div>
+        <div class="b me"><span class="who">You</span>add foodtv.backup@gmail.com it's the food channel's second storage drive</div>
+        <div class="b jv-b"><span class="who">Jarvis</span>Got it. I'll file it as Storage, belonging to the Food channel, and line it up as the next drive after Overflow 02 — so your website's backup has somewhere to go when 02 fills. Nothing already in Overflow 01 or 02 gets copied into it.</div>
+        <div class="props" id="props">
+          <h3>Changes I'd make <span>2</span></h3>
+          <ul class="alist" data-component="@magicui/animated-list">
+            <li><span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m3 7 9 6 9-6"/></svg></span><div><b>New email</b><span>foodtv.backup@gmail.com → Storage, belongs to Food channel</span></div></li>
+            <li><span class="ico fc"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 14h14l-2.4-8H7.4z"/><rect x="3" y="14" width="18" height="6" rx="2"/></svg></span><div><b>Drive card</b><span>Overflow 03 · Food channel — Next up</span></div></li>
+          </ul>
+          <div class="props-btns" id="props-btns">
+            <button class="btn btn-ink" type="button" data-act="save">Save</button>
+            <button class="btn btn-line" type="button" data-act="change">Change it</button>
+          </div>
+        </div>
+      </div>
+      <div class="suggest">
+        <button class="sg" type="button" data-act="sg" data-q="drown">Which address is drowning?</button>
+        <button class="sg" type="button" data-act="sg" data-q="backup">Where does my website back up?</button>
+      </div>
+      <form class="composer" id="composer">
+        <label class="sr" for="ask">Ask Jarvis</label>
+        <textarea id="ask" rows="1" placeholder="Ask about your emails, or add one…"></textarea>
+        <button class="btn btn-ink send" type="submit">Send
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h14M12 5l7 7-7 7"/></svg>
+        </button>
+      </form>
+    </aside>
+  </div>
+
+  <section class="storage" id="storage" aria-labelledby="st-h">
+    <div class="zip" aria-hidden="true"></div>
+    <div class="s-head">
+      <div>
+        <p class="eyebrow">The zip pocket</p>
+        <h2 id="st-h">Your storage drives</h2>
+        <p class="rule">The same photo, video or file is never stored in two drives.</p>
+        <p class="rule-sub">One file, one drive. Before every backup the drives are checked first — anything a drive already holds is left where it is.</p>
+      </div>
+      <div class="s-sum"><b>24.2 GB</b><span>used of 30 GB · 2 drives</span></div>
+    </div>
+    <div class="chain" id="chain"></div>
+    <div class="notes">
+      <article class="note">
+        <span class="note-ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="10" height="13" rx="2"/><rect x="10" y="8" width="10" height="13" rx="2"/></svg></span>
+        <div>
+          <h4>3 files are in two drives · 1.4 GB wasted</h4>
+          <p>Keep one copy of each and get the space back.</p>
+          <button class="btn btn-ink" type="button" data-act="copies" aria-expanded="false" aria-controls="copies">See the copies</button>
+          <div class="copies" id="copies" hidden>
+            <p><b>beach-2021.jpg</b> is in Overflow 01 and Overflow 02</p>
+            <p>2 more files — 1.4 GB in all</p>
+            <button class="btn btn-line" type="button" data-act="keepcopies">Keep the Overflow 01 copies</button>
+          </div>
+        </div>
+      </article>
+      <article class="note good">
+        <span class="note-ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg></span>
+        <div>
+          <h4>Last backup left 212 files alone because Overflow 01 already has them</h4>
+          <p>Your website's backup on 2026-12-28 checked Overflow 01 first, so nothing went in twice.</p>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <p class="foot-note">Profiles · Email desk — logins are listed by name only. Passwords stay in your vault.</p>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<div class="cmdk-wrap" id="cmdk" hidden>
+  <div class="cmdk-panel" role="dialog" aria-modal="true" aria-label="Find an email">
+    <div class="cmdk-top">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="cmdk-in" type="text" placeholder="Find an email — name, address or job" aria-label="Find an email" autocomplete="off">
+      <button class="x x-ink" type="button" data-act="close-cmdk" aria-label="Close">×</button>
+    </div>
+    <div class="cmdk-list" id="cmdk-list"></div>
+  </div>
+</div>
+
+<script>
+// The example desk every direction is drawn with (copied from data.js).
+window.DESK = [
+  { a:"joshua@gmail.com",            l:"Personal",            p:"Personal",        who:"Joshua",           junk:"heavy",    jn:3, logins:["Apple ID","Netflix"], takes:"Family and friends · doctors, school, appointments", never:"Signups · newsletters" },
+  { a:"info@northsideprints.com",     l:"Northside front door", p:"Business",        who:"Northside Prints", junk:"some",     jn:2, logins:["Square","Google Business"], takes:"Clients · suppliers and quotes · invoices", never:"Personal mail · your own signups" },
+  { a:"orders@northsideprints.com",   l:"Northside orders",     p:"Business",        who:"Northside Prints", junk:"clean",    jn:1, logins:["Shopify"], takes:"Orders and job tickets only", never:"Anything a person expects a reply to", alias:true },
+  { a:"josh.banking@proton.me",       l:"Banking",              p:"Banking",         who:"Joshua",           junk:"clean",    jn:0, logins:["Chase","Cash App"], takes:"Bank and card statements · tax letters · payouts", never:"ANY signup · shopping · newsletters", critical:true },
+  { a:"jtrades.fx@gmail.com",         l:"Trading",              p:"Trading",         who:"Joshua",           junk:"drowning", jn:4, logins:["Coinexx","MT4 licence"], takes:"Brokers · prop firms · withdrawal alerts", never:"Signal groups · newsletters · shopping", critical:true, flag:"drowning in junk on a money address" },
+  { a:"foodchannel.tv@gmail.com",     l:"Food channel",         p:"Channel",         who:"Food channel",     junk:"some",     jn:2, logins:["YouTube","CapCut"], takes:"Platform mail · brand deals · strikes and policy", never:"Personal mail · another channel's mail" },
+  { a:"gamingclips.yt@gmail.com",     l:"Gaming channel",       p:"Channel",         who:"Gaming channel",   junk:"heavy",    jn:3, logins:["YouTube","Discord"], takes:"Platform mail · sponsors · comments", never:"Personal mail · banking" },
+  { a:"storagedump01@gmail.com",      l:"Storage 1",            p:"Storage",         who:"Joshua",           junk:"clean",    jn:0, logins:["Google Drive"], takes:"Drive space · big file shares · quota warnings", never:"Anything that needs answering" },
+  { a:"storagedump02@gmail.com",      l:"Storage 2",            p:"Storage",         who:"Joshua",           junk:"clean",    jn:0, logins:["Google Drive"], takes:"Overflow Drive space", never:"Anything that needs answering", alias:true },
+  { a:"shopdeliveries@gmail.com",     l:"Shopping",             p:"Shopping",        who:"Joshua",           junk:"heavy",    jn:3, logins:["Amazon","eBay"], takes:"Orders · tracking · returns", never:"Banking · anything a person writes" },
+  { a:"signups.joshua@gmail.com",     l:"Signups",              p:"Logins",          who:"Joshua",           junk:"heavy",    jn:3, logins:["38 tools"], takes:"App and website signups · verify codes", never:"Banking · trading · real people" },
+  { a:"junkdrawer25@gmail.com",       l:"Junk drawer",          p:"Spam catcher",    who:"Joshua",           junk:"drowning", jn:4, logins:["—"], takes:"Anything you must type an address into once", never:"Anything you would miss" },
+  { a:"legal.docs@proton.me",         l:"Legal & official",     p:"Legal",           who:"Joshua",           junk:"clean",    jn:0, logins:["State licence portal"], takes:"Licences · insurance · landlord and council", never:"Signups · newsletters", critical:true },
+  { a:"dev.builds@gmail.com",         l:"Dev & builds",         p:"Dev",             who:"Joshua",           junk:"some",     jn:2, logins:["GitHub","Cloudflare","Vercel"], takes:"Deploys · API notices · error alerts", never:"Personal mail · banking" },
+  { a:"jm.social@outlook.com",        l:"Social",               p:"Social",          who:"Joshua",           junk:"heavy",    jn:3, logins:["Instagram","Snapchat"], takes:"Social accounts and their notifications", never:"Banking · business · anything a client sees" },
+];
+window.PURPOSES = ["Not sorted yet","Personal","Business","Banking","Trading","Channel","Storage","Shopping","Logins","Social","Legal","Dev","Spam catcher"];
+window.DRIVES = [
+  { a:"storagedump01@gmail.com", name:"Overflow 01 · Photos", cat:"Photos", state:"Full", order:1, used:15.0, limit:15, pct:100,
+    holds:["Phone photos 2019–2023","Old phone videos"], last:"2025-08-02", lastFrom:"typed by hand", files:4812, site:false },
+  { a:"storagedump02@gmail.com", name:"Overflow 02 · Videos & files", cat:"Videos & files", state:"Filling", order:2, used:9.2, limit:15, pct:61,
+    holds:["Food channel raw footage","Website backups"], last:"2026-12-28", lastFrom:"the website's backup", files:1240, site:true },
+];
+window.STORAGE = {
+  next: null,
+  twoDrives: { files:3, wastedGb:1.4, example:"beach-2021.jpg is in Overflow 01 and Overflow 02" },
+  skipped: { files:212, note:"Last backup left 212 files alone because Overflow 01 already has them" },
+};
+
+(function(){
+  const DESK = window.DESK, DRIVES = window.DRIVES, STORAGE = window.STORAGE, PURPOSES = window.PURPOSES;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const $ = (s, r) => (r || document).querySelector(s);
+  const COLOR = {Personal:'sky',Business:'tomato',Banking:'green',Trading:'ultra',Channel:'mustard',Storage:'lilac',Shopping:'amber',Logins:'grey',Social:'pink',Legal:'plum',Dev:'teal','Spam catcher':'grey2','Not sorted yet':'grey'};
+  const DARK = new Set(['tomato','green','ultra','plum','teal']);
+  const OWNER = {
+    'Joshua':{m:'J',c:'#23120d'}, 'Northside Prints':{m:'NP',c:'#c8361f'},
+    'Food channel':{m:'FC',c:'#9a5b00'}, 'Gaming channel':{m:'GC',c:'#2a3fbf'}
+  };
+  const POCKETS = [
+    {id:'money',name:'Yours · Money',a:['legal.docs@proton.me','jtrades.fx@gmail.com','josh.banking@proton.me']},
+    {id:'storage',name:'Yours · Storage',a:['storagedump01@gmail.com','storagedump02@gmail.com']},
+    {id:'northside',name:'Northside Prints',a:['info@northsideprints.com','orders@northsideprints.com']},
+    {id:'everyday',name:'Yours · Everyday',a:['joshua@gmail.com','shopdeliveries@gmail.com','jm.social@outlook.com','signups.joshua@gmail.com','junkdrawer25@gmail.com']},
+    {id:'work',name:'Yours · Work',a:['dev.builds@gmail.com']},
+    {id:'food',name:'Food channel',a:['foodchannel.tv@gmail.com']},
+    {id:'gaming',name:'Gaming channel',a:['gamingclips.yt@gmail.com']},
+  ];
+  const ROT = [-1.8, 1.3, -0.9, 1.7, -1.3, 0.8];
+  const NEW_ADDR = 'foodtv.backup@gmail.com';
+  let pulled = 'jtrades.fx@gmail.com';
+  let showFront = false;
+  let saved = false;
+
+  const byA = a => DESK.find(d => d.a === a);
+  const driveOf = a => DRIVES.find(d => d.a === a);
+  const pocketOf = a => POCKETS.find(p => p.a.includes(a));
+  const colOf = d => COLOR[d.p] || 'grey';
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const split = s => s.split(' · ').map(x => `<li>${esc(x)}</li>`).join('');
+  const I = {
+    warn:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4M12 17h.01"/></svg>',
+    lock:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+    chev:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>',
+    check:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>',
+    arrow:'<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h16M13 6l6 6-6 6"/></svg>',
+    cal:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+    key:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="14" r="4"/><path d="m11 11 9-9M17 5l2 2"/></svg>'
+  };
+
+  function ring(pct, size, sw){
+    const r = (size - sw) / 2, C = 2 * Math.PI * r, off = C * (1 - pct / 100), h = size / 2;
+    return `<svg class="ring-svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true"><circle class="track" cx="${h}" cy="${h}" r="${r}" stroke-width="${sw}"/><circle class="bar" cx="${h}" cy="${h}" r="${r}" stroke-width="${sw}" stroke-dasharray="${C.toFixed(2)}" style="--C:${C.toFixed(2)};--off:${off.toFixed(2)}"/></svg>`;
+  }
+  const gbLine = dr => `${dr.used.toFixed(1)} / ${dr.limit} GB · ${dr.state.toUpperCase()}`;
+  function meter(d){
+    const pips = [0,1,2,3].map(k => `<i class="${k < d.jn ? 'on' : ''}"></i>`).join('');
+    return `<span class="meter${d.junk === 'drowning' ? ' drown' : ''}" aria-label="Junk: ${d.junk}, ${d.jn} of 4">${pips}<b>${d.junk}</b></span>`;
+  }
+  function tagFor(d){
+    if (d.isNew) return '<span class="tag new">New · next up</span>';
+    if (d.critical && (d.p === 'Banking' || d.p === 'Trading')) return '<span class="tag">Money address</span>';
+    if (d.critical) return '<span class="tag">Official mail</span>';
+    if (d.alias) return '<span class="tag">Alias</span>';
+    return '';
+  }
+
+  function cardHTML(d, i){
+    const st = `--i:${i};--r:${ROT[i] || 0}deg`;
+    if (d.a === pulled) {
+      return `<article class="card ghost" role="button" tabindex="0" data-goto="pulled" aria-label="${esc(d.l)} is pulled out — jump to it" style="${st}"><div class="ghost-in"><b>${esc(d.l)} is pulled out</b><span>Reading its back above · tap to jump there</span></div></article>`;
+    }
+    const col = colOf(d), o = OWNER[d.who], drv = d.p === 'Storage' ? driveOf(d.a) : null;
+    return `<article class="card c-${col}${DARK.has(col) ? ' dark' : ''}" role="button" tabindex="0" data-a="${esc(d.a)}" aria-label="Pull out ${esc(d.l)}, ${esc(d.a)}" style="${st}">
+      <div class="band">
+        <span class="mono" style="--oc:${o.c}" title="${esc(d.who)}">${o.m}</span>
+        <h3 class="lbl" title="${esc(d.l)}">${esc(d.l)}</h3>
+        <span class="chip">${esc(d.p)}</span>
+        <p class="addr">${esc(d.a)}</p>
+        ${meter(d)}
+        ${drv ? `<div class="r3" data-component="@magicui/animated-circular-progress-bar">${ring(drv.pct, 46, 7)}<span><b>${gbLine(drv)}</b></span></div>` : ''}
+      </div>
+      <p class="goes"><b>Goes here</b>${esc(d.takes)}</p>
+      <div class="foot"><span>${esc(d.who)}</span>${tagFor(d)}</div>
+    </article>`;
+  }
+
+  function renderPockets(){
+    POCKETS.forEach(p => {
+      const el = document.querySelector(`[data-pocket="${p.id}"]`);
+      const list = p.a.map(byA).filter(Boolean);
+      el.style.setProperty('--n', list.length); el.style.setProperty('--xo', list.length >= 4 ? '7px' : '12px');
+      $('.stack', el).innerHTML = list.map((d, i) => cardHTML(d, i)).join('');
+      $('.cnt', el).textContent = list.length + (list.length === 1 ? ' card' : ' cards');
+    });
+  }
+
+  function renderKeys(){
+    const keys = [['Banking','green'],['Trading','ultra'],['Business','tomato'],['Channel','mustard'],['Storage','lilac'],['Personal','sky'],['Shopping','amber'],['Social','pink'],['Legal','plum'],['Dev','teal'],['Signups','grey'],['Junk drawer','grey2']];
+    $('#keys').innerHTML = keys.map(([n, c]) => `<span class="key"><i class="c-${c}"></i>${n}</span>`).join('');
+  }
+
+  function backHTML(d){
+    const col = colOf(d), dk = DARK.has(col) ? ' dark' : '', o = OWNER[d.who], drv = d.p === 'Storage' ? driveOf(d.a) : null;
+    const logins = (d.logins.length && d.logins[0] !== '—')
+      ? d.logins.map(l => `<span class="lchip">${I.key}${esc(l)}</span>`).join('')
+      : '<span class="lchip">No logins on this address</span>';
+    const opts = PURPOSES.map(p => `<li role="presentation"><button type="button" role="option" data-act="pick" data-v="${esc(p)}" aria-selected="${p === d.p}"><i class="dot c-${COLOR[p] || 'grey'}"></i>${esc(p)}</button></li>`).join('');
+    const front = `<div class="face front c-${col}${dk}">
+        <div class="ff-top"><span class="mono" style="--oc:${o.c}">${o.m}</span><span class="chip">${esc(d.p)}</span></div>
+        <div><p class="ff-lbl">${esc(d.l)}</p><p class="addr ff-addr">${esc(d.a)}</p></div>
+        <div class="ff-row">${meter(d)}${drv ? `<span class="r3">${ring(drv.pct, 52, 8)}<b>${gbLine(drv)}</b></span>` : ''}</div>
+        <p class="ff-goes"><b>Goes here</b> ${esc(d.takes)}</p>
+        <div class="ff-foot"><span>${esc(d.who)}</span><button class="btn btn-line" type="button" data-act="flipback">Turn it over</button></div>
+      </div>`;
+    const back = `<div class="face back">
+        <div class="back-head c-${col}${dk}">
+          <span class="mono" style="--oc:${o.c}">${o.m}</span>
+          <div><p class="bh-eyebrow">Back of the card</p><h2>${esc(d.l)}</h2><p class="addr">${esc(d.a)}</p></div>
+          <button class="x" type="button" data-act="putback" aria-label="Close">×</button>
+        </div>
+        <div class="stripe" aria-hidden="true"></div>
+        <div class="back-body">
+          ${d.flag ? `<div class="flag"><span class="flag-ico">${I.warn}</span><div><b>Drowning in junk on a money address</b><span>Junk meter 4 of 4 — broker and withdrawal mail gets buried here.</span></div><button class="btn btn-red" type="button" data-act="clean">Clean it up</button></div>` : ''}
+          <div class="rules">
+            <section class="yes"><h4>What goes here</h4><ul>${split(d.takes)}</ul></section>
+            <section class="no"><h4>NEVER here</h4><ul>${split(d.never)}</ul></section>
+          </div>
+          ${drv ? `<p class="drive-line">${esc(drv.name)} · ${gbLine(drv)} · last backup ${drv.last}</p>` : ''}
+          <div class="logins"><h4>Logins on this address</h4><div class="chips">${logins}</div><p class="vault">${I.lock}Passwords stay in your vault — never on this card.</p></div>
+          <div class="purpose">
+            <p class="purpose-l" id="purpose-l">This address is for</p>
+            <div class="select" data-component="@radix/select">
+              <button class="sel-trig" type="button" data-act="sel" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="purpose-l"><i class="dot c-${col}"></i><span class="v">${esc(d.p)}</span>${I.chev}</button>
+              <ul class="sel-list" role="listbox" aria-labelledby="purpose-l" hidden>${opts}</ul>
+            </div>
+          </div>
+          <div class="back-foot">
+            <div class="sig"><span>Belongs to</span><em>${esc(d.who)}</em></div>
+            <div class="bf-btns">
+              <button class="btn btn-line" type="button" data-act="front">Show the front</button>
+              <button class="btn btn-ink" type="button" data-act="putback">Put it back</button>
+            </div>
+          </div>
+        </div>
+      </div>`;
+    return front + back;
+  }
+
+  function renderStage(animate){
+    const flip = $('#flip'), note = $('#stage-note'), cap = $('#sheet-cap');
+    if (!pulled) {
+      flip.className = 'flip empty';
+      flip.innerHTML = `<div class="empty-card"><h3>Every card is in its pocket</h3><p>Tap any card in the wallet to pull it out and read its back.</p><button class="btn btn-ink" type="button" data-act="pull" data-a="jtrades.fx@gmail.com">Pull out Trading — it needs a clean-up</button></div>`;
+      note.innerHTML = `<p class="eyebrow">Nothing pulled out</p><h2>Pick a card</h2><p>Each card's back says what may go in that address — and what never should.</p>`;
+      cap.textContent = 'Nothing pulled out';
+      return;
+    }
+    const d = byA(pulled), p = pocketOf(pulled);
+    flip.innerHTML = backHTML(d);
+    flip.className = 'flip' + (showFront ? ' front-up' : '');
+    if (animate && !reduce) {
+      void flip.offsetWidth;
+      flip.classList.add('anim');
+      const done = ev => { if (ev.target !== flip) return; flip.classList.remove('anim'); flip.removeEventListener('animationend', done); }; flip.addEventListener('animationend', done);
+    }
+    cap.textContent = 'Pulled out of ' + (p ? p.name : 'your wallet');
+    note.innerHTML = `<p class="eyebrow">Pulled out of</p><h2>${esc(p ? p.name : 'Your wallet')}</h2>
+      <p>You're reading the back of <b>${esc(d.l)}</b>. Tap any card in the wallet to pull out another.</p>
+      <div class="facts">
+        <span class="fact">${meter(d)}</span>
+        <span class="fact">${I.key}${d.logins[0] === '—' ? 'No logins' : d.logins.length + (d.logins.length === 1 ? ' login' : ' logins') + ' · names only'}</span>
+        <span class="fact">${d.critical ? 'Must never miss a message' : 'Belongs to ' + esc(d.who)}</span>
+      </div>
+      <svg class="back-arrow" width="120" height="60" viewBox="0 0 120 60" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="5 7" aria-hidden="true"><path d="M100 6C80 40 50 50 14 52"/><path d="M24 44l-10 8 11 5" stroke-dasharray="none"/></svg>`;
+  }
+
+  function driveHTML(dr){
+    const d = byA(dr.a), o = OWNER[d.who];
+    return `<article class="drive c-lilac">
+      ${dr.site ? '<span class="site-tag">← your website backs up here</span>' : ''}
+      <header><span class="mono" style="--oc:${o.c}">${o.m}</span><div><h3>${esc(dr.name)}</h3><p class="addr">${esc(dr.a)}</p></div><span class="order">No. ${dr.order}</span></header>
+      <div class="drive-mid">
+        <div class="ringbox" data-component="@magicui/animated-circular-progress-bar">${ring(dr.pct, 132, 14)}<div class="ring-num"><b>${dr.used.toFixed(1)}</b><span>/ ${dr.limit} GB</span></div></div>
+        <dl>
+          <div><dt>Category</dt><dd>${esc(dr.cat)}</dd></div>
+          <div><dt>State</dt><dd><span class="state ${dr.state.toLowerCase()}">${dr.state.toUpperCase()}</span></dd></div>
+          <div><dt>Files</dt><dd>${dr.files.toLocaleString('en-US')}</dd></div>
+        </dl>
+      </div>
+      <p class="gb">${gbLine(dr)}</p>
+      <p class="holds"><b>Holds</b> ${dr.holds.map(esc).join(' · ')}</p>
+      <p class="last">${I.cal}Last backup ${dr.last} · ${esc(dr.lastFrom)}</p>
+    </article>`;
+  }
+
+  function renderChain(){
+    const parts = [];
+    DRIVES.forEach((dr, i) => { parts.push(driveHTML(dr)); parts.push(`<div class="arrow">${I.arrow}</div>`); });
+    if (STORAGE.next) {
+      parts.push(`<article class="slot next c-lilac"><span class="state next" style="align-self:flex-start">Next up · No. 3</span><h3>${esc(STORAGE.next.name)}</h3><p class="addr">${esc(STORAGE.next.a)}</p><p>Empty and waiting. When Overflow 02 is full, your website's backup moves here — and skips every file 01 and 02 already hold.</p><button class="btn btn-line" type="button" data-act="undo">Undo</button></article>`);
+    } else {
+      parts.push(`<article class="slot"><span class="slot-ico">${I.warn}</span><h3>Nothing lined up after Overflow 02</h3><p>When Overflow 02 fills, your website's backup has nowhere to go.</p><button class="btn btn-ink" type="button" data-act="adddrive">Add the next drive</button><p class="slot-hint">Jarvis has one ready in the chat: ${NEW_ADDR}</p></article>`);
+    }
+    $('#chain').innerHTML = parts.join('');
+  }
+
+  function renderAll(animateStage){ renderPockets(); renderStage(animateStage); renderChain(); }
+
+  // ---- toast ----
+  let tt;
+  function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 3600); }
+
+  // ---- chat ----
+  function bubble(who, text){
+    const b = document.createElement('div');
+    b.className = 'b ' + (who === 'me' ? 'me' : 'jv-b');
+    b.innerHTML = `<span class="who">${who === 'me' ? 'You' : 'Jarvis'}</span>${esc(text)}`;
+    $('#msgs').appendChild(b);
+    $('#msgs').scrollTop = $('#msgs').scrollHeight;
+  }
+  function ask(text){
+    bubble('me', text);
+    const t = text.toLowerCase();
+    let reply = "I'll check that against your desk and show you any change before anything is saved.";
+    if (t.includes('drown')) reply = 'Two are drowning: Trading (jtrades.fx@gmail.com) and Junk drawer (junkdrawer25@gmail.com). Trading matters most — it is a money address.';
+    else if (t.includes('back up') || t.includes('backup')) reply = 'Overflow 02 · Videos & files (storagedump02@gmail.com). Last backup 2026-12-28, from your website. It is 61% full — 9.2 of 15 GB.';
+    else if (t.startsWith('add') && t.includes('@')) reply = "I'll make a card for it. Tell me what it's for and who it belongs to, and I'll show you the card before saving.";
+    setTimeout(() => bubble('jarvis', reply), reduce ? 0 : 450);
+  }
+  function focusAsk(prefill){
+    const ta = $('#ask');
+    if (prefill && !ta.value) ta.value = prefill;
+    $('#jarvis').scrollIntoView({behavior: reduce ? 'auto' : 'smooth', block: 'start'});
+    setTimeout(() => { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }, reduce ? 0 : 350);
+  }
+  function setCount(n){ const c = $('#cnt-addr'); c.dataset.to = n; c.textContent = n; }
+  function doSave(){
+    if (saved) return;
+    saved = true;
+    DESK.push({ a:NEW_ADDR, l:'Food storage', p:'Storage', who:'Food channel', junk:'clean', jn:0, logins:['Google Drive'], takes:"Drive space for the food channel's files", never:'Anything that needs answering', isNew:true });
+    POCKETS.find(p => p.id === 'food').a.push(NEW_ADDR);
+    STORAGE.next = { a:NEW_ADDR, name:'Overflow 03 · Food channel' };
+    renderAll(false); setCount(DESK.length);
+    $('#props-btns').innerHTML = `<span class="saved-line">${I.check}Saved — it's in the Food channel pocket</span><button class="btn btn-line" type="button" data-act="undo">Undo</button>`;
+    bubble('jarvis', "Saved. It's in the Food channel pocket, and Overflow 03 is next up after Overflow 02.");
+    toast('Saved · foodtv.backup@gmail.com is filed, and Overflow 03 is next up');
+  }
+  function doUndo(){
+    if (!saved) return;
+    saved = false;
+    const i = DESK.findIndex(d => d.a === NEW_ADDR); if (i > -1) DESK.splice(i, 1);
+    const f = POCKETS.find(p => p.id === 'food'); f.a = f.a.filter(a => a !== NEW_ADDR);
+    if (pulled === NEW_ADDR) pulled = 'jtrades.fx@gmail.com';
+    STORAGE.next = null;
+    renderAll(false); setCount(DESK.length);
+    $('#props-btns').innerHTML = `<button class="btn btn-ink" type="button" data-act="save">Save</button><button class="btn btn-line" type="button" data-act="change">Change it</button>`;
+    toast('Undone · foodtv.backup@gmail.com was not added');
+  }
+
+  // ---- command palette ----
+  function renderCmdk(q){
+    q = (q || '').trim().toLowerCase();
+    const list = DESK.filter(d => !q || [d.a, d.l, d.p, d.who].join(' ').toLowerCase().includes(q));
+    $('#cmdk-list').innerHTML = list.length ? list.map(d => `<button class="cmdk-row" type="button" data-act="pull" data-a="${esc(d.a)}"><i class="dot c-${colOf(d)}"></i><span><b>${esc(d.l)}</b><span>${esc(d.a)}</span></span><em>${esc(d.p)}</em></button>`).join('')
+      : `<p class="cmdk-none">No address matches “${esc(q)}”. Ask Jarvis to add it.</p>`;
+  }
+  function openCmdk(){ $('#cmdk').hidden = false; $('#cmdk-in').value = ''; renderCmdk(''); setTimeout(() => $('#cmdk-in').focus(), 30); }
+  function closeCmdk(){ $('#cmdk').hidden = true; }
+
+  function pullOut(a){
+    pulled = a; showFront = false;
+    renderPockets(); renderStage(true);
+    $('#pulled').scrollIntoView({behavior: reduce ? 'auto' : 'smooth', block: 'start'});
+  }
+
+  function agentsText(){
+    return '## Email desk — which address is for what\n' +
+      DESK.map(d => `- ${d.a} — ${d.l} (${d.p}, belongs to ${d.who}). Goes here: ${d.takes}. Never: ${d.never}.`).join('\n') +
+      '\n\nStorage drives, in order: ' + DRIVES.map(dr => `${dr.name} (${dr.a}, ${gbLine(dr)}, last backup ${dr.last})`).join(' → ') +
+      '.\nRule: the same photo, video or file is never stored in two drives. Check the earlier drives before every backup.\nPasswords are not listed here — they stay in the vault.';
+  }
+  function copyAgents(){
+    const txt = agentsText();
+    const ok = () => toast(`Copied ${DESK.length} addresses for AGENTS.md — no passwords included`);
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok, () => fallbackCopy(txt, ok));
+    else fallbackCopy(txt, ok);
+  }
+  function fallbackCopy(txt, ok){
+    const ta = document.createElement('textarea'); ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); ok(); } catch (e) { toast('Copy did not work here — select the text in Jarvis instead'); }
+    ta.remove();
+  }
+
+  function closeSelect(){
+    const trig = document.querySelector('.sel-trig'); if (!trig) return;
+    trig.setAttribute('aria-expanded', 'false');
+    const l = document.querySelector('.sel-list'); if (l) l.hidden = true;
+  }
+
+  // ---- events ----
+  document.addEventListener('click', e => {
+    const actEl = e.target.closest('[data-act]');
+    if (actEl) {
+      const act = actEl.dataset.act;
+      switch (act) {
+        case 'putback': {
+          const d = byA(pulled), p = pocketOf(pulled);
+          pulled = null; showFront = false; renderPockets(); renderStage(false);
+          toast(`${d.l} is back in ${p ? p.name : 'its pocket'}`); break;
+        }
+        case 'front': showFront = true; $('#flip').classList.add('front-up'); break;
+        case 'flipback': showFront = false; $('#flip').classList.remove('front-up'); break;
+        case 'pull': closeCmdk(); pullOut(actEl.dataset.a); break;
+        case 'clean': toast('Jarvis is sorting Trading — you will see every message he would move before anything moves.'); break;
+        case 'sel': {
+          const open = actEl.getAttribute('aria-expanded') === 'true';
+          actEl.setAttribute('aria-expanded', String(!open));
+          const l = actEl.parentElement.querySelector('.sel-list'); l.hidden = open;
+          if (!open) { const s = l.querySelector('[aria-selected="true"]'); if (s) s.focus(); }
+          e.stopPropagation(); return;
+        }
+        case 'pick': {
+          const d = byA(pulled); const v = actEl.dataset.v;
+          if (d.p !== v) { d.p = v; renderPockets(); renderStage(false); toast(`${d.l} is now marked ${v}`); } else closeSelect();
+          return;
+        }
+        case 'cmdk': openCmdk(); break;
+        case 'close-cmdk': closeCmdk(); break;
+        case 'copy': copyAgents(); break;
+        case 'add': focusAsk('add '); break;
+        case 'adddrive': focusAsk(saved ? '' : 'add the next drive: '); break;
+        case 'copies': {
+          const box = $('#copies'); box.hidden = !box.hidden;
+          actEl.setAttribute('aria-expanded', String(!box.hidden));
+          actEl.textContent = box.hidden ? 'See the copies' : 'Hide the copies'; break;
+        }
+        case 'keepcopies': toast('The Overflow 02 copies will be removed after you check them — 1.4 GB back'); break;
+        case 'save': doSave(); break;
+        case 'undo': doUndo(); break;
+        case 'change': focusAsk('Change it: '); break;
+        case 'sg': ask(actEl.textContent.trim()); break;
+      }
+      return;
+    }
+    const card = e.target.closest('.card');
+    if (card) {
+      if (card.dataset.goto) { $('#pulled').scrollIntoView({behavior: reduce ? 'auto' : 'smooth', block: 'start'}); return; }
+      pullOut(card.dataset.a); return;
+    }
+    if (!e.target.closest('.select')) closeSelect();
+    if (e.target.id === 'cmdk') closeCmdk();
+  });
+  document.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openCmdk(); return; }
+    if (e.key === 'Escape') { closeCmdk(); closeSelect(); return; }
+    const card = e.target.closest && e.target.closest('.card');
+    if (card && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); card.click(); }
+  });
+  $('#cmdk-in').addEventListener('input', e => renderCmdk(e.target.value));
+  $('#composer').addEventListener('submit', e => {
+    e.preventDefault();
+    const ta = $('#ask'), v = ta.value.trim();
+    if (!v) { ta.focus(); toast('Type a question, or an address to add'); return; }
+    ta.value = ''; ask(v);
+  });
+  $('#ask').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('#composer').requestSubmit(); } });
+
+  // ---- tickers ----
+  function tick(){
+    document.querySelectorAll('.tick').forEach(el => {
+      const to = +el.dataset.to; if (reduce) { el.textContent = to; return; }
+      let s = null; el.textContent = '0';
+      const step = t => { if (s === null) s = t; const p = Math.min(1, (t - s) / 1400); el.textContent = Math.round(to * (1 - Math.pow(2, -10 * p))); if (p < 1) requestAnimationFrame(step); else el.textContent = to; };
+      requestAnimationFrame(step);
+    });
+  }
+
+  renderKeys();
+  renderAll(true);
+  const toEnd = () => { const m = $('#msgs'); m.scrollTop = m.scrollHeight; };
+  toEnd(); setTimeout(toEnd, reduce ? 0 : 2300);
+  tick();
+  setTimeout(() => $('#wallet').classList.add('settled'), 2400);
+})();
+</script>
+</body>
+</html>

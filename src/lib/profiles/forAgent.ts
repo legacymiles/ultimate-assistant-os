@@ -17,6 +17,7 @@
 // Code something and it already knows what Jarvis knows.
 // ---------------------------------------------------------------------------
 
+import { mailBlock } from "./mail/forAgent";
 import type { ProfileNode, ProfilesData } from "./types";
 import { hasStyle, styleBlock } from "./style";
 import { ROOT } from "./seed";
@@ -91,9 +92,15 @@ export function agentView(data: ProfilesData, opts: AgentViewOptions = {}): stri
     .map((n) => styleBlock(n))
     .filter(Boolean);
 
+  const mail = data.mail ?? [];
+  // An owner can have filed fifteen addresses and no profiles yet, so the desk
+  // is printed whether or not the web above it has anything in it.
+  const desk = mail.length ? ["", mailBlock(mail, { nameOf: (id) => data.nodes[id]?.name })] : [];
+
   if (!out) {
     return [
       "The owner's record is empty. Nothing has been confirmed yet.",
+      ...desk,
       "",
       "Do not invent anything to fill it. If something they say would belong here, offer to save it and let them choose where.",
     ].join("\n");
@@ -104,11 +111,17 @@ export function agentView(data: ProfilesData, opts: AgentViewOptions = {}): stri
     "",
     out,
     ...(styles.length ? ["", "HOW THEY WRITE AND SPEAK", ...styles] : []),
+    ...desk,
     "",
     "HOW TO USE THIS",
     `\u00b7 These are facts the owner confirmed. Use them instead of asking again.`,
     `\u00b7 "${MASKED}" means a private value exists and you were not given it. Never guess one, and never write a placeholder in its place \u2014 ask the owner.`,
     "\u00b7 A fact that is not here is not known. Say so rather than filling the gap.",
     "\u00b7 To add something, propose it and let the owner confirm it in Jarvis. You cannot write here.",
+    ...(mail.length
+      ? [
+          "\u00b7 THE EMAIL DESK is the owner's own filing of their addresses. Before you send anything, sign anything up, publish an address, or tell them which to use, pick the box whose \"goes here\" covers it and say why. \"NEVER here\" is a hard rule \u2014 if nothing fits, ask.",
+        ]
+      : []),
   ].join("\n");
 }

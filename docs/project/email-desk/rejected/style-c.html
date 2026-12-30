@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Email desk — C · The night desk</title>
+<meta name="mockup-label" content="Bold — The night desk">
+<meta name="mockup-reading" content="Conversation-first: the desk has no form to fill in. You talk to Jarvis under one lamp in a dark operator's room, and every answer becomes a physical label that docks itself into the rack on the right — fifteen of them, lit by the purpose they were given. Fastest way to file fifteen addresses by voice or paste; the rack is the receipt of the conversation rather than the screen you work in.">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --room:#120d1c; --room-2:#1d1430; --lamp:#ffd9a0; --cream:#f7eede;
+    --ink-2:rgba(247,238,222,.62); --amber:#f2a33c; --red:#ff5a46; --go:#7fe3a4; --violet:#8d7cf0;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%}
+  body{
+    font-family:"Instrument Sans",system-ui,sans-serif;font-size:17px;line-height:1.6;color:var(--cream);
+    background:
+      radial-gradient(52% 46% at 26% 8%, rgba(255,217,160,.30) 0%, rgba(255,217,160,0) 68%),
+      radial-gradient(60% 60% at 88% 86%, rgba(141,124,240,.22) 0%, rgba(141,124,240,0) 70%),
+      linear-gradient(168deg, var(--room-2) 0%, var(--room) 58%, #0b0812 100%);
+    background-attachment:fixed;
+  }
+  body::before{ /* the lamp cone over the conversation */
+    content:"";position:fixed;left:-10%;top:-28%;width:66%;height:120%;pointer-events:none;z-index:0;
+    background:conic-gradient(from 168deg at 50% 0%, rgba(255,217,160,0) 0deg, rgba(255,217,160,.13) 16deg, rgba(255,217,160,0) 34deg);
+    filter:blur(10px);
+  }
+  body::after{ /* film grain */
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:9;opacity:.6;mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.95' numOctaves='4'/><feColorMatrix type='saturate' values='0'/></filter><rect width='200' height='200' filter='url(%23n)' opacity='.08'/></svg>");
+  }
+  .wrap{position:relative;z-index:1;max-width:1420px;margin:0 auto;padding:46px 26px 120px;
+    display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:44px;align-items:start}
+
+  h1{font-family:"Instrument Serif",serif;font-weight:400;font-size:clamp(3.25rem,6.6vw,6rem);line-height:.95;margin:0 0 14px;letter-spacing:-.01em}
+  h1 i{font-style:italic;color:var(--lamp)}
+  .lede{font-size:19px;color:var(--ink-2);max-width:46ch;margin:0 0 28px}
+
+  .rail{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:30px}
+  .rail a{display:flex;align-items:center;gap:10px;min-height:52px;padding:9px 18px;border-radius:999px;text-decoration:none;color:var(--cream);
+    background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.14);font-weight:600;font-size:16px;backdrop-filter:blur(18px)}
+  .rail a i{font-style:normal;font-family:"IBM Plex Mono";font-size:15px;color:var(--lamp)}
+  .rail a u{text-decoration:none;font-weight:400;font-size:15px;color:var(--ink-2)}
+  .rail a[data-primary]{background:var(--lamp);border-color:var(--lamp);color:#2a1c08}
+  .rail a[data-primary] i,.rail a[data-primary] u{color:rgba(42,28,8,.7)}
+
+  /* --- the conversation IS the page --- */
+  .thread{display:flex;flex-direction:column;gap:20px}
+  .turn .you{font-family:"Instrument Serif",serif;font-size:clamp(1.7rem,3.2vw,2.6rem);line-height:1.2;margin:0}
+  .turn .me{margin-top:12px;font-size:18px;color:var(--ink-2);max-width:56ch}
+  .turn .me b{color:var(--cream);font-weight:600}
+  .turn code{font-family:"IBM Plex Mono";font-size:16px;color:var(--lamp)}
+
+  .label{margin-top:16px;border-radius:12px;padding:16px 18px;max-width:600px;position:relative;overflow:hidden;
+    background:linear-gradient(180deg, rgba(255,255,255,.1), rgba(255,255,255,.035));
+    border:1px solid rgba(255,255,255,.16);border-top-color:rgba(255,255,255,.3);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.2), 0 20px 46px rgba(0,0,0,.5)}
+  .label::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--hue,var(--violet))}
+  .label h4{margin:0 0 10px;font:600 15px "IBM Plex Mono";letter-spacing:.08em;text-transform:uppercase;color:var(--hue,var(--violet))}
+  .label dl{display:grid;grid-template-columns:132px 1fr;gap:7px 16px;margin:0;font-size:16px}
+  .label dt{color:var(--ink-2);font-size:15px}
+  .label dd{margin:0}
+  .label dd.never{color:#ffb3a8}
+  .label .row{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+  .label .row button{min-height:52px;padding:0 22px;border-radius:999px;cursor:pointer;font:600 16px "Instrument Sans";
+    color:var(--cream);background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.2)}
+  .label .row button[data-primary]{background:var(--go);border-color:var(--go);color:#07240f;font-weight:700}
+
+  .refuse{margin-top:14px;font-family:"IBM Plex Mono";font-size:15px;color:#ffb3a8;display:flex;gap:10px;align-items:flex-start;max-width:600px}
+  .refuse span{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--red);box-shadow:0 0 12px var(--red);margin-top:7px;flex:none}
+
+  .ask{position:sticky;bottom:18px;margin-top:30px;border-radius:999px;display:flex;align-items:center;gap:12px;padding:8px 8px 8px 24px;
+    background:rgba(18,13,28,.84);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(22px);
+    box-shadow:0 22px 50px rgba(0,0,0,.6)}
+  .ask input{flex:1;border:0;background:transparent;color:var(--cream);font:400 18px "Instrument Sans";outline:none;min-width:0}
+  .ask button{border:0;cursor:pointer;min-height:52px;padding:0 26px;border-radius:999px;background:var(--lamp);color:#2a1c08;font:700 17px "Instrument Sans"}
+  .ask .mic{background:rgba(255,255,255,.1);color:var(--cream);padding:0 18px}
+
+  /* --- the rack: the receipt of the conversation --- */
+  aside{position:sticky;top:34px}
+  aside h2{font:600 15px "IBM Plex Mono";letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2);margin:0 0 14px;
+    display:flex;justify-content:space-between;align-items:baseline}
+  aside h2 b{font-family:"Instrument Serif",serif;font-size:30px;color:var(--cream);letter-spacing:0}
+  .deck{display:flex;flex-direction:column;gap:7px;max-height:72vh;overflow:auto;padding-right:6px}
+  .card{display:grid;grid-template-columns:4px 1fr auto;gap:12px;align-items:center;border-radius:10px;overflow:hidden;
+    background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.1);cursor:pointer;min-height:56px;
+    text-align:left;font:inherit;color:inherit;padding:0 12px 0 0}
+  .card:hover{background:rgba(255,255,255,.1)}
+  .card .edge{align-self:stretch;background:var(--hue)}
+  .card .nm{padding:9px 0}
+  .card .nm code{display:block;font:500 15px "IBM Plex Mono";overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .card .nm span{font-size:15px;color:var(--ink-2)}
+  .card .j{display:flex;gap:3px}
+  .card .j i{width:6px;height:16px;border-radius:2px;background:rgba(255,255,255,.13)}
+  .card .j i.on{background:var(--amber)}
+  .card .j.bad i.on{background:var(--red)}
+  aside .foot{margin-top:16px;font-size:15px;color:var(--ink-2)}
+  aside .foot a{color:var(--lamp)}
+
+  @media (max-width:1040px){
+    .wrap{grid-template-columns:1fr;gap:34px}
+    aside{position:static}
+    .deck{max-height:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <main>
+    <h1>Fifteen addresses.<br><i>Tell me what each one is for.</i></h1>
+    <p class="lede">No form. Say it, paste them, or read them off your phone — every answer becomes a label on the rack, and the rack is what your agents read.</p>
+
+    <nav class="rail" data-rail="email-desk" aria-label="What this page does">
+      <a href="#ask" data-primary><i>✦</i>Talk to it<u>say it or paste it</u></a>
+      <a href="#rack"><i>☰</i>The rack<u>all fifteen</u></a>
+      <a href="#where"><i>→</i>Where does this go?<u>ask before you send</u></a>
+      <a href="#junk"><i>!</i>Junk load<u>who’s drowning</u></a>
+      <a href="#agents"><i>{ }</i>Copy for AGENTS.md<u>the table agents read</u></a>
+    </nav>
+
+    <div class="thread">
+      <div class="turn">
+        <p class="you">foodchannel.tv@gmail.com is the food channel’s, brand deals and YouTube go there</p>
+        <p class="me">Filed. That’s a <b>channel</b> address under <b>Food channel</b> — so anything from a sponsor or a platform lands there, and I’ll keep your personal mail and the gaming channel out of it.</p>
+        <div class="label" style="--hue:#b07cf0">
+          <h4>Label written · waiting for your yes</h4>
+          <dl>
+            <dt>Address</dt><dd><code>foodchannel.tv@gmail.com</code></dd>
+            <dt>What it’s for</dt><dd>Channel / creator</dd>
+            <dt>Belongs to</dt><dd>Food channel</dd>
+            <dt>Goes here</dt><dd>Platform mail · brand deals and sponsors · strikes and policy notices</dd>
+            <dt>Never here</dt><dd class="never">Personal mail · another channel’s mail · banking</dd>
+          </dl>
+          <div class="row"><button data-primary>Keep it</button><button>Change the job</button><button>Not this owner</button></div>
+        </div>
+      </div>
+
+      <div class="turn" id="where">
+        <p class="you">where does a supplier invoice go?</p>
+        <p class="me"><b>info@northsideprints.com</b> — because you said that line takes <b>suppliers and quotes</b>. It’s Northside Prints’ front door.</p>
+        <div class="refuse"><span></span><div>Two lines refused it: <code>josh.banking@proton.me</code> (never: any signup, shopping, newsletters) and <code>junkdrawer25@gmail.com</code> (never: anything you’d miss).</div></div>
+      </div>
+
+      <div class="turn">
+        <p class="you">my trading email is getting hammered with signal groups</p>
+        <p class="me">That one’s the problem on this desk. <code>jtrades.fx@gmail.com</code> is a <b>money</b> address drowning in junk, which is how a withdrawal alert gets missed. Name the three worst senders and I’ll put them on its unsubscribe list — or point the signal groups at your junk drawer and keep the brokers clean.</p>
+      </div>
+    </div>
+
+    <div class="ask" id="ask">
+      <input placeholder="“banking one is josh.banking@proton.me, only statements and tax”…">
+      <button class="mic">🎙 Say it</button><button>Send</button>
+    </div>
+  </main>
+
+  <aside id="rack">
+    <h2>The rack <b>15</b></h2>
+    <div class="deck" id="deck"></div>
+    <p class="foot">Every label here is what <a href="#agents">your AGENTS.md</a> gets: the address, its job, whose it is, and what must never arrive there.</p>
+  </aside>
+</div>
+
+<script>
+// The example desk every direction is drawn with. Fifteen addresses, because the
+// owner said "i have like 15 emails" — a mockup drawn with three is a lie about
+// the problem. Purposes are his own words.
+window.DESK = [
+  { a:"joshua@gmail.com",            l:"Personal",            p:"Personal",        who:"Joshua",           junk:"heavy",    jn:3, logins:["Apple ID","Netflix"], takes:"Family and friends · doctors, school, appointments", never:"Signups · newsletters" },
+  { a:"info@northsideprints.com",     l:"Northside front door", p:"Business",        who:"Northside Prints", junk:"some",     jn:2, logins:["Square","Google Business"], takes:"Clients · suppliers and quotes · invoices", never:"Personal mail · your own signups" },
+  { a:"orders@northsideprints.com",   l:"Northside orders",     p:"Business",        who:"Northside Prints", junk:"clean",    jn:1, logins:["Shopify"], takes:"Orders and job tickets only", never:"Anything a person expects a reply to", alias:true },
+  { a:"josh.banking@proton.me",       l:"Banking",              p:"Banking",         who:"Joshua",           junk:"clean",    jn:0, logins:["Chase","Cash App"], takes:"Bank and card statements · tax letters · payouts", never:"ANY signup · shopping · newsletters", critical:true },
+  { a:"jtrades.fx@gmail.com",         l:"Trading",              p:"Trading",         who:"Joshua",           junk:"drowning", jn:4, logins:["Coinexx","MT4 licence"], takes:"Brokers · prop firms · withdrawal alerts", never:"Signal groups · newsletters · shopping", critical:true, flag:"drowning in junk on a money address" },
+  { a:"foodchannel.tv@gmail.com",     l:"Food channel",         p:"Channel",         who:"Food channel",     junk:"some",     jn:2, logins:["YouTube","CapCut"], takes:"Platform mail · brand deals · strikes and policy", never:"Personal mail · another channel's mail" },
+  { a:"gamingclips.yt@gmail.com",     l:"Gaming channel",       p:"Channel",         who:"Gaming channel",   junk:"heavy",    jn:3, logins:["YouTube","Discord"], takes:"Platform mail · sponsors · comments", never:"Personal mail · banking" },
+  { a:"storagedump01@gmail.com",      l:"Storage 1",            p:"Storage",         who:"Joshua",           junk:"clean",    jn:0, logins:["Google Drive"], takes:"Drive space · big file shares · quota warnings", never:"Anything that needs answering" },
+  { a:"storagedump02@gmail.com",      l:"Storage 2",            p:"Storage",         who:"Joshua",           junk:"clean",    jn:0, logins:["Google Drive"], takes:"Overflow Drive space", never:"Anything that needs answering", alias:true },
+  { a:"shopdeliveries@gmail.com",     l:"Shopping",             p:"Shopping",        who:"Joshua",           junk:"heavy",    jn:3, logins:["Amazon","eBay"], takes:"Orders · tracking · returns", never:"Banking · anything a person writes" },
+  { a:"signups.joshua@gmail.com",     l:"Signups",              p:"Logins",          who:"Joshua",           junk:"heavy",    jn:3, logins:["38 tools"], takes:"App and website signups · verify codes", never:"Banking · trading · real people" },
+  { a:"junkdrawer25@gmail.com",       l:"Junk drawer",          p:"Spam catcher",    who:"Joshua",           junk:"drowning", jn:4, logins:["—"], takes:"Anything you must type an address into once", never:"Anything you would miss" },
+  { a:"legal.docs@proton.me",         l:"Legal & official",     p:"Legal",           who:"Joshua",           junk:"clean",    jn:0, logins:["State licence portal"], takes:"Licences · insurance · landlord and council", never:"Signups · newsletters", critical:true },
+  { a:"dev.builds@gmail.com",         l:"Dev & builds",         p:"Dev",             who:"Joshua",           junk:"some",     jn:2, logins:["GitHub","Cloudflare","Vercel"], takes:"Deploys · API notices · error alerts", never:"Personal mail · banking" },
+  { a:"jm.social@outlook.com",        l:"Social",               p:"Social",          who:"Joshua",           junk:"heavy",    jn:3, logins:["Instagram","Snapchat"], takes:"Social accounts and their notifications", never:"Banking · business · anything a client sees" },
+];
+window.PURPOSES = ["Not sorted yet","Personal","Business","Banking","Trading","Channel","Storage","Shopping","Logins","Social","Legal","Dev","Spam catcher"];
+
+</script>
+<script>
+  const HUE={"Not sorted yet":"#6f7a93","Personal":"#f06ca0","Business":"#5f9bf0","Banking":"#5ad4a0","Trading":"#f2a33c",
+    "Channel":"#b07cf0","Storage":"#55c6d8","Shopping":"#f08a4b","Logins":"#8d7cf0","Social":"#ef6fc6","Legal":"#7f9ce0","Dev":"#4ed4bd","Spam catcher":"#ff5a46"};
+  const bars={clean:1,some:2,heavy:3,drowning:4};
+  document.getElementById("deck").innerHTML=DESK.map(d=>`
+    <button class="card" style="--hue:${HUE[d.p]||"#6f7a93"}">
+      <span class="edge"></span>
+      <span class="nm"><code>${d.a}</code><span>${d.p} · ${d.who}</span></span>
+      <span class="j ${bars[d.junk]>3?"bad":""}">${[1,2,3,4].map(i=>`<i class="${i<=bars[d.junk]?"on":""}"></i>`).join("")}</span>
+    </button>`).join("");
+</script>
+</body>
+</html>

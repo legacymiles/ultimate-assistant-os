@@ -188,3 +188,28 @@ describe("helpers", () => {
     expect(hashText("abc")).not.toBe(hashText("abd"));
   });
 });
+
+describe("buildPlan — one file, one drive (owner, 2026-12-30)", () => {
+  const photo = item({ id: "beach", kind: "image", title: "Beach", attachment: { fileId: "f1", name: "beach.jpg", type: "image/jpeg" } as Item["attachment"] });
+
+  it("does not plan an upload for an item another drive already holds", () => {
+    const plan = buildPlan([], [photo], [], {
+      elsewhere: (key) => (key === "item:beach" ? { email: "storagedump01@gmail.com", name: "beach.jpg", id: "d1", version: NOW } : undefined),
+    });
+    const step = plan.files.find((f) => f.key === "item:beach")!;
+    expect(step.changed).toBe(false);
+    expect(step.heldElsewhere).toEqual({ email: "storagedump01@gmail.com", name: "beach.jpg", fileId: "d1", stale: false });
+  });
+
+  it("flags the copy in the other drive as stale when the item changed since", () => {
+    const plan = buildPlan([], [photo], [], { elsewhere: () => ({ email: "a@gmail.com", name: "beach.jpg", version: "older" }) });
+    expect(plan.files[0].heldElsewhere?.stale).toBe(true);
+  });
+
+  it("keeps updating in place when THIS drive is the one that holds it", () => {
+    const index: DriveEntry[] = [{ id: "x", name: "beach.jpg", appProperties: { dashboardApp: APP_VALUE, dashboardKey: "item:beach", dashboardVersion: "old" } }];
+    const plan = buildPlan([], [photo], index, { elsewhere: () => ({ email: "a@gmail.com", name: "beach.jpg" }) });
+    expect(plan.files[0].heldElsewhere).toBeUndefined();
+    expect(plan.files[0].changed).toBe(true);
+  });
+});

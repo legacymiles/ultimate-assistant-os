@@ -12,6 +12,9 @@
 // profile.
 // ---------------------------------------------------------------------------
 
+import { applyMailChange, isMailOp, sanitizeMailChange } from "./mail/apply";
+import { PURPOSE_BY_ID, type MailChange } from "./mail/types";
+import { resolveMail } from "./mail/mail";
 import { ROOT } from "./seed";
 import { sensitivityOf } from "./sensitive";
 import { findItem, isInside, parentOf, whereLabel } from "./tree";
@@ -44,6 +47,8 @@ export interface Applied {
   created: Record<string, string>;
   /** The node most of the set touched, for "Open it". */
   focus: string | null;
+  /** The email address the set touched, so the desk can scroll to it. */
+  mailFocus?: string;
   /**
    * Life-record keys this set unlinked, because the row they filled was
    * removed. The caller clears them from the record itself — see
@@ -75,10 +80,24 @@ export function applyChanges(input: ProfilesData, changes: Change[]): Applied {
   const skipped: string[] = [];
   const created: Record<string, string> = {};
   let focus: string | null = null;
+  let mailFocus: string | undefined;
   const recordKeys: string[] = [];
   const node = (id: string): ProfileNode | undefined => data.nodes[ref(id, created)];
 
   for (const c of changes) {
+    // The email desk rides in the same change set, with the same contract:
+    // pure, exact inverse, skipped with a reason rather than guessed at. See
+    // mail/apply.ts — keeping it out of this switch keeps the two readable.
+    if (isMailOp(c.op) || c.op === "restore_mail" || c.op === "restore_drive") {
+      const r = applyMailChange(data.mail ?? (data.mail = []), c as MailChange, created, newId);
+      data.mail = r.mail;
+      undo.unshift(...(r.undo as Change[]));
+      done.push(...r.done);
+      skipped.push(...r.skipped);
+      Object.assign(created, r.created);
+      if (r.focus) mailFocus = r.focus;
+      continue;
+    }
     switch (c.op) {
       case "add_node": {
         const parent = node(c.parent);
@@ -384,7 +403,7 @@ export function applyChanges(input: ProfilesData, changes: Change[]): Applied {
         skipped.push("Jarvis asked for something Profiles can't do yet.");
     }
   }
-  return { data, undo, done, skipped, created, focus, recordKeys };
+  return { data, undo, done, skipped, created, focus, mailFocus, recordKeys };
 }
 
 /** One line for a change card, before it is applied. */
@@ -448,6 +467,69 @@ export function describeChanges(data: ProfilesData, changes: Change[]): ChangeLi
       case "remember":
         out.push({ mark: "+", title: `Remember · ${c.k}: ${c.v}`, detail: "Memory", where: whereOf(c.about) });
         break;
+      // --- the email desk ---------------------------------------------------
+      case "add_mail": {
+        const already = resolveMail(data.mail ?? [], c.address);
+        const job = c.purpose ? PURPOSE_BY_ID[c.purpose].title : "not sorted yet";
+        out.push({
+          mark: already ? "edit" : "+",
+          title: already ? `Fill in ${c.address}` : `Add ${c.address}`,
+          detail: [job, c.ownerName ? `for ${c.ownerName}` : c.ownerId ? `for ${nameOf(c.ownerId)}` : ""].filter(Boolean).join(" · "),
+          where: "EMAIL DESK",
+        });
+        break;
+      }
+      case "set_mail": {
+        const b = resolveMail(data.mail ?? [], c.mail);
+        const bits = [
+          c.purpose ? `filed as ${PURPOSE_BY_ID[c.purpose].title.toLowerCase()}` : "",
+          c.ownerName ? `belongs to ${c.ownerName}` : c.ownerId ? `belongs to ${nameOf(c.ownerId)}` : "",
+          c.label ? `called "${c.label}"` : "",
+          c.status ? c.status : "",
+          c.spamLoad ? `junk: ${c.spamLoad}` : "",
+          c.role ? c.role : "",
+        ].filter(Boolean);
+        out.push({ mark: "edit", title: `Update ${b?.address ?? c.mail}`, detail: bits.join(" · "), where: "EMAIL DESK" });
+        break;
+      }
+      case "mail_rule": {
+        const b = resolveMail(data.mail ?? [], c.mail);
+        const what = c.list === "takes" ? "what goes here" : c.list === "avoid" ? "what never goes here" : c.list === "unsubscribe" ? "senders to unsubscribe" : c.list === "allow" ? "always let through" : "filters";
+        const bits = [...(c.add ?? []).map((x) => `+ ${x}`), ...(c.remove ?? []).map((x) => `− ${x}`)];
+        out.push({ mark: c.add?.length ? "+" : "remove", title: `${b?.label ?? c.mail} · ${what}`, detail: bits.join("; "), where: "EMAIL DESK" });
+        break;
+      }
+      case "mail_login": {
+        const b = resolveMail(data.mail ?? [], c.mail);
+        const bits = [...(c.add ?? []).map((x) => `+ ${x.service}`), ...(c.remove ?? []).map((x) => `− ${x}`)];
+        out.push({ mark: c.add?.length ? "+" : "remove", title: `${b?.label ?? c.mail} · logins`, detail: bits.join("; "), where: "EMAIL DESK" });
+        break;
+      }
+      case "set_drive": {
+        const b = resolveMail(data.mail ?? [], c.mail);
+        const d = c.drive ?? {};
+        const bits = [
+          d.name ? `named "${d.name}"` : "",
+          d.category ? d.category : "",
+          d.state ? (d.state === "standby" ? "next up" : d.state) : "",
+          d.order ? `#${d.order} in the fill order` : "",
+          d.usedGb !== undefined || d.limitGb !== undefined ? `${d.usedGb ?? "?"} of ${d.limitGb ?? "?"} GB` : "",
+          d.lastBackupAt ? `last backup ${d.lastBackupAt}` : "",
+          d.holds?.length ? `holds ${d.holds.join(", ")}` : "",
+        ].filter(Boolean);
+        out.push({
+          mark: c.clear ? "remove" : b?.drive ? "edit" : "+",
+          title: c.clear ? `Take the drive card off ${b?.address ?? c.mail}` : `${b?.drive ? "Update" : "Add"} the storage drive on ${b?.address ?? c.mail}`,
+          detail: bits.join(" · "),
+          where: "EMAIL DESK › STORAGE",
+        });
+        break;
+      }
+      case "remove_mail": {
+        const b = resolveMail(data.mail ?? [], c.mail);
+        out.push({ mark: "remove", title: `Take ${b?.address ?? c.mail} off the desk`, detail: b?.label ?? "", where: "EMAIL DESK" });
+        break;
+      }
       default:
         break;
     }
@@ -456,7 +538,13 @@ export function describeChanges(data: ProfilesData, changes: Change[]): ChangeLi
 }
 
 /** Only the ops a brain may ask for — the internal inverses stay internal. */
-const PUBLIC_OPS = new Set(["add_node", "add_item", "set_item", "remove_item", "move_node", "link_node", "rename_node", "archive_node", "add_media", "remember"]);
+const PUBLIC_OPS = new Set([
+  "add_node", "add_item", "set_item", "remove_item", "move_node", "link_node", "rename_node", "archive_node", "add_media", "remember",
+  // The email desk. `restore_mail` is NOT here: it carries a whole stored box,
+  // which would let a brain write a record wholesale instead of proposing one
+  // change to it.
+  "add_mail", "set_mail", "mail_rule", "mail_login", "remove_mail", "set_drive",
+]);
 
 /** Drop anything malformed a model sent, keep the rest in order. */
 export function sanitizeChanges(raw: unknown): Change[] {
@@ -470,6 +558,11 @@ export function sanitizeChanges(raw: unknown): Change[] {
     const c = r as Record<string, unknown>;
     const op = str(c.op);
     if (!PUBLIC_OPS.has(op)) continue;
+    if (isMailOp(op)) {
+      const m = sanitizeMailChange(c);
+      if (m) out.push(m);
+      continue;
+    }
     switch (op) {
       case "add_node":
         if (id(c.parent) && str(c.name)) out.push({ op, parent: id(c.parent), name: str(c.name), ref: str(c.ref) || undefined, kind: c.kind === "person" ? "person" : "thing", label: str(c.label) || undefined, sub: str(c.sub) || undefined, icon: str(c.icon) || undefined });

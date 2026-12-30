@@ -77,7 +77,16 @@ export interface FileStep {
   changed: boolean;
   source: FileSource;
   props: Record<string, string>;
+  /**
+   * Another connected Google account already holds this item (see ./ledger).
+   * The owner's rule: one file, one drive — so it is NOT uploaded here, only
+   * noted. `stale` = the copy there is older than this version.
+   */
+  heldElsewhere?: { email: string; name: string; fileId?: string; stale: boolean };
 }
+
+/** Asks the ledger whether another account already holds a key. */
+export type ElsewhereLookup = (key: string) => { email: string; name: string; id?: string; version?: string } | undefined;
 
 export interface BackupPlan {
   /** Parents always come before their children. */
@@ -167,6 +176,7 @@ export function buildPlan(
   folders: readonly Folder[],
   items: readonly Item[],
   index: readonly DriveEntry[],
+  opts: { elsewhere?: ElsewhereLookup } = {},
 ): BackupPlan {
   const byKey = new Map<string, DriveEntry>();
   for (const e of index) {
@@ -232,15 +242,17 @@ export function buildPlan(
 
   const fileStep = (key: string, name: string, parentKey: NodeKey, version: string, source: FileSource) => {
     const existing = byKey.get(key);
+    const other = existing ? undefined : opts.elsewhere?.(key);
     files.push({
       key,
       name: cleanName(name),
       parentKey,
       existing,
       version,
-      changed: !existing || existing.appProperties?.dashboardVersion !== version,
+      changed: other ? false : !existing || existing.appProperties?.dashboardVersion !== version,
       source,
       props: { dashboardApp: APP_VALUE, dashboardKey: key, dashboardVersion: version },
+      ...(other ? { heldElsewhere: { email: other.email, name: other.name, fileId: other.id, stale: Boolean(other.version && other.version !== version) } } : {}),
     });
   };
 
