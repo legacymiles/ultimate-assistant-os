@@ -1,5 +1,167 @@
 [
  {
+  "id": "b295e92:jarvis",
+  "date": "2026-12-30",
+  "slug": "jarvis",
+  "title": "Phonon voice, a Send you can reach by keyboard, and an interview sheet that traps focus",
+  "detail": "The chat now speaks through the local Phonon server (127.0.0.1:8123) instead of the browser's robot voice, and falls back visibly when it is not running.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "b295e92:chat-shell",
+  "date": "2026-12-30",
+  "slug": "chat-shell",
+  "title": "Phonon voice, a Send you can reach by keyboard, and an interview sheet that traps focus",
+  "detail": "The chat now speaks through the local Phonon server (127.0.0.1:8123) instead of the browser's robot voice, and falls back visibly when it is not running.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "b295e92:interview",
+  "date": "2026-12-30",
+  "slug": "interview",
+  "title": "Phonon voice, a Send you can reach by keyboard, and an interview sheet that traps focus",
+  "detail": "The chat now speaks through the local Phonon server (127.0.0.1:8123) instead of the browser's robot voice, and falls back visibly when it is not running.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "b295e92:voice",
+  "date": "2026-12-30",
+  "slug": "voice",
+  "title": "Phonon voice, a Send you can reach by keyboard, and an interview sheet that traps focus",
+  "detail": "The chat now speaks through the local Phonon server (127.0.0.1:8123) instead of the browser's robot voice, and falls back visibly when it is not running.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "b295e92:jarvis-brain",
+  "date": "2026-12-30",
+  "slug": "jarvis-brain",
+  "title": "Phonon voice, a Send you can reach by keyboard, and an interview sheet that traps focus",
+  "detail": "The chat now speaks through the local Phonon server (127.0.0.1:8123) instead of the browser's robot voice, and falls back visibly when it is not running.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "b295e92:realtime-agent",
+  "date": "2026-12-30",
+  "slug": "realtime-agent",
+  "title": "Phonon voice, a Send you can reach by keyboard, and an interview sheet that traps focus",
+  "detail": "The chat now speaks through the local Phonon server (127.0.0.1:8123) instead of the browser's robot voice, and falls back visibly when it is not running.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "b295e92:voice-settings",
+  "date": "2026-12-30",
+  "slug": "voice-settings",
+  "title": "Phonon voice, a Send you can reach by keyboard, and an interview sheet that traps focus",
+  "detail": "The chat now speaks through the local Phonon server (127.0.0.1:8123) instead of the browser's robot voice, and falls back visibly when it is not running.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "a245025:dtf-studio",
+  "date": "2026-12-30",
+  "slug": "dtf-studio",
+  "title": "Hoodie front box is 28 x 35 cm, up by the neck, still above the pocket",
+  "detail": "28 x 28 was too small. The box now starts 1 cm below the collar and ends 36 cm down, 2 cm above the kangaroo pocket seam (38.2 cm), so it is 7 cm taller.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "a245025:projects-timeline",
+  "date": "2026-12-30",
+  "slug": "projects-timeline",
+  "title": "Hoodie front box is 28 x 35 cm, up by the neck, still above the pocket",
+  "detail": "28 x 28 was too small. The box now starts 1 cm below the collar and ends 36 cm down, 2 cm above the kangaroo pocket seam (38.2 cm), so it is 7 cm taller.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "95a290c:dtf-studio",
+  "date": "2026-12-30",
+  "slug": "dtf-studio",
+  "title": "The hoodie's print box stops above its kangaroo pocket",
+  "detail": "Every other garment keeps the full 28 x 45 cm box. The hoodie's pocket starts 38.2 cm below the collar (measured on its own photo), so its front box is 28 x 28 cm, ending 2 cm above the seam, instead of running across it.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "95a290c:projects-timeline",
+  "date": "2026-12-30",
+  "slug": "projects-timeline",
+  "title": "The hoodie's print box stops above its kangaroo pocket",
+  "detail": "Every other garment keeps the full 28 x 45 cm box. The hoodie's pocket starts 38.2 cm below the collar (measured on its own photo), so its front box is 28 x 28 cm, ending 2 cm above the seam, instead of running across it.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "1987b41:projects-timeline",
+  "date": "2026-12-30",
+  "slug": "projects-timeline",
+  "title": "A runbook so any session or model can build a machine end to end",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "38adeea:dtf-studio",
+  "date": "2026-12-30",
+  "slug": "dtf-studio",
+  "title": "One fixed 28 × 45 cm print box on every shirt and hoodie, front and back",
+  "detail": "The blue print box changed size under a design: hoodies and sweatshirts started on a 25 × 16 cm front-chest box, the placement picker offered chest, left-chest and upper-back boxes, and the AI could switch between them. Now every garment but the canvas tote has one box per side, 28 × 45 cm (full fro",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "38adeea:projects-timeline",
+  "date": "2026-12-30",
+  "slug": "projects-timeline",
+  "title": "One fixed 28 × 45 cm print box on every shirt and hoodie, front and back",
+  "detail": "The blue print box changed size under a design: hoodies and sweatshirts started on a 25 × 16 cm front-chest box, the placement picker offered chest, left-chest and upper-back boxes, and the AI could switch between them. Now every garment but the canvas tote has one box per side, 28 × 45 cm (full fro",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "96981e3:dtf-studio",
+  "date": "2026-12-30",
+  "slug": "dtf-studio",
+  "title": "The AI tab keeps its chat after Put it on shirt, and Save style to Explore always saves",
+  "detail": "Found testing live on bighomieai.com: - Put it on shirt selected the new layer, the layer editor replaced the AI tab and the conversation was lost. The AI tab now stays mounted behind the editor. - The buttons were locked while the after-draw proof-read ran; it now runs in the background with its ow",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "96981e3:projects-timeline",
+  "date": "2026-12-30",
+  "slug": "projects-timeline",
+  "title": "The AI tab keeps its chat after Put it on shirt, and Save style to Explore always saves",
+  "detail": "Found testing live on bighomieai.com: - Put it on shirt selected the new layer, the layer editor replaced the AI tab and the conversation was lost. The AI tab now stays mounted behind the editor. - The buttons were locked while the after-draw proof-read ran; it now runs in the background with its ow",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "5d785c0:dtf-studio",
+  "date": "2026-12-30",
+  "slug": "dtf-studio",
+  "title": "Create moves into the Studio's AI tab, with Put it on shirt and Save style to Explore",
+  "detail": "- The Create page is gone; its chat, modes (AI Design, Portrait, Meme & Quote, Style) and tools live in the Studio's left AI tab. The old layout assistant is the fifth mode, Edit layout. Old /create links redirect with their mode, style or design. - Every result shows two big buttons: Put it on shir",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "5d785c0:projects-timeline",
+  "date": "2026-12-30",
+  "slug": "projects-timeline",
+  "title": "Create moves into the Studio's AI tab, with Put it on shirt and Save style to Explore",
+  "detail": "- The Create page is gone; its chat, modes (AI Design, Portrait, Meme & Quote, Style) and tools live in the Studio's left AI tab. The old layout assistant is the fifth mode, Edit layout. Old /create links redirect with their mode, style or design. - Every result shows two big buttons: Put it on shir",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "b295e929:jarvis",
   "date": "2026-12-30",
   "slug": "jarvis",
@@ -167,6 +329,510 @@
   "slug": "projects-timeline",
   "title": "A runbook so any session or model can build a machine end to end",
   "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "6fe6c86:dtf-studio",
+  "date": "2026-12-29",
+  "slug": "dtf-studio",
+  "title": "Create, Explore styles and My designs — the artist confirms every design before drawing",
+  "detail": "- Create page (/apps/dtf-studio/create): AI Design, Portrait (15 looks), Meme & Quote and Style modes in the shared chat composer. The shop artist shows a plan card (\"Like this?\") and nothing is drawn until Draw it. - T-shirt-first drawing on the owner's PC: flat key-colour background cut to real al",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "6fe6c86:images",
+  "date": "2026-12-29",
+  "slug": "images",
+  "title": "Create, Explore styles and My designs — the artist confirms every design before drawing",
+  "detail": "- Create page (/apps/dtf-studio/create): AI Design, Portrait (15 looks), Meme & Quote and Style modes in the shared chat composer. The shop artist shows a plan card (\"Like this?\") and nothing is drawn until Draw it. - T-shirt-first drawing on the owner's PC: flat key-colour background cut to real al",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "6fe6c86:projects-timeline",
+  "date": "2026-12-29",
+  "slug": "projects-timeline",
+  "title": "Create, Explore styles and My designs — the artist confirms every design before drawing",
+  "detail": "- Create page (/apps/dtf-studio/create): AI Design, Portrait (15 looks), Meme & Quote and Style modes in the shared chat composer. The shop artist shows a plan card (\"Like this?\") and nothing is drawn until Draw it. - T-shirt-first drawing on the owner's PC: flat key-colour background cut to real al",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "f22c5bc:magicui",
+  "date": "2026-12-29",
+  "slug": "magicui",
+  "title": "A red pulse while it watches your screen, and a pop-up chat you talk or type to",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "f22c5bc:jarvis",
+  "date": "2026-12-29",
+  "slug": "jarvis",
+  "title": "A red pulse while it watches your screen, and a pop-up chat you talk or type to",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "f22c5bc:voice",
+  "date": "2026-12-29",
+  "slug": "voice",
+  "title": "A red pulse while it watches your screen, and a pop-up chat you talk or type to",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "f22c5bc:projects-timeline",
+  "date": "2026-12-29",
+  "slug": "projects-timeline",
+  "title": "A red pulse while it watches your screen, and a pop-up chat you talk or type to",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "5b9830b:jarvis",
+  "date": "2026-12-29",
+  "slug": "jarvis",
+  "title": "Keep watching a shared screen until it is turned off, and three looks for the button",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "5b9830b:projects-timeline",
+  "date": "2026-12-29",
+  "slug": "projects-timeline",
+  "title": "Keep watching a shared screen until it is turned off, and three looks for the button",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "f5bf033:jarvis",
+  "date": "2026-12-29",
+  "slug": "jarvis",
+  "title": "Forget apps that no longer exist, so Recent never offers a dead button",
+  "detail": "Removing six apps left two of them sitting in the Deck's \"Recent\" strip, and that strip is worse than a stale label: it renders a real link only while the slug is still in the catalog, and otherwise falls back to go(id) — the Jarvis TAB switcher. A removed app's slug is not a tab, so pressing the bu",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ddb018a:iphone-notes",
+  "date": "2026-12-29",
+  "slug": "iphone-notes",
+  "title": "The failing-checks line names the button that shows them",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "4a934f3:iphone-notes",
+  "date": "2026-12-29",
+  "slug": "iphone-notes",
+  "title": "Builds wait for your Ship it on the note, and the PC puts them live",
+  "detail": "The brief asked the builder to commit and merge, which its sandbox cannot do, and the card vanished as soon as Build it was pressed. The builder now stops on READY, the PC checks it, and the note stays in Waiting with Look at it first and Ship it until the change is live.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "4a934f3:client-review",
+  "date": "2026-12-29",
+  "slug": "client-review",
+  "title": "Builds wait for your Ship it on the note, and the PC puts them live",
+  "detail": "The brief asked the builder to commit and merge, which its sandbox cannot do, and the card vanished as soon as Build it was pressed. The builder now stops on READY, the PC checks it, and the note stays in Waiting with Look at it first and Ship it until the change is live.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "4a934f3:projects-timeline",
+  "date": "2026-12-29",
+  "slug": "projects-timeline",
+  "title": "Builds wait for your Ship it on the note, and the PC puts them live",
+  "detail": "The brief asked the builder to commit and merge, which its sandbox cannot do, and the card vanished as soon as Build it was pressed. The builder now stops on READY, the PC checks it, and the note stays in Waiting with Look at it first and Ship it until the change is live.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "87c33d6:contradicting",
+  "date": "2026-12-29",
+  "slug": "contradicting",
+  "title": "Remove Tap Safe, 3D Studio Video Creator, Smart Shot Videos, Video Studio Arena, Contradicting and Onboarding",
+  "detail": "The owner asked for these six off App plugins and off the disk. Each one's components, lib, API routes, page, app record and design spec are deleted, along with the two PC helpers that only served them (tools/studio3d-builder, tools/video-studio-runner) and scripts/std-safe-check.mjs — 187 files, 1.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "87c33d6:jarvis",
+  "date": "2026-12-29",
+  "slug": "jarvis",
+  "title": "Remove Tap Safe, 3D Studio Video Creator, Smart Shot Videos, Video Studio Arena, Contradicting and Onboarding",
+  "detail": "The owner asked for these six off App plugins and off the disk. Each one's components, lib, API routes, page, app record and design spec are deleted, along with the two PC helpers that only served them (tools/studio3d-builder, tools/video-studio-runner) and scripts/std-safe-check.mjs — 187 files, 1.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "87c33d6:smart-shot",
+  "date": "2026-12-29",
+  "slug": "smart-shot",
+  "title": "Remove Tap Safe, 3D Studio Video Creator, Smart Shot Videos, Video Studio Arena, Contradicting and Onboarding",
+  "detail": "The owner asked for these six off App plugins and off the disk. Each one's components, lib, API routes, page, app record and design spec are deleted, along with the two PC helpers that only served them (tools/studio3d-builder, tools/video-studio-runner) and scripts/std-safe-check.mjs — 187 files, 1.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "87c33d6:std-safe",
+  "date": "2026-12-29",
+  "slug": "std-safe",
+  "title": "Remove Tap Safe, 3D Studio Video Creator, Smart Shot Videos, Video Studio Arena, Contradicting and Onboarding",
+  "detail": "The owner asked for these six off App plugins and off the disk. Each one's components, lib, API routes, page, app record and design spec are deleted, along with the two PC helpers that only served them (tools/studio3d-builder, tools/video-studio-runner) and scripts/std-safe-check.mjs — 187 files, 1.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "87c33d6:studio3d",
+  "date": "2026-12-29",
+  "slug": "studio3d",
+  "title": "Remove Tap Safe, 3D Studio Video Creator, Smart Shot Videos, Video Studio Arena, Contradicting and Onboarding",
+  "detail": "The owner asked for these six off App plugins and off the disk. Each one's components, lib, API routes, page, app record and design spec are deleted, along with the two PC helpers that only served them (tools/studio3d-builder, tools/video-studio-runner) and scripts/std-safe-check.mjs — 187 files, 1.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "87c33d6:video-studio",
+  "date": "2026-12-29",
+  "slug": "video-studio",
+  "title": "Remove Tap Safe, 3D Studio Video Creator, Smart Shot Videos, Video Studio Arena, Contradicting and Onboarding",
+  "detail": "The owner asked for these six off App plugins and off the disk. Each one's components, lib, API routes, page, app record and design spec are deleted, along with the two PC helpers that only served them (tools/studio3d-builder, tools/video-studio-runner) and scripts/std-safe-check.mjs — 187 files, 1.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "87c33d6:3d-studio",
+  "date": "2026-12-29",
+  "slug": "3d-studio",
+  "title": "Remove Tap Safe, 3D Studio Video Creator, Smart Shot Videos, Video Studio Arena, Contradicting and Onboarding",
+  "detail": "The owner asked for these six off App plugins and off the disk. Each one's components, lib, API routes, page, app record and design spec are deleted, along with the two PC helpers that only served them (tools/studio3d-builder, tools/video-studio-runner) and scripts/std-safe-check.mjs — 187 files, 1.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "87c33d6:onboarding",
+  "date": "2026-12-29",
+  "slug": "onboarding",
+  "title": "Remove Tap Safe, 3D Studio Video Creator, Smart Shot Videos, Video Studio Arena, Contradicting and Onboarding",
+  "detail": "The owner asked for these six off App plugins and off the disk. Each one's components, lib, API routes, page, app record and design spec are deleted, along with the two PC helpers that only served them (tools/studio3d-builder, tools/video-studio-runner) and scripts/std-safe-check.mjs — 187 files, 1.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "87c33d6:smart-shot-videos",
+  "date": "2026-12-29",
+  "slug": "smart-shot-videos",
+  "title": "Remove Tap Safe, 3D Studio Video Creator, Smart Shot Videos, Video Studio Arena, Contradicting and Onboarding",
+  "detail": "The owner asked for these six off App plugins and off the disk. Each one's components, lib, API routes, page, app record and design spec are deleted, along with the two PC helpers that only served them (tools/studio3d-builder, tools/video-studio-runner) and scripts/std-safe-check.mjs — 187 files, 1.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "87c33d6:video-studio-arena",
+  "date": "2026-12-29",
+  "slug": "video-studio-arena",
+  "title": "Remove Tap Safe, 3D Studio Video Creator, Smart Shot Videos, Video Studio Arena, Contradicting and Onboarding",
+  "detail": "The owner asked for these six off App plugins and off the disk. Each one's components, lib, API routes, page, app record and design spec are deleted, along with the two PC helpers that only served them (tools/studio3d-builder, tools/video-studio-runner) and scripts/std-safe-check.mjs — 187 files, 1.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "87c33d6:seedance-studio",
+  "date": "2026-12-29",
+  "slug": "seedance-studio",
+  "title": "Remove Tap Safe, 3D Studio Video Creator, Smart Shot Videos, Video Studio Arena, Contradicting and Onboarding",
+  "detail": "The owner asked for these six off App plugins and off the disk. Each one's components, lib, API routes, page, app record and design spec are deleted, along with the two PC helpers that only served them (tools/studio3d-builder, tools/video-studio-runner) and scripts/std-safe-check.mjs — 187 files, 1.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "87c33d6:stdsafe",
+  "date": "2026-12-29",
+  "slug": "stdsafe",
+  "title": "Remove Tap Safe, 3D Studio Video Creator, Smart Shot Videos, Video Studio Arena, Contradicting and Onboarding",
+  "detail": "The owner asked for these six off App plugins and off the disk. Each one's components, lib, API routes, page, app record and design spec are deleted, along with the two PC helpers that only served them (tools/studio3d-builder, tools/video-studio-runner) and scripts/std-safe-check.mjs — 187 files, 1.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "87c33d6:h3-experiments",
+  "date": "2026-12-29",
+  "slug": "h3-experiments",
+  "title": "Remove Tap Safe, 3D Studio Video Creator, Smart Shot Videos, Video Studio Arena, Contradicting and Onboarding",
+  "detail": "The owner asked for these six off App plugins and off the disk. Each one's components, lib, API routes, page, app record and design spec are deleted, along with the two PC helpers that only served them (tools/studio3d-builder, tools/video-studio-runner) and scripts/std-safe-check.mjs — 187 files, 1.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "87c33d6:jarvis-chat",
+  "date": "2026-12-29",
+  "slug": "jarvis-chat",
+  "title": "Remove Tap Safe, 3D Studio Video Creator, Smart Shot Videos, Video Studio Arena, Contradicting and Onboarding",
+  "detail": "The owner asked for these six off App plugins and off the disk. Each one's components, lib, API routes, page, app record and design spec are deleted, along with the two PC helpers that only served them (tools/studio3d-builder, tools/video-studio-runner) and scripts/std-safe-check.mjs — 187 files, 1.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "87c33d6:website-redesigner",
+  "date": "2026-12-29",
+  "slug": "website-redesigner",
+  "title": "Remove Tap Safe, 3D Studio Video Creator, Smart Shot Videos, Video Studio Arena, Contradicting and Onboarding",
+  "detail": "The owner asked for these six off App plugins and off the disk. Each one's components, lib, API routes, page, app record and design spec are deleted, along with the two PC helpers that only served them (tools/studio3d-builder, tools/video-studio-runner) and scripts/std-safe-check.mjs — 187 files, 1.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "87c33d6:projects-timeline",
+  "date": "2026-12-29",
+  "slug": "projects-timeline",
+  "title": "Remove Tap Safe, 3D Studio Video Creator, Smart Shot Videos, Video Studio Arena, Contradicting and Onboarding",
+  "detail": "The owner asked for these six off App plugins and off the disk. Each one's components, lib, API routes, page, app record and design spec are deleted, along with the two PC helpers that only served them (tools/studio3d-builder, tools/video-studio-runner) and scripts/std-safe-check.mjs — 187 files, 1.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "9af37c0:jarvis",
+  "date": "2026-12-29",
+  "slug": "jarvis",
+  "title": "Give it a card on App plugins",
+  "detail": "It was in the catalog from the first commit and still unreachable. The hub grid is gone - / sends you to Jarvis - so an app missing from PLUGIN_SLUGS has no door at all, and the only way in was typing the URL. The catalog is what an app IS; this list is where it is reached from.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "1b6f509:game-studio",
+  "date": "2026-12-29",
+  "slug": "game-studio",
+  "title": "Browse 4,697 PS4 and PS5 titles in the new Catalog tab",
+  "detail": "The catalog from MyLuxy/overdrive's catalog.js, made browsable and put in Game Studio beside Projects, Unreal builds and Unfinished games.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "1b6f509:jarvis",
+  "date": "2026-12-29",
+  "slug": "jarvis",
+  "title": "Browse 4,697 PS4 and PS5 titles in the new Catalog tab",
+  "detail": "The catalog from MyLuxy/overdrive's catalog.js, made browsable and put in Game Studio beside Projects, Unreal builds and Unfinished games.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "1b6f509:projects-timeline",
+  "date": "2026-12-29",
+  "slug": "projects-timeline",
+  "title": "Browse 4,697 PS4 and PS5 titles in the new Catalog tab",
+  "detail": "The catalog from MyLuxy/overdrive's catalog.js, made browsable and put in Game Studio beside Projects, Unreal builds and Unfinished games.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "b2f0e48:projects-timeline",
+  "date": "2026-12-29",
+  "slug": "projects-timeline",
+  "title": "Keep both app-record entries after the rebase, regenerate the records",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "b54d24b:jarvis-chat",
+  "date": "2026-12-29",
+  "slug": "jarvis-chat",
+  "title": "The Forms chat answers you and shows what it will write before saving",
+  "detail": "Say a detail in the Forms chat and it reads it back on a card in the conversation: what it understood, which profile it is going to, and why. Nothing is written until you tap Keep it.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "b54d24b:jarvis",
+  "date": "2026-12-29",
+  "slug": "jarvis",
+  "title": "The Forms chat answers you and shows what it will write before saving",
+  "detail": "Say a detail in the Forms chat and it reads it back on a card in the conversation: what it understood, which profile it is going to, and why. Nothing is written until you tap Keep it.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "f80cc49:website-studio",
+  "date": "2026-12-29",
+  "slug": "website-studio",
+  "title": "A finished build waits for Ship it, with a preview to look at first",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "f80cc49:projects-timeline",
+  "date": "2026-12-29",
+  "slug": "projects-timeline",
+  "title": "A finished build waits for Ship it, with a preview to look at first",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "36cf684:client-review",
+  "date": "2026-12-29",
+  "slug": "client-review",
+  "title": "Full builds and Undo are put live by the PC helper, so neither stops at the last step",
+  "detail": "Both asked the builder to commit and merge, which its sandbox cannot do. A full build now stops on READY, is checked, and waits for Ship it, in Website Studio and Client Review. Undo is plain git on the PC, no model: take the changes out, typecheck, publish.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "36cf684:website-studio",
+  "date": "2026-12-29",
+  "slug": "website-studio",
+  "title": "Full builds and Undo are put live by the PC helper, so neither stops at the last step",
+  "detail": "Both asked the builder to commit and merge, which its sandbox cannot do. A full build now stops on READY, is checked, and waits for Ship it, in Website Studio and Client Review. Undo is plain git on the PC, no model: take the changes out, typecheck, publish.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "36cf684:app-builder",
+  "date": "2026-12-29",
+  "slug": "app-builder",
+  "title": "Full builds and Undo are put live by the PC helper, so neither stops at the last step",
+  "detail": "Both asked the builder to commit and merge, which its sandbox cannot do. A full build now stops on READY, is checked, and waits for Ship it, in Website Studio and Client Review. Undo is plain git on the PC, no model: take the changes out, typecheck, publish.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "36cf684:projects-timeline",
+  "date": "2026-12-29",
+  "slug": "projects-timeline",
+  "title": "Full builds and Undo are put live by the PC helper, so neither stops at the last step",
+  "detail": "Both asked the builder to commit and merge, which its sandbox cannot do. A full build now stops on READY, is checked, and waits for Ship it, in Website Studio and Client Review. Undo is plain git on the PC, no model: take the changes out, typecheck, publish.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "d70d28d:jarvis",
+  "date": "2026-12-29",
+  "slug": "jarvis",
+  "title": "The app's own screen IS the chat popup now",
+  "detail": "The owner, after being shown three new directions they hadn't asked for: \"i just wanted the pop up from the chat and the app to look the same but if u want to redesign just make sure both are the same. try again i told u how i wanted it just improve it.\"",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "d70d28d:projects-timeline",
+  "date": "2026-12-29",
+  "slug": "projects-timeline",
+  "title": "The app's own screen IS the chat popup now",
+  "detail": "The owner, after being shown three new directions they hadn't asked for: \"i just wanted the pop up from the chat and the app to look the same but if u want to redesign just make sure both are the same. try again i told u how i wanted it just improve it.\"",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "a9292ae:client-review",
+  "date": "2026-12-29",
+  "slug": "client-review",
+  "title": "Ship it works on every builder, because the PC helper now puts the change live",
+  "detail": "The builder's sandbox cannot write .git, so asking it to commit and merge failed on every press. The button now calls the helper's publish step, shows each stage, and says why with a way on when it stops.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "a9292ae:website-studio",
+  "date": "2026-12-29",
+  "slug": "website-studio",
+  "title": "Ship it works on every builder, because the PC helper now puts the change live",
+  "detail": "The builder's sandbox cannot write .git, so asking it to commit and merge failed on every press. The button now calls the helper's publish step, shows each stage, and says why with a way on when it stops.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "a9292ae:app-builder",
+  "date": "2026-12-29",
+  "slug": "app-builder",
+  "title": "Ship it works on every builder, because the PC helper now puts the change live",
+  "detail": "The builder's sandbox cannot write .git, so asking it to commit and merge failed on every press. The button now calls the helper's publish step, shows each stage, and says why with a way on when it stops.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "a9292ae:projects-timeline",
+  "date": "2026-12-29",
+  "slug": "projects-timeline",
+  "title": "Ship it works on every builder, because the PC helper now puts the change live",
+  "detail": "The builder's sandbox cannot write .git, so asking it to commit and merge failed on every press. The button now calls the helper's publish step, shows each stage, and says why with a way on when it stops.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "01725e7:jarvis",
+  "date": "2026-12-29",
+  "slug": "jarvis",
+  "title": "The line-up — say it in any chat and the cast stands up",
+  "detail": "Say \"use Brandy my persona and this video, make a video of her as the lady dancing\" in the main chat, the Video Studio chat, Content Creator Studio or the app itself, and the casting sheet comes up over it with Brandy already in a chair. One pure rule reads the sentence (casting.ts → intent.ts), so ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "01725e7:personas-studio",
+  "date": "2026-12-29",
+  "slug": "personas-studio",
+  "title": "The line-up — say it in any chat and the cast stands up",
+  "detail": "Say \"use Brandy my persona and this video, make a video of her as the lady dancing\" in the main chat, the Video Studio chat, Content Creator Studio or the app itself, and the casting sheet comes up over it with Brandy already in a chair. One pure rule reads the sentence (casting.ts → intent.ts), so ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "01725e7:video-hub",
+  "date": "2026-12-29",
+  "slug": "video-hub",
+  "title": "The line-up — say it in any chat and the cast stands up",
+  "detail": "Say \"use Brandy my persona and this video, make a video of her as the lady dancing\" in the main chat, the Video Studio chat, Content Creator Studio or the app itself, and the casting sheet comes up over it with Brandy already in a chair. One pure rule reads the sentence (casting.ts → intent.ts), so ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "01725e7:jarvis-chat",
+  "date": "2026-12-29",
+  "slug": "jarvis-chat",
+  "title": "The line-up — say it in any chat and the cast stands up",
+  "detail": "Say \"use Brandy my persona and this video, make a video of her as the lady dancing\" in the main chat, the Video Studio chat, Content Creator Studio or the app itself, and the casting sheet comes up over it with Brandy already in a chair. One pure rule reads the sentence (casting.ts → intent.ts), so ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "01725e7:projects-timeline",
+  "date": "2026-12-29",
+  "slug": "projects-timeline",
+  "title": "The line-up — say it in any chat and the cast stands up",
+  "detail": "Say \"use Brandy my persona and this video, make a video of her as the lady dancing\" in the main chat, the Video Studio chat, Content Creator Studio or the app itself, and the casting sheet comes up over it with Brandy already in a chair. One pure rule reads the sentence (casting.ts → intent.ts), so ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "a9a53d7:jarvis",
+  "date": "2026-12-29",
+  "slug": "jarvis",
+  "title": "The free text model answers short calls again, and Claude Code can read the error log",
+  "detail": "INTELLECT-4 (free) refuses any call that switches its thinking off (400 \"Reasoning is mandatory\"). Every capped call carried that switch, so the free text rung was skipped. The provider now decides per model: one that must think gets its lightest effort and room to think in.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "a9a53d7:projects-timeline",
+  "date": "2026-12-29",
+  "slug": "projects-timeline",
+  "title": "The free text model answers short calls again, and Claude Code can read the error log",
+  "detail": "INTELLECT-4 (free) refuses any call that switches its thinking off (400 \"Reasoning is mandatory\"). Every capped call carried that switch, so the free text rung was skipped. The provider now decides per model: one that must think gets its lightest effort and room to think in.",
   "group": "supporting",
   "source": "git"
  },
