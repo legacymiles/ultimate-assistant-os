@@ -1,5 +1,14 @@
 [
  {
+  "id": "1987b41b:projects-timeline",
+  "date": "2026-12-30",
+  "slug": "projects-timeline",
+  "title": "A runbook so any session or model can build a machine end to end",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "38adeea8:dtf-studio",
   "date": "2026-12-30",
   "slug": "dtf-studio",
@@ -50,6 +59,15 @@
   "slug": "projects-timeline",
   "title": "Create moves into the Studio's AI tab, with Put it on shirt and Save style to Explore",
   "detail": "- The Create page is gone; its chat, modes (AI Design, Portrait, Meme & Quote, Style) and tools live in the Studio's left AI tab. The old layout assistant is the fifth mode, Edit layout. Old /create links redirect with their mode, style or design. - Every result shows two big buttons: Put it on shir",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "b93df273:projects-timeline",
+  "date": "2026-12-30",
+  "slug": "projects-timeline",
+  "title": "A runbook so any session or model can build a machine end to end",
+  "detail": "",
   "group": "supporting",
   "source": "git"
  },
@@ -135,6 +153,15 @@
   "source": "git"
  },
  {
+  "id": "f5bf0337:jarvis",
+  "date": "2026-12-29",
+  "slug": "jarvis",
+  "title": "Forget apps that no longer exist, so Recent never offers a dead button",
+  "detail": "Removing six apps left two of them sitting in the Deck's \"Recent\" strip, and that strip is worse than a stale label: it renders a real link only while the slug is still in the catalog, and otherwise falls back to go(id) — the Jarvis TAB switcher. A removed app's slug is not a tab, so pressing the bu",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "ddb018ad:iphone-notes",
   "date": "2026-12-29",
   "slug": "iphone-notes",
@@ -167,15 +194,6 @@
   "slug": "projects-timeline",
   "title": "Builds wait for your Ship it on the note, and the PC puts them live",
   "detail": "The brief asked the builder to commit and merge, which its sandbox cannot do, and the card vanished as soon as Build it was pressed. The builder now stops on READY, the PC checks it, and the note stays in Waiting with Look at it first and Ship it until the change is live.",
-  "group": "supporting",
-  "source": "git"
- },
- {
-  "id": "f5bf0337:jarvis",
-  "date": "2026-12-29",
-  "slug": "jarvis",
-  "title": "Forget apps that no longer exist, so Recent never offers a dead button",
-  "detail": "Removing six apps left two of them sitting in the Deck's \"Recent\" strip, and that strip is worse than a stale label: it renders a real link only while the slug is still in the catalog, and otherwise falls back to go(id) — the Jarvis TAB switcher. A removed app's slug is not a tab, so pressing the bu",
   "group": "supporting",
   "source": "git"
  },
@@ -675,51 +693,6 @@
   "source": "git"
  },
  {
-  "id": "f7868f4b:jarvis",
-  "date": "2026-12-29",
-  "slug": "jarvis",
-  "title": "The line-up — say it in any chat and the cast stands up",
-  "detail": "Say \"use Brandy my persona and this video, make a video of her as the lady dancing\" in the main chat, the Video Studio chat, Content Creator Studio or the app itself, and the casting sheet comes up over it with Brandy already in a chair. One pure rule reads the sentence (casting.ts → intent.ts), so ",
-  "group": "supporting",
-  "source": "git"
- },
- {
-  "id": "f7868f4b:personas-studio",
-  "date": "2026-12-29",
-  "slug": "personas-studio",
-  "title": "The line-up — say it in any chat and the cast stands up",
-  "detail": "Say \"use Brandy my persona and this video, make a video of her as the lady dancing\" in the main chat, the Video Studio chat, Content Creator Studio or the app itself, and the casting sheet comes up over it with Brandy already in a chair. One pure rule reads the sentence (casting.ts → intent.ts), so ",
-  "group": "supporting",
-  "source": "git"
- },
- {
-  "id": "f7868f4b:video-hub",
-  "date": "2026-12-29",
-  "slug": "video-hub",
-  "title": "The line-up — say it in any chat and the cast stands up",
-  "detail": "Say \"use Brandy my persona and this video, make a video of her as the lady dancing\" in the main chat, the Video Studio chat, Content Creator Studio or the app itself, and the casting sheet comes up over it with Brandy already in a chair. One pure rule reads the sentence (casting.ts → intent.ts), so ",
-  "group": "supporting",
-  "source": "git"
- },
- {
-  "id": "f7868f4b:jarvis-chat",
-  "date": "2026-12-29",
-  "slug": "jarvis-chat",
-  "title": "The line-up — say it in any chat and the cast stands up",
-  "detail": "Say \"use Brandy my persona and this video, make a video of her as the lady dancing\" in the main chat, the Video Studio chat, Content Creator Studio or the app itself, and the casting sheet comes up over it with Brandy already in a chair. One pure rule reads the sentence (casting.ts → intent.ts), so ",
-  "group": "supporting",
-  "source": "git"
- },
- {
-  "id": "f7868f4b:projects-timeline",
-  "date": "2026-12-29",
-  "slug": "projects-timeline",
-  "title": "The line-up — say it in any chat and the cast stands up",
-  "detail": "Say \"use Brandy my persona and this video, make a video of her as the lady dancing\" in the main chat, the Video Studio chat, Content Creator Studio or the app itself, and the casting sheet comes up over it with Brandy already in a chair. One pure rule reads the sentence (casting.ts → intent.ts), so ",
-  "group": "supporting",
-  "source": "git"
- },
- {
   "id": "cdd03fea:jarvis",
   "date": "2026-12-28",
   "slug": "jarvis",
@@ -1013,15 +986,6 @@
   "slug": "projects-timeline",
   "title": "Put it back exactly as it was; the rename reader moves into Forms",
   "detail": "The owner asked for the Forms chat and I changed the Profiles app instead. src/components/profiles and src/lib/profiles are now byte-identical to before that work, and the reader the Forms chat needs lives in the Forms folder.",
-  "group": "supporting",
-  "source": "git"
- },
- {
-  "id": "d8e46d7c:money-deals",
-  "date": "2026-12-28",
-  "slug": "money-deals",
-  "title": "Deal Scout's zip scan keeps only real deal sources and asks them one site at a time when the search comes back thin",
-  "detail": "On the live site the search engine ignored grouped site: filters and answered 44105 with zip-code maps and city guides. Rows from sites not on the source list are now dropped, and a thin first pass is followed by single-site queries to the national and state sources first.",
   "group": "supporting",
   "source": "git"
  },
