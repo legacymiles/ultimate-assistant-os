@@ -29,6 +29,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatedCircularProgressBar } from "@/components/magicui/animated-circular-progress-bar";
+import { ChatComposer } from "@/components/chat-shell/ChatComposer";
 import { Icon } from "../icons";
 import { judgeAll } from "@/lib/capture/verdict";
 import { knownContext, knownOwnerName, liveNames, liveState, writeFacts } from "@/lib/capture/live";
@@ -524,36 +525,16 @@ export function InterviewPopup({ onClose, start }: Props) {
             </ul>
           )}
 
-          <div className="iv-compose">
-            <textarea
-              ref={inputRef}
-              className="iv-input"
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
-                  e.preventDefault();
-                  send(draft);
-                }
-              }}
-              placeholder="Answer in your own words — or say skip"
-              rows={2}
-              aria-label="Your answer"
-            />
-            {/* Not `disabled`: a disabled button leaves the tab order, so the
-                screen's primary action could not be reached by keyboard at
-                all. It stays focusable, says it is unavailable, and a press
-                with nothing typed puts the cursor where the words go. */}
-            <button
-              type="button"
-              className="iv-send"
-              data-primary={proposals.length ? undefined : true}
-              aria-disabled={thinking || !draft.trim() ? true : undefined}
-              onClick={() => (draft.trim() && !thinking ? send(draft) : inputRef.current?.focus())}
-            >
-              Send
-            </button>
-          </div>
+          <ChatComposer
+            value={draft}
+            onChange={setDraft}
+            onSend={() => send(draft)}
+            busy={thinking}
+            textareaRef={inputRef}
+            placeholder="Answer in your own words, or say skip"
+            label="Your answer"
+            sendIsPrimary={!proposals.length}
+          />
 
           <div className="iv-outs">
             <button type="button" className="iv-ghost" onClick={() => send("skip")} disabled={thinking}>

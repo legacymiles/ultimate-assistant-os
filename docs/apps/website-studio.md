@@ -2,7 +2,7 @@
 
 Route: `/apps/website-studio` · Category: Websites · Live
 
-Record reviewed: 2026-12-29 — full builds and Undo are put live by the PC helper too, never by the builder.
+Record reviewed: 2026-12-30 — full builds and Undo are put live by the PC helper too, never by the builder.
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -15,6 +15,7 @@ One place for every website: describe what you want and it is built, paste an ad
 
 ## Features
 
+- **One chat look, First Light (Dec 30 2026)** — the owner: *"lock in First Light and build it in every app"*. The start screen, the draft chat and the site chat all use the shared box: photo slot, Talk, router and Send. Enter sends. Software Factory and Commercial are labelled buttons in it, and Commercial 2x appears once Commercial is on.
 **Where you find it.** A panel on Jarvis's **Studio tab**, next to Image, Audio, Music Video,
 Personas, Money Agent, Game and Trading Studio — not a card on App plugins. App Builder and Client
 Review came off that page in the same edit (owner's call, 14 Nov 2026) and are reached through this

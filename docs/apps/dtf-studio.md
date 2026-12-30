@@ -15,6 +15,8 @@ A customer-facing apparel studio wired to the shop's real Lancelot M1630 Pro DTF
 
 ## Features
 
+- **One chat look, First Light (Dec 30 2026)** — the owner: *"lock in First Light and build it in every app"*. The Create chat uses the shared box with the router in it and a labelled Style button.
+
 **Legacy Miles Shop — `legacymileshop.com` (owner, 2026-12-30)**
 - The owner's own shop domain shows this app, renamed: every wordmark, tab title, link preview and the tab icon say **Legacy Miles Shop** (`brandFor(host)` in `src/lib/shop/site.ts`, handed to the pages by the DTF layouts through `components/dtf/brand.tsx`). On bighomieai.com it is still DTF Studio.
 - ONE code base, not a copy: the same Worker answers both domains (`wrangler.jsonc` `routes`), so every change to DTF Studio reaches the shop by itself.

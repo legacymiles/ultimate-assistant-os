@@ -62,6 +62,14 @@ describe("aiFetch", () => {
     expect(calls).toEqual([{ url: OR, auth: "Bearer or-key" }]);
   });
 
+  it("lets the router choose when the caller names no model, and never sends an empty id", async () => {
+    const { aiFetch } = await fresh();
+    await aiFetch({ body: JSON.stringify({ model: undefined, messages: [{ role: "user", content: "save this supplier" }], max_tokens: 900 }) });
+    const sent = vi.mocked(fetch).mock.calls.map(([, init]) => JSON.parse(String(init?.body)).model);
+    expect(sent.length).toBeGreaterThan(0);
+    expect(sent.every((m) => typeof m === "string" && m.length > 0)).toBe(true);
+  });
+
   it("follows the owner's choice", async () => {
     doc = { choice: "vercel-gateway" };
     const { aiFetch } = await fresh();

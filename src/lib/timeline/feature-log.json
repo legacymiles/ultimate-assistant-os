@@ -27,6 +27,33 @@
   "source": "git"
  },
  {
+  "id": "01eb838:site-media",
+  "date": "2026-12-30",
+  "slug": "site-media",
+  "title": "Purpose first, real research, and a media queue for live sites",
+  "detail": "- The design brief now asks what the site is for, in the owner's exact words, names the look-alike it is not, and refuses prop worlds on work tools. - One command photographs real sites of the same kind before the first idea. - GSAP, Motion, Three.js, Spline, Rive, four design levels and the owner's",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "01eb838:design-intelligence",
+  "date": "2026-12-30",
+  "slug": "design-intelligence",
+  "title": "Purpose first, real research, and a media queue for live sites",
+  "detail": "- The design brief now asks what the site is for, in the owner's exact words, names the look-alike it is not, and refuses prop worlds on work tools. - One command photographs real sites of the same kind before the first idea. - GSAP, Motion, Three.js, Spline, Rive, four design levels and the owner's",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "01eb838:projects-timeline",
+  "date": "2026-12-30",
+  "slug": "projects-timeline",
+  "title": "Purpose first, real research, and a media queue for live sites",
+  "detail": "- The design brief now asks what the site is for, in the owner's exact words, names the look-alike it is not, and refuses prop worlds on work tools. - One command photographs real sites of the same kind before the first idea. - GSAP, Motion, Three.js, Spline, Rive, four design levels and the owner's",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "ec170a8:dtf-studio",
   "date": "2026-12-30",
   "slug": "dtf-studio",
@@ -275,6 +302,267 @@
   "slug": "projects-timeline",
   "title": "Create moves into the Studio's AI tab, with Put it on shirt and Save style to Explore",
   "detail": "- The Create page is gone; its chat, modes (AI Design, Portrait, Meme & Quote, Style) and tools live in the Studio's left AI tab. The old layout assistant is the fifth mode, Edit layout. Old /create links redirect with their mode, style or design. - Every result shows two big buttons: Put it on shir",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ef16a38f:financial-bible",
+  "date": "2026-12-30",
+  "slug": "financial-bible",
+  "title": "One look, First Light, in every app; Vendor Sourcing's chat saves, searches and undoes",
+  "detail": "Every chat mounts the shared composer or pane from chat-shell. A blank model name now goes to the router instead of failing as \"No AI is set up\".",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ef16a38f:jarvis-brain",
+  "date": "2026-12-30",
+  "slug": "jarvis-brain",
+  "title": "One look, First Light, in every app; Vendor Sourcing's chat saves, searches and undoes",
+  "detail": "Every chat mounts the shared composer or pane from chat-shell. A blank model name now goes to the router instead of failing as \"No AI is set up\".",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ef16a38f:jarvis",
+  "date": "2026-12-30",
+  "slug": "jarvis",
+  "title": "One look, First Light, in every app; Vendor Sourcing's chat saves, searches and undoes",
+  "detail": "Every chat mounts the shared composer or pane from chat-shell. A blank model name now goes to the router instead of failing as \"No AI is set up\".",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ef16a38f:projects-timeline",
+  "date": "2026-12-30",
+  "slug": "projects-timeline",
+  "title": "One look, First Light, in every app; Vendor Sourcing's chat saves, searches and undoes",
+  "detail": "Every chat mounts the shared composer or pane from chat-shell. A blank model name now goes to the router instead of failing as \"No AI is set up\".",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ef16a38f:vendor-sourcing",
+  "date": "2026-12-30",
+  "slug": "vendor-sourcing",
+  "title": "One look, First Light, in every app; Vendor Sourcing's chat saves, searches and undoes",
+  "detail": "Every chat mounts the shared composer or pane from chat-shell. A blank model name now goes to the router instead of failing as \"No AI is set up\".",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ef16a38f:app-builder",
+  "date": "2026-12-30",
+  "slug": "app-builder",
+  "title": "One look, First Light, in every app; Vendor Sourcing's chat saves, searches and undoes",
+  "detail": "Every chat mounts the shared composer or pane from chat-shell. A blank model name now goes to the router instead of failing as \"No AI is set up\".",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ef16a38f:chat-shell",
+  "date": "2026-12-30",
+  "slug": "chat-shell",
+  "title": "One look, First Light, in every app; Vendor Sourcing's chat saves, searches and undoes",
+  "detail": "Every chat mounts the shared composer or pane from chat-shell. A blank model name now goes to the router instead of failing as \"No AI is set up\".",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ef16a38f:client-review",
+  "date": "2026-12-30",
+  "slug": "client-review",
+  "title": "One look, First Light, in every app; Vendor Sourcing's chat saves, searches and undoes",
+  "detail": "Every chat mounts the shared composer or pane from chat-shell. A blank model name now goes to the router instead of failing as \"No AI is set up\".",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ef16a38f:dtf-studio",
+  "date": "2026-12-30",
+  "slug": "dtf-studio",
+  "title": "One look, First Light, in every app; Vendor Sourcing's chat saves, searches and undoes",
+  "detail": "Every chat mounts the shared composer or pane from chat-shell. A blank model name now goes to the router instead of failing as \"No AI is set up\".",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ef16a38f:game-creator",
+  "date": "2026-12-30",
+  "slug": "game-creator",
+  "title": "One look, First Light, in every app; Vendor Sourcing's chat saves, searches and undoes",
+  "detail": "Every chat mounts the shared composer or pane from chat-shell. A blank model name now goes to the router instead of failing as \"No AI is set up\".",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ef16a38f:game-studio",
+  "date": "2026-12-30",
+  "slug": "game-studio",
+  "title": "One look, First Light, in every app; Vendor Sourcing's chat saves, searches and undoes",
+  "detail": "Every chat mounts the shared composer or pane from chat-shell. A blank model name now goes to the router instead of failing as \"No AI is set up\".",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ef16a38f:image-studio",
+  "date": "2026-12-30",
+  "slug": "image-studio",
+  "title": "One look, First Light, in every app; Vendor Sourcing's chat saves, searches and undoes",
+  "detail": "Every chat mounts the shared composer or pane from chat-shell. A blank model name now goes to the router instead of failing as \"No AI is set up\".",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ef16a38f:interview",
+  "date": "2026-12-30",
+  "slug": "interview",
+  "title": "One look, First Light, in every app; Vendor Sourcing's chat saves, searches and undoes",
+  "detail": "Every chat mounts the shared composer or pane from chat-shell. A blank model name now goes to the router instead of failing as \"No AI is set up\".",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ef16a38f:iphone-notes",
+  "date": "2026-12-30",
+  "slug": "iphone-notes",
+  "title": "One look, First Light, in every app; Vendor Sourcing's chat saves, searches and undoes",
+  "detail": "Every chat mounts the shared composer or pane from chat-shell. A blank model name now goes to the router instead of failing as \"No AI is set up\".",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ef16a38f:jarvis-chat",
+  "date": "2026-12-30",
+  "slug": "jarvis-chat",
+  "title": "One look, First Light, in every app; Vendor Sourcing's chat saves, searches and undoes",
+  "detail": "Every chat mounts the shared composer or pane from chat-shell. A blank model name now goes to the router instead of failing as \"No AI is set up\".",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ef16a38f:motion-lab",
+  "date": "2026-12-30",
+  "slug": "motion-lab",
+  "title": "One look, First Light, in every app; Vendor Sourcing's chat saves, searches and undoes",
+  "detail": "Every chat mounts the shared composer or pane from chat-shell. A blank model name now goes to the router instead of failing as \"No AI is set up\".",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ef16a38f:music-local",
+  "date": "2026-12-30",
+  "slug": "music-local",
+  "title": "One look, First Light, in every app; Vendor Sourcing's chat saves, searches and undoes",
+  "detail": "Every chat mounts the shared composer or pane from chat-shell. A blank model name now goes to the router instead of failing as \"No AI is set up\".",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ef16a38f:profiles",
+  "date": "2026-12-30",
+  "slug": "profiles",
+  "title": "One look, First Light, in every app; Vendor Sourcing's chat saves, searches and undoes",
+  "detail": "Every chat mounts the shared composer or pane from chat-shell. A blank model name now goes to the router instead of failing as \"No AI is set up\".",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ef16a38f:queue247",
+  "date": "2026-12-30",
+  "slug": "queue247",
+  "title": "One look, First Light, in every app; Vendor Sourcing's chat saves, searches and undoes",
+  "detail": "Every chat mounts the shared composer or pane from chat-shell. A blank model name now goes to the router instead of failing as \"No AI is set up\".",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ef16a38f:dashboard",
+  "date": "2026-12-30",
+  "slug": "dashboard",
+  "title": "One look, First Light, in every app; Vendor Sourcing's chat saves, searches and undoes",
+  "detail": "Every chat mounts the shared composer or pane from chat-shell. A blank model name now goes to the router instead of failing as \"No AI is set up\".",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ef16a38f:seedance-studio",
+  "date": "2026-12-30",
+  "slug": "seedance-studio",
+  "title": "One look, First Light, in every app; Vendor Sourcing's chat saves, searches and undoes",
+  "detail": "Every chat mounts the shared composer or pane from chat-shell. A blank model name now goes to the router instead of failing as \"No AI is set up\".",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ef16a38f:personas-studio",
+  "date": "2026-12-30",
+  "slug": "personas-studio",
+  "title": "One look, First Light, in every app; Vendor Sourcing's chat saves, searches and undoes",
+  "detail": "Every chat mounts the shared composer or pane from chat-shell. A blank model name now goes to the router instead of failing as \"No AI is set up\".",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ef16a38f:soundprint",
+  "date": "2026-12-30",
+  "slug": "soundprint",
+  "title": "One look, First Light, in every app; Vendor Sourcing's chat saves, searches and undoes",
+  "detail": "Every chat mounts the shared composer or pane from chat-shell. A blank model name now goes to the router instead of failing as \"No AI is set up\".",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ef16a38f:3d-assets",
+  "date": "2026-12-30",
+  "slug": "3d-assets",
+  "title": "One look, First Light, in every app; Vendor Sourcing's chat saves, searches and undoes",
+  "detail": "Every chat mounts the shared composer or pane from chat-shell. A blank model name now goes to the router instead of failing as \"No AI is set up\".",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ef16a38f:timeline-lab",
+  "date": "2026-12-30",
+  "slug": "timeline-lab",
+  "title": "One look, First Light, in every app; Vendor Sourcing's chat saves, searches and undoes",
+  "detail": "Every chat mounts the shared composer or pane from chat-shell. A blank model name now goes to the router instead of failing as \"No AI is set up\".",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ef16a38f:video-director",
+  "date": "2026-12-30",
+  "slug": "video-director",
+  "title": "One look, First Light, in every app; Vendor Sourcing's chat saves, searches and undoes",
+  "detail": "Every chat mounts the shared composer or pane from chat-shell. A blank model name now goes to the router instead of failing as \"No AI is set up\".",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ef16a38f:video-hub",
+  "date": "2026-12-30",
+  "slug": "video-hub",
+  "title": "One look, First Light, in every app; Vendor Sourcing's chat saves, searches and undoes",
+  "detail": "Every chat mounts the shared composer or pane from chat-shell. A blank model name now goes to the router instead of failing as \"No AI is set up\".",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ef16a38f:website-studio",
+  "date": "2026-12-30",
+  "slug": "website-studio",
+  "title": "One look, First Light, in every app; Vendor Sourcing's chat saves, searches and undoes",
+  "detail": "Every chat mounts the shared composer or pane from chat-shell. A blank model name now goes to the router instead of failing as \"No AI is set up\".",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ef16a38f:websites",
+  "date": "2026-12-30",
+  "slug": "websites",
+  "title": "One look, First Light, in every app; Vendor Sourcing's chat saves, searches and undoes",
+  "detail": "Every chat mounts the shared composer or pane from chat-shell. A blank model name now goes to the router instead of failing as \"No AI is set up\".",
   "group": "supporting",
   "source": "git"
  },

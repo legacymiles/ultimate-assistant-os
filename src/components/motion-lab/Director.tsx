@@ -18,8 +18,8 @@
 import { useEffect, useRef, useState } from "react";
 
 import { AnimatedShinyText } from "@/components/magicui/animated-shiny-text";
-import { MicButton } from "@/components/jarvis/MicButton";
-import { useDictation } from "@/lib/new-jarvis/useDictation";
+import { ChatComposer } from "@/components/chat-shell/ChatComposer";
+import { useChatModel } from "@/lib/new-jarvis/useChatModel";
 import { STARTERS } from "@/lib/motion-lab/direct";
 import type { DirectorTurn, SavedPrompt } from "@/lib/motion-lab/types";
 
@@ -34,9 +34,9 @@ interface Props {
 }
 
 export function Director({ turns, prompts, busy, brain, ready, onSend, onSavePrompt }: Props) {
+  const { model, setModel } = useChatModel();
   const [text, setText] = useState("");
   const log = useRef<HTMLDivElement>(null);
-  const dictation = useDictation(() => text, setText);
 
   useEffect(() => {
     const el = log.current;
@@ -103,27 +103,19 @@ export function Director({ turns, prompts, busy, brain, ready, onSend, onSavePro
       </div>
 
       <div className="ml-chat__form">
-        <textarea
-          className="ml-chat__box"
+        <ChatComposer
           value={text}
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
-              e.preventDefault();
-              send();
-            }
-          }}
-          placeholder={ready ? "A gold ball bouncing down an enormous staircase in a futuristic city…" : "Add a song first, then tell me what to build."}
-          aria-label="What should change"
+          onChange={setText}
+          onSend={send}
+          busy={busy}
           disabled={!ready}
+          // Nothing to say it into until there is a song.
+          mic={ready}
+          placeholder={ready ? "A gold ball bouncing down an enormous staircase in a futuristic city…" : "Add a song first, then tell me what to build."}
+          label="What should change"
+          model={{ value: model, onChange: setModel }}
+          sendLabel={ready ? "Make the change" : "Add a song first"}
         />
-        <div className="ml-transport" style={{ padding: 0 }}>
-          <button type="button" className="ml-btn ml-btn--primary ml-btn--big" onClick={send} disabled={busy || !ready || !text.trim()}>
-            {busy ? "Working…" : ready ? "Make the change" : "Add a song first"}
-          </button>
-          {dictation.supported ? <MicButton dictation={dictation} /> : null}
-        </div>
-        {dictation.error ? <p className="ml-check__found">{dictation.error}</p> : null}
 
         {ready && turns.length < 3 ? (
           <div className="ml-starters">

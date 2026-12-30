@@ -6,6 +6,7 @@
 // open, so a running task's log and steps move by themselves.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ChatComposer } from "@/components/chat-shell/ChatComposer";
 import { Icon } from "../icons";
 import type { OwnerAction } from "@/lib/queue247/engine";
 import { STATUS_LABEL } from "@/lib/queue247/engine";
@@ -760,24 +761,14 @@ function Talk({ task, q, initial, onSent, onOpen }: { task: Task; q: UseQueue247
       <p className="text-[12px] leading-relaxed text-[var(--q-muted)]">Talk to Jarvis about this task — change its direction, ask what it found, or give it guidance for its next step. Nothing is recreated.</p>
       {initial === null ? <Skeleton /> : <MessageList messages={messages} tasks={q.data?.tasks ?? []} onOpen={onOpen} thinking={thinking} />}
       <Notice text={err} onDismiss={() => setErr(null)} />
-      <div className="q-cmd" data-armed={text.trim() ? "true" : undefined}>
-        <textarea
-          rows={1}
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          placeholder={`Tell Jarvis about “${task.title.slice(0, 40)}”…`}
-          aria-label="Message about this task"
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey) {
-              e.preventDefault();
-              void send();
-            }
-          }}
-        />
-        <button type="button" className="q-btn q-btn-primary h-8" disabled={!text.trim() || thinking} onClick={send}>
-          <Icon.Send width={12} height={12} aria-hidden /> Send
-        </button>
-      </div>
+      <ChatComposer
+        value={text}
+        onChange={setText}
+        onSend={() => void send()}
+        busy={thinking}
+        placeholder={`Tell Jarvis about “${task.title.slice(0, 40)}”…`}
+        label="Message about this task"
+      />
     </div>
   );
 }

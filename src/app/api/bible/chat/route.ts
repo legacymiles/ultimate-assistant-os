@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { DEFAULT_MODEL, aiFetch, aiKey } from "@/lib/ai/provider";
 import { cleanOps } from "@/lib/bible/clean";
 import { CHAT_SYSTEM } from "@/lib/bible/prompts";
+import { isModelId } from "@/lib/new-jarvis/chatModels";
 import type { HomeBase, Message, Plan } from "@/lib/bible/types";
 
 export const runtime = "nodejs";
@@ -47,10 +48,10 @@ function planForModel(plan: Plan) {
 }
 
 // POST /api/bible/chat
-// Body: { message, plan, history?: Message[], homeBase?: HomeBase | null }
+// Body: { message, plan, history?: Message[], homeBase?: HomeBase | null, model? }
 // Returns { reply, ops, why } — ops may legitimately be empty.
 export async function POST(req: Request) {
-  let body: { message?: string; plan?: Plan; history?: Message[]; homeBase?: HomeBase | null };
+  let body: { message?: string; plan?: Plan; history?: Message[]; homeBase?: HomeBase | null; model?: string };
   try {
     body = await req.json();
   } catch {
@@ -72,7 +73,7 @@ export async function POST(req: Request) {
   }
 
   const currency = body.homeBase?.currency || "USD";
-  const model = process.env.AI_MODEL || DEFAULT_MODEL;
+  const model = isModelId(body.model) ? body.model : process.env.AI_MODEL || DEFAULT_MODEL;
 
   // The last few turns only. A long argument about materials does not need to
   // be re-read in full to answer "and in oak?", and the plan itself carries the

@@ -19,13 +19,9 @@
 .vh .dk-tok small { font-size: 11px; opacity: 0.85; }
 .vh .dk-tok button { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; color: inherit; opacity: 0.75; }
 .vh .dk-tok button:hover { opacity: 1; background: rgb(255 255 255 / 0.1); }
-.vh .dk-text { display: block; width: 100%; min-height: 104px; max-height: 42vh; resize: none; border: 0; outline: none; background: transparent; padding: 12px 6px 6px; font-size: 18px; line-height: 1.5; letter-spacing: -0.01em; color: var(--ink); }
-.vh .dk-text:focus-visible { outline: none; }
-.vh .dk-text::placeholder { color: #7f8a9d; }
-.vh .dk-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 6px; }
-.vh .dk-start { margin-left: auto; padding: 10px 24px; min-height: 42px; font-size: 13.5px; border-radius: 13px; }
-.vh .dk-for { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; color: var(--mut); }
-.vh .dk-for select { border: 1px solid var(--line); border-radius: 9px; padding: 5px 8px; min-height: 30px; max-width: 170px; font-size: 12px; color: var(--ink); background: rgb(12 18 30 / 0.8); }
+.vh .dk-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.vh .dk-for { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; color: var(--mut); }
+.vh .dk-for select { border: 1px solid var(--line); border-radius: 12px; padding: 5px 12px; min-height: 44px; max-width: 200px; font-size: 15px; color: var(--ink); background: rgb(12 18 30 / 0.8); }
 .vh .dk-for option { background: #0b1220; }
 .vh .dk-warn { display: grid; gap: 3px; margin: 10px 4px 0; padding: 0; list-style: none; font-size: 12.5px; color: #f5dfa8; }
 .vh .dk-warn li.is-block { color: #ffc2cb; }
@@ -34,8 +30,9 @@
 .vh .dk-rec button:hover { background: rgb(71 232 255 / 0.1); }
 .vh .dk-drop { pointer-events: none; position: absolute; inset: 6px; z-index: 30; display: grid; place-items: center; border: 1px dashed rgb(71 232 255 / 0.6); border-radius: 18px; background: rgb(4 8 16 / 0.86); font-size: 14px; }
 .vh .dk-cam { margin: 4px 0 8px; animation: vh-fade 200ms ease-out; }
-/* The mic and the output chips come from the chat's own toolbar; in the deck they match its buttons. */
-.vh .dk-foot > :is(button, div, span) button:not(.vh-btn), .vh .dk-foot > button:not(.vh-btn) { min-height: 30px; border-radius: 9px; border-color: rgb(255 255 255 / 0.13); padding-inline: 10px; font-size: 12px; color: #d5dbe7; background: rgb(16 23 38 / 0.72); }
+/* Shape, length and keywords: the settings row under the message box. */
+.vh .dk-foot .vh-btn { min-height: 44px; padding-inline: 16px; font-size: 15px; }
+.vh .dk-foot > :is(button, div, span) button:not(.vh-btn), .vh .dk-foot > button:not(.vh-btn) { min-height: 44px; border-radius: 12px; border-color: rgb(255 255 255 / 0.13); padding-inline: 14px; font-size: 15px; color: #d5dbe7; background: rgb(16 23 38 / 0.72); }
 
 /* ---- the wall ----------------------------------------------------------- */
 .vh .wl-cats { position: sticky; top: 0; z-index: 10; margin: 0 -34px 16px; padding: 10px 34px; background: rgb(4 7 13 / 0.86); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line2); }
@@ -119,9 +116,7 @@
   .vh .wl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .vh .dk-panel { padding: 12px; border-radius: 18px; }
   .vh .dk-picks { gap: 8px; }
-  .vh .dk-text { font-size: 16.5px; min-height: 92px; }
-  .vh .dk-start { width: 100%; margin-left: 0; min-height: 48px; }
-  .vh .dk-for select, .vh .dk-rec button, .vh .dk-tok, .vh .dk-foot button { min-height: 40px !important; }
+  .vh .dk-rec button, .vh .dk-tok { min-height: 40px !important; }
   .vh .dk-tok button { width: 32px; height: 32px; }
   .vh .hm-idea, .vh .hm-idea.is-lead { flex-basis: 78vw; }
   .vh .hm-reel { scroll-snap-type: x mandatory; }

@@ -5,6 +5,7 @@
 // opens its own intake sheet.
 
 import { useMemo, useRef, useState } from "react";
+import { ChatComposer } from "@/components/chat-shell/ChatComposer";
 import { ArrowRight, ArrowUpRight, Cpu, FlaskConical, MessageSquareText, Plus, ScanSearch, Wand2 } from "lucide-react";
 import { BorderBeam } from "../magicui/border-beam";
 import { closestWorkflow } from "@/lib/video-director/director";
@@ -64,43 +65,28 @@ export function Home({
             <span className="vd-grad-text"> today?</span>
           </h1>
           <p className="vd-lede">Describe the video. A director made for that kind of film plans it with you, casts it, storyboards it and renders every shot.</p>
-          <div className="vd-composer" data-component="@magicui/border-beam" data-standout>
-            <BorderBeam size={140} duration={9} colorFrom="#FFCBEF" colorTo="#FB23C2" />
-            <label htmlFor="vd-idea" className="sr-only">
-              Describe your video
-            </label>
-            <textarea
-              id="vd-idea"
+          <div className="vd-idea" data-component="@magicui/border-beam" data-standout>
+            <ChatComposer
               value={text}
-              onChange={(e) => setText(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey && text.trim()) {
-                  e.preventDefault();
-                  direct();
-                }
-              }}
+              onChange={setText}
+              onSend={direct}
               placeholder="A micro drama about a barista who keeps finding cryptic notes in coffee cups…"
+              label="Describe your video"
+              sendLabel="Direct it"
+              overlay={<BorderBeam size={140} duration={9} colorFrom="#FFCBEF" colorTo="#FB23C2" />}
+              controls={
+                <>
+                  <button type="button" className="jv-btn" onClick={() => gridRef.current?.scrollIntoView({ behavior: "smooth" })}>
+                    {guess ? `Workflow: ${guess.name}` : "Choose a workflow"}
+                  </button>
+                  {forced && (
+                    <button type="button" className="jv-btn" onClick={() => setForced(null)}>
+                      Let the words choose
+                    </button>
+                  )}
+                </>
+              }
             />
-            <div className="vd-composer-bar">
-              {guess ? (
-                <button type="button" className="vd-chip" aria-pressed onClick={() => gridRef.current?.scrollIntoView({ behavior: "smooth" })} title="Change the workflow">
-                  <img src={guess.image} alt="" />
-                  Workflow: {guess.name}
-                </button>
-              ) : (
-                <button type="button" className="vd-chip" onClick={() => gridRef.current?.scrollIntoView({ behavior: "smooth" })}>
-                  Choose a workflow
-                </button>
-              )}
-              {forced && (
-                <button type="button" className="vd-chip" onClick={() => setForced(null)}>
-                  Let the words choose
-                </button>
-              )}
-              <button type="button" className="vd-cta" data-primary disabled={!text.trim()} onClick={direct}>
-                Direct it <ArrowRight size={18} aria-hidden />
-              </button>
-            </div>
           </div>
           <div className="vd-pills">
             {SUGGEST.map((s) => (

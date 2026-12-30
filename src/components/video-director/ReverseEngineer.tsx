@@ -8,11 +8,13 @@
 // from the source, and it is saved beside the starters with v1 in Skill Lab.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, Check, Copy, Cpu, FileVideo, FlaskConical, Link2, Loader2, MessageSquareText, Plus, Save, ScanSearch, Send, Sparkles, Trash2, Upload, Wand2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, Copy, Cpu, FileVideo, FlaskConical, Link2, Loader2, MessageSquareText, Plus, Save, ScanSearch, Sparkles, Trash2, Upload, Wand2, X } from "lucide-react";
 import { AnimatedBeam } from "../magicui/animated-beam";
 import { BorderBeam } from "../magicui/border-beam";
 import { MultiStepLoader, type LoadingState } from "../aceternity/multi-step-loader";
-import { askBrain, cloudBrain, FREE_BRAIN_MODEL, planBrain, type WireMessage } from "@/lib/jarvis-brain";
+import { ChatComposer } from "@/components/chat-shell/ChatComposer";
+import { isLocal } from "@/lib/new-jarvis/chatModels";
+import { askBrain, cloudBrain, FREE_BRAIN_MODEL, localBrain, planBrain, type WireMessage } from "@/lib/jarvis-brain";
 import { useWake } from "@/lib/jarvis-chat/useWake";
 import { useChatModel } from "@/lib/new-jarvis/useChatModel";
 import { ModelPicker } from "../new-jarvis/ModelPicker";
@@ -322,9 +324,12 @@ export function ReverseEngineer({ onSaved, onOpenBrief, onTest }: { onSaved: () 
         model: model || FREE_BRAIN_MODEL,
         prefer: model ? undefined : "plan",
         planReachable: wake.plan,
+        localReachable: isLocal(model),
+        local: localBrain({ system, messages: history, maxTokens: 9000 }),
         onNote: setNote,
         plan: planBrain({ system, messages: history, raw: true, timeoutMs: 240_000, maxTokens: 9000 }),
-        cloud: cloudBrain({ body: { system, raw: true, maxTokens: 9000 }, messages: history, timeoutMs: 180_000 }),
+        // When the pick can't answer, its backup is the free model, never the paid default.
+        cloud: cloudBrain({ body: { system, raw: true, maxTokens: 9000, model: FREE_BRAIN_MODEL }, messages: history, timeoutMs: 180_000 }),
       });
       const reply = parseReReply(String(answer.text ?? ""));
       const body = [reply.say, ...reply.questions.map((q) => `• ${q}`)].filter(Boolean).join("\n\n") || "(The agent answered with nothing to say.)";
@@ -621,26 +626,20 @@ export function ReverseEngineer({ onSaved, onOpenBrief, onTest }: { onSaved: () 
                 </button>
               ))}
             </div>
-            <form
-              className="vd-chat-box"
-              onSubmit={(e) => {
-                e.preventDefault();
-                void say(text);
-              }}
-            >
-              <label htmlFor="vd-re-chat" className="sr-only">Message the reverse engineer</label>
-              <textarea id="vd-re-chat" rows={1} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && (e.preventDefault(), void say(text))} placeholder="What do you want to make with this?" />
-              <button type="submit" className="vd-cta" data-primary disabled={thinking || !text.trim()}>
-                {thinking ? <Loader2 size={18} className="vd-spin" aria-hidden /> : <Send size={18} aria-hidden />} Send
-              </button>
-            </form>
+            <div className="vd-chat-box">
+              <ChatComposer
+                value={text}
+                onChange={setText}
+                onSend={() => void say(text)}
+                busy={thinking}
+                placeholder="What do you want to make with this?"
+                label="Message the reverse engineer"
+                model={{ value: model, onChange: setModel }}
+              />
+            </div>
             <p className="vd-status" style={{ margin: "0 18px 14px" }}>
               <Cpu size={15} aria-hidden /> Jarvis chat harness · {model ? "your pick, with free models as backup" : wake.plan ? "your Claude plan (PC), free model as backup" : "a free model (your PC's Claude isn't reachable)"}
             </p>
-            <div className="vd-re-brain" style={{ margin: "0 18px 16px" }}>
-              <span className="vd-field-label" style={{ margin: 0 }}>Model</span>
-              <ModelPicker value={model} onChange={setModel} up />
-            </div>
           </section>
 
           <section className="vd-re-tear" aria-label="What the agent saw">

@@ -3,6 +3,7 @@ import { aiEndpoint, aiFetch, describeFailure, DEFAULT_MODEL } from "@/lib/ai/pr
 import { coerceImprovement, type Improvement } from "@/lib/self-improving/types";
 import { MAX_DEEPEN_IDEAS } from "@/lib/self-improving/chat";
 import { browserUid } from "@/lib/new-jarvis/server/requestsAuth";
+import { isModelId } from "@/lib/new-jarvis/chatModels";
 import { reportServer } from "@/lib/site-errors/store";
 
 // ---------------------------------------------------------------------------
@@ -72,6 +73,8 @@ interface Body {
   mode?: unknown;
   said?: unknown;
   digest?: unknown;
+  /** The chat's router pick; anything that is not a cloud model means the default. */
+  model?: unknown;
 }
 
 export async function POST(req: Request) {
@@ -113,7 +116,7 @@ export async function POST(req: Request) {
     const res = await aiFetch({
       method: "POST",
       body: JSON.stringify({
-        model: DEFAULT_MODEL,
+        model: isModelId(body.model) ? body.model : DEFAULT_MODEL,
         temperature: 0.3,
         max_tokens: 2_400,
         response_format: { type: "json_object" },

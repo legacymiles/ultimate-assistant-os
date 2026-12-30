@@ -67,8 +67,6 @@
   --vs-display: var(--font-vs-display), Georgia, "Times New Roman", serif;
   --vs-text: var(--font-vs-text), system-ui, -apple-system, "Segoe UI", sans-serif;
 
-  --vs-dock: 132px;
-
   color: var(--vs-ink);
   font-family: var(--vs-text);
   font-size: 17px;
@@ -76,8 +74,8 @@
   min-height: 100dvh;
   position: relative;
   isolation: isolate;
-  /* The dock is fixed, so the page owes it room. */
-  padding-bottom: calc(var(--vs-dock) + 24px);
+  /* Room for the Ask Jarvis button. */
+  padding-bottom: 96px;
   /* A SOLID colour under the gradients, not just the gradients.
      The hub's own body is near-black, and a `background:` shorthand leaves
      background-color transparent - so anything reading computed styles up the
@@ -182,6 +180,8 @@
 /* --- Shell ---------------------------------------------------------------- */
 
 .vs-wrap {
+  /* The chat takes a column of the window, so the desk lays itself out by its own width. */
+  container: vsdesk / inline-size;
   max-width: 1480px;
   margin: 0 auto;
   padding: 0 clamp(20px, 4vw, 56px);
@@ -1081,188 +1081,46 @@
   color: var(--vs-ink);
 }
 
-/* --- The docked harness ---------------------------------------------------- */
-/* Persistent, never a floating bubble: it is the bottom edge of the desk. */
+/* --- Where the chat stands -------------------------------------------------- */
+/* Its look is chat-shell/first-light.css, the same in every app. This page only
+   gives it a place: a column beside the desk, or a sheet over it. */
 
-.vs-dock {
+.vs-chat-side {
   position: fixed;
-  inset: auto 0 0 0;
   z-index: 50;
-  border-top: 1px solid var(--vs-rule);
-  background: linear-gradient(180deg, rgba(252, 251, 248, 0.88) 0%, rgba(252, 251, 248, 0.98) 40%);
-  backdrop-filter: blur(18px) saturate(140%);
-  box-shadow: 0 -20px 40px -32px rgba(27, 36, 52, 0.6);
+  right: 20px;
+  bottom: 20px;
 }
 
-.vs-dock-inner {
-  max-width: 1480px;
-  margin: 0 auto;
-  padding: 12px clamp(20px, 4vw, 56px) max(12px, env(safe-area-inset-bottom));
-  display: grid;
-  gap: 10px;
+.vs-chat-pane {
+  width: min(440px, calc(100vw - 40px));
+  height: calc(100dvh - 40px);
 }
 
-/* ---------------------------------------------------------------------------
-   The clerk wears THIS desk, not Jarvis's night chrome.
- 
-   JarvisChatPane is the one harness and is never forked - so it is re-skinned
-   where it stands. Its Tailwind classes resolve to the @theme tokens below, so
-   setting them on the dock dresses the whole pane - header, steps, bubbles,
-   lane chips, composer - in bleached linen and cobalt without touching a line
-   of the shared component.
-   --------------------------------------------------------------------------- */
-.vs-dock {
-  --color-canvas: #faf7f0;
-  --color-panel: #fbf9f4;
-  --color-panel-2: #f3eee3;
-  --color-elevated: #ebe4d6;
-  --color-line: rgba(27, 36, 52, 0.17);
-  --color-line-soft: rgba(27, 36, 52, 0.1);
-  --color-ink: #1b2434;
-  --color-ink-muted: #4e5a70;
-  --color-ink-faint: #525e74;
-  --color-brand: #2f5bea;
-  --color-brand-2: #1e3fb0;
-  --color-brand-press: #17308a;
-  --jcp-accent: #2f5bea;
+@media (min-width: 1100px) {
+  .vs[data-chat="open"] {
+    padding-right: 470px;
+  }
 }
 
-/* Three literal colours in the shared pane that assume a dark ground: a black
-   wash behind steps, a white wash behind the owner's own bubble, and amber for
-   an error. On linen they would read as nothing, nothing and a highlighter. */
-.vs-dock .bg-black\/20,
-.vs-dock .bg-black\/30 {
-  background: rgba(27, 36, 52, 0.045);
-}
-
-.vs-dock .bg-white\/\[0\.06\] {
-  background: rgba(47, 91, 234, 0.09);
-}
-
-.vs-dock .text-amber-300\/90 {
-  color: var(--vs-warn);
-}
-
-/* Nothing on this desk reads below 15px - the house floor, and it applies to
-   the borrowed pane too. Its own scale drops to 13.5-14px in three places (the
-   brain label, the model name, the lane chips), which is below the floor on a
-   page of money figures. Raised here rather than forked there. */
-/* A thumb's width between the pane's lane chips, which ship 6px apart. */
-.vs-dock ul.flex-wrap {
-  gap: 10px;
-}
-
-.vs-dock [class*="text-[13"],
-.vs-dock [class*="text-[14px]"],
-.vs-dock [class*="text-[14.5px]"] {
-  font-size: 15px;
-}
-
-
-/* The desk is the page; the clerk is its bottom edge. Open it is capped so the
-   index above stays readable, and the pane scrolls inside that cap rather than
-   growing the dock off the top of the screen. */
-.vs-dock-body {
-  /* A quarter of the screen, never a third. Measured by an outside critic on a
-     900px viewport: the dock was 370px, 41% of every frame, and the hero's own
-     two buttons were never visible at the same time as the hero. The clerk is
-     the way IN to the desk; it is not the desk. */
-  max-height: min(23vh, 232px);
-  overflow: hidden auto;
-  overscroll-behavior: contain;
-}
-
-.vs-dock[data-open="false"] .vs-dock-body {
-  display: none;
-}
-
-/* The phone's dock is shut in the FIRST PAINT, not a moment later.
-   Deciding it in an effect meant the server sent an open dock and the browser
-   closed it after hydration - a measured mobile CLS of 0.127, two and a half
-   times the bar, and the page visibly jumping under the reader's thumb. CSS
-   knows the width before any JavaScript runs, so it decides, and the class
-   lifts the moment React has taken over. */
 @media (max-width: 760px) {
-  .vs-dock:not([data-hydrated]) .vs-dock-body {
+  .vs-chat-side:has(.vs-chat-pane) {
+    inset: auto 0 0 0;
+  }
+
+  .vs-chat-pane {
+    width: 100%;
+    height: 88dvh;
+  }
+
+  .vs:not([data-hydrated]) .vs-chat-side {
     display: none;
   }
 }
 
-.vs-dock-toggle {
-  min-height: 44px;
-  padding: 0 18px;
-  border: 1px solid var(--vs-rule);
-  border-radius: 999px;
-  background: var(--vs-paper);
-  color: var(--vs-ink-2);
-  font: inherit;
-  font-size: 15px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: border-color 0.18s ease, color 0.18s ease, background 0.18s ease;
-}
-
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .vs-dock-toggle:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 10px 22px -16px var(--vs-shadow-deep);
-  }
-}
-
-.vs-dock-toggle:hover {
-  border-color: var(--vs-accent);
-  color: var(--vs-accent-deep);
-  background: var(--vs-accent-wash);
-}
-
-.vs-dock-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.vs-dock-title {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 17px;
-  font-weight: 650;
-}
-
-.vs-dock-title em {
-  font-family: var(--vs-display);
-  font-style: normal;
-  font-size: 21px;
-}
-
-.vs-pulse {
-  width: 9px;
-  height: 9px;
-  border-radius: 999px;
-  background: var(--vs-accent);
-  box-shadow: 0 0 0 0 var(--vs-accent-edge);
-  animation: vs-pulse 2.4s ease-out infinite;
-}
-
-@keyframes vs-pulse {
-  70% {
-    box-shadow: 0 0 0 10px rgba(47, 91, 234, 0);
-  }
-  100% {
-    box-shadow: 0 0 0 0 rgba(47, 91, 234, 0);
-  }
-}
-
-.vs-chat .jcp-shell,
-.vs-chat {
-  --jcp-accent: var(--vs-accent);
-}
-
 /* --- Phone ----------------------------------------------------------------- */
 
-@media (max-width: 1180px) {
+@container vsdesk (max-width: 1080px) {
   .vs-index-head {
     display: none;
   }
@@ -1312,20 +1170,6 @@
 }
 
 @media (max-width: 760px) {
-  /* The pane prints its own "Sourcing clerk" heading, and the dock's own bar
-     says it one line above. On 375px the duplicate squeezed the real title to
-     "S..." and the brain line to "no ...". One of them is enough. */
-  .vs-dock .vs-chat h2,
-  .vs-dock .vs-chat [class*="text-2xl"],
-  .vs-dock .vs-chat [class*="text-xl"] {
-    display: none;
-  }
-
-  /* Even opened by hand, the clerk never takes more than a third of a phone. */
-  .vs-dock-body {
-    max-height: min(28vh, 260px);
-  }
-
   /* The three lanes, same reason as the rail: 1px between them on a phone. */
   .vs-lanes {
     display: grid;
@@ -1341,19 +1185,6 @@
   .vs-lane {
     border-radius: 12px;
     box-shadow: 0 0 0 1px var(--vs-rule);
-  }
-
-  /* The borrowed composer's three buttons sit 6-8px apart; on a phone that is
-     Send next to the microphone, which is the worst pair to confuse. */
-  .vs-dock .chat-composer button {
-    margin-left: 2px;
-  }
-
-  /* A 21px underlined link is not a tap target. */
-  .vs-dock button.underline {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
   }
 
   /* Cards with air between them, not a stack of touching hairline cells: on a
@@ -1372,36 +1203,7 @@
     box-shadow: 0 0 0 1px var(--vs-rule);
   }
 
-  /* The dock's one line, on a phone. The tagline wrapped the title onto two
-     lines, which pushed the toggle left and under Jarvis's floating orb - so
-     the way to reopen the clerk sat behind something else. The title keeps its
-     line; the tagline is a laptop luxury. */
-  .vs-dock-head {
-    flex-wrap: nowrap;
-    gap: 10px;
-  }
-
-  .vs-dock-title {
-    min-width: 0;
-    white-space: nowrap;
-  }
-
-  .vs-dock-title > span:last-child {
-    display: none;
-  }
-
-  .vs-dock-toggle {
-    flex: 0 0 auto;
-    padding: 0 14px;
-  }
-
-  /* Clear of the floating orb, which sits bottom-left over every page. */
-  .vs-dock-inner {
-    padding-left: 76px;
-  }
-
   .vs {
-    --vs-dock: 148px;
     font-size: 17px;
   }
 
@@ -1456,14 +1258,13 @@
 .vs select,
 .vs textarea,
 .vs [tabindex] {
-  scroll-margin-bottom: calc(var(--vs-dock, 96px) + 24px);
+  scroll-margin-bottom: 96px;
   scroll-margin-top: 24px;
 }
 
 /* The way out of an error is a button, at a button's size.
    "Check again" was 88x21 with no hover at all, and it was the only escape
    from a blocking error - at every width, not only on a phone. */
-.vs-dock button.underline,
 .vs button.underline {
   display: inline-flex;
   align-items: center;

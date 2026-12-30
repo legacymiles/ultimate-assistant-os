@@ -122,7 +122,6 @@
   font-size: 0.95rem;
   color: var(--sh-ink-2, #9aa3b5);
 }
-.gp-new textarea,
 .gp-new select,
 .gp-regen input {
   width: 100%;
@@ -133,7 +132,6 @@
   font: inherit;
   padding: 12px 14px;
 }
-.gp-new textarea:focus-visible,
 .gp-regen input:focus-visible,
 .gp-new select:focus-visible {
   outline: 2px solid var(--gp-accent);
@@ -141,40 +139,7 @@
 }
 .gp-new-row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
   gap: 8px;
-}
-.gp-attach {
-  display: grid;
-  place-items: center;
-  border: 1px dashed var(--gp-line);
-  border-radius: 12px;
-  padding: 10px;
-  cursor: pointer;
-  font-size: 0.95rem;
-}
-.gp-attach input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-}
-.gp-attach:focus-within {
-  outline: 2px solid var(--gp-accent);
-}
-.gp-go {
-  min-height: 52px;
-  border-radius: 14px;
-  border: 0;
-  background: var(--gp-accent);
-  color: #111;
-  font-size: 1.05rem;
-  font-weight: 800;
-  cursor: pointer;
-}
-.gp-go:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
 }
 
 .gp-main {
@@ -348,8 +313,7 @@
 }
 .gp-rail-btn:focus-visible,
 .gp-pill:focus-visible,
-.gp-row:focus-visible,
-.gp-go:focus-visible {
+.gp-row:focus-visible {
   outline: 2px solid var(--gp-accent);
   outline-offset: 2px;
 }

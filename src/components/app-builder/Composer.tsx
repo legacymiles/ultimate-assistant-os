@@ -1,14 +1,23 @@
 "use client";
 
-// The chat bar: type a request, and attach screen recordings and pictures —
-// by the paperclip, by dropping them on it, or by pasting. Videos are read
-// right here (frames + narration) before anything is sent.
+// App Builder's side of the one message box (chat-shell/ChatComposer): videos
+// are read right here (frames + narration) before anything is sent. The box
+// itself, its photo slot, Talk and Send belong to the shared composer.
 
 import { MAX_PROMPT_CHARS } from "@/lib/new-jarvis/promptLimit";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { ChatComposer } from "@/components/chat-shell/ChatComposer";
 import { ACCEPT, MAX_ITEMS, prepare, type PreparedMedia } from "@/lib/app-builder/media";
 import { SlashSkills, withSkill } from "../new-jarvis/SlashSkills";
 import { ChatVoiceButton } from "../voice/ChatVoiceButton";
+import { useHubVoice } from "../voice/VoiceProvider";
+
+const isMedia = (f: File) => f.type.startsWith("video/") || f.type.startsWith("image/");
+
+/** What was read out of a recording, in words. */
+function read(m: PreparedMedia): string {
+  return `${m.name}: ${m.duration ? `${Math.round(m.duration)}s, ` : ""}${m.frames.length} frames${m.sound ? " and its sound" : ""}`;
+}
 
 interface Props {
   busy: boolean;
@@ -28,8 +37,12 @@ export function Composer({ busy, onSend, placeholder, hero, sendLabel, autoFocus
   const [media, setMedia] = useState<PreparedMedia[]>([]);
   const [reading, setReading] = useState(0);
   const [problem, setProblem] = useState("");
-  const [over, setOver] = useState(false);
-  const fileInput = useRef<HTMLInputElement>(null);
+  const box = useRef<HTMLTextAreaElement>(null);
+  const hub = useHubVoice();
+
+  useEffect(() => {
+    if (autoFocus) box.current?.focus();
+  }, [autoFocus]);
 
   if (textRef) {
     textRef.current = (t: string) => {
@@ -39,7 +52,7 @@ export function Composer({ busy, onSend, placeholder, hero, sendLabel, autoFocus
   }
 
   const add = (files: File[]) => {
-    const usable = files.filter((f) => f.type.startsWith("video/") || f.type.startsWith("image/"));
+    const usable = files.filter(isMedia);
     if (usable.length < files.length) setProblem("Only videos and pictures can be attached.");
     const room = MAX_ITEMS - media.length - reading;
     if (usable.length > room) setProblem(`Up to ${MAX_ITEMS} attachments at once — the rest were left out.`);
@@ -62,125 +75,64 @@ export function Composer({ busy, onSend, placeholder, hero, sendLabel, autoFocus
     onTyping?.(0);
   };
 
+  const clips = media.filter((m) => m.kind === "video");
+
   return (
-    <form
-      className={`ab-composer${hero ? " is-hero" : ""}${over ? " is-over" : ""}`}
-      onSubmit={(e) => {
-        e.preventDefault();
-        send();
-      }}
-      onDragOver={(e) => {
-        if ([...e.dataTransfer.types].includes("Files")) {
-          e.preventDefault();
-          setOver(true);
-        }
-      }}
-      onDragLeave={() => setOver(false)}
-      onDrop={(e) => {
-        e.preventDefault();
-        setOver(false);
-        add([...e.dataTransfer.files]);
+    <div
+      className="ab-say"
+      // The shared box keeps only the files it can take; the ones it leaves
+      // out are named here rather than vanishing.
+      onDropCapture={(e) => {
+        if ([...e.dataTransfer.files].some((f) => !isMedia(f))) setProblem("Only videos and pictures can be attached.");
       }}
     >
-      {(media.length > 0 || reading > 0) && (
-        <ul className="ab-attach" aria-label="Attachments">
-          {media.map((m) => (
-            <li key={m.id} className={`ab-att ab-att-${m.kind}`}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={m.thumb} alt="" />
-              <span className="ab-att-meta">
-                {m.kind === "video" ? `▶ ${m.duration ? `${Math.round(m.duration)}s` : "clip"} · ${m.frames.length} frames${m.sound ? " · sound" : ""}` : "picture"}
-              </span>
-              <button type="button" aria-label={`Remove ${m.name}`} onClick={() => setMedia((l) => l.filter((x) => x.id !== m.id))}>
-                ✕
-              </button>
-            </li>
-          ))}
-          {Array.from({ length: reading }, (_, i) => (
-            <li key={`r${i}`} className="ab-att is-reading" aria-label="Reading a video">
-              <span className="ab-pulse" aria-hidden />
-              <span className="ab-att-meta">watching…</span>
-            </li>
-          ))}
-        </ul>
-      )}
-      <div className="ab-composer-row">
-        <button
-          type="button"
-          className="ab-clip"
-          aria-label="Attach videos or pictures"
-          title="Attach a screen recording or pictures of an app or workflow"
-          onClick={() => fileInput.current?.click()}
-        >
-          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden>
-            <path
-              d="M21 11.5l-8.6 8.6a5.5 5.5 0 01-7.8-7.8l8.6-8.6a3.7 3.7 0 015.2 5.2l-8.6 8.6a1.8 1.8 0 01-2.6-2.6l7.9-7.9"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.7"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </button>
-        <input
-          ref={fileInput}
-          type="file"
-          accept={ACCEPT}
-          multiple
-          hidden
-          onChange={(e) => {
-            add([...(e.target.files ?? [])]);
-            e.target.value = "";
-          }}
-        />
-        <div className="relative min-w-0 flex-1">
-          <SlashSkills text={text} onPick={(skill) => setText(withSkill(text, skill))} />
-          <textarea
-          aria-label={placeholder}
-          placeholder={placeholder}
-          value={text}
-          rows={hero ? 3 : 2}
-          maxLength={MAX_PROMPT_CHARS}
-          autoFocus={autoFocus}
-          onChange={(e) => {
-            setText(e.target.value);
-            onTyping?.(e.target.value.length);
-          }}
-          onPaste={(e) => {
-            const files = [...e.clipboardData.files];
-            if (files.length) {
-              e.preventDefault();
-              add(files);
-            }
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && (hero ? e.metaKey || e.ctrlKey : !e.shiftKey)) {
-              e.preventDefault();
-              send();
-            }
-          }}
-        />
-        </div>
-        {/* The one voice button: Jarvis's avatar, talking to the App Builder agent. */}
-        <ChatVoiceButton size="sm" busy={busy} />
-        {hero ? (
-          <button className="ab-primary" disabled={!canSend}>
-            {busy ? (media.length ? "Watching…" : "Waking the agent…") : sendLabel ?? "Start building"}
-            <span aria-hidden>→</span>
-          </button>
-        ) : (
-          <button className="ab-send" disabled={!canSend} aria-label="Send">
-            ↑
-          </button>
-        )}
-      </div>
+      <ChatComposer
+        value={text}
+        onChange={(t) => {
+          setText(t);
+          onTyping?.(t.length);
+        }}
+        onSend={send}
+        canSend={canSend}
+        busy={busy}
+        textareaRef={box}
+        minHeight={hero ? 96 : 0}
+        maxLength={MAX_PROMPT_CHARS}
+        placeholder={placeholder}
+        label={placeholder}
+        accept={ACCEPT}
+        attachLabel="Attach a screen recording or pictures of an app or workflow"
+        attachments={media.map((m) => ({ src: m.thumb, name: m.name }))}
+        // Past the real ceiling `add` says so in words, so the slot stays.
+        maxAttachments={99}
+        onAttach={add}
+        onRemoveAttachment={(n) => setMedia((l) => l.filter((_, i) => i !== n))}
+        onPaste={(e) => {
+          const files = [...e.clipboardData.files];
+          if (files.length) {
+            e.preventDefault();
+            add(files);
+          }
+        }}
+        above={<SlashSkills text={text} onPick={(skill) => setText(withSkill(text, skill))} />}
+        // The hub's voice talks to this agent and reads the answer back. With
+        // no hub around it (a framed App Builder), the box's own mic types.
+        mic={!hub?.allowed}
+        trailing={<ChatVoiceButton size="sm" busy={busy} />}
+        sendLabel={hero ? (busy ? (media.length ? "Watching…" : "Waking the agent…") : sendLabel ?? "Start building") : sendLabel}
+        footnote={
+          reading > 0
+            ? `Watching ${reading === 1 ? "your attachment" : `${reading} attachments`}…`
+            : clips.length
+              ? clips.map(read).join(" · ")
+              : undefined
+        }
+      />
       {problem && (
-        <p className="ab-composer-note" role="status">
+        <p className="ab-say-note" role="status">
           {problem}
         </p>
       )}
-      {over && <div className="ab-drop">Drop recordings or pictures — the agent will take them apart</div>}
-    </form>
+    </div>
   );
 }

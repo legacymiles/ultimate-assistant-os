@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { ChatComposer } from "@/components/chat-shell/ChatComposer";
 import { Icon } from "../icons";
 import { Markdown } from "../Markdown";
 import { localDay, mergePosts, platformOfUrl, uid } from "@/lib/social-personas/logic";
@@ -246,7 +247,12 @@ export function BrainstormTab(props: TabProps & { seed: string; clearSeed: () =>
     setBusy(true);
     const r = await api.chat(withUser);
     setBusy(false);
-    if (!r.ok) return flash(r.error, true);
+    if (!r.ok) {
+      // The words go back in the box, so trying again is one press.
+      mutate(persona.id, (p) => ({ ...p, chat: p.chat.filter((m, i) => !(i === p.chat.length - 1 && m.role === "user" && m.content === content)) }));
+      setText((now) => now || content);
+      return flash(r.error, true);
+    }
     mutate(persona.id, (p) => ({ ...p, chat: [...p.chat, { role: "assistant" as const, content: r.data.reply, at: new Date().toISOString() }].slice(-100) }));
   };
 
@@ -282,28 +288,22 @@ export function BrainstormTab(props: TabProps & { seed: string; clearSeed: () =>
         {busy && <div className="text-xs text-ink-faint">Thinking…</div>}
         <div ref={end} />
       </div>
-      <div className="sticky bottom-0 flex gap-2 border-t border-line bg-canvas pt-3">
-        {persona.chat.length > 0 && (
-          <Btn title="Clear conversation" onClick={() => mutate(persona.id, (p) => ({ ...p, chat: [] }))}>
-            <Icon.Trash width={13} height={13} />
-          </Btn>
-        )}
-        <textarea
-          rows={2}
-          className={inputCls + " resize-none"}
+      <div className="sticky bottom-0 bg-canvas pt-3">
+        <ChatComposer
           value={text}
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey) {
-              e.preventDefault();
-              void send(text);
-            }
-          }}
-          placeholder="Ask anything about this account — ideas, hooks, scripts, series, captions…"
+          onChange={setText}
+          onSend={() => void send(text)}
+          busy={busy}
+          placeholder="Ask anything about this account: ideas, hooks, scripts, captions…"
+          label={`Brainstorm for ${persona.name}`}
+          controls={
+            persona.chat.length > 0 ? (
+              <button type="button" className="jv-btn" onClick={() => mutate(persona.id, (p) => ({ ...p, chat: [] }))}>
+                New chat
+              </button>
+            ) : null
+          }
         />
-        <Btn primary disabled={busy || !text.trim()} onClick={() => void send(text)} className="shrink-0 self-end">
-          <Icon.Send width={13} height={13} />
-        </Btn>
       </div>
     </div>
   );

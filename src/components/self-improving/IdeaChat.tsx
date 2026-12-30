@@ -14,7 +14,9 @@
 // ---------------------------------------------------------------------------
 
 import { useEffect, useRef, useState } from "react";
-import { Icon } from "../icons";
+import { ChatComposer } from "../chat-shell/ChatComposer";
+import { isModelId } from "@/lib/new-jarvis/chatModels";
+import { useChatModel } from "@/lib/new-jarvis/useChatModel";
 import type { ChatTurn } from "@/lib/self-improving/types";
 
 const EXAMPLES = [
@@ -39,6 +41,7 @@ export function IdeaChat({
   onSay: (text: string) => void;
 }) {
   const [text, setText] = useState("");
+  const { model, setModel } = useChatModel();
   const box = useRef<HTMLTextAreaElement>(null);
   const tail = useRef<HTMLDivElement>(null);
 
@@ -106,42 +109,23 @@ export function IdeaChat({
         )}
       </div>
 
-      <div className="sia-glass p-4 sm:p-5">
-        <textarea
-          ref={box}
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey) {
-              e.preventDefault();
-              send();
-            }
-          }}
-          rows={2}
-          placeholder={
-            openApp
-              ? `What should change about ${openAppName}?`
-              : "What should change? Name the app, or pick one on the Apps board first."
-          }
-          aria-label="Your improvement idea"
-          className="sia-input"
-        />
-        <div className="mt-3 flex flex-wrap items-center gap-3">
-          <button className="sia-btn" data-kind="yes" disabled={!text.trim() || busy} onClick={send}>
-            <Icon.Send width={16} height={16} />
-            {busy ? "Filing…" : "Make it a card"}
-          </button>
-          <p className="text-[15px] text-[var(--sia-faint)]">
-            {openApp ? (
-              <>
-                Filing against <span className="text-[var(--sia-muted)]">{openAppName}</span> · Enter to send
-              </>
-            ) : (
-              "Enter to send, Shift+Enter for a new line"
-            )}
-          </p>
-        </div>
-      </div>
+      <ChatComposer
+        value={text}
+        onChange={setText}
+        onSend={send}
+        textareaRef={box}
+        busy={busy}
+        sendLabel="Make it a card"
+        placeholder={
+          openApp
+            ? `What should change about ${openAppName}?`
+            : "What should change? Name the app, or pick one on the Apps board first."
+        }
+        label="Your improvement idea"
+        // Answered on the server, so a PC-only pick shows as the router it really gets.
+        model={{ value: isModelId(model) ? model : "", onChange: setModel, cloudOnly: true }}
+        footnote={openApp ? `Filing against ${openAppName}` : undefined}
+      />
     </section>
   );
 }

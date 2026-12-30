@@ -139,7 +139,12 @@ export async function POST(req: Request) {
       }
       return NextResponse.json({
         toolCall: { id: c.id, name: c.function.name, args },
-        assistant: sanitizeAssistant(message as Record<string, unknown>),
+        // Only the move that is being made. Leaving the others in told the model
+        // they had been done, and it then reported work nobody did.
+        assistant: { ...sanitizeAssistant(message as Record<string, unknown>), tool_calls: [c] },
+        // The rest of what it asked for in the same breath. A caller whose steps
+        // need no yes (lib/jarvis-chat/alone.ts) does these too.
+        ...(calls.length > 1 ? { also: calls.slice(1, 12).map((x) => ({ id: x.id, name: x.function.name, raw: String(x.function.arguments || "{}") })) } : {}),
         text: typeof message?.content === "string" ? message.content : "",
         model: usedModel,
       });

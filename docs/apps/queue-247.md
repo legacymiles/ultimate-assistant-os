@@ -2,7 +2,7 @@
 
 Route: `/apps/queue-247` → redirects to `/apps/projects-timeline?section=queue` · Category: AI · Live
 
-Record reviewed: 2026-12-23 — merged into **Self-Improving Apps** (23 Dec 2026) as its 24/7 Queue
+Record reviewed: 2026-12-30 — merged into **Self-Improving Apps** (23 Dec 2026) as its 24/7 Queue
 section. Same command center, same database, same API, same connector tools; only the way in
 changed. `MERGED_INTO` drops its hub tile and its App plugins card, and its catalog entry stays.
 
@@ -23,6 +23,7 @@ that did the work.
 
 ## Features
 
+- **One chat look, First Light (Dec 30 2026)** — the owner: *"lock in First Light and build it in every app"*. The command box and each task's message box use the shared box, cloud models only in the router.
 - **Persistent task engine** — every task, run, log line, finding, message and notification is a
   Postgres row (`queue_*` tables). Tasks survive refreshes, closed browsers, server restarts and
   network drops.
