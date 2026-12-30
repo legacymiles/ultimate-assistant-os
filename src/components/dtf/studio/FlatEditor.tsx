@@ -405,7 +405,11 @@ export default function FlatEditor({ side, compact, onActivate, zoom = 1 }: Prop
         </div>
       )}
       {editing && !layers.length && maps && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-3 text-center text-[12.5px] text-[#6b707a]">Drop artwork on the shirt — or use Upload</div>
+        // On a phone the zoom buttons sit bottom-right and nothing can be dragged in.
+        <div className="pointer-events-none absolute bottom-3 left-3 max-w-[calc(100%-230px)] text-[12.5px] text-[#6b707a] lg:inset-x-0 lg:max-w-none lg:text-center">
+          <span className="lg:hidden">Tap Upload to add art</span>
+          <span className="hidden lg:inline">Drop artwork on the shirt — or use Upload</span>
+        </div>
       )}
       {dropping && (
         <div className="pointer-events-none absolute inset-3 grid place-items-center rounded-2xl border border-dashed border-[var(--accent)] bg-[rgba(94,225,255,0.06)] text-[13px] text-[var(--accent)]">

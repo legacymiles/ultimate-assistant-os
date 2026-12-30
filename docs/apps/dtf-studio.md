@@ -76,6 +76,7 @@ A customer-facing apparel studio wired to the shop's real Lancelot M1630 Pro DTF
 - Put it on shirt keeps the AI tab's conversation: the layer editor opens over it, and pressing AI again brings the chat back with the drawing still there.
 - Save style to Explore always saves: when the AI reader is busy, the style is written from the design's own plan (how it was made, never its subject or words).
 
+- On legacymileshop.com a visitor's browser never goes looking for a PC helper just by opening a page, and on a phone the hint under the shirt stays clear of the zoom buttons.
 - An empty design, or one wider than the printer, can't be added to the bag or ordered (server re-checks; it never trusts the browser's price or readiness).
 - A customer only ever sees their own designs, uploads and orders; the customer order view never includes production notes or storage keys.
 - Uploads are judged by their bytes (PNG/JPEG/WebP/SVG only); SVGs are sanitised; every file class (original, ai, processed, reference, mockup, production) keeps its own storage prefix.
