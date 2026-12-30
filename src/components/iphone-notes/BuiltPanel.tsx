@@ -57,7 +57,7 @@ export function BuiltPanel({
   return (
     <div className="ipn-built" data-where={built.where} data-phase={phase}>
       <p className="ipn-built-line" role="status">
-        <Icon.Check width={13} height={13} aria-hidden />
+        {over ? <Icon.Close width={13} height={13} aria-hidden /> : <Icon.Check width={13} height={13} aria-hidden />}
         {built.where === "pc" ? progress?.line ?? "Building on your PC…" : "Waiting in In Queue"}
       </p>
 

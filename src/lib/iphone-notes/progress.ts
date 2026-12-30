@@ -84,7 +84,7 @@ export function readProgress(phase: ThreadPhase, view: ThreadView, summary: Thre
         held: shipped?.state === "held",
         tried: Boolean(shipped),
         line: "Ready for you to look. Nothing is live yet.",
-        error: shipped?.why || (finish.failing ? "Your PC's checks still fail on this. Watch it work shows which ones." : ""),
+        error: shipped?.why || (finish.failing ? "Your PC's checks still fail on this. Change something opens the build and shows which." : ""),
       };
     case "publish":
       return { ...out, phase: "ended", pr: finish.pr ?? "", preview: finish.url, line: shipped?.state === "merged" ? "Merged. Your site is still updating." : "Done. It's live." };
