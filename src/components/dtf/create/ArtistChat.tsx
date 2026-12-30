@@ -29,7 +29,7 @@ import "./create.css";
 import { nudge } from "./nudge";
 import { ModelPicker } from "@/components/new-jarvis/ModelPicker";
 import { api as dtfApi } from "@/lib/dtf/client";
-import { cardLines, draftBrief, hexToRgb, keyFor, lowContrastInks, placementOf, printPixels, shirtFromWords, shirtName } from "@/lib/dtf/create/brief";
+import { cardLines, draftBrief, hexToRgb, keyFor, styleFromBrief, lowContrastInks, placementOf, printPixels, shirtFromWords, shirtName } from "@/lib/dtf/create/brief";
 import { assetUrl, checkWords, createApi, crop, cutout, drawDesign, exportPrintPng, measure, queueBrief, recolor, uploadRef, type DrawnVersion } from "@/lib/dtf/create/client";
 import type { AlphaReport } from "@/lib/dtf/create/alpha";
 import { trimBox } from "@/lib/dtf/create/alpha";
@@ -112,7 +112,8 @@ export interface ArtistChatProps {
   onPutOnShirt: (a: { assetId: string; width: number; height: number; name: string }) => void;
   /** The garment colour on the Studio stage — what the artist designs for. */
   shirtHex: string;
-  signedIn: boolean;
+  /** null while the account is still being read — no sign-in prompt flashes. */
+  signedIn: boolean | null;
   /** The fifth mode: the Studio's own layout assistant. */
   onLayout: () => void;
   /** A mode picked from the bar while Edit layout was showing. */
@@ -157,6 +158,8 @@ export function ArtistChat(props: ArtistChatProps) {
   const designRef = useRef<Design | null>(null);
   const [fresh, setFresh] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
+  // The after-draw proof-read runs in the background: shown, but it never locks a button.
+  const [checking, setChecking] = useState<string | null>(null);
   const [styleId, setStyleId] = useState<string | undefined>();
   const [shirt, setShirt] = useState(props.shirtHex);
   const [more, setMore] = useState(false);
@@ -178,7 +181,7 @@ export function ArtistChat(props: ArtistChatProps) {
   const style = useMemo(() => styles.find((s) => s.id === styleId) ?? null, [styles, styleId]);
   const v = design ? currentVersion(design) : null;
   const src = v ? (fresh[v.assetId] ?? assetUrl(v.assetId)) : null;
-  const signedIn = props.signedIn;
+  const signedIn = props.signedIn !== false;
 
   // The garment on the stage is the shirt the artist designs for.
   useEffect(() => setShirt(props.shirtHex), [props.shirtHex]);
@@ -230,7 +233,7 @@ export function ArtistChat(props: ArtistChatProps) {
           setShirt(found.brief.shirtColor);
           setPlacement(found.brief.placement);
           setWidthCm(found.brief.widthCm);
-          setMsgs([msg({ role: "ai", text: `Opened “${found.name}” — version ${found.current + 1} of ${found.versions.length}. Say what to change, or use the tools under the film.` })]);
+          setMsgs([msg({ role: "ai", text: `Opened “${found.name}” — version ${found.current + 1} of ${found.versions.length}. Say what to change, put it on the shirt, or save its look to Explore.` })]);
         })
         .catch((err) => {
           reportCaught(err, "dtf-create/open-design");
@@ -393,7 +396,6 @@ export function ArtistChat(props: ArtistChatProps) {
           `Drawn by ${res.drawn[0].version.drawnBy ?? "your PC"}. Put it on the shirt, save its look to Explore, or tell me what to change.`,
         notes,
       });
-      // After `finally` clears the drawing state, so the proof-read shows its own.
       window.setTimeout(() => void proofRead(res.drawn[0].preview, b), 0);
     } catch (err) {
       reportCaught(err, "dtf-create/draw");
@@ -405,7 +407,7 @@ export function ArtistChat(props: ArtistChatProps) {
 
   /** After a draw with words on it: read what was really drawn, and say so. */
   const proofRead = async (src: string, b: DesignBrief) => {
-    setBusy(b.text.length ? "Proof-reading the lettering…" : "Checking no stray words crept in…");
+    setChecking(b.text.length ? "Proof-reading the lettering…" : "Checking no stray words crept in…");
     try {
       const r = await checkWords(src, b.text);
       if (!r.ran) {
@@ -432,7 +434,7 @@ export function ArtistChat(props: ArtistChatProps) {
       reportCaught(err, "dtf-create/spell-check");
       if (b.text.length) push({ role: "ai", text: "The spelling check didn't run — read the words yourself before printing." });
     } finally {
-      setBusy(null);
+      setChecking(null);
     }
   };
 
@@ -654,16 +656,25 @@ export function ArtistChat(props: ArtistChatProps) {
     if (!v || !design || busy) return;
     setBusy("Reading the look of this design into a style…");
     try {
-      const r = await createApi.style({
-        message: "Read the style of this design so it can be reused on completely different subjects. Name it after its look, not its subject.",
-        referenceAssetIds: [v.assetId],
-        current: null,
-        brain,
-      });
-      const saved = await styleAct({ action: "save", style: { ...r.style, previewAssetId: v.assetId } });
+      // The AI reader first; when it can't answer (free models at their daily cap),
+      // the design's own confirmed plan says how it was made — never a dead button.
+      let read: { style: ShirtStyle; notes: string[] };
+      try {
+        const r = await createApi.style({
+          message: "Read the style of this design so it can be reused on completely different subjects. Name it after its look, not its subject.",
+          referenceAssetIds: [v.assetId],
+          current: null,
+          brain,
+        });
+        read = { style: r.style, notes: r.notes };
+      } catch (err) {
+        reportCaught(err, "dtf-studio-ai/read-look");
+        read = { style: styleFromBrief(design.brief, v.assetId), notes: ["The AI reader is busy, so this style was written from the design's own plan — fine-tune it any time."] };
+      }
+      const saved = await styleAct({ action: "save", style: { ...read.style, previewAssetId: v.assetId } });
       if (!saved) throw new Error("Explore didn't take it");
       setStyleId(saved.id);
-      push({ role: "ai", text: `Saved “${saved.name}” to Explore as a reusable style. It's picked in the Style menu now, so the next design comes out in this look.`, notes: r.notes, saved });
+      push({ role: "ai", text: `Saved “${saved.name}” to Explore as a reusable style. It's picked in the Style menu now, so the next design comes out in this look.`, notes: read.notes, saved });
       toast(`“${saved.name}” is in Explore.`, "ok", { label: "Open Explore", run: () => (window.location.href = `/apps/dtf-studio/explore?open=${saved.id}`) });
     } catch (err) {
       reportCaught(err, "dtf-studio-ai/save-look");
@@ -1067,18 +1078,18 @@ export function ArtistChat(props: ArtistChatProps) {
             )}
           </div>
         )}
-        {busy && (
+        {(busy ?? checking) && (
           <div className="msg ai">
             <span className="typing" role="status">
               <i />
               <i />
-              <i /> {busy}
+              <i /> {busy ?? checking}
             </span>
           </div>
         )}
       </div>
 
-      {!signedIn && (
+      {props.signedIn === false && (
         <div className="ptoast">
           <span>Sign in to talk to the artist — your pictures, designs and styles are kept with your account.</span>
           <a className="cbtn xs go" href="/login?next=/apps/dtf-studio%3Ftool%3Dai">

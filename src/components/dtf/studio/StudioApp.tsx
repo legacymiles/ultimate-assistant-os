@@ -343,7 +343,12 @@ function Shell() {
           </nav>
           {showPanel && (
             <div className={`min-w-0 flex-1 ${tool === "ai" && !s.selected ? "overflow-hidden" : "dtf-scroll overflow-y-auto"}`}>
-              {s.selected ? <Inspector layer={s.selected} onClose={() => s.setSelectedId(null)} /> : <ToolBody tool={tool} />}
+              {s.selected ? <Inspector layer={s.selected} onClose={() => s.setSelectedId(null)} /> : tool !== "ai" && <ToolBody tool={tool} />}
+              {/* The AI tab stays mounted behind other tools and the layer editor, so the
+                  conversation and the drawing survive "Put it on shirt" selecting the new layer. */}
+              <div className="h-full" hidden={Boolean(s.selected) || tool !== "ai"}>
+                <StudioAi />
+              </div>
             </div>
           )}
         </aside>
@@ -377,7 +382,10 @@ function Shell() {
             })}
           </div>
           <div className="dtf-dock dtf-scroll mx-2 mb-2 mt-2 min-h-0 flex-1 overflow-y-auto rounded-[14px]">
-            {s.selected ? <Inspector layer={s.selected} onClose={() => s.setSelectedId(null)} /> : <div className={tool === "ai" ? "h-full" : ""}><ToolBody tool={tool} /></div>}
+            {s.selected ? <Inspector layer={s.selected} onClose={() => s.setSelectedId(null)} /> : tool !== "ai" && <ToolBody tool={tool} />}
+            <div className="h-full" hidden={Boolean(s.selected) || tool !== "ai"}>
+              <StudioAi />
+            </div>
             <div className="flex gap-2 border-t border-[var(--line)] p-3">
               <button className="dtf-btn sm flex-1" onClick={() => setPreview({ open: true, start: null })}>
                 <Eye className="h-3.5 w-3.5" /> Preview
@@ -420,7 +428,7 @@ function ToolBody({ tool }: { tool: Tool }) {
     case "text":
       return <AddPanel show="text" />;
     case "ai":
-      return <StudioAi />;
+      return null; // mounted once, outside the switch, so it keeps its conversation
     case "layers":
       return <LayersPanel />;
     case "check":

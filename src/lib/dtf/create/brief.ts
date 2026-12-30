@@ -25,7 +25,7 @@
 
 import { BACKDROP_RULE, backdropFor } from "./craft";
 import { PLACEMENTS, PORTRAIT_STYLES, type ArtKind, type CreateMode, type DesignBrief, type Placement, type ShirtStyle } from "./types";
-import { styleBlock } from "./styles";
+import { cleanStyle, styleBlock } from "./styles";
 
 /** The three key colours, tried in order; the first far from every ink wins. */
 export const KEYS = [
@@ -504,3 +504,45 @@ export function applyPatch(b: DesignBrief, patch: Partial<DesignBrief> | null | 
   }
   return cleanBrief(merged, b.mode);
 }
+
+/**
+ * "Save style to Explore" when the AI reader can't be reached (the free models'
+ * daily cap, 30 Dec 2026): the design's own confirmed plan already says how it
+ * was made. Only HOW — never the subject or the words — so the style can dress
+ * anything. The person can fine-tune it in Style mode.
+ */
+export function styleFromBrief(b: DesignBrief, previewAssetId?: string): ShirtStyle {
+  const real = wantsRealism(b);
+  const KIND: Record<ArtKind, string> = {
+    illustration: "Illustrated", mascot: "Mascot", logo: "Emblem", typography: "Type-led", meme: "Punchline", portrait: "Portrait", streetwear: "Streetwear", "vintage-emblem": "Vintage badge",
+  };
+  const name = `${real ? "Photoreal" : KIND[b.kind]} ${b.transparent ? "cut-out" : "panel"} look`;
+  const category = real ? "Realistic" : b.kind === "portrait" ? "Portraits" : b.kind === "typography" ? "Typography" : b.kind === "meme" ? "Funny" : b.kind === "streetwear" ? "Streetwear" : b.kind === "vintage-emblem" ? "Vintage" : b.kind === "mascot" ? "Mascots" : "Cinematic";
+  const traits = {
+    technique: real ? "photorealistic people and objects — real skin, hair, fabric and chrome — set inside a designed graphic backdrop" : `${KIND[b.kind].toLowerCase()} shirt artwork with confident, readable shapes`,
+    medium: real ? "photograph composited with airbrushed and printed graphic elements" : "digital illustration built for DTF print",
+    typography: b.text.length ? b.typography || "big display lettering locked into the art, overlapping the scene" : "no lettering — the picture carries it",
+    palette: b.palette.length ? `${b.palette.length} inks: ${b.palette.join(", ")}, chosen for a ${b.shirtColor} shirt` : "a rich palette with strong contrast against the shirt",
+    shading: real ? "natural photographic shading with real highlights and shadows" : "bold shading in a few tones",
+    texture: real ? "true photographic texture inside, clean print graphics outside" : "clean flat ink with light print grain",
+    linework: real ? "no outlines on the photograph; crisp designed edges on the backdrop" : "confident even outlines",
+    composition: COMPOSITION[b.kind].rule,
+    lighting: real ? "one cinematic key light with a crisp rim light, shared by the subject and the backdrop" : "flat graphic light",
+    depth: "the subject in front, the designed backdrop behind, heads or props breaking past its edge",
+    effects: "glow, smoke or spray kept inside the design's own edge",
+    detail: "rich in the focal point, simpler towards the edges; nothing finer than about 1.5 mm at print size",
+    aesthetic: real ? "photoreal streetwear graphic, like a premium bootleg tee" : `${KIND[b.kind].toLowerCase()} streetwear graphic`,
+    background: b.transparent ? "one contained shape with a designed edge and a wide margin; transparent outside" : "a full designed panel",
+  };
+  return cleanStyle({
+    name,
+    category,
+    description: `${traits.technique}. ${traits.composition}. ${traits.lighting}.`,
+    traits,
+    colors: b.palette,
+    origin: "read",
+    referenceAssetId: previewAssetId,
+    previewAssetId,
+  });
+}
+

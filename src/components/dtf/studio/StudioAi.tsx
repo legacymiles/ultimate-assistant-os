@@ -22,7 +22,7 @@ export default function StudioAi() {
       <ArtistChat
         hidden={layout}
         shirtHex={color.hex}
-        signedIn={Boolean(s.caps?.signedIn)}
+        signedIn={s.caps ? Boolean(s.caps.signedIn) : null}
         onLayout={() => setLayout(true)}
         requestMode={req}
         onPutOnShirt={(a) => {

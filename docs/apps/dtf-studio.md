@@ -63,6 +63,8 @@ A customer-facing apparel studio wired to the shop's real Lancelot M1630 Pro DTF
 - **The same chat bar as every other app.** The composer is the hub's one shared `ChatComposer` (`src/components/chat-shell/ChatComposer.tsx`): the box grows as you type and only then scrolls, Enter sends and Shift+Enter makes a new line, each reference picture shows as a thumbnail with its own remove cross, and everything this chat adds — the reference pictures and the line about what it will change — sits inside that one bar rather than replacing it. What the chat can reach, and the lane it runs in, are unchanged.
 
 ## Must keep working
+- Put it on shirt keeps the AI tab's conversation: the layer editor opens over it, and pressing AI again brings the chat back with the drawing still there.
+- Save style to Explore always saves: when the AI reader is busy, the style is written from the design's own plan (how it was made, never its subject or words).
 
 - An empty design, or one wider than the printer, can't be added to the bag or ordered (server re-checks; it never trusts the browser's price or readiness).
 - A customer only ever sees their own designs, uploads and orders; the customer order view never includes production notes or storage keys.

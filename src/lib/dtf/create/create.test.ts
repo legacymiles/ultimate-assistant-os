@@ -497,3 +497,20 @@ describe("Remove background, pressed on purpose", () => {
   });
 });
 
+describe("Save style to Explore without the AI reader", () => {
+  it("keeps how the design was made, never its subject or words", async () => {
+    const { styleFromBrief } = await import("./brief");
+    const { styleUsable } = await import("./styles");
+    const b = cleanBrief({ mode: "design", kind: "illustration", subject: "a laughing dad and his baby daughter", text: ["DAY ONE"], palette: ["#7b3fe4", "#ff8a3d"], composition: "two heads cheek to cheek" }, "design");
+    const st = styleFromBrief(b, "ast_abcdef12");
+    expect(styleUsable(st)).toBe(true);
+    expect(st.name).toMatch(/Photoreal/);
+    expect(st.category).toBe("Realistic");
+    expect(st.previewAssetId).toBe("ast_abcdef12");
+    const all = JSON.stringify(st).toLowerCase();
+    expect(all).not.toContain("dad");
+    expect(all).not.toContain("baby");
+    expect(all).not.toContain("day one");
+  });
+});
+
