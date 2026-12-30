@@ -16,18 +16,19 @@
 //   node worker.mjs --once      do one job, then exit
 //   node worker.mjs --install   start by itself at every sign-in, and start now
 //   node worker.mjs --off       stop starting at sign-in
+//   node worker.mjs --prompts   print every prompt it sends (what another model would have to match)
 // ---------------------------------------------------------------------------
 
 import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import { execFile } from "node:child_process";
-import { hostname } from "node:os";
+import os, { hostname } from "node:os";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { CAD_HOME, cadCli } from "./cad.mjs";
 import { checkParts, conceptPrompt, draw, findImage, hubAndToken, OUT, PARTS_PROMPT, publish, readBank, VIEWS } from "./forge.mjs";
 import { loopPrompt, makeLoop } from "./loop.mjs";
-import { runOpus, signedIn, Stop } from "./opus.mjs";
+import { BUILD_MODEL, runOpus, signedIn, Stop } from "./opus.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const VIEW_NAMES = Object.keys(VIEWS);
@@ -55,7 +56,7 @@ export function stepToDo(dir) {
   return null;
 }
 
-const partsJob = (a, dir) => `You are listing the parts of one machine from its pictures: "${a.title}"${a.family ? ` (${a.family})` : ""}.
+export const partsJob = (a, dir) => `You are listing the parts of one machine from its pictures: "${a.title}"${a.family ? ` (${a.family})` : ""}.
 ${NO_WEAPONS}
 
 Look at every one of these pictures first: ${["concept", ...VIEW_NAMES].map((v) => findImage(dir, v)).filter(Boolean).map((f) => path.basename(f)).join(", ")} (in this folder).
@@ -65,7 +66,7 @@ ${PARTS_PROMPT}
 Also add a top-level "motion": one sentence saying how this machine really moves on the spot in a five-second film that ends in the pose it started in. Name the parts that move. The whole machine stays in place and in frame.
 Save it as parts.json in this folder.`;
 
-const cadJob = (a, dir, cli) => `You are building one machine in CAD, from its pictures: "${a.title}"${a.material ? `, made of ${a.material}` : ""}. It is a concept for show and a 3D model for websites, whose real thing would be machined and laser-cut metal. Metric. Up is +Z and the front faces -Y. This must be the best model of this machine anyone could make: true to the pictures' proportions and every distinctive feature, with hundreds of real, separate parts (plates, ribs, joints, linkages, fasteners) where the pictures show them, not a handful of blocks.
+export const cadJob = (a, dir, cli) => `You are building one machine in CAD, from its pictures: "${a.title}"${a.material ? `, made of ${a.material}` : ""}. It is a concept for show and a 3D model for websites, whose real thing would be machined and laser-cut metal. Metric. Up is +Z and the front faces -Y. This must be the best model of this machine anyone could make: true to the pictures' proportions and every distinctive feature, with hundreds of real, separate parts (plates, ribs, joints, linkages, fasteners) where the pictures show them, not a handful of blocks.
 ${NO_WEAPONS}
 
 The CAD tool is this command, written as $cad below:  node "${cli}"
@@ -77,12 +78,12 @@ The CAD tool is this command, written as $cad below:  node "${cli}"
 ${exists(dir, "cad", "project") ? "An earlier run was cut off: cad/project already holds its work. Carry on from it, and leave out --manifest if manifest.txt is there." : ""}
 Work only in this folder and use no other agents. There is no web page or artifact to publish: the files are the result. When it is finished write cad/done.json: {"bodies": <number of separate bodies>, "note": "<one sentence on what you built>"}`;
 
-const threeJob = (a, dir) => `The CAD of "${a.title}" is finished in cad/project. Turn it into its Three.js model and make sure the model is good.
+export const threeJob = (a, dir, cli = cadCli()) => `The CAD of "${a.title}" is finished in cad/project. Turn it into its Three.js model and make sure the model is good.
 ${NO_WEAPONS}
 
 1. Run:  node "${path.join(HERE, "look.mjs")}" "${dir}"   It exports the CAD to model.glb and parts.json and photographs the real GLB under the app's own light: look-whole.png and look-apart.png. It can take several minutes: give the command a 30-minute timeout.
 2. Open both pictures beside concept.* and plain.*. Check the colours and metals read like the concept (not black, not washed out), nothing is missing, floating or inside out, and the exploded picture shows the parts well apart.
-3. If something is wrong, fix it in cad/project (the CAD tool is: node "${cadCli()}", its guide ${path.join(CAD_HOME, "kernel", "partdown.md").replace(/\\/g, "/")}) and run step 1 again. At most three rounds.
+3. If something is wrong, fix it in cad/project (the CAD tool is: node "${cli}", its guide ${path.join(CAD_HOME, "kernel", "partdown.md").replace(/\\/g, "/")}) and run step 1 again. At most three rounds.
 Work only in this folder and use no other agents. When the model is good write three.json: {"ok": true, "note": "<one sentence>"}. If it can't be made good, write {"ok": false, "note": "<one plain sentence on what is wrong>"}`;
 
 /** Opus 5.6 does one job; its files are checked before they count. */
@@ -316,6 +317,7 @@ async function main() {
     log(ok ? "It no longer starts at sign-in." : "Couldn't remove the Startup shortcut.");
     return;
   }
+  if (has("--prompts")) return showPrompts();
   if (!takeLock()) return log("The 3D builder is already running.");
   const conn = hubAndToken();
   if (!conn.hub || !conn.token) {
@@ -336,6 +338,29 @@ async function main() {
       quiet = true;
     }
     if (!did) await new Promise((r) => setTimeout(r, 30_000));
+  }
+}
+
+/**
+ * Print every prompt this builder sends, filled in for one example machine.
+ * RUNBOOK.md points here instead of quoting them, so the two can never disagree.
+ */
+export function showPrompts(out = console.log) {
+  const a = { slug: "tidal-turbine-carbon", title: "Tidal turbine", family: "deep-sea tidal turbine", material: "carbon fibre and anodised aluminium", character: "every joint, panel and fastener visible, made to be taken apart", motion: "its three blades turn slowly about the hub and the pitch linkages rock, and it ends where it started" };
+  // The picture names go into two of the prompts, so the example folder really holds them.
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "3d-prompts-"));
+  for (const v of ["concept", ...VIEW_NAMES]) fs.writeFileSync(path.join(dir, `${v}.png`), "");
+  const cli = "<this PC's CAD tool>/cli.mjs";
+  const say = (title, who, text) => out(`\n\n=== ${title}  (${who})\n\n${text}`);
+  try {
+    say("1. concept — the picture prompt", "gflow, free", conceptPrompt({ family: a.family, material: a.material, character: a.character }));
+    for (const v of VIEW_NAMES) say(`2. views — the ${v} view`, "gflow, free, with the concept as a reference picture", VIEWS[v]);
+    say("3. parts — the job", `a model that can see, ${BUILD_MODEL} here`, partsJob(a, dir));
+    say("4. cad — the job", `a model that can use tools for hours, ${BUILD_MODEL} here`, cadJob(a, dir, cli));
+    say("5. threejs — the job", `a model that can use tools, ${BUILD_MODEL} here`, threeJob(a, dir, cli));
+    say("6. loop — the film prompt", "MiniMax H3 on this PC's GPU, free", loopPrompt(a));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
   }
 }
 

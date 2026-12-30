@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { BUILD_MODEL, isBuildModel, opusEnv, runOpus } from "./opus.mjs";
 import { LOOP_H, LOOP_W, bestLoop, framesFor, loopFilter, listenerOn, loopPrompt, loopSettings } from "./loop.mjs";
-import { NO_WEAPONS, stepToDo, stopFor } from "./worker.mjs";
+import { NO_WEAPONS, showPrompts, stepToDo, stopFor } from "./worker.mjs";
 import { BUILD_MODEL as APP_MODEL } from "../../src/lib/three-d-assets/engine.ts";
 
 let dir;
@@ -90,6 +90,30 @@ describe("the film", () => {
   });
   it("uses the machine's own motion and keeps it whole in frame", () => {
     expect(loopPrompt({ family: "crab", motion: "it lifts one claw" })).toMatch(/one crab.*it lifts one claw.*locked off/s);
+  });
+});
+
+describe("the runbook another model reads", () => {
+  const BOOK = fs.readFileSync(path.join(import.meta.dirname, "RUNBOOK.md"), "utf8");
+  const STEPS = ["concept", "views", "parts", "cad", "threejs", "loop"];
+
+  it("names every step, and nothing the pipeline doesn't have", () => {
+    for (const s of STEPS) expect(BOOK, `RUNBOOK.md never mentions the ${s} step`).toMatch(new RegExp(`\\b${s}\\b`));
+    // A step added to the pipeline without a row here would leave the runbook quietly wrong.
+    expect(BOOK.match(/^\| \d \| `\w+`/gm)?.length).toBe(STEPS.length);
+  });
+
+  it("prints a live prompt for every step, so the runbook never has to quote one", () => {
+    let out = "";
+    showPrompts((line) => (out += line));
+    for (const s of STEPS) expect(out, `--prompts shows nothing for ${s}`).toMatch(new RegExp(`\\b${s}\\b`));
+    expect(out).toContain(NO_WEAPONS.slice(0, 60)); // the safety rule really does ride along
+    expect(out).toContain(BUILD_MODEL);
+  });
+
+  it("sends people to --prompts rather than a copy that can go stale", () => {
+    expect(BOOK).toContain("worker.mjs --prompts");
+    expect(BOOK).toContain("BUILD_MODEL");
   });
 });
 
