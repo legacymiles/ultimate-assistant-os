@@ -28,6 +28,7 @@ import {
   type VoiceSettings,
 } from "@/lib/voice-settings/settings";
 import { VOICES } from "@/lib/voice-settings/voices";
+import { speakFirst } from "@/lib/voice-settings/localPhonon";
 import "./voice-stage.css";
 
 /** Bars of the orb's waveform, as a fraction of its height. */
@@ -78,11 +79,9 @@ export function VoiceStage() {
       setNote(null);
       setPlaying(name);
       try {
-        const res = await fetch("/api/tts", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(ttsBody(PREVIEW_LINE, { ...settings, voice: name })),
-        });
+        // Phonon on this PC first, exactly as a real answer is spoken — the
+        // preview used to skip it and audition fish.audio or nothing at all.
+        const res = await speakFirst(ttsBody(PREVIEW_LINE, { ...settings, voice: name }));
         const type = res.headers.get("content-type") ?? "";
 
         if (!res.ok || !type.startsWith("audio")) {

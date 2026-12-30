@@ -2,7 +2,8 @@
 
 Route: `/apps/realtime-agent` · Category: AI · Live
 
-Record reviewed: 2026-12-15 — the **3D agent is gone** (owner: "can u remove the 3d agent. its
+Record reviewed: 2026-12-30 — speaks with Phonon first (see Features).
+Before that, 2026-12-15 — the **3D agent is gone** (owner: "can u remove the 3d agent. its
 slowing my website down and it doesnt work correct"), so this app offers four agents and loads no
 Three.js at all; `AvatarScene` and the whole Jarvis world it drew were deleted with it. Before
 that (Dec 14): the "Your own face" agent spoke every face in a man's voice ("I put
@@ -51,6 +52,9 @@ agent is re-implemented here; this app is the switch.
 
 ## Features
 
+- **The voice-only agent speaks with Phonon first** (owner, 2026-12-30). `useVoiceOnly` imported
+  Phonon and never called it, so it spoke through `/api/tts` (fish.audio or the robot voice on the live
+  site). It now goes through `speakFirst()`; the order is `docs/pick-order.md`.
 - **The picker** — every agent always visible, each with its real state as a dot **and** a
   word (`ready` · `not running` · `starting` · `running — billing` · `not set up`), never a colour
   alone. Each card also says what it needs before it can answer, so none is ever silently broken.

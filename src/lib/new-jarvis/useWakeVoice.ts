@@ -34,7 +34,7 @@ import {
   shouldEndpoint,
 } from "./wake";
 import { loadVoiceSettings, ttsBody } from "@/lib/voice-settings/settings";
-import { phononSpeak } from "@/lib/voice-settings/localPhonon";
+import { speakFirst } from "@/lib/voice-settings/localPhonon";
 import { HEARING_MARK } from "@/lib/ai-live-studio/localRecognition";
 import { voiceSink } from "./voiceSink";
 
@@ -297,14 +297,7 @@ export function useWakeVoice({ onCommand, onInterrupt, speakReplies = true }: Wa
         // Phonon on this PC, asked by this tab — the Worker serving the page
         // cannot reach 127.0.0.1, so /api/tts alone meant the robot voice on
         // the live site. See localPhonon.ts.
-        const mine = await phononSpeak(wire, want);
-        const res = mine
-          ? new Response(mine, { headers: { "content-type": mine.type || "audio/wav" } })
-          : await fetch("/api/tts", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ ...wire, ...(sink ? { format: "wav" } : {}) }),
-            });
+        const res = await speakFirst({ ...wire, ...(sink ? { format: "wav" } : {}) }, { format: want });
         if (res.ok && (res.headers.get("content-type") ?? "").startsWith("audio")) {
           const blob = await res.blob();
           if (sink) {

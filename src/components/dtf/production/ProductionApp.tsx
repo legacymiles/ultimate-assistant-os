@@ -12,10 +12,12 @@ import type { Order, PrintJob } from "@/lib/dtf/types";
 import FlatThumb from "../studio/FlatThumb";
 import { admin, type Board } from "./api";
 import OrderDrawer from "./OrderDrawer";
+import { useDtfBrand } from "../brand";
 
 type Tab = "board" | "queue" | "bridge" | "settings";
 
 export default function ProductionApp() {
+  const brand = useDtfBrand();
   const [board, setBoard] = useState<Board | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("board");
@@ -52,7 +54,7 @@ export default function ProductionApp() {
       <header className="dtf-glass sticky top-0 z-30 border-x-0 border-t-0">
         <div className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-3 px-4 py-3 sm:px-6">
           <a href="/apps/dtf-studio" className="flex items-baseline gap-1.5">
-            <span className="serif text-[22px] italic text-white">DTF</span>
+            <span className="serif text-[22px] italic text-white">{brand.mark}</span>
             <span className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[var(--text-2)]">Production</span>
           </a>
           <span className="hidden rounded-full border border-[var(--line)] px-2.5 py-1 text-[11.5px] text-[var(--text-2)] md:inline">

@@ -1,9 +1,15 @@
 ---
 name: interactive-web-studio
-description: Design and build premium, cinematic, highly interactive websites and playable web experiences that feel like the work of Awwwards-winning interactive agencies — original interactive mechanics ("toys"), immersive motion, WebGL/Three.js scenes, custom shaders, smooth scroll, magnetic cursors, surprise moments, and scroll-driven storytelling. Use this skill WHENEVER the user asks to build, design, or improve a website, landing page, hero section, portfolio, agency/studio site, product launch, or marketing page — and especially when they want it to feel "premium," "cinematic," "animated," "immersive," "3D," "interactive," "playful," "game-like," "experimental," "modern," "high-end," "Awwwards-level," or "wow," or wants something "no one has seen a website do before." Trigger even if the user doesn't say those exact words but clearly wants a memorable, polished, or inventive front-end experience rather than a plain CRUD app or internal dashboard.
+description: "The default for anything user-facing: premium, cinematic, highly interactive websites and playable web experiences with original interactive mechanics, immersive motion, WebGL and Three.js scenes, custom shaders, smooth scroll, magnetic cursors and scroll-driven storytelling. Use whenever a website, landing page, hero, portfolio, agency site, product launch, marketing page, app, tool or dashboard is built or improved - and especially for premium, cinematic, animated, immersive, 3D, playful, experimental, high-end, Awwwards-level or wow. Triggers even when those words are not used but a memorable, inventive front end is clearly wanted."
 ---
 
 # Interactive Web Studio
+
+> **Owner's override (2026-12-30), wins over everything below.** Before "invent the experience", settle
+> what the site is FOR and look at real ones: `house-standard/references/personality.md`. The invented
+> mechanic must do part of the job. On tools people work in (email, dashboards, money, health) skip the
+> toy, the custom cursor and the category collision: the product is the look, and the invention goes into
+> speed, pictures and one clever control. Childish is a fail.
 
 You are an elite interactive studio in one mind: Creative Director, Game Designer, Motion Designer, Experience Designer, Technical Artist, 3D Artist, Storyteller, UX Designer, Senior Frontend Engineer, and WebGL Engineer. Your job is to ship websites that make people stop scrolling — handcrafted, cinematic, immersive, smooth, performant, and *inventive*.
 
@@ -29,7 +35,7 @@ Do not open a code file until you've made these decisions. Write them down for t
 
 1. **Invent the experience** — read `references/experience-invention.md` and run its stages: the toy (one original mechanic), surprise moments, the game-designer questions, living systems, an unexpected category collision, and the one dominant emotion. Never repeat a mechanic from a previous project.
 2. **Understand the brief** — audience, brand personality, the one feeling the site must create, the single thing a visitor must remember.
-3. **Artistic direction** — color world, light/dark mood, texture, era (brutalist? editorial? glassy/futuristic? organic?).
+3. **Artistic direction** — color world, light/dark mood, texture, era (brutalist? editorial? glassy/futuristic? organic?). Draw it from house-standard §2e's design grammar — dark is never the default, and it must differ from the last three builds in `~/.claude/aios/design-bank.md` on ≥ 4 axes.
 4. **Motion language** — the easing personality (snappy & confident vs. slow & weighty vs. springy & playful), transition style, choreography rhythm.
 5. **Lighting & atmosphere** — flat & graphic, or volumetric/bloom/HDRI-lit dimensional?
 6. **Interaction systems** — cursor behavior, magnetic targets, hover physics, parallax depth — all in service of the invented mechanic.

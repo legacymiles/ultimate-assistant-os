@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { forgetPhonon, phononBody, phononHere, phononSpeak, phononUrl, PROBE_MS } from "./localPhonon";
+import { forgetPhonon, phononBody, phononHere, phononSpeak, phononUrl, PROBE_MS, speakFirst } from "./localPhonon";
 
 const audio = (type = "audio/wav") => new Response(new Blob(["x"], { type }), { headers: { "content-type": type } });
 
@@ -77,5 +77,42 @@ describe("phononSpeak", () => {
     );
     expect(await phononSpeak({ text: "hi" }, "mp3", f as unknown as typeof fetch)).toBeNull();
     expect(await phononHere(Date.now, f as unknown as typeof fetch)).toBe(true);
+  });
+});
+
+describe("speakFirst — Phonon before anything else", () => {
+  const route = (url: string) => (url.endsWith("/health") ? "health" : url.endsWith("/v1/tts") ? "phonon" : url);
+
+  it("speaks with Phonon when it is here, and never asks /api/tts", async () => {
+    const seen: string[] = [];
+    const f = vi.fn(async (url: string) => {
+      seen.push(route(url));
+      return route(url) === "health" ? new Response("{}") : audio();
+    });
+    const res = await speakFirst({ text: "hi", voiceId: "Easton" }, { fetcher: f as unknown as typeof fetch });
+    expect(res.headers.get("x-voice")).toBe("phonon");
+    expect(seen).toEqual(["health", "phonon"]);
+  });
+
+  it("falls to /api/tts only when Phonon is not answering", async () => {
+    const seen: string[] = [];
+    const f = vi.fn(async (url: string, init?: RequestInit) => {
+      seen.push(route(url));
+      if (route(url) === "health") throw new Error("refused");
+      expect(JSON.parse(String(init?.body))).toMatchObject({ text: "hi", voiceId: "Easton" });
+      return audio("audio/mpeg");
+    });
+    const res = await speakFirst({ text: "hi", voiceId: "Easton" }, { fetcher: f as unknown as typeof fetch });
+    expect(seen).toEqual(["health", "/api/tts"]);
+    expect(res.headers.get("content-type")).toBe("audio/mpeg");
+  });
+
+  it("answers fallback without a request when the caller knows the server has no voice", async () => {
+    const f = vi.fn(async () => {
+      throw new Error("refused");
+    });
+    const res = await speakFirst({ text: "hi" }, { server: false, fetcher: f as unknown as typeof fetch });
+    expect(await res.json()).toEqual({ fallback: true });
+    expect(f).toHaveBeenCalledTimes(1); // the health probe only
   });
 });

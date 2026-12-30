@@ -1,0 +1,193 @@
+{
+  "app": "Creator Studio",
+  "request": "a content creator app, make it look more like a social media app",
+  "purpose": {
+    "kind": "social",
+    "job": "see what people are posting, be seen, and post something good in under a minute",
+    "first_screen": "a feed of full-colour posts already moving, faces along the top, one red Create button",
+    "needs": {
+      "feed": "Home: tall posts that play in place, like, comment, save",
+      "explore": "Explore: search and topic chips over a wall of pictures",
+      "profile": "Profile: cover, photo, name and bio changed in place, Posts, Clips and Saved",
+      "create": "Create on every page, and Make one like this on every post",
+      "activity": "Activity: likes, follows, comments and who made one like yours",
+      "ai": "inside Create: Write it, Cut it, Caption it, Best time, one press each"
+    },
+    "said": "make it look more like a social media app",
+    "not": "a planning dashboard with charts; people come to watch, post and be seen"
+  },
+  "level": "futuristic-cinematic",
+  "_levels": {
+    "professional-saas": "software people work in: the real product UI is the hero, calm neutrals, one accent, perfect type and spacing, fast small motion",
+    "luxury-editorial": "premium brands and portfolios: large photography, a serif or a refined grotesk with room around it, slow reveals, few words",
+    "futuristic-cinematic": "AI, technology, launches: light and depth, a 3D or video hero, scroll-driven scenes, precise type",
+    "experimental-artistic": "sites that must stand out: one invented mechanic, kinetic type or WebGL, rules broken on purpose"
+  },
+  "study": [
+    {
+      "url": "https://www.pinterest.com/ideas/",
+      "feel": "endless and warm",
+      "took": "masonry where the picture is the whole card"
+    },
+    {
+      "url": "https://www.tiktok.com/explore",
+      "feel": "fast, one thumb",
+      "took": "topic chips over a wall of clips"
+    },
+    {
+      "url": "https://www.cosmos.so",
+      "feel": "a quiet, tasteful gallery",
+      "took": "neutral chrome so posts bring the only colour"
+    },
+    {
+      "url": "https://bsky.app",
+      "feel": "plain and social",
+      "took": "labelled left navigation and a right column of people"
+    },
+    {
+      "url": "https://later.com",
+      "feel": "helpful and cheerful",
+      "took": "the best time to post, said as one line"
+    }
+  ],
+  "personality": {
+    "for": "people who film and post short clips most days",
+    "feeling": [
+      "magnetic",
+      "quick",
+      "flattering"
+    ],
+    "voice": "a friend who edits for a living: short, says what to press"
+  },
+  "lead": {
+    "skill": "interactive-web-studio",
+    "why": "a feed lives on video, touch and movement that follows the hand"
+  },
+  "specialists": [
+    "animate"
+  ],
+  "layout": "feed-explore",
+  "directions": [
+    {
+      "name": "As asked",
+      "layout": "feed-explore",
+      "lead": "interactive-web-studio"
+    },
+    {
+      "name": "Polished",
+      "layout": "masonry-explore",
+      "lead": "taste-skill"
+    },
+    {
+      "name": "Bold",
+      "layout": "profile-cover",
+      "lead": "cinematic-ui"
+    }
+  ],
+  "references": [
+    {
+      "url": "https://godly.website",
+      "took": "tiles that play in place"
+    },
+    {
+      "url": "https://www.cult-ui.com/docs/components/family-drawer",
+      "took": "one drawer that carries Create from idea to post"
+    }
+  ],
+  "_wrong": "a control room, a dashboard of tiles, or a studio metaphor: people should recognise a social app in one second",
+  "media": [
+    {
+      "slot": "feed",
+      "type": "image",
+      "count": 8,
+      "skill": "jarvis-flow",
+      "shows": "candid creator posts: a dancer in the rain at night, ramen, a skate trick, a drummer on stage, a rooftop dinner, a surfer, pottery, a portrait"
+    },
+    {
+      "slot": "cover",
+      "type": "video",
+      "count": 1,
+      "skill": "h3-render",
+      "shows": "a slow push along a rain-lit street at night, one person walking away under an umbrella"
+    },
+    {
+      "slot": "feed-clip",
+      "type": "video",
+      "count": 2,
+      "skill": "h3-render",
+      "shows": "a dancer turning on a wet street under red and blue shop lights, vertical, five seconds"
+    }
+  ],
+  "motion": [
+    {
+      "tool": "motion",
+      "does": "a tapped post grows into its page and shrinks back to its place"
+    },
+    {
+      "tool": "gsap",
+      "does": "the profile cover compresses into the header as you scroll"
+    }
+  ],
+  "finish": {
+    "nav": "labelled rail on a laptop, five labelled tabs under the thumb on a phone",
+    "footer": "no footer in the feed; the public page ends on a wall of clips",
+    "loading": "each post holds its own main colour until the picture arrives, never an empty box"
+  },
+  "assets": [
+    {
+      "skill": "jarvis-flow",
+      "makes": "every post and portrait"
+    },
+    {
+      "skill": "h3-render",
+      "makes": "the cover and two feed clips, added after launch"
+    }
+  ],
+  "signature": "Make one like this: any post opens Create with that look and a first line ready",
+  "components": [
+    {
+      "name": "Stories rail",
+      "registry": "21st.dev",
+      "job": "navigation"
+    },
+    {
+      "name": "Masonry",
+      "registry": "reactbits",
+      "job": "gallery"
+    },
+    {
+      "name": "Family Drawer",
+      "registry": "cult-ui",
+      "job": "drawer"
+    },
+    {
+      "name": "Animated Tabs",
+      "registry": "aceternity",
+      "job": "tabs"
+    },
+    {
+      "name": "Number Flow counts",
+      "registry": "number-flow",
+      "job": "text"
+    }
+  ],
+  "_components_that_fit": [
+    "Instagram-style stories rail (21st.dev)",
+    "Masonry (React Bits)",
+    "Expandable Card (Aceternity)",
+    "Family Drawer (Cult UI)",
+    "Animated Tabs (Aceternity)",
+    "Number Flow counts"
+  ],
+  "axes": {
+    "ground": "white that disappears behind the posts",
+    "palette": "black and white with one hot red",
+    "type": "a characterful grotesk for names, a plain one for reading",
+    "layout": "one tall feed with a rail of faces",
+    "hero": "the first post already moving",
+    "signature": "make one like this",
+    "imagery": "photoreal posts, nothing drawn",
+    "motion": "follows the thumb, with a little spring"
+  },
+  "dir": "C:\\Users\\honey\\Projects\\ultimate-assistant-os\\.claude\\worktrees\\practical-moser-db50d5\\docs\\mockups\\purpose-first\\creator"
+}

@@ -1,43 +1,54 @@
-# Personality first — how a request becomes a site nobody has seen before
+# Purpose first, then personality: how a request becomes a site that is cool AND makes sense
 
-The owner, 2026-12-26: *"they need personality … its not using new, cool or unique components like
-dropdowns … every website has the same boring look with big blocks and tiles … it shouldnt have the
-exact same layout as before just square boring blocks with a new background color … i want to be
-suprised every single time."*
+The owner, 2026-12-30: *"it comes up with a cool website but it lacks direction and doesnt consider
+what the website is actually for … some are super childish … a emailing categorization app and it
+made a paper island … its a time and place for things."* And 2026-12-26: *"every website has the same
+boring look with big blocks and tiles."* Both are true at once, so the order is fixed: **what it is
+for → what the best ones look like → then make it ours.**
 
-**Why the sameness happens:** Anthropic calls it *distributional convergence*. Safe choices dominate
-the web, so an unguided model samples the centre: Inter, a purple gradient, centred hero, three equal
-cards. The fix is not "be creative". It is to make decisions the centre can't make for you, in this
-order, written into the brief that `~/.claude/tools/mockup-gate/brief.mjs` checks. The gate will not
-let a screen be written until that brief passes.
+**What went wrong before this page changed.** It told every build to invent a "world" (a control
+room, a wallet, a toy box) before asking what the site does. The world became the design. An app that
+organises email addresses came back as a paper island, then a wallet.
 
-Research behind this page: Awwwards Sites of the Year 2023–2025, Codrops case studies Nov–Dec 2026,
-the Kokonut / React Bits / Aceternity / Magic UI / Cult / Motion Primitives / Origin registries, NN/g,
-Laws of UX, Emil Kowalski, Rauno Freiberg, and Anthropic's frontend-aesthetics cookbook (read 2026-12-26).
+## The method: before any pixel
 
-## The method — seven decisions, before any pixel
+`node ~/.claude/tools/mockup-gate/brief.mjs --start "<the request>" --dir <dir>` does steps 1 to 3 for
+you in about 30 seconds: it names the kind of site, photographs real ones, and writes a half-filled brief.
 
-1. **The world (a noun, not an adjective).** The real place or object this business lives in: a TV
-   control room, a barber's chair, the kitchen pass, a darkroom, a toy box. → `personality.metaphor`
-2. **Who it is for, and three feeling words only THIS site fits.** "Modern, clean, sleek" fit every
-   site ever made, and brief.mjs refuses them. → `personality.for`, `personality.feeling`
-3. **The voice.** Three words for the tone, plus the world's own vocabulary for headings ("Book a chair",
-   not "Get started"; "Go live", not "Publish"). → `personality.voice`
-4. **The lead design skill, chosen for the request** (see the leads table below), then INVOKED with the
-   Skill tool. The gate checks the call really happened. → `lead.skill`, `lead.why`
-5. **The layout archetype** that matches how people move through the world: browse, follow a path,
-   explore, or operate. `node brief.mjs --grammar` lists 44. **Never** a hero + section stack + card
-   grid. → `layout`
-6. **The signature interaction**: one action from the world, acted out (tear a ticket, pull a cord,
-   scrub a tape, cut to a scene). It is the ten-second moment and the page's one standout. → `signature`
-7. **Palette, type and motion from the world's materials.** One dominant colour, one ink and one sharp
-   accent (the 2025 Sites of the Year used exactly two). Lettering you would really see there
-   (sign-painting, timecode, menu engraving) plus one utility face. Inter, Roboto, Space Grotesk and
-   Geist are banned as display faces. Pick light or dark from the *use scene*, never from the category.
-   → `axes`
+1. **What it is for.** Copy the owner's exact words into `purpose.said`, then name the famous app it
+   could be mistaken for and how it differs (`purpose.not`). One plain sentence for the job, and what is
+   on the first screen. A stranger must know what this is in five seconds.
+2. **What every good one has.** `kinds.json` lists it for 18 kinds. A social app has a feed, explore,
+   an editable profile, activity and one Create button with AI inside. Say where each lives.
+3. **Look at real ones.** Open `contact.jpg` and LOOK. For each site write how it feels and what you
+   take (pace, layout, type, one control). Never a page from memory.
+4. **The level**, one of four:
 
-Then three directions that differ in **layout**, not colour, drawn from at least two skills. A new
-background colour is not a new direction.
+   | Level | For | Looks like |
+   |---|---|---|
+   | `professional-saas` | software, tools, web apps | the real product is the hero, calm neutrals, one accent, small fast motion |
+   | `luxury-editorial` | premium brands, portfolios | big photography, refined type, few words, slow reveals |
+   | `futuristic-cinematic` | AI, tech, launches, creators | light and depth, video or 3D hero, scroll scenes |
+   | `experimental-artistic` | sites that must stand out | one invented mechanic, kinetic type, WebGL |
+
+5. **Who it is for, three feeling words, the voice.** "Modern, clean, sleek" fits every site and is
+   refused. Headings use words its users already use ("Send reply", "Post now").
+6. **The lead skill** (table below), INVOKED with the Skill tool. The gate checks the call.
+7. **The layout** people already know from this kind of site, done better. The third direction may surprise.
+8. **The signature:** one memorable interaction that does part of the job ("Make one like this" on any
+   post; ask where an invoice goes and the right address opens). Not a trick beside the job.
+9. **Pictures and motion, named now.** Every slot says what it shows. Draw stills for the board; the
+   rest go in the media queue and land on the live page by themselves. Never a blank coloured box.
+
+**A concept world is optional.** Tools people work in (email, dashboards, money, health, AI) get none:
+the product is the look. Shops, food, travel and portfolios may use one as an accent if it makes the job
+clearer. Games, kids and launches can go all the way. Ask: would a grown-up paying for this find it
+silly? Paper, wallets, islands, toy boxes and stickers on a work tool are the failure this page exists for.
+
+**Art-directed, not stacked.** Pick components because the job needs them, then restyle every one to the
+same tokens. Five registry pieces in their demo styling is a parts bin.
+
+Then three directions that differ in **layout**, from at least two skills.
 
 ## Choosing the lead skill
 
@@ -58,26 +69,26 @@ background colour is not a new direction.
 
 ## Worked examples
 
-| Idea | World | Layout | Palette · type | Signature + components |
+| Idea | It is for | Level · layout | Look | Signature |
 |---|---|---|---|---|
-| **Content-creator studio** | a broadcast control room seconds before ON AIR | `control-room` (or `broadcast-ticker`) | cyclorama off-white, tally red, chroma-key green · condensed grotesk + timecode mono | GO LIVE counts the studio in. Scene-switcher nav (Kokonut Morphic Navbar), render queue in a Status Island, Clip Trimmer filmstrip, picks circled on a Contact Sheet, view counts on split-flap |
-| **Barber shop** | the chair, the pole, the ticket queue | `tactile-toybox` | enamel cream, pole red + navy, chrome · sign-painter script + slab | "Take a ticket" (Kokonut Tear Button), chair picker (Seat Map), time on a Wheel Picker, before/after Image Comparison |
-| **SaaS scheduling tool** | air-traffic control: slots, runways | `cockpit-dashboard` | one saturated hue (not purple) on paper · characterful grotesk + tabular numerals | the hero is the product working; ⌘K navigation (cmdk); meetings on a Timezone Planner dial |
-| **Photographer** | darkroom, contact sheet, loupe | `index-list-first` | safelight amber on fixer-grey · editorial serif + small caps | a loupe follows the cursor (Magic UI Lens); frames circled in china marker (Contact Sheet) |
-| **Restaurant** | the kitchen pass and its ticket rail | `editorial-spread` | tomato, butcher paper, char · hand-set menu serif | your order prints and tears off (Kokonut Receipt Printer); the menu turns by its corner (Page Flip); booking on the floor plan (Seat Map) |
-| **Kids app** | toy box, sticker book | `tactile-toybox` | saturated primaries on soft paper, no grey · chunky rounded | drag stickers out (React Bits Stack / Bounce Cards); pull a cord for night mode (Kokonut Pull Cord); 64 px targets |
-| **Trading tool** | a cockpit and a pit-trader ticket | `cockpit-dashboard` | warm grey "paper terminal", one phosphor accent, red/green only for price · tabular mono | lot size on a Detent Dial; Slide to Confirm for orders; Break Glass to close everything; NumberFlow digits |
-| **Music app** | crate digging, vinyl, mixtape | `curved-gallery` | colours taken live from the album art · variable display face that reacts to the audio | grab the spinning disc to scrub; crates on a Circular Gallery; build and send a tape |
-| **Real estate** | blueprint, floor plan, keys | `map-first` | blueprint cyan on drafting paper, brass · technical sans + serif addresses | rooms light up on the plan; lines draw themselves; a wall-by-wall teardown |
-| **Fitness coach** | scoreboard, chalk, stopwatch | `persona-poster` | chalk white + hazard yellow (never gym black) · athletic condensed numerals | Hold to start; the streak as Activity Terrain; results on split-flap |
+| **Creator app** | see what people post, be seen, post in a minute | cinematic · `feed-explore` | white chrome that vanishes behind full-colour posts, one hot red | "Make one like this" on every post opens Create with AI ready |
+| **Email addresses organiser** | know what each address is for and what never goes there | SaaS · `three-pane-workspace` | white on cool grey, one pine accent, real pictures for channels | ask "where does an invoice go?" and the right address opens |
+| **Scheduling tool** | find a slot that works | SaaS · `command-first` | one accent, tabular numbers | type "lunch with Ana next week" and it lands |
+| **Photographer** | see the work, book | editorial · full-bleed gallery | the photographs, almost no words | a lens follows the cursor over a frame |
+| **Restaurant** | see the food, the menu, book a table | editorial · `editorial-spread` | big real food pictures, a warm menu face | pick your table on the floor plan |
+| **Trading tool** | see the position, act safely | SaaS · `cockpit-dashboard` | quiet neutrals, red and green only for price | slide to confirm an order |
+| **AI product launch** | understand it in one scroll, try it | cinematic · scroll story | light, depth, a video or 3D hero | the hero is the product, live |
+| **Kids app** | play and learn | experimental · `tactile-toybox` | bright, chunky, characters | drag, throw, hear it answer. Here a toy world is right |
+
+Built and checked examples of the first two: `docs/mockups/purpose-first/` in the plugins app.
 
 ## Components — make the controls themselves feel new
 
-Every page has at least one ★ piece **because it acts out the world**. An ⚠ piece needs a written
+Every page has at least one ★ piece **because it does the job better**. An ⚠ piece needs a written
 `reason` in the brief (brief.mjs refuses it otherwise). A plain shadcn Select, Dropdown or Dialog ships
 restyled to the tokens, or it is swapped for a purpose-built picker. **Behaviour stays conventional**
-(Jakob's law): a select still behaves like a select. Personality lives in the world, layout, motion
-and copy, never in how a control works.
+(Jakob's law): a select still behaves like a select. Personality lives in the pictures, type, layout,
+motion and copy, never in how a control works.
 
 **★ Distinctive in 2026**
 - **Menus and navigation:** Kokonut Marking Menu (hold and flick, radial), Morphic Navbar, Profile
@@ -101,7 +112,7 @@ and copy, never in how a control works.
   Loop; Kokonut Plucked / Extruded / Spoiler / Marker Text; Motion Primitives Text Morph, Text Scramble.
 - **Numbers and data:** NumberFlow, Sliding Number, Kokonut Activity Terrain, Liquid Gauge.
 - **Feedback:** Sonner, Kokonut Promise Toast, Stacked Empty State, Save Status, Undo Button.
-- **Backgrounds, only when the world earns them:** React Bits Topography, Ferrofluid, CRT Warp, Dither;
+- **Backgrounds, only when the subject earns them:** React Bits Topography, Ferrofluid, CRT Warp, Dither;
   Kokonut Ink, Caustics, Rain Glass, Halftone; Cult Fluted Glass.
 
 **⚠ Overused: a reason, or swap it.** Dock / Floating Dock, equal-tile Bento, Aurora, Beams, Meteors,

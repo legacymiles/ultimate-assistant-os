@@ -68,6 +68,7 @@ import { selfHeal, setup } from "./selfheal.mjs";
 import { spawn, execFileSync } from "node:child_process";
 import * as browser from "./browser.mjs";
 import { startDrain } from "./download-queue.mjs";
+import { startSiteMedia } from "./site-media.mjs";
 import * as videoGrab from "./video-grab.mjs";
 import * as computer from "./computer.mjs";
 import * as vault from "./vault.mjs";
@@ -785,4 +786,8 @@ server.listen(PORT, "127.0.0.1", async () => {
   // what makes it automatic: the bridge already re-points its own Startup
   // shortcut (selfheal.mjs), so signing in is the whole setup.
   startDrain({ profileDir: PROFILE, onLog: (...p) => console.log(`  [downloads] ${p.join(" ")}`) });
+
+  // Live sites waiting for their pictures and video: one slot at a time, free,
+  // on this machine's card, only while nothing else is using it (site-media.mjs).
+  startSiteMedia({ onLog: (...p) => console.log(`  [site media] ${p.join(" ")}`) });
 });

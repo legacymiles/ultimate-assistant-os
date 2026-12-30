@@ -119,6 +119,27 @@ export const SOURCES: DesignSource[] = [
     caution: "Only relevant when the build has an AI/chat surface. Not the same project as ShadwUI or beUI.",
   },
 
+  {
+    id: "cult-ui",
+    name: "Cult UI",
+    url: "https://www.cult-ui.com",
+    role: "components",
+    access: ["url-install"],
+    howTo: "Pick a component on cult-ui.com and run the shadcn command its page shows (Family Drawer, Direction Aware Tabs, Popover Form, Dynamic Island).",
+    licence: "MIT for the free components; read the page before using a Pro one.",
+    copyable: true,
+  },
+  {
+    id: "uiverse",
+    name: "Uiverse",
+    url: "https://uiverse.io",
+    role: "effects",
+    access: ["browse"],
+    howTo: "Small CSS buttons, loaders, toggles and inputs, copied from the page. It turns automated visits away: open it by hand.",
+    licence: "MIT per the site; check the element's own page.",
+    copyable: true,
+  },
+
   // ----- primitives and the small, sharp libraries -----------------------------------
   {
     id: "base-ui",
@@ -229,6 +250,17 @@ export const SOURCES: DesignSource[] = [
     licence: "No published terms or API. Ideas only.",
     copyable: false,
   },
+  ...(
+    [
+      ["mobbin", "Mobbin", "https://mobbin.com", "Real app screens and flows: how the best apps of this kind lay out a feed, a profile, a sign-up."],
+      ["refero", "Refero", "https://refero.design", "Real web product screens, searchable by page type. Read them for structure and density."],
+      ["siteinspire", "SiteInspire", "https://www.siteinspire.com", "Restrained, well-set sites by style and subject. It turns automated visits away: open it by hand."],
+      ["landbook", "Land-book", "https://land-book.com", "Landing pages by industry. It turns automated visits away: open it by hand."],
+      ["godly", "Godly Design", "https://godly.design", "Current standout web design. Look for the one thing each site does that others do not."],
+      ["unsection", "Unsection", "https://unsection.com/interactions", "Single interactions done well: hovers, menus, reveals. Take the behaviour, build it yourself."],
+      ["footer", "Footer.design", "https://www.footer.design", "Nothing but footers. Look here before leaving a footer to a template."],
+    ] as const
+  ).map(([id, name, url, howTo]): DesignSource => ({ id, name, url, role: "inspiration", access: ["browse"], howTo, licence: "Other people's work. Ideas only.", copyable: false })),
   {
     id: "aura",
     name: "Aura",

@@ -84,6 +84,8 @@ const SOURCES = [
   // zero boards between 2026-12-24 and 2026-12-26, and because a wipe would take the enforcement
   // with it.
   { from: join(CLAUDE, "tools", "mockup-gate"), to: join(DEST, "tools", "mockup-gate"), label: "tools/mockup-gate" },
+  // Look-free behaviour for coded mockups (tabs, dialogs, undo, edit in place).
+  { from: join(CLAUDE, "tools", "mockup-kit"), to: join(DEST, "tools", "mockup-kit"), label: "tools/mockup-kit" },
 ];
 
 // Memory lives per project under projects/<slug>/memory/. Mirror just those.

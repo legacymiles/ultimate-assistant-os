@@ -78,7 +78,27 @@
   // Service Bindings are limited in previews (WORKER_SELF_REFERENCE above), so
   // a preview warns about them — cached routes may misbehave there. Production
   // is unaffected; `wrangler deploy` does not read this block.
-  "previews": {}
+  "previews": {},
+
+  // The domains this Worker answers on. Wrangler treats this list as the
+  // WHOLE set of Custom Domains: a deploy removes any attached domain that is
+  // not listed here. So bighomieai.com and www are listed too (they were first
+  // attached in the dashboard, 2026-12-08) — never delete them from this list.
+  //
+  // legacymileshop.com is Legacy Miles Shop: the same Worker, showing only
+  // DTF Studio under the shop's name (src/lib/shop/site.ts, owner 2026-12-30).
+  "routes": [
+    { "pattern": "bighomieai.com", "custom_domain": true },
+    { "pattern": "www.bighomieai.com", "custom_domain": true },
+    { "pattern": "legacymileshop.com", "custom_domain": true },
+    { "pattern": "www.legacymileshop.com", "custom_domain": true }
+  ],
+
+  // Listing routes switches the workers.dev address and branch previews OFF
+  // by default. Both are used (previews: claude-<branch>-…playgods.workers.dev),
+  // so they are kept on by name.
+  "workers_dev": true,
+  "preview_urls": true
 
   // NOT set, on purpose:
   //

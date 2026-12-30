@@ -1,5 +1,122 @@
 [
  {
+  "id": "01eb8383:site-media",
+  "date": "2026-12-30",
+  "slug": "site-media",
+  "title": "Purpose first, real research, and a media queue for live sites",
+  "detail": "- The design brief now asks what the site is for, in the owner's exact words, names the look-alike it is not, and refuses prop worlds on work tools. - One command photographs real sites of the same kind before the first idea. - GSAP, Motion, Three.js, Spline, Rive, four design levels and the owner's",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "01eb8383:design-intelligence",
+  "date": "2026-12-30",
+  "slug": "design-intelligence",
+  "title": "Purpose first, real research, and a media queue for live sites",
+  "detail": "- The design brief now asks what the site is for, in the owner's exact words, names the look-alike it is not, and refuses prop worlds on work tools. - One command photographs real sites of the same kind before the first idea. - GSAP, Motion, Three.js, Spline, Rive, four design levels and the owner's",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "01eb8383:projects-timeline",
+  "date": "2026-12-30",
+  "slug": "projects-timeline",
+  "title": "Purpose first, real research, and a media queue for live sites",
+  "detail": "- The design brief now asks what the site is for, in the owner's exact words, names the look-alike it is not, and refuses prop worlds on work tools. - One command photographs real sites of the same kind before the first idea. - GSAP, Motion, Three.js, Spline, Rive, four design levels and the owner's",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ec170a8e:dtf-studio",
+  "date": "2026-12-30",
+  "slug": "dtf-studio",
+  "title": "Legacy Miles Shop on legacymileshop.com, with no way into Jarvis",
+  "detail": "The same Worker now answers legacymileshop.com. On that host every DTF page is named Legacy Miles Shop (wordmark, titles, link preview, tab icon), / opens the studio, /login is the shop's own sign-in, and Jarvis or any other hub page redirects back to the shop. APIs are untouched, so the AI artist, ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ec170a8e:shop",
+  "date": "2026-12-30",
+  "slug": "shop",
+  "title": "Legacy Miles Shop on legacymileshop.com, with no way into Jarvis",
+  "detail": "The same Worker now answers legacymileshop.com. On that host every DTF page is named Legacy Miles Shop (wordmark, titles, link preview, tab icon), / opens the studio, /login is the shop's own sign-in, and Jarvis or any other hub page redirects back to the shop. APIs are untouched, so the AI artist, ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ec170a8e:projects-timeline",
+  "date": "2026-12-30",
+  "slug": "projects-timeline",
+  "title": "Legacy Miles Shop on legacymileshop.com, with no way into Jarvis",
+  "detail": "The same Worker now answers legacymileshop.com. On that host every DTF page is named Legacy Miles Shop (wordmark, titles, link preview, tab icon), / opens the studio, /login is the shop's own sign-in, and Jarvis or any other hub page redirects back to the shop. APIs are untouched, so the AI artist, ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "20a9c8df:projects-timeline",
+  "date": "2026-12-30",
+  "slug": "projects-timeline",
+  "title": "Regenerate the app records after the vendor-sourcing record edit",
+  "detail": "check:records went red on main: the hand-written half of docs/apps/vendor-sourcing.md was edited without regenerating its mirror in src/lib/timeline/app-records.json.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "cfe3beea:vendor-sourcing",
+  "date": "2026-12-30",
+  "slug": "vendor-sourcing",
+  "title": "A pasted link really saves, and a promise never counts as a save",
+  "detail": "The owner pasted an Alibaba link, said \"add this vendor\", and the clerk answered \"ok\" while the desk stayed empty. Two separate faults behind that one sentence, both now covered by tests.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7167dc8b:ai-live-studio",
+  "date": "2026-12-30",
+  "slug": "ai-live-studio",
+  "title": "The Router shows each job's pick order, and every voice is Phonon first",
+  "detail": "Router › Pick order (top of the page): seven jobs — voice, pictures, video, reading pictures and sound, app AI calls, Jarvis chat, music — each with its first pick, its backups, what else is installed on the PC, and what is never used unless named. The ladders live in src/lib/ai/pickOrder.ts, read f",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7167dc8b:jarvis",
+  "date": "2026-12-30",
+  "slug": "jarvis",
+  "title": "The Router shows each job's pick order, and every voice is Phonon first",
+  "detail": "Router › Pick order (top of the page): seven jobs — voice, pictures, video, reading pictures and sound, app AI calls, Jarvis chat, music — each with its first pick, its backups, what else is installed on the PC, and what is never used unless named. The ladders live in src/lib/ai/pickOrder.ts, read f",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7167dc8b:realtime-agent",
+  "date": "2026-12-30",
+  "slug": "realtime-agent",
+  "title": "The Router shows each job's pick order, and every voice is Phonon first",
+  "detail": "Router › Pick order (top of the page): seven jobs — voice, pictures, video, reading pictures and sound, app AI calls, Jarvis chat, music — each with its first pick, its backups, what else is installed on the PC, and what is never used unless named. The ladders live in src/lib/ai/pickOrder.ts, read f",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7167dc8b:projects-timeline",
+  "date": "2026-12-30",
+  "slug": "projects-timeline",
+  "title": "The Router shows each job's pick order, and every voice is Phonon first",
+  "detail": "Router › Pick order (top of the page): seven jobs — voice, pictures, video, reading pictures and sound, app AI calls, Jarvis chat, music — each with its first pick, its backups, what else is installed on the PC, and what is never used unless named. The ladders live in src/lib/ai/pickOrder.ts, read f",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7167dc8b:voice-settings",
+  "date": "2026-12-30",
+  "slug": "voice-settings",
+  "title": "The Router shows each job's pick order, and every voice is Phonon first",
+  "detail": "Router › Pick order (top of the page): seven jobs — voice, pictures, video, reading pictures and sound, app AI calls, Jarvis chat, music — each with its first pick, its backups, what else is installed on the PC, and what is never used unless named. The ladders live in src/lib/ai/pickOrder.ts, read f",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "b295e929:jarvis",
   "date": "2026-12-30",
   "slug": "jarvis",

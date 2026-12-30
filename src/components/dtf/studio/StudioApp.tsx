@@ -40,6 +40,7 @@ import { AddPanel, CheckPanel, GarmentPanel, LayersPanel } from "./panels";
 import { BagSheet, DesignsSheet, OrdersSheet, useBag } from "./sheets";
 import { Filmstrip, PreviewPage, type Shot } from "./Showroom";
 import { StudioContext, useStudio, useStudioState } from "./useStudio";
+import { useDtfBrand } from "../brand";
 
 type Tool = "garment" | "upload" | "text" | "ai" | "layers" | "check";
 
@@ -78,6 +79,7 @@ export default function StudioApp() {
 
 function Shell() {
   const s = useStudioContext();
+  const brand = useDtfBrand();
   const desktop = useMedia("(min-width: 1024px)");
   const [tool, setTool] = useState<Tool>("garment");
   const [panelOpen, setPanelOpen] = useState(true);
@@ -270,9 +272,9 @@ function Shell() {
 
       {/* ----- Top bar ----- */}
       <header className="absolute left-3 right-3 top-2 z-40 flex h-[48px] items-center gap-2 lg:left-[22px] lg:right-[22px] lg:top-4 lg:h-[52px] lg:gap-3">
-        <a href="/apps/dtf-studio" className="flex items-baseline gap-1.5 pr-1 text-[#101114]" aria-label="DTF Studio home">
-          <span className="serif text-[25px] italic leading-none">DTF</span>
-          <span className="hidden text-[10.5px] font-bold uppercase tracking-[0.22em] text-[#4a4f59] sm:inline">Studio</span>
+        <a href="/apps/dtf-studio" className="flex shrink-0 items-baseline gap-1.5 pr-1 text-[#101114]" aria-label={`${brand.name} home`}>
+          <span className={`serif italic leading-none whitespace-nowrap ${brand.shop ? "text-[20px] sm:text-[25px]" : "text-[25px]"}`}>{brand.mark}</span>
+          <span className="hidden text-[10.5px] font-bold uppercase tracking-[0.22em] text-[#4a4f59] sm:inline">{brand.sub}</span>
         </a>
         <input
           className="hidden h-9 min-w-0 max-w-[220px] flex-1 rounded-[10px] bg-transparent px-2 text-[13.5px] font-semibold text-[#2b2f36] outline-none hover:bg-black/[0.04] focus:bg-white lg:block"
