@@ -1,5 +1,41 @@
 [
  {
+  "id": "d7bc92d3:personas-studio",
+  "date": "2026-12-30",
+  "slug": "personas-studio",
+  "title": "The chat can really run the studio, and Connect setup checks the keys",
+  "detail": "The harness was already mounted here (JarvisChatDock, purpose \"content\"), but on /apps/personas-studio there is no Jarvis agent to borrow, so the pane's own system note told the model \"you cannot run tools this turn\". It could discuss a plan and not make one — which is the gap behind \"make sure the ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "d7bc92d3:jarvis-chat",
+  "date": "2026-12-30",
+  "slug": "jarvis-chat",
+  "title": "The chat can really run the studio, and Connect setup checks the keys",
+  "detail": "The harness was already mounted here (JarvisChatDock, purpose \"content\"), but on /apps/personas-studio there is no Jarvis agent to borrow, so the pane's own system note told the model \"you cannot run tools this turn\". It could discuss a plan and not make one — which is the gap behind \"make sure the ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "d7bc92d3:jarvis",
+  "date": "2026-12-30",
+  "slug": "jarvis",
+  "title": "The chat can really run the studio, and Connect setup checks the keys",
+  "detail": "The harness was already mounted here (JarvisChatDock, purpose \"content\"), but on /apps/personas-studio there is no Jarvis agent to borrow, so the pane's own system note told the model \"you cannot run tools this turn\". It could discuss a plan and not make one — which is the gap behind \"make sure the ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "d7bc92d3:projects-timeline",
+  "date": "2026-12-30",
+  "slug": "projects-timeline",
+  "title": "The chat can really run the studio, and Connect setup checks the keys",
+  "detail": "The harness was already mounted here (JarvisChatDock, purpose \"content\"), but on /apps/personas-studio there is no Jarvis agent to borrow, so the pane's own system note told the model \"you cannot run tools this turn\". It could discuss a plan and not make one — which is the gap behind \"make sure the ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "6fe6c865:dtf-studio",
   "date": "2026-12-29",
   "slug": "dtf-studio",
