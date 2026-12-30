@@ -595,11 +595,16 @@ export function offlineReply(project: DesignProject, message: string, opts: Offl
     moveText = m.replace(zoneHit[0], " ");
     const zoneId = zoneHit[1];
     const zone = ZONES[zoneId];
-    const sides = garment.sides.filter((s) => zonesFor(garment, s).some((z) => z.id === zoneId));
+    // Each side has one fixed print box now (owner, 2026-12-30). A smaller spot — "left
+    // chest", "front chest" — is not a new box: the artwork is moved and sized to that
+    // spot INSIDE the side's big box, so the blue box never changes size.
+    const offered = garment.sides.filter((s) => zonesFor(garment, s).some((z) => z.id === zoneId));
+    const within = garment.sides.filter((s) => zonesFor(garment, s).length && (s === zone.side || (zone.side.startsWith("sleeve") && s.startsWith("sleeve"))));
+    const sides = offered.length ? offered : within;
     const side = sides.includes(ctx.side) ? ctx.side : sides[0];
     if (!side) notes.push(`The ${garment.name} doesn't offer a ${zone.label.toLowerCase()} print.`);
     else {
-      ops.push({ op: "set-placement", side, zoneId });
+      if (offered.length) ops.push({ op: "set-placement", side, zoneId });
       const group = editable.filter((l) => l.side === side && !l.hidden);
       if (group.length) {
         const box = bbox(group);

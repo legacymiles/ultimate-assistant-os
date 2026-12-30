@@ -5,7 +5,7 @@
 // of change.
 // ---------------------------------------------------------------------------
 
-import { getColor, getGarment, zoneOn, zonesFor } from "./garments";
+import { ZONES, getColor, getGarment, zoneOn, zonesFor } from "./garments";
 import type {
   DesignOp,
   DesignProject,
@@ -404,10 +404,12 @@ export function applyOps(project: DesignProject, ops: DesignOp[], ctx: OpContext
         }
         case "set-placement": {
           const g = getGarment(p.garmentId);
-          const zone = zonesFor(g, op.side).find((z) => z.id === op.zoneId);
+          // One print box per side now (owner, 2026-12-30): a zone the garment no longer
+          // offers — "front chest", "left chest" — keeps the side's own box rather than failing.
+          const zone = zonesFor(g, op.side).find((z) => z.id === op.zoneId) ?? (ZONES[op.zoneId] ? zonesFor(g, op.side)[0] : undefined);
           if (!zone) throw new Error("zone");
           const old = activeZone(p, op.side);
-          p.placements[op.side] = op.zoneId;
+          p.placements[op.side] = zone.id;
           if (old && old.id !== zone.id) p.layers = p.layers.map((l) => (l.side === op.side && !l.locked ? refit(l, old.rect, zone.rect, ctx) : l));
           break;
         }

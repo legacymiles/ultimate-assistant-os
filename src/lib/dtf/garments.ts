@@ -71,12 +71,16 @@ const ADULT = ["XS", "S", "M", "L", "XL", "2XL", "3XL"];
 /** Centre-y for a zone whose top edge sits `top` cm below the collar. */
 const below = (top: number, h: number) => -(top + h / 2);
 
+// Owner's rule (2026-12-30): every shirt, hoodie and sweatshirt has ONE print box per
+// side, 28 × 45 cm, so the blue box never changes size under a design. The tote keeps
+// its own. The smaller zones stay defined so old orders and the AI's vocabulary still
+// read, but no garment offers them; a saved project on one falls back to the big box.
 export const ZONES: Record<ZoneId, PlacementZone> = {
   "full-front": {
     id: "full-front",
     label: "Full front",
     side: "front",
-    rect: { x: 0, y: below(8, 36), w: 28, h: 36 },
+    rect: { x: 0, y: below(8, 45), w: 28, h: 45 },
     hint: "Centred, 8 cm below the collar — the classic big graphic",
   },
   "front-chest": {
@@ -104,7 +108,7 @@ export const ZONES: Record<ZoneId, PlacementZone> = {
     id: "back",
     label: "Full back",
     side: "back",
-    rect: { x: 0, y: below(9, 40), w: 29, h: 40 },
+    rect: { x: 0, y: below(9, 45), w: 28, h: 45 },
     hint: "Centred, 9 cm below the back collar",
   },
   "upper-back": {
@@ -176,7 +180,7 @@ export const GARMENTS: Garment[] = [
     sizes: ADULT,
     colors: CORE,
     sides: ["front", "back", "sleeve-left", "sleeve-right"],
-    zones: ["full-front", "front-chest", "left-chest", "right-chest", "back", "upper-back", "sleeve"],
+    zones: ["full-front", "back", "sleeve"],
     defaultZones: { front: "full-front", back: "back", "sleeve-left": "sleeve", "sleeve-right": "sleeve" },
     extents: { front: BODY_FRONT, back: BODY_BACK, "sleeve-left": SHORT_SLEEVE, "sleeve-right": SHORT_SLEEVE },
   },
@@ -192,7 +196,7 @@ export const GARMENTS: Garment[] = [
     sizes: ["XS", "S", "M", "L", "XL", "2XL"],
     colors: pick("black", "white", "bone", "sand", "charcoal", "olive", "forest", "burgundy", "sky", "lilac", "pink", "heather-grey"),
     sides: ["front", "back", "sleeve-left", "sleeve-right"],
-    zones: ["full-front", "front-chest", "left-chest", "right-chest", "back", "upper-back", "sleeve"],
+    zones: ["full-front", "back", "sleeve"],
     defaultZones: { front: "full-front", back: "back", "sleeve-left": "sleeve", "sleeve-right": "sleeve" },
     extents: { front: { x: 0, y: -40, w: 72, h: 90 }, back: { x: 0, y: -40, w: 72, h: 90 }, "sleeve-left": SHORT_SLEEVE, "sleeve-right": SHORT_SLEEVE },
   },
@@ -208,8 +212,8 @@ export const GARMENTS: Garment[] = [
     sizes: ADULT,
     colors: pick("black", "heather-grey", "charcoal", "navy", "bone", "sand", "olive", "forest", "burgundy", "royal", "pink", "white"),
     sides: ["front", "back", "sleeve-left", "sleeve-right"],
-    zones: ["front-chest", "left-chest", "right-chest", "back", "upper-back", "sleeve-long"],
-    defaultZones: { front: "front-chest", back: "back", "sleeve-left": "sleeve-long", "sleeve-right": "sleeve-long" },
+    zones: ["full-front", "back", "sleeve-long"],
+    defaultZones: { front: "full-front", back: "back", "sleeve-left": "sleeve-long", "sleeve-right": "sleeve-long" },
     extents: { front: { x: 0, y: -38, w: 68, h: 84 }, back: { x: 0, y: -38, w: 68, h: 84 }, "sleeve-left": LONG_SLEEVE, "sleeve-right": LONG_SLEEVE },
   },
   {
@@ -224,8 +228,8 @@ export const GARMENTS: Garment[] = [
     sizes: ADULT,
     colors: pick("black", "heather-grey", "charcoal", "navy", "bone", "sand", "forest", "burgundy", "sky", "white"),
     sides: ["front", "back", "sleeve-left", "sleeve-right"],
-    zones: ["full-front", "front-chest", "left-chest", "right-chest", "back", "upper-back", "sleeve-long"],
-    defaultZones: { front: "front-chest", back: "back", "sleeve-left": "sleeve-long", "sleeve-right": "sleeve-long" },
+    zones: ["full-front", "back", "sleeve-long"],
+    defaultZones: { front: "full-front", back: "back", "sleeve-left": "sleeve-long", "sleeve-right": "sleeve-long" },
     extents: { front: { x: 0, y: -38, w: 68, h: 80 }, back: { x: 0, y: -38, w: 68, h: 80 }, "sleeve-left": LONG_SLEEVE, "sleeve-right": LONG_SLEEVE },
   },
   {
@@ -240,7 +244,7 @@ export const GARMENTS: Garment[] = [
     sizes: ADULT,
     colors: pick("black", "white", "heather-grey", "charcoal", "navy", "bone", "olive", "burgundy", "royal"),
     sides: ["front", "back", "sleeve-left", "sleeve-right"],
-    zones: ["full-front", "front-chest", "left-chest", "right-chest", "back", "upper-back", "sleeve-long"],
+    zones: ["full-front", "back", "sleeve-long"],
     defaultZones: { front: "full-front", back: "back", "sleeve-left": "sleeve-long", "sleeve-right": "sleeve-long" },
     extents: { front: BODY_FRONT, back: BODY_BACK, "sleeve-left": LONG_SLEEVE, "sleeve-right": LONG_SLEEVE },
   },
@@ -256,7 +260,7 @@ export const GARMENTS: Garment[] = [
     sizes: ["S", "M", "L", "XL", "2XL"],
     colors: pick("black", "white", "heather-grey", "charcoal", "navy", "sand", "olive", "red"),
     sides: ["front", "back"],
-    zones: ["full-front", "front-chest", "left-chest", "back", "upper-back"],
+    zones: ["full-front", "back"],
     defaultZones: { front: "full-front", back: "back" },
     extents: { front: { x: 0, y: -40, w: 56, h: 88 }, back: { x: 0, y: -40, w: 56, h: 88 } },
   },

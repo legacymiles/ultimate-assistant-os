@@ -102,10 +102,8 @@ describe("parseAiReply", () => {
       },
       fixture(),
     );
-    expect(reply.proposals[0].ops).toEqual([
-      { op: "set-color", colorId: "navy" },
-      { op: "set-placement", side: "front", zoneId: "left-chest" },
-    ]);
+    // left-chest is no longer a box any garment offers (one 28 × 45 cm box per side).
+    expect(reply.proposals[0].ops).toEqual([{ op: "set-color", colorId: "navy" }]);
   });
 
   it("validates a colour against the garment chosen earlier in the same proposal", () => {
