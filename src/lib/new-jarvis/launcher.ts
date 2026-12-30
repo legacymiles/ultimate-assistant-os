@@ -11,6 +11,7 @@
 // ---------------------------------------------------------------------------
 
 import { useEffect, useState } from "react";
+import { PROJECTS } from "@/lib/catalog";
 import { loadLocal, saveSynced } from "@/lib/sync/appState";
 import { useRemotePull } from "@/lib/sync/useSync";
 
@@ -59,13 +60,41 @@ export function withDefaults(d: LauncherData, defaults: readonly string[] = DEFA
   };
 }
 
+/**
+ * Pure: forget apps that no longer exist.
+ *
+ * The launcher is synced per account and keeps the last eight things opened,
+ * so it outlives the apps in it. When six were removed on 2026-12-29 the
+ * Deck's "Recent" strip went on offering two of them, and that is worse than
+ * a stale label: the strip renders a real link only when the slug is still in
+ * the catalog, and falls back to `go(id)` — the Jarvis TAB switcher — when it
+ * is not. A removed app's slug is not a tab, so the button did nothing at all
+ * when pressed, which is the one failure the owner cannot report and the
+ * hardest to notice.
+ *
+ * So the dead rows are dropped on read rather than patched at the render
+ * site: every reader gets the same clean list, and the next removal heals
+ * itself with no edit here. Tab entries are left alone — tabs are not catalog
+ * slugs and are not ours to judge.
+ */
+export function dropMissingApps(d: LauncherData, slugs: readonly string[]): LauncherData {
+  const live = new Set(slugs);
+  const recent = d.recent.filter((r) => r.kind !== "app" || live.has(r.id));
+  const favorites = d.favorites.filter((s) => live.has(s));
+  if (recent.length === d.recent.length && favorites.length === d.favorites.length) return d;
+  return { ...d, recent, favorites };
+}
+
 export function getLauncher(): LauncherData {
   const d = loadLocal<LauncherData>(LAUNCHER_KEY, EMPTY);
-  return withDefaults({
-    favorites: Array.isArray(d?.favorites) ? d.favorites : [],
-    recent: Array.isArray(d?.recent) ? d.recent : [],
-    seeded: Array.isArray(d?.seeded) ? d.seeded : [],
-  });
+  return dropMissingApps(
+    withDefaults({
+      favorites: Array.isArray(d?.favorites) ? d.favorites : [],
+      recent: Array.isArray(d?.recent) ? d.recent : [],
+      seeded: Array.isArray(d?.seeded) ? d.seeded : [],
+    }),
+    PROJECTS.map((p) => p.slug),
+  );
 }
 
 function save(d: LauncherData): LauncherData {
