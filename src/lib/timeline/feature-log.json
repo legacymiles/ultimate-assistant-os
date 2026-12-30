@@ -1,5 +1,41 @@
 [
  {
+  "id": "ec170a8e:dtf-studio",
+  "date": "2026-12-30",
+  "slug": "dtf-studio",
+  "title": "Legacy Miles Shop on legacymileshop.com, with no way into Jarvis",
+  "detail": "The same Worker now answers legacymileshop.com. On that host every DTF page is named Legacy Miles Shop (wordmark, titles, link preview, tab icon), / opens the studio, /login is the shop's own sign-in, and Jarvis or any other hub page redirects back to the shop. APIs are untouched, so the AI artist, ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ec170a8e:shop",
+  "date": "2026-12-30",
+  "slug": "shop",
+  "title": "Legacy Miles Shop on legacymileshop.com, with no way into Jarvis",
+  "detail": "The same Worker now answers legacymileshop.com. On that host every DTF page is named Legacy Miles Shop (wordmark, titles, link preview, tab icon), / opens the studio, /login is the shop's own sign-in, and Jarvis or any other hub page redirects back to the shop. APIs are untouched, so the AI artist, ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ec170a8e:projects-timeline",
+  "date": "2026-12-30",
+  "slug": "projects-timeline",
+  "title": "Legacy Miles Shop on legacymileshop.com, with no way into Jarvis",
+  "detail": "The same Worker now answers legacymileshop.com. On that host every DTF page is named Legacy Miles Shop (wordmark, titles, link preview, tab icon), / opens the studio, /login is the shop's own sign-in, and Jarvis or any other hub page redirects back to the shop. APIs are untouched, so the AI artist, ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "20a9c8df:projects-timeline",
+  "date": "2026-12-30",
+  "slug": "projects-timeline",
+  "title": "Regenerate the app records after the vendor-sourcing record edit",
+  "detail": "check:records went red on main: the hand-written half of docs/apps/vendor-sourcing.md was edited without regenerating its mirror in src/lib/timeline/app-records.json.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "cfe3beea:vendor-sourcing",
   "date": "2026-12-30",
   "slug": "vendor-sourcing",
