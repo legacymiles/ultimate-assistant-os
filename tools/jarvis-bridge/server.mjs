@@ -345,6 +345,9 @@ const ROUTES = {
   "POST /harness/land": (b) => harness.landThread(b),
   "POST /harness/publish": (b) => harness.publishThread(b),
   "POST /harness/discard": (b) => harness.discardThread(b),
+  // Not "discard this one" but "let go of every thread that no longer exists".
+  // The 24/7 runner calls it when a run ends; the bridge calls it at start.
+  "POST /harness/reap": () => harness.reapThreads({ log: (line) => console.log(`  ${line}`) }),
   "POST /harness/preview": (b) => harness.previewThread(b),
   "POST /harness/preview/stop": (b) => harness.previewStopThread(b),
 
@@ -750,7 +753,17 @@ server.listen(PORT, "127.0.0.1", async () => {
     }
     // "Not installed yet" is selfheal still working, not a failed build. Try
     // once more after it has had time to restart this process.
-    if (pending && attempt < 2) setTimeout(() => void resume(attempt + 1), 20_000);
+    if (pending && attempt < 2) return setTimeout(() => void resume(attempt + 1), 20_000);
+
+    // Only once nothing is left to pick back up. Every resumable job reuses the
+    // worktree it already has, so reaping before this line would delete the
+    // folder the restart was about to carry on in.
+    try {
+      const reaped = await harness.reapThreads({ log: (line) => console.log(`  ${line}`) });
+      for (const row of reaped.failed) console.error(`  ${row.name} needs removing by hand: ${row.why}`);
+    } catch (e) {
+      console.error(`  could not tidy old worktrees: ${e?.message ?? e}`);
+    }
   };
   setTimeout(() => void resume(), 3_000);
 

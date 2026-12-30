@@ -761,8 +761,18 @@ export async function runInHarness(id, brief, settings, deps = {}) {
   }
 
   const result = outcomeFor({ files, ship, land, pushed, pushWhy, landError, timedOut: waited.timedOut, runError, checks });
-  // The thread is NOT discarded: it is the record the owner reviews, and for
-  // "ready" it is the only place the work exists outside a branch name.
+  // THIS run's thread is NOT discarded: it is the record the owner reviews, and
+  // for "ready" it is the only place the work exists outside a branch name.
+  //
+  // The runs BEFORE it are a different matter. Keeping each one made a fresh
+  // worktree per run that nothing ever collected: 80 folders, 40 GB, in 48
+  // hours (2026-12-30). Reaping asks the bridge which threads still exist, so
+  // this run's own folder and anything with uncommitted work stay put, and the
+  // branches are kept either way — `agent_ran` below records a run by its
+  // branch, which is what the owner actually follows back.
+  await call("/harness/reap", {}, 300_000).catch((e) => {
+    say(`${id}: could not tidy finished worktrees (${String(e?.message || e)})`);
+  });
   await hub("agent_ran", { id, thread, branch: wt.branch || "", outcome: result.outcome, why: result.why });
   say(`${id} ${result.outcome}: ${result.why}`);
 

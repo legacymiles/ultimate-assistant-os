@@ -41,7 +41,7 @@ import { jarvisWhy, JARVIS_LABEL } from "./harness-jarvis.mjs";
 import { startMaster } from "./harness-master.mjs";
 import { startAcp, DEEPSEEK_LABEL, DSH_CWD, dshWhy } from "./harness-acp.mjs";
 import {
-  createProject, createWorktree, landWorktree, removeWorktree, worktreeDiff, worktreeStatus,
+  createProject, createWorktree, landWorktree, removeWorktree, reapWorktrees, worktreeDiff, worktreeStatus,
   DEFAULT_REPO, WORKTREE_ROOT,
 } from "./worktree.mjs";
 import { startPreview, stopPreview, publicView } from "./harness-preview.mjs";
@@ -1166,4 +1166,30 @@ export async function stopAllThreads() {
 /** Last write before the process leaves: the next one resumes from this. */
 export function flushBuildJobs() {
   buildJobs.flush();
+}
+
+/**
+ * Free the worktrees of threads that no longer exist.
+ *
+ * The bridge keeps `sessions` in memory, so after a restart no worktree has an
+ * owner even though the folders are all still there. Nothing reconciled that,
+ * and the agents make a fresh worktree per run: 80 folders and 40 GB built up
+ * in 48 hours before anyone noticed (2026-12-30).
+ *
+ * What counts as alive:
+ *  - a thread running right now, and
+ *  - a durable build waiting to be resumed. resumeBuildJobs starts those back
+ *    up IN THE WORKTREE THEY ALREADY HAVE, so reaping one would break the very
+ *    restart that worktree is kept for. A job parked behind a rate limit can
+ *    sit for hours, so it must be alive here, not merely recent.
+ *
+ * Age is not consulted anywhere. A thread still being worked on after a week
+ * is alive, and a folder abandoned a minute ago is not.
+ */
+export async function reapThreads({ log = () => {} } = {}) {
+  const live = [
+    ...sessions.keys(),
+    ...buildJobs.resumable().map((j) => j.id),
+  ];
+  return reapWorktrees({ repo: DEFAULT_REPO, root: WORKTREE_ROOT, live, log });
 }
