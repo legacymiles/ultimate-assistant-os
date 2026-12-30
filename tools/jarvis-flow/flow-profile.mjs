@@ -32,7 +32,7 @@ import { mkdirSync } from "node:fs";
 
 import { INSTALL_PLAYWRIGHT, loadPlaywright } from "../jarvis-bridge/playwright.mjs";
 import { signInHref } from "./flow-draw.mjs";
-import { PROFILE_DIR, ensureOut } from "./flow-store.mjs";
+import { PROFILE_DIR, ensureOut, loadSession, saveSession } from "./flow-store.mjs";
 
 export const FLOW_URL = "https://flow.google.com";
 
@@ -55,14 +55,27 @@ let launchedVisible = null;
  */
 let lastSession = { state: "unknown", at: 0 };
 
-/** What we last really knew, with its age in ms. Opens nothing. */
+/**
+ * What we last really knew, with its age in ms. Opens nothing.
+ *
+ * The newer of this process's own verdict and the one on disk, because another
+ * process may have checked since -- a `flow.mjs status`, a CLI draw, a second
+ * helper. See the long note on saveSession in flow-store.mjs for the bug that
+ * taught us: the endpoint reported "out" for a session the owner had already
+ * signed back in to, because the process that found out was not this one.
+ */
 export function knownSession(now = Date.now()) {
-  return { state: lastSession.state, at: lastSession.at, ageMs: lastSession.at ? now - lastSession.at : null };
+  const stored = loadSession();
+  const best = stored && stored.at > lastSession.at ? stored : lastSession;
+  return { state: best.state, at: best.at, ageMs: best.at ? now - best.at : null };
 }
 
-/** Record a verdict a real check reached. */
+/** Record a verdict a real check reached -- here and for every other process. */
 function remember(state, now = Date.now()) {
-  if (state === "in" || state === "out") lastSession = { state, at: now };
+  if (state === "in" || state === "out") {
+    lastSession = { state, at: now };
+    saveSession(state, now);
+  }
   return state;
 }
 

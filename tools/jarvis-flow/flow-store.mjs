@@ -157,6 +157,50 @@ export function rememberUploadsAllowed() {
 // check says the session is back.
 // ---------------------------------------------------------------------------
 
+// ---------------------------------------------------------------------------
+// The last verdict a REAL check reached, shared by every process.
+//
+// flow-profile.mjs keeps this in memory too, and says why: answering /health
+// must not open a 400 MB Chrome, so a check that really happened is remembered
+// and reported WITH ITS AGE, and the caller decides whether that is fresh
+// enough. Correct -- but in memory it is remembered per PROCESS, and that is
+// its own quiet lie. Measured 2026-12-29, minutes after shipping the notifier:
+// the owner signed in, `flow.mjs status` loaded flow.google.com and said yes,
+// the standing note cleared -- and the long-lived endpoint went on reporting
+// `state: "out"` from the verdict IT had reached at startup, so Jarvis still
+// showed gflow as signed out. One process learning something the others cannot
+// see is the same shape of bug as a note nobody reads.
+//
+// So the verdict goes next to the ledger. Still only ever written by a check
+// that really ran, still carrying its own timestamp, so the staleness guard in
+// src/lib/signin/connections.ts works exactly as before.
+// ---------------------------------------------------------------------------
+
+const SESSION_PATH = join(OUT_DIR, "flow-session.json");
+
+/** Record a verdict a real check reached. Only "in" or "out" are verdicts. */
+export function saveSession(state, now = Date.now()) {
+  if (state !== "in" && state !== "out") return null;
+  const note = { state, at: now };
+  try {
+    ensureOut();
+    writeFileSync(SESSION_PATH, JSON.stringify(note, null, 2), "utf8");
+  } catch {
+    /* an unwritable verdict just means the next process re-checks */
+  }
+  return note;
+}
+
+/** The last verdict any process reached, or null. */
+export function loadSession() {
+  try {
+    const note = JSON.parse(readFileSync(SESSION_PATH, "utf8"));
+    return note?.state === "in" || note?.state === "out" ? note : null;
+  } catch {
+    return null;
+  }
+}
+
 const SIGNIN_PATH = join(OUT_DIR, "flow-signin.json");
 
 /** Record that Flow needs signing in again. Keeps the FIRST time it was seen. */

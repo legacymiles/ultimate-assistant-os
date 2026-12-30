@@ -457,6 +457,13 @@ caller gets its pictures, and the sign-in is asked for *alongside* them:
 - A standing note is written (`flow-signin.json`), so a CLI run, the endpoint
   and the keep-warm check all see the same thing.
 - `GET /health` carries `session: { state, ageMs, needsSignin, why, signingIn }`.
+  `state` is the last verdict a REAL check reached, by any process, from
+  `flow-session.json` next to the ledger — not this process's memory. It used to
+  be per-process, and on 2026-12-29 that meant the long-lived endpoint told
+  Jarvis "signed out" for twenty minutes after `flow.mjs status` had loaded
+  flow.google.com and cleared the note, because the process that found out was
+  not the one answering. `ageMs` still gates how long a verdict is worth
+  trusting (`SESSION_STALE_MS`, 6 h, in `src/lib/signin/connections.ts`).
 - In the hub, `pcDraw` turns that into the sign-in popup (`src/lib/signin/`).
 
 **The same goes for a browser that will not start** (Playwright missing, no
