@@ -1,0 +1,16 @@
+/* @magicui/pulsating-button: waves leaving the button's own edge. */
+.mui-pulse {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  animation: mui-pulse var(--duration) ease-out infinite;
+}
+@keyframes mui-pulse {
+  from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--pulse-color) 65%, transparent); }
+  to { box-shadow: 0 0 0 var(--distance) transparent; }
+}
+/* Still, but still ringed: it must keep saying "on" with motion turned off. */
+@media (prefers-reduced-motion: reduce) {
+  .mui-pulse { animation: none; box-shadow: 0 0 0 4px color-mix(in srgb, var(--pulse-color) 40%, transparent); }
+}

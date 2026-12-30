@@ -37,7 +37,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { routeAccess } from "@/lib/hubAccess";
 import { ASK_EVENT } from "@/lib/new-jarvis/askEvent";
 import { useWakeVoice, type UseWakeVoice } from "@/lib/new-jarvis/useWakeVoice";
-import { pickTarget, register, shouldStopListening, speakable, tapStops, touch, unregister, type Registered, type Registry, type VoiceTarget } from "@/lib/voice/targets";
+import { pickTarget, register, shouldListenAgain, shouldStopListening, speakable, tapStops, touch, unregister, type Registered, type Registry, type VoiceTarget } from "@/lib/voice/targets";
 
 /** Hands-free = always listening for "Jarvis". Off unless the owner turns it on. */
 const HANDS_FREE_KEY = "hub-voice:hands-free";
@@ -66,6 +66,17 @@ export interface HubVoice {
    * the microphone and anything being said.
    */
   tap: () => Promise<void>;
+  /**
+   * Talk back and forth: after each answer it listens again by itself, until
+   * tapped off or nothing is said. Tapped while it speaks, it cuts in.
+   */
+  converse: () => Promise<void>;
+  /**
+   * Keep the microphone when this tab is behind another window. Only while the
+   * owner's screen is being watched: that is when they are looking elsewhere
+   * and still talking to it.
+   */
+  setBackground: (on: boolean) => void;
   /** Stop listening and speaking right now. */
   stop: () => void;
   /** True while it is listening, thinking or speaking. */
@@ -263,7 +274,9 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
   const handsFreeRef = useRef(handsFree);
   handsFreeRef.current = handsFree;
 
+  const conversing = useRef(false);
   const stop = useCallback(() => {
+    conversing.current = false;
     voiceRef.current?.hush();
     voiceRef.current?.stop();
   }, []);
@@ -273,6 +286,13 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
     // Waiting for its name (hands-free) is not a turn in progress: reaching for
     // the mic then means "listen to me now". It used to switch the voice off.
     if (tapStops(v.state)) return stop();
+    await v.talk();
+  }, [stop]);
+  const converse = useCallback(async () => {
+    const v = voiceRef.current;
+    if (!v) return;
+    if (v.state === "hearing" || v.state === "thinking") return stop();
+    conversing.current = true;
     await v.talk();
   }, [stop]);
   const setHandsFree = useCallback(
@@ -292,8 +312,22 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const was = prevState.current;
     prevState.current = voice.state;
-    if (shouldStopListening(was, voice.state, handsFreeRef.current)) voiceRef.current?.stop();
+    if (shouldListenAgain(was, voice.state, conversing.current)) {
+      void voiceRef.current?.talk();
+      return;
+    }
+    if (shouldStopListening(was, voice.state, handsFreeRef.current)) {
+      conversing.current = false;
+      voiceRef.current?.stop();
+    }
   }, [voice.state]);
+
+  const background = useRef(false);
+  const setBackground = useCallback((on: boolean) => {
+    background.current = on;
+    // Let go of while the tab is hidden: the ordinary rule applies again now.
+    if (!on && document.visibilityState !== "visible" && voiceRef.current?.listening) voiceRef.current.stop();
+  }, []);
 
   // Never on where it may not run; Hands-free resumes only on the visible tab
   // of an owner page, and a tab that goes to the background stops listening.
@@ -306,7 +340,7 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
     }
     const sync = () => {
       const visible = document.visibilityState === "visible";
-      if (!visible && voiceRef.current?.listening) voiceRef.current?.stop();
+      if (!visible && !background.current && voiceRef.current?.listening) voiceRef.current?.stop();
       if (visible && handsFreeRef.current && !voiceRef.current?.listening) void voiceRef.current?.start();
     };
     sync();
@@ -334,12 +368,14 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
       speakReplies,
       setSpeakReplies,
       tap,
+      converse,
+      setBackground,
       stop,
       active: voice.listening || voice.state === "speaking" || voice.state === "thinking",
       handsFree,
       setHandsFree,
     }),
-    [voice, target, allowed, registerTarget, touchTarget, announceChat, speakReplies, tap, stop, handsFree, setHandsFree],
+    [voice, target, allowed, registerTarget, touchTarget, announceChat, speakReplies, tap, converse, setBackground, stop, handsFree, setHandsFree],
   );
 
   return (

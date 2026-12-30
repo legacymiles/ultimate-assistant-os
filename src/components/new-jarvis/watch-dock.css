@@ -1,0 +1,125 @@
+/* ---------------------------------------------------------------------------
+   Watching your screen: the red pulse, the Talk circle and the pop-up chat.
+   Owner's pick "2 Polished" (docs/mockups/jarvis-watch). It wears .njc-room for
+   the chat's own colours and type; red here only ever means "watching is on".
+   --------------------------------------------------------------------------- */
+
+.njc-room.wd {
+  --wd-red: #d3261f;
+  display: contents;
+  background: none;
+}
+.njc-room.wd--win {
+  display: block;
+  height: 100vh;
+  overflow: hidden;
+  background: radial-gradient(90% 70% at 100% 0, #fff3cf, transparent 60%), #d6e6ec;
+}
+
+/* --- at rest ---------------------------------------------------------------- */
+
+.wd-rest { position: fixed; right: 34px; bottom: 34px; z-index: 46; display: flex; align-items: center; animation: wd-in 380ms var(--njc-out) backwards; }
+.wd--win .wd-rest { inset: 0; right: 24px; bottom: 0; justify-content: flex-end; }
+.wd-pill, .wd-stop { display: inline-flex; align-items: center; color: #fff; background: var(--wd-red); font-weight: 600; }
+.wd-pill { gap: 12px; min-height: 68px; margin-right: -16px; padding: 0 34px 0 22px; border-radius: 40px; font-size: 16px; line-height: 1.2; text-align: left; white-space: nowrap; }
+.wd-pill b { display: block; font-size: 17px; font-weight: 800; }
+.wd-pill[data-paused] { background: #41605f; }
+.wd-pill:hover, .wd-stop:hover { background: #b01b15; }
+.wd-dot { flex: none; width: 12px; height: 12px; border-radius: 50%; background: #fff; animation: wd-blink 1.5s infinite; }
+[data-paused] > .wd-dot { animation: none; opacity: 0.6; }
+.wd-orb { position: relative; display: grid; place-items: center; width: 124px; height: 124px; flex: none; border-radius: 50%; background: var(--hud); color: #fff; font-size: 17px; font-weight: 700; box-shadow: var(--njc-lift); transition: transform 250ms var(--njc-out); }
+.wd-orb:hover { transform: scale(1.04); }
+.wd-orb:active { transform: scale(0.96); }
+.wd-orb > .mui-ripple { color: var(--hud); }
+.wd-orb > span:last-child { position: relative; display: grid; justify-items: center; gap: 2px; line-height: 1.15; }
+
+/* --- the pop-up chat ---------------------------------------------------------- */
+
+.wd-panel {
+  position: fixed;
+  right: 34px;
+  bottom: 34px;
+  z-index: 46;
+  display: flex;
+  flex-direction: column;
+  width: 440px;
+  height: min(720px, calc(100vh - 68px));
+  overflow: hidden;
+  border-radius: 34px;
+  background: var(--color-panel);
+  box-shadow: 0 26px 60px -24px rgb(14 48 51 / 0.67), 0 0 0 1px var(--color-line);
+  transform-origin: calc(100% - 62px) calc(100% - 62px);
+  animation: wd-grow 520ms var(--njc-out);
+}
+.wd--win .wd-panel { inset: 0; width: auto; height: auto; border-radius: 0; box-shadow: none; animation: none; }
+.wd-top { display: flex; align-items: center; gap: 8px; padding: 14px 14px 0 20px; }
+.wd-top h2 { flex: 1; font-size: 21px; font-weight: 700; letter-spacing: -0.01em; }
+.njc-room .wd-top .njc-btn { padding: 0 13px; font-size: 15px; }
+.wd-see { display: flex; align-items: center; gap: 14px; margin: 12px 14px 0; padding: 10px; border-radius: 20px; background: #fdecea; font-size: 15px; line-height: 1.35; color: #5c3a38; }
+.wd-see[data-paused] { background: var(--njc-soft); color: var(--color-ink-muted); }
+.wd-see b { display: block; font-size: 17px; color: var(--color-ink); }
+.wd-live { position: relative; flex: none; width: 146px; aspect-ratio: 16 / 10; overflow: hidden; border-radius: 13px; background: #0e3033; }
+.wd-live video { width: 100%; height: 100%; object-fit: contain; }
+.wd-live[data-paused] video { visibility: hidden; }
+.wd-ctl { display: flex; gap: 12px; padding: 12px 14px 0; }
+.wd-ctl > * { flex: 1; justify-content: center; }
+.wd-stop { gap: 10px; min-height: 48px; border-radius: 14px; font-size: 16px; }
+.wd-warn { margin: 10px 14px 0; padding: 10px 14px; border-radius: 14px; background: #ffe9dc; font-size: 15px; line-height: 1.4; color: #6b2c12; }
+
+.wd-log { flex: 1; min-height: 0; margin-top: 14px; overflow-y: auto; padding: 6px 20px 16px; border-top: 1px solid var(--color-line-soft); }
+.wd-log .njc-turn { gap: 10px; margin-top: 12px; }
+.wd-log .njc-turn + .njc-turn { margin-top: 26px; }
+.wd-log .njc-you__text { font-size: 21px; line-height: 1.25; }
+.wd-log .njc-answer { font-size: 18px; }
+.wd-empty { margin-top: 14px; font-size: 19px; line-height: 1.4; color: var(--color-ink-muted); }
+
+.wd-voice { display: flex; align-items: center; gap: 22px; margin: 0 14px; padding: 14px 16px 14px 20px; overflow: hidden; border-radius: 26px; background: var(--hud-faint); color: var(--color-ink); text-align: left; transition: background-color 160ms; }
+.wd-voice:hover { background: rgb(11 122 85 / 0.2); }
+.wd-core { position: relative; display: grid; place-items: center; flex: none; width: 76px; height: 76px; border-radius: 50%; background: var(--hud); color: #fff; transform: scale(calc(1 + var(--level) * 0.1)); transition: transform 110ms linear; }
+.wd-core > .mui-ripple { color: var(--hud); }
+.wd-core > :last-child { position: relative; }
+.wd-voice__words { min-width: 0; font-size: 15px; line-height: 1.35; color: var(--color-ink-muted); }
+.wd-voice__words b { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 20px; line-height: 1.2; color: var(--color-ink); }
+.wd-voice__words .is-err { color: #a32626; }
+.wd-wave { display: inline-flex; align-items: center; gap: 4px; height: 28px; }
+.wd-wave i { width: 5px; height: 100%; border-radius: 4px; background: currentColor; animation: wd-wave 700ms infinite alternate ease-in-out; }
+.wd-wave i:nth-child(2) { animation-delay: -300ms; }
+.wd-wave i:nth-child(3) { animation-delay: -500ms; }
+.wd-wave i:nth-child(4) { animation-delay: -150ms; }
+[data-state="thinking"] .wd-wave i { animation-duration: 1.6s; }
+
+.wd-type { display: flex; gap: 8px; padding: 12px 14px 14px; }
+.wd-type textarea { flex: 1; min-width: 0; height: 50px; padding: 12px 14px; resize: none; border-radius: 14px; background: var(--njc-soft); font-size: 17px; line-height: 1.5; color: var(--color-ink); outline: none; }
+.wd-type textarea::placeholder { color: var(--color-ink-muted); opacity: 1; }
+.wd-type textarea:focus { box-shadow: 0 0 0 3px var(--hud); }
+
+/* Room for it beside the chat, so the pop-up never lies on the chat box. */
+@media (min-width: 1200px) {
+  body:has(.wd-panel) .njc-main { padding-right: 484px; }
+}
+
+/* --- off, and why --------------------------------------------------------------- */
+
+.wd-note { position: fixed; right: 34px; bottom: 34px; z-index: 46; width: min(400px, calc(100vw - 24px)); padding: 20px; border-radius: 26px; background: var(--color-panel); box-shadow: var(--njc-lift), 0 0 0 1px var(--color-line); animation: wd-in 380ms var(--njc-out); }
+.wd-note p { font-size: 18px; line-height: 1.4; }
+.wd-note > div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+
+@media (max-width: 767px) {
+  /* Above the row of tabs along the bottom. */
+  .wd-rest { right: 14px; bottom: 92px; }
+  .wd-orb { width: 104px; height: 104px; }
+  .wd-pill { min-height: 60px; font-size: 15px; }
+  .wd-panel { inset: 8px 8px 84px; width: auto; height: auto; border-radius: 28px; }
+  .wd-note { right: 12px; bottom: 92px; }
+  .wd-core { width: 64px; height: 64px; }
+}
+.wd--win .wd-rest { bottom: 0; }
+
+@keyframes wd-blink { 50% { opacity: 0.25; } }
+@keyframes wd-wave { from { transform: scaleY(0.25); } }
+@keyframes wd-in { from { opacity: 0; transform: translateY(18px); } }
+@keyframes wd-grow { from { opacity: 0; transform: scale(0.2); border-radius: 50%; } }
+@media (prefers-reduced-motion: reduce) {
+  .wd-rest, .wd-panel, .wd-note, .wd-dot, .wd-wave i { animation: none; }
+  .wd-orb, .wd-core { transition: none; }
+}

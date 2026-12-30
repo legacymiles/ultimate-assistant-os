@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { lookedLine, ScreenWatch, surfaceName } from "./screenWatch";
+import { asksToStop, asksToWatch, lookedLine, ScreenWatch, surfaceName } from "./screenWatch";
 
 class Track extends EventTarget {
   enabled = true;
@@ -98,6 +98,21 @@ describe("ScreenWatch", () => {
 });
 
 describe("words", () => {
+  it("hears a request to look at the screen, and not talk about screens", () => {
+    for (const yes of ["watch my entire screen", "can you read my whole screen and help me pick", "look at my screen", "read the screen for me", "share my screen"]) expect(asksToWatch(yes), yes).toBe(true);
+    for (const no of ["build me a login screen", "make the start screen bigger", "how do I check my screen time", "read my screenshot", "stop watching my screen", "what is on my calendar"]) expect(asksToWatch(no), no).toBe(false);
+    expect(asksToStop("ok stop watching my screen")).toBe(true);
+    expect(asksToStop("watch my screen")).toBe(false);
+  });
+
+  it("offers to share, and can be put away", () => {
+    const watch = new ScreenWatch();
+    watch.offer("Tap Share my screen.");
+    expect(watch.get()).toMatchObject({ status: "off", note: "Tap Share my screen." });
+    watch.stop();
+    expect(watch.get().note).toBe("");
+  });
+
   it("names what was shared and when it was looked at", () => {
     expect(surfaceName("window")).toBe("A window");
     expect(surfaceName(undefined)).toBe("Your screen");

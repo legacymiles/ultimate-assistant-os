@@ -71,7 +71,7 @@ describe("reading back a harness turn", () => {
   });
 });
 
-import { shouldStopListening } from "./targets";
+import { shouldListenAgain, shouldStopListening } from "./targets";
 
 describe("start and stop, not always listening", () => {
   it("switches the microphone off after one request", () => {
@@ -96,5 +96,14 @@ describe("tapping the mic", () => {
     expect(["hearing", "thinking", "speaking"].every(tapStops)).toBe(true);
     expect(tapStops("waiting")).toBe(false);
     expect(tapStops("off")).toBe(false);
+  });
+});
+
+describe("a conversation", () => {
+  it("listens again after an answer, and ends on silence", () => {
+    expect(shouldListenAgain("speaking", "waiting", true)).toBe(true);
+    expect(shouldListenAgain("hearing", "waiting", true)).toBe(false);
+    expect(shouldListenAgain("thinking", "waiting", true)).toBe(false);
+    expect(shouldListenAgain("speaking", "waiting", false)).toBe(false);
   });
 });

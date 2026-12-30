@@ -65,6 +65,8 @@ export interface ComposerProps {
    * feature, and the owner goes hunting for a setting that was never there.
    */
   onBrowser?: () => void;
+  /** Shares the screen and keeps watching it, until the red pulse is pressed (WatchDock). */
+  onWatch?: () => void;
   /** Opens Read my screen — it proposes facts off the screen, the owner keeps what is true. */
   onScan?: () => void;
   /**
@@ -297,17 +299,14 @@ export function ChatView({
               >
                 <Icon.Globe width={14} height={14} /> Browser
               </button>
-              {/* NOT gated on `paired`, unlike Browser. ScreenScan captures with
-                  getDisplayMedia in this tab and posts to the hub's own
-                  /api/jarvis/record/extract — it never touches the local agent,
-                  so requiring one would disable a feature that works fine
-                  without it. */}
+              {/* NOT gated on `paired`, unlike Browser: the picture is taken in
+                  this tab and never touches the local agent. */}
               <button
                 type="button"
                 className="njc-chip"
                 style={{ "--i": 4 } as React.CSSProperties}
-                onClick={() => composer.onScan?.()}
-                title="Read what is on your screen and keep what is true"
+                onClick={() => composer.onWatch?.()}
+                title="Share your screen and talk to me about what's on it"
               >
                 <Icon.Eye width={14} height={14} /> Screen
               </button>
@@ -493,7 +492,7 @@ function FixOffer({ text, onFix }: { text: string; onFix?: (fix: ErrorFix) => vo
   );
 }
 
-function Turn({
+export function Turn({
   block,
   onAnswerGate,
   onRerun,
@@ -639,6 +638,7 @@ function Composer({
   micSupported,
   onMic,
   onBrowser,
+  onWatch,
   onScan,
   onForms,
   focus,
@@ -765,9 +765,14 @@ function Composer({
                       <Icon.Globe width={18} height={18} aria-hidden /> Open a browser
                     </button>
                   )}
+                  {onWatch && (
+                    <button type="button" onClick={onWatch} className="njc-btn" title="Share your screen and talk to me about what's on it">
+                      <Icon.Eye width={18} height={18} aria-hidden /> Watch my screen
+                    </button>
+                  )}
                   {onScan && (
                     <button type="button" onClick={onScan} className="njc-btn" title="Read what is on your screen and keep what is true">
-                      <Icon.Eye width={18} height={18} aria-hidden /> Read my screen
+                      <Icon.File width={18} height={18} aria-hidden /> Save facts from my screen
                     </button>
                   )}
                   {onForms && (
@@ -825,6 +830,11 @@ function Composer({
               onChange(value.trim() ? `${title}: ${value}` : `${title}: `);
               requestAnimationFrame(() => fieldRef.current?.focus());
             }} />
+            {wide && docked && onWatch && (
+              <button type="button" className="njc-btn" onClick={onWatch} title="Share your screen and talk to me about what's on it">
+                <Icon.Eye width={18} height={18} aria-hidden /> Screen
+              </button>
+            )}
             <button type="button" className="njc-btn" onClick={() => setMore((m) => !m)} aria-expanded={more}>
               More
               <Icon.Chevron width={12} height={12} className={more ? "-rotate-90" : "rotate-90"} aria-hidden />

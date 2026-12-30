@@ -128,6 +128,20 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
 
 ## Features
 
+- **It watches your screen until you turn it off, and you always know it is on** (owner,
+  2026-12-29: *"there should be like a flashing pulsing button so i know and remember its watching
+  me. and so i can turn it off"*; look 2, Polished, `docs/mockups/jarvis-watch`). **Screen** in Chat,
+  or typing "watch my entire screen", opens the browser's picker. While it is shared: a red pulse
+  that turns it off, a big Talk circle, and a pop-up chat with the live picture, Stop, Pause, "Last
+  looked 4 seconds ago", talk and type. The pop-up is the SAME conversation and agent as the Chat
+  tab, never a second loop. Each question carries one fresh picture; nothing is looked at between
+  questions and the picture is never put on the saved chat. **Keep on top** floats it over other
+  windows (Chrome and Edge). Talking goes back and forth: it listens again after each answer, and
+  keeps the microphone while the tab is behind another window. A phone browser can't share its
+  screen, so it offers Add a photo. The old "Read my screen", which saves facts to your profile, is
+  now **More › Save facts from my screen**. `screenWatch.ts` (the stream, tested), `WatchDock.tsx`,
+  `floatWindow.ts`, `VoiceProvider` `converse` / `setBackground`.
+
 - **The free text model answers capped calls, and every connector tool answers (Dec 29 2026)**:
   short text calls stay on the free model instead of being refused and moved on, and Claude Code
   can read the site's error log and download failures through the connector.
@@ -1826,6 +1840,10 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
 
 ## Must keep working
 
+- **The red pulse is on screen exactly while a screen is shared**, on every Jarvis tab, and one
+  press ends the share. The browser's own Stop sharing ends it too, and says so.
+- **A paused or stopped watch sends no picture**, and no picture of the screen is saved with a chat.
+- **The pulse and the circle never cover the chat box's Send button.**
 - **A capped text call is answered by the free text model** when its pool has room, never refused
   over the thinking switch and never empty.
 - **Every tool the connector lists reaches a handler**; `site_errors` stays owner-only.

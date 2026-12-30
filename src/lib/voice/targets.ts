@@ -133,3 +133,12 @@ export function shouldStopListening(prev: string, next: string, handsFree: boole
 export function tapStops(state: string): boolean {
   return state === "hearing" || state === "thinking" || state === "speaking";
 }
+
+/**
+ * A back-and-forth conversation: after an answer is read out, listen for the
+ * next thing without another tap. Silence (nothing heard, so hearing goes back
+ * to waiting) ends it, which is what keeps it from listening to the room.
+ */
+export function shouldListenAgain(prev: string, next: string, conversing: boolean): boolean {
+  return conversing && prev === "speaking" && next === "waiting";
+}

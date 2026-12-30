@@ -129,6 +129,8 @@ import type { DashboardStore, Profile } from "@/lib/new-dashboard/types";
 import { JARVIS_KEY, loadJarvis, saveJarvis, uid } from "@/lib/jarvis/store";
 import { addMemory } from "@/lib/jarvis/memoryClient";
 import { ApprovalPopup } from "./ApprovalPopup";
+import { shareScreen, WatchDock } from "./WatchDock";
+import { asksToStop, asksToWatch, LIVE_VIEW_NOTE, screenWatch } from "@/lib/new-jarvis/screenWatch";
 import { SignInChips, SignInPopup, type SignInRequest } from "./SignInPopup";
 import { SIGNIN_EVENT, askSignIn, parseSignInAsk } from "@/lib/signin/client";
 import { DeskPanel, useDeskWide, useMedia } from "./DeskPanel";
@@ -158,6 +160,8 @@ type Tab = { id: TabId; label: string; icon: keyof typeof Icon };
 type SubmitOpts = {
   mode?: Mode;
   skipReflex?: boolean;
+  /** Typed somewhere other than the main box (the screen-watching pop-up), so a draft there is left alone. */
+  aside?: boolean;
   /** The lane this turn came from, when a pane elsewhere borrowed the agent. */
   purpose?: PurposeId;
   /** Attachments handed over with the job (Camera Autopilot's photo), instead of the box's. */
@@ -1545,6 +1549,16 @@ export function NewJarvis() {
       if (!command) return;
       const runMode = opts.mode ?? mode;
 
+      // "Watch my entire screen", typed: the browser's picker opens off this very
+      // press (it refuses one asked for later), and the turn waits for the pick.
+      // Said out loud there is no press to open it from, so the button comes up.
+      const wantsEyes = !handed && screenWatch.get().status === "off" && asksToWatch(command);
+      const sharing = wantsEyes && source === "typed" ? screenWatch.start().catch((e) => { reportCaught(e, "jarvis/watch-screen"); return false; }) : null;
+      if (wantsEyes && !sharing) screenWatch.offer("Press Share my screen, pick what to show me, and I'll look.");
+      if (asksToStop(command)) screenWatch.stop();
+      /** The screen is part of this turn, so nothing here may answer without looking. */
+      const seeing = !handed && (wantsEyes || screenWatch.get().status === "watching");
+
       // Which conversation this goes into. The first message of a new chat
       // opens it, named after what was asked.
       let thread = activeThreadRef.current;
@@ -1575,7 +1589,7 @@ export function NewJarvis() {
       // casting.ts). With a clip ATTACHED the turn goes to the agent instead and
       // the video_swap tool opens the same sheet with the clip in it — the
       // harness never hands a turn carrying pictures to a local reader.
-      if (source === "typed" && !attached.length && !opts.skipReflex) {
+      if (source === "typed" && !attached.length && !seeing && !opts.skipReflex) {
         const said = castingRead(command);
         if (said) {
           const block = newBlock({ command, mode: runMode, source, thread });
@@ -1592,7 +1606,7 @@ export function NewJarvis() {
       // something. `wait` is advisory — pressing enter on a half-sentence is
       // the owner overruling it, and a box that refuses to submit is a box
       // people come to hate.
-      if (source === "typed" && !attached.length && !opts.skipReflex && overrideFor !== command && savedACall(reflex.route)) {
+      if (source === "typed" && !attached.length && !seeing && !opts.skipReflex && overrideFor !== command && savedACall(reflex.route)) {
         const block = newBlock({ command, mode: runMode, source, thread });
         setBlocks((bs) => [
           {
@@ -1613,10 +1627,8 @@ ${reflex.best.excerpt ?? ""}`.trim()
         return;
       }
 
-      if (source === "typed") setInput("");
+      if (source === "typed" && !opts.aside) setInput("");
       if (attached.length && !handed) setMedia([]);
-      const { content } = buildUserContent(command, attached);
-
       const block = newBlock({
         command,
         mode: runMode,
@@ -1637,6 +1649,25 @@ ${reflex.best.excerpt ?? ""}`.trim()
       const controller = new AbortController();
       aborts.current.set(block.id, controller);
       const history = historyFor(thread);
+
+      // One fresh picture of the screen, for this question only. It goes to the
+      // model and nowhere else: not on the block (blocks are saved), and not in
+      // turnRef, where draw_image would take it as a picture to copy.
+      const view: ChatMedia[] = [];
+      let unseen = "";
+      if (seeing) {
+        try {
+          if (sharing) await sharing;
+          const shot = await screenWatch.look();
+          if (shot) view.push({ ...(await prepareMedia(shot)), note: LIVE_VIEW_NOTE });
+          else if (wantsEyes) unseen = "(My screen isn't shared yet. A Share my screen button is showing now: tell me to press it.)";
+        } catch (e) {
+          reportCaught(e, "jarvis/watch-look");
+          patch(block.id, { note: "I couldn't get a picture of your screen for this one. Ask again, or stop and share it again." });
+          unseen = "(You could not get a picture of my screen this time. Say so rather than guess what is on it.)";
+        }
+      }
+      const { content } = buildUserContent(unseen ? `${command}\n\n${unseen}` : command, [...attached, ...view]);
 
       // The lane this turn belongs to (src/lib/jarvis-chat/purposes.ts). The
       // main chat has none, so nothing is off-lane here; a turn borrowed by
@@ -2458,6 +2489,7 @@ ${reflex.best.excerpt ?? ""}`.trim()
                   paired: bridge.health.paired && bridge.health.up,
                   onBrowser: () => void openBrowser(),
                   onScan: () => setScanning(true),
+                  onWatch: shareScreen,
                   onForms: () => {
                     setFormsOpen(true);
                     if (forms.idle) void forms.scan();
@@ -2713,6 +2745,18 @@ ${reflex.best.excerpt ?? ""}`.trim()
 
       {/* A website wants him to sign in again — shown with that website's own
           login screen in it, and closed by itself the moment it works. */}
+      <WatchDock
+        blocks={chatBlocks}
+        onAsk={(text) => void submit(text, "typed", { aside: true })}
+        onStop={stop}
+        onAnswerGate={answerGate}
+        onRerun={(b) => void submit(b.command, b.source)}
+        onFix={(fix) => void runFix(fix)}
+        onPhoto={(files) => {
+          setTab("console");
+          addFiles(files);
+        }}
+      />
       <SignInPopup
         request={signIn}
         onClose={(left) => {

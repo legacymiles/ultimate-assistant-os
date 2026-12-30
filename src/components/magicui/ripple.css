@@ -1,0 +1,17 @@
+/* @magicui/ripple: rings leaving a circle. */
+.mui-ripple { position: absolute; inset: 0; pointer-events: none; }
+.mui-ripple i {
+  position: absolute;
+  inset: 0;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  animation: mui-ripple 2.6s ease-out infinite backwards;
+}
+@keyframes mui-ripple {
+  from { transform: scale(1); opacity: 0.75; }
+  to { transform: scale(var(--reach)); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mui-ripple i { animation: none; opacity: 0.35; transform: scale(1.08); }
+}
