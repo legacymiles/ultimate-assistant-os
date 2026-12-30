@@ -147,7 +147,7 @@ describe("reducer", () => {
         if (!g.sides.includes(side)) continue;
         const z = activeZone(newProject(g.id), side)!.rect;
         // The hoodie front stops above its kangaroo pocket; everything else is 28 × 45.
-        const want = g.id === "tote" ? [28, 28] : g.id === "hoodie" && side === "front" ? [28, 28] : [28, 45];
+        const want = g.id === "tote" ? [28, 28] : g.id === "hoodie" && side === "front" ? [28, 35] : [28, 45];
         expect([g.id, side, z.w, z.h]).toEqual([g.id, side, ...want]);
       }
     }
@@ -157,6 +157,7 @@ describe("reducer", () => {
     const z = ZONES["hoodie-front"].rect;
     const bottomBelowCollar = -z.y + z.h / 2;
     expect(bottomBelowCollar).toBeLessThanOrEqual(36.2);
+    expect(-z.y - z.h / 2).toBeLessThanOrEqual(1.5); // starts up by the neck
     expect(getGarment("hoodie").zones).toContain("hoodie-front");
   });
 
@@ -164,9 +165,9 @@ describe("reducer", () => {
     let p = newProject("hoodie");
     p = withImage(p, [2000, 2000]).project;
     const r = applyOps(p, [{ op: "set-placement", side: "front", zoneId: "left-chest" }]);
-    expect(activeZone(r.project, "front")!.rect).toMatchObject({ w: 28, h: 28 });
+    expect(activeZone(r.project, "front")!.rect).toMatchObject({ w: 28, h: 35 });
     const old = { ...p, placements: { ...p.placements, front: "front-chest" as const } };
-    expect(activeZone(old, "front")!.rect).toMatchObject({ w: 28, h: 28 });
+    expect(activeZone(old, "front")!.rect).toMatchObject({ w: 28, h: 35 });
   });
 });
 
