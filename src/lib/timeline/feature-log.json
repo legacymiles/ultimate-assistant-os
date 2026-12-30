@@ -1,5 +1,14 @@
 [
  {
+  "id": "cfe3beea:vendor-sourcing",
+  "date": "2026-12-30",
+  "slug": "vendor-sourcing",
+  "title": "A pasted link really saves, and a promise never counts as a save",
+  "detail": "The owner pasted an Alibaba link, said \"add this vendor\", and the clerk answered \"ok\" while the desk stayed empty. Two separate faults behind that one sentence, both now covered by tests.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "7167dc8b:ai-live-studio",
   "date": "2026-12-30",
   "slug": "ai-live-studio",
