@@ -479,21 +479,10 @@ export function GenerateView({ api, go, id, draft = false }: { api: StyleprintAp
           placeholder={`What should ${style.name} draw? A woman stepping out of a taxi outside a chip shop…`}
           label={`What should ${style.name} draw?`}
           sendLabel="Generate"
-          layout="clear"
-          clear={{
-            ask: "Say what you want a picture of",
-            askHint: `${style.name} does the look`,
-            settings: "Settings",
-            settingsHint: "Fine as they are",
-          }}
+          // Not cloudOnly: a local pick is answered in the tab through the PC bridge.
+          model={{ value: brain, onChange: setBrain }}
           controls={
             <div className="sp-dock">
-              {/* NOT cloudOnly. That flag is for a surface the SERVER runs, and it is
-                  what hid the owner's two Bionic models after they asked for
-                  them twice. This page is different: a local pick is answered
-                  in the tab through the PC bridge (askAgent), exactly as the
-                  free draw happens in the tab. */}
-              <ModelPicker value={brain} onChange={setBrain} up triggerLabel="Brain" />
               <EngineSwitch />
               {api.models.length > 1 ? (
                 <Chip

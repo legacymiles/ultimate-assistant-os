@@ -2,7 +2,7 @@
 
 Route: `/apps/video-director` · Category: Video · Live
 
-Record reviewed: 2026-12-18
+Record reviewed: 2026-12-30
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -25,6 +25,8 @@ the Characters library, frame reading (`studio/video-swap/frame.ts`) and the one
 (`askBrain`).
 
 ## Features
+
+- **One chat look, First Light (Dec 30 2026)** — the owner: *"lock in First Light and build it in every app"*. The home box, the director chat and the Reverse Engineer chat use the shared box, with the router where the chat thinks.
 - A storyboard that says it was written really is written: a chat reply has room for the whole board (the cap used to cut it off mid-shot), and a cut-off answer says so with a Try again button.
 - Nothing decorative blocks the main button: the workflow saves while its card picture is still drawing.
 - Every empty screen has a way out - "The video" with no clips offers Open the storyboard.

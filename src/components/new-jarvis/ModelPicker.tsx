@@ -102,13 +102,13 @@ export function ModelPicker({
       <button
         type="button"
         onClick={() => pick(m.id)}
-        className={`flex w-full items-center gap-2 rounded px-2 py-1.5 text-left transition hover:bg-elevated ${value === m.id ? "bg-elevated" : ""}`}
+        className={`flex w-full items-center gap-2 rounded min-h-11 px-2 py-1.5 text-left transition hover:bg-elevated ${value === m.id ? "bg-elevated" : ""}`}
       >
         <span className="min-w-0 flex-1">
-          <span className="block text-[12px] text-ink">{m.label}</span>
-          <span className="block text-[10.5px] text-ink-muted">{m.why}</span>
+          <span className="block text-[15px] text-ink">{m.label}</span>
+          <span className="block text-[15px] text-ink-muted">{m.why}</span>
         </span>
-        <span className="shrink-0 text-[11px]" aria-label={`Reads ${m.reads.join(", ")}`}>
+        <span className="shrink-0 text-[15px]" aria-label={`Reads ${m.reads.join(", ")}`}>
           {m.reads.filter((r) => r !== "text").map((r) => READ_ICON[r]).join(" ")}
         </span>
         {value === m.id && <Icon.Check width={12} height={12} className="shrink-0 text-brand" aria-hidden />}
@@ -142,7 +142,7 @@ export function ModelPicker({
         anchor={trigger}
         onClose={close}
         placement={up ? "up" : "auto"}
-        width={320}
+        width={360}
         role="listbox"
         label="Which model Jarvis thinks with"
         className="p-1.5"
@@ -158,14 +158,14 @@ export function ModelPicker({
             {groupedChatModels(cloudOnly).map((g) => (
               <div key={g.route} className="mb-1 border-b border-line-soft pb-1 last:mb-0 last:border-0 last:pb-0">
                 <div className="flex items-baseline gap-1.5 px-2 pb-0.5 pt-0.5">
-                  <p className="text-[10px] uppercase tracking-wider text-ink-faint">{g.title}</p>
+                  <p className="text-[15px] font-medium text-ink-faint">{g.title}</p>
                   {/* Whether the owner's GPU is actually answering, said before
                       they pick rather than after they wait. `null` means the
                       probe has not come back; it shows nothing rather than
                       guessing, because a wrong "ready" is worse than silence. */}
                   {g.route === "local" && local && (
                     <span
-                      className={`shrink-0 rounded-full px-1.5 py-px text-[9.5px] ${
+                      className={`shrink-0 rounded-full px-1.5 py-px text-[15px] ${
                         local.reachable ? "bg-brand-2/15 text-brand-2" : "bg-elevated text-ink-faint"
                       }`}
                     >
@@ -177,7 +177,7 @@ export function ModelPicker({
                     </span>
                   )}
                 </div>
-                {g.note && <p className="px-2 pb-1 text-[10px] leading-snug text-ink-faint">{g.note}</p>}
+                {g.note && <p className="px-2 pb-1 text-[15px] leading-snug text-ink-faint">{g.note}</p>}
                 {/* The local group is the one list that is not fixed: the owner
                     installs and removes GGUFs in Bionic whenever they like, so
                     what it holds right now is added to the curated two. Before
@@ -196,32 +196,32 @@ export function ModelPicker({
               }}
               placeholder="Search every OpenRouter model, or paste an id…"
               aria-label="Search models"
-              className="w-full rounded border border-line bg-canvas px-2 py-1 text-[11.5px] text-ink outline-none placeholder:text-ink-faint focus:border-brand-2"
+              className="w-full rounded border border-line bg-canvas min-h-11 px-3 py-1 text-[15px] text-ink outline-none placeholder:text-ink-faint focus:border-brand-2"
             />
             {q && (
               <ul className="mt-1 max-h-56 overflow-y-auto">
-                {all === null && <li className="px-2 py-1 text-[11px] text-ink-faint">Loading the list…</li>}
+                {all === null && <li className="px-2 py-1 text-[15px] text-ink-faint">Loading the list…</li>}
                 {found.map((m) => (
                   <li key={m.id}>
-                    <button type="button" onClick={() => pick(m.id)} className="flex w-full items-center gap-2 rounded px-2 py-1 text-left hover:bg-elevated">
-                      <span className="min-w-0 flex-1 truncate text-[11.5px] text-ink">{m.name}</span>
-                      <span className="shrink-0 text-[10px]">{m.input.filter((r) => r !== "text").map((r) => READ_ICON[r] ?? "").join("")}</span>
-                      <span className="shrink-0 font-mono text-[9.5px] text-ink-faint">{m.promptPrice ? `$${m.promptPrice.toFixed(2)}/M` : "free"}</span>
+                    <button type="button" onClick={() => pick(m.id)} className="flex w-full items-center gap-2 rounded min-h-11 px-2 py-1 text-left hover:bg-elevated">
+                      <span className="min-w-0 flex-1 truncate text-[15px] text-ink">{m.name}</span>
+                      <span className="shrink-0 text-[15px]">{m.input.filter((r) => r !== "text").map((r) => READ_ICON[r] ?? "").join("")}</span>
+                      <span className="shrink-0 font-mono text-[15px] text-ink-faint">{m.promptPrice ? `$${m.promptPrice.toFixed(2)}/M` : "free"}</span>
                     </button>
                   </li>
                 ))}
                 {all && !found.length && isModelId(typedId) && (
                   <li>
-                    <button type="button" onClick={() => pick(typedId)} className="w-full rounded px-2 py-1 text-left text-[11.5px] text-brand hover:bg-elevated">
+                    <button type="button" onClick={() => pick(typedId)} className="w-full rounded min-h-11 px-2 py-1 text-left text-[15px] text-brand hover:bg-elevated">
                       Use “{typedId}”
                     </button>
                   </li>
                 )}
-                {all && !found.length && !isModelId(typedId) && <li className="px-2 py-1 text-[11px] text-ink-faint">No match.</li>}
+                {all && !found.length && !isModelId(typedId) && <li className="px-2 py-1 text-[15px] text-ink-faint">No match.</li>}
               </ul>
             )}
             {value && !CHAT_MODELS.some((m) => m.id === value) && (
-              <p className="px-1 pt-1 text-[10.5px] text-ink-muted">
+              <p className="px-1 pt-1 text-[15px] text-ink-muted">
                 Using <span className="font-mono text-ink">{value}</span> ·{" "}
                 <button type="button" className="text-brand hover:underline" onClick={() => pick(AUTO_MODEL.id)}>
                   back to Auto

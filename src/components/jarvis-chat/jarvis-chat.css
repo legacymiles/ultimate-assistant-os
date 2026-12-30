@@ -1,7 +1,5 @@
-/* The dock that carries the one chat into a studio section with none of its
-   own (see JarvisChatDock.tsx). Deliberately skin-free: it borrows the host
-   studio's surface and line colours and adds nothing but position, so it
-   cannot fight the studio it is sitting in. */
+/* Where the dock STANDS in a studio section with no chat of its own. How it
+   looks is first-light.css, the same as everywhere else. */
 
 .jcp-dock {
   position: sticky;
@@ -9,62 +7,16 @@
   z-index: 4;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  align-items: flex-start;
   margin: 24px 0 0;
-  /* Sticky, so on a short page it pins over whatever is behind it. The top
-     padding is the thumb's margin for error: it keeps the tab at least 8px
-     clear of the control it floats above, which the design check measures
-     geometrically and does not care about z-order for. */
+  /* Keeps the button clear of the control it floats above. */
   padding: 20px 0 12px;
-  background: linear-gradient(to top, var(--jcp-dock-bg, rgb(0 0 0 / 0.55)), transparent);
 }
 
-/* On a phone the dock stops floating.
-   Pinned at bottom:0 it sat ON TOP of whatever scrolled under it — measured
-   on the Studio home at 375px, the tab covered the Feature Rail's “Plan”
-   button, which is both a failed Obvious Features Law gap (0.7px between two
-   controls) and a real thumb trap: half of Plan was untappable because the
-   dock owned those pixels. A translucent gradient hides none of that. Below
-   640px it sits at the end of the page instead, where it covers nothing; on a
-   laptop there is room to float and it still does. */
+/* On a phone the dock stops floating. Pinned at bottom:0 it covered whatever
+   scrolled under it: at 375px it took half of the Studio's Plan button. */
 @media (max-width: 639px) {
   .jcp-dock { position: static; margin-top: 32px; }
 }
 
-.jcp-dock-tab {
-  align-self: flex-start;
-  border: 1px solid var(--color-line-soft, rgb(255 255 255 / 0.12));
-  border-radius: 999px;
-  /* The Obvious Features Law: nothing reads under 15px, and a control you are
-     meant to press is at least 44px tall. This tab opens the assistant on
-     every page that mounts the dock, and it was 11.5px in a 27px pill. */
-  min-height: 44px;
-  padding: 10px 16px;
-  font-size: 15px;
-  color: inherit;
-  background: rgb(0 0 0 / 0.35);
-  cursor: pointer;
-  transition: border-color 140ms ease, color 140ms ease;
-}
-
-.jcp-dock-tab:hover,
-.jcp-dock[data-open] .jcp-dock-tab {
-  border-color: var(--jcp-accent);
-  color: var(--jcp-accent);
-}
-
-.jcp-dock-pane {
-  max-height: min(46vh, 420px);
-  overflow-y: auto;
-  border: 1px solid var(--color-line-soft, rgb(255 255 255 / 0.12));
-  border-radius: 12px;
-  padding: 12px;
-  background: rgb(0 0 0 / 0.4);
-  backdrop-filter: blur(8px);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .jcp-dock-tab {
-    transition: none;
-  }
-}
+.jcp-dock-pane { width: 100%; max-width: 720px; height: min(74vh, 640px); }

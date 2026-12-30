@@ -612,7 +612,10 @@ async function planCall(raw: BodyInit | null | undefined): Promise<PlannedCall |
   if ("task" in body) delete body.task;
 
   const asked = typeof body.model === "string" ? body.model : "";
-  const general = asked === DEFAULT_MODEL || asked === process.env.AI_MODEL || asked.startsWith("anthropic/");
+  // A caller that names nobody wants the router to choose. Treated as a
+  // specialist, its empty name went to OpenRouter as a model id and came back
+  // 400 — which the sourcing chat then told the owner was "no AI set up".
+  const general = (!asked && Array.isArray(body.messages)) || asked === DEFAULT_MODEL || asked === process.env.AI_MODEL || asked.startsWith("anthropic/");
 
   // Read once, above every branch, because three of them want it: the free
   // rescue each one carries, and the router's own plan at the end.

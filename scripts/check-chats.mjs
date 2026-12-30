@@ -11,7 +11,7 @@
 // once already.
 //
 // So this runs inside `npm run verify`, beside check:records, and it fails the
-// build. Three rules, each catching one real signature of a second harness:
+// build. Five rules, each catching one real signature of a second harness:
 //
 //   1  ONE DOOR.  A file that calls the PC agent's `brain/claude` route is
 //      reaching for a brain by hand. Only the door itself may, plus the
@@ -21,9 +21,14 @@
 //   3  A CHAT IS NOT A HARNESS.  A chat component that posts to an API must
 //      go through a door, so it inherits the ladder, the step-down note and
 //      the gates instead of rebuilding them badly.
+//   4  ONE MESSAGE BOX.  A textarea where Enter sends is a chat box. There is
+//      one: chat-shell/ChatComposer. ("everytime i say create this universal
+//      chat harness it looks different. it needs to have 1 look", 2026-12-29.)
+//   5  ONE LOOK.  Only chat-shell/first-light.css may style it. A page gives
+//      the chat a place to stand, never a skin.
 //
 // What this does NOT catch: a brand-new chat written in some third way nobody
-// has thought of yet. That is review's job. These three are the ways it has
+// has thought of yet. That is review's job. These five are the ways it has
 // actually gone wrong here.
 //
 // Every exception is listed below WITH ITS REASON, on purpose — a list that
@@ -71,6 +76,21 @@ const NOT_A_JARVIS_CHAT = {
   "src/components/seedance/create/TuneChat.tsx": "Tunes one video's edit; its own small route.",
 };
 
+/** Rule 4 - textareas where Enter submits that are not somebody talking to an AI, and why. */
+const NOT_A_MESSAGE_BOX = {
+  "src/components/chat-shell/ChatComposer.tsx": "IS the message box.",
+  "src/components/client-review/ClientPortal.tsx": "A client's edit-request form, with pins on their site. A person reads it.",
+  "src/components/cook-connect/views/RecipeEditorView.tsx": "The Link field of the recipe form.",
+  "src/components/video-director/ReverseEngineer.tsx": "The Video links field. Its chat is the shared one.",
+  "src/components/realtime-lucy/RealtimeLucy.tsx": "The live video's prompt: Enter applies it to the stream.",
+};
+
+/** Rule 5 - stylesheets that may name the chat's own classes, and why. */
+const MAY_STYLE_CHAT = {
+  "src/components/chat-shell/first-light.css": "IS the look.",
+  "src/components/new-jarvis/new-jarvis-chat.css": "The main Chat room First Light was drawn from; same palette.",
+};
+
 const DOORS = [
   "@/lib/jarvis-brain",
   "@/lib/new-jarvis/askEvent",
@@ -80,11 +100,11 @@ const DOORS = [
   "./JarvisChatPane",
 ];
 
-function walk(dir, out = []) {
+function walk(dir, out = [], ext = /\.(ts|tsx)$/) {
   for (const name of readdirSync(dir)) {
     const full = path.join(dir, name);
-    if (statSync(full).isDirectory()) walk(full, out);
-    else if (/\.(ts|tsx)$/.test(name)) out.push(full);
+    if (statSync(full).isDirectory()) walk(full, out, ext);
+    else if (ext.test(name)) out.push(full);
   }
   return out;
 }
@@ -139,6 +159,37 @@ for (const file of files) {
       file: name,
       what: "is a chat that talks to an API without going through the one harness",
       fix: `If the owner is talking to JARVIS here, send the words with askJarvis({ text, send: true, purpose }) and show the run with liveChat — or just mount <JarvisChatPane purpose="…" />, which already does both. If this chat is NOT Jarvis (a game chat, an image prompt box, its own small route), add it to NOT_A_JARVIS_CHAT in scripts/check-chats.mjs saying what it is.`,
+    });
+  }
+}
+
+// --- 4. one message box ---------------------------------------------------
+for (const file of files.filter((f) => f.endsWith(".tsx"))) {
+  const name = rel(file);
+  if (NOT_A_MESSAGE_BOX[name]) continue;
+  const text = readFileSync(file, "utf8");
+  // Tag by tag, so a form's plain textarea beside a real ChatComposer is fine.
+  const boxes = text.split(/<textarea\b/i).slice(1).map((t) => t.slice(0, 1400).split(/\/>|<\/textarea>/)[0]);
+  if (boxes.some((b) => /["']Enter["']/.test(b) && /shiftKey/.test(b))) {
+    problems.push({
+      file: name,
+      what: "draws its own message box (a textarea where Enter sends)",
+      fix: "Use <ChatComposer> from src/components/chat-shell/ChatComposer.tsx, or mount <JarvisChatPane>. Page buttons go in `controls`, menus in `above` and `onKeyDown`. If nobody is talking to an AI here, add it to NOT_A_MESSAGE_BOX in scripts/check-chats.mjs with the reason.",
+    });
+  }
+}
+
+// --- 5. one look ----------------------------------------------------------
+for (const file of walk(SRC, [], /\.css$/)) {
+  const name = rel(file);
+  if (MAY_STYLE_CHAT[name]) continue;
+  const css = readFileSync(file, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  const hit = css.match(/\.(chat-composer|chat-send|jv-(?:pane|btn|open|head|log|dock|turn|me|ans|card)|cc-(?:top|slot|shot|bar|router|field))(?![\w-])/);
+  if (hit) {
+    problems.push({
+      file: name,
+      what: `restyles the shared chat (${hit[0]})`,
+      fix: "Position the element AROUND the chat instead. A change to how the chat looks goes in src/components/chat-shell/first-light.css, where every app gets it.",
     });
   }
 }

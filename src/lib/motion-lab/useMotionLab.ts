@@ -26,6 +26,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { askJarvisText } from "@/lib/jarvis-brain";
+import { readChatModel } from "@/lib/new-jarvis/useChatModel";
 import { reportCaught } from "@/lib/site-errors/client";
 import { showFailure } from "@/lib/site-errors/failure";
 import { fileRequest } from "@/lib/studio-home/fileRequest";
@@ -542,6 +543,7 @@ export function useMotionLab() {
       const answer = await askJarvisText({
         prompt: directorPrompt({ said, analysis: project.analysis, film: project.film, history: project.turns.slice(-8) }),
         system: SYSTEM,
+        model: readChatModel(),
         timeoutMs: 90_000,
         onNote: (n) => setBrain(n),
       });

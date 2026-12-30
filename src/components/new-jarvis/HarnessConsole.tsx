@@ -28,7 +28,8 @@ import { PoweredBy } from "./PoweredBy";
 import { LiveActivity } from "./LiveActivity";
 import { routeOf, routeStates } from "@/lib/new-jarvis/harness/models";
 import { usePick } from "@/lib/new-jarvis/harness/usePick";
-import { useVoiceTarget } from "../voice/VoiceProvider";
+import { useHubVoice, useVoiceTarget } from "../voice/VoiceProvider";
+import { ChatComposer } from "../chat-shell/ChatComposer";
 import { ChatVoiceButton } from "../voice/ChatVoiceButton";
 import { waitForReply } from "@/lib/voice/harnessReply";
 import { useHarness } from "@/lib/new-jarvis/harness/useHarness";
@@ -654,6 +655,7 @@ export function HarnessConsole({
   viewRef.current = h.view;
   const gateRef = useRef(h.gate);
   gateRef.current = h.gate;
+  const hub = useHubVoice();
   const voiceTarget = useVoiceTarget({
     id: "harness-console",
     label: `Harness · ${h.thread?.title ?? "thread"}`,
@@ -880,53 +882,31 @@ export function HarnessConsole({
         <div className="sticky bottom-0 -mx-3 mt-2 space-y-2 border-t border-line bg-canvas/95 px-3 pb-1 pt-2 backdrop-blur">
           {h.gate && <GatePanel gate={h.gate} onAnswer={(allow) => void h.decide(h.gate!.gateId, allow)} />}
 
-          <div className="flex items-end gap-2 rounded-lg border border-line bg-panel px-2.5 py-2">
-            <textarea
-              rows={1}
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              onFocus={voiceTarget.touch}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
-                  e.preventDefault();
-                  const text = input.trim();
-                  if (!text || t.status === "ended") return;
-                  setInput("");
-                  void h.say(text);
-                }
-              }}
-              placeholder={
-                t.status === "ended"
-                  ? "This thread has ended."
-                  : h.gate
-                    ? "Answer the gate above, or add to what it should do…"
-                    : "What should it do next?"
-              }
-              disabled={t.status === "ended"}
-              aria-label="Tell the harness what to do"
-              className="min-h-[22px] max-h-40 min-w-0 flex-1 resize-y bg-transparent font-mono text-[12.5px] leading-relaxed text-ink outline-none placeholder:text-ink-muted disabled:opacity-50"
-            />
-            {/* The one voice button, talking to this thread. */}
-            <ChatVoiceButton size="sm" busy={thinking} />
-            <button
-              type="button"
-              onClick={() => {
-                const text = input.trim();
-                if (!text) return;
-                setInput("");
-                void h.say(text);
-              }}
-              disabled={!input.trim() || t.status === "ended"}
-              className="shrink-0 rounded-md p-1.5 text-ink-muted transition hover:bg-elevated hover:text-ink disabled:cursor-not-allowed disabled:opacity-30"
-            >
-              {thinking ? (
-                <Icon.Refresh width={14} height={14} className="animate-spin [animation-duration:1.4s]" />
-              ) : (
-                <Icon.Send width={14} height={14} />
-              )}
-              <span className="sr-only">Send</span>
-            </button>
-          </div>
+          <ChatComposer
+            value={input}
+            onChange={setInput}
+            onSend={() => {
+              const text = input.trim();
+              setInput("");
+              void h.say(text);
+            }}
+            onFocus={voiceTarget.touch}
+            // Words typed mid-run still go to the thread; with an empty box the button stops it.
+            busy={thinking && !input.trim()}
+            onStop={() => void h.interrupt()}
+            disabled={t.status === "ended"}
+            placeholder={
+              t.status === "ended"
+                ? "This thread has ended."
+                : h.gate
+                  ? "Answer the gate above, or add to what it should do…"
+                  : "What should it do next?"
+            }
+            label="Tell the harness what to do"
+            // The one voice button, talking to this thread. Where there is no hub voice, the box's own mic.
+            mic={!hub?.allowed}
+            trailing={<ChatVoiceButton size="sm" busy={thinking} />}
+          />
         </div>
       </div>
 

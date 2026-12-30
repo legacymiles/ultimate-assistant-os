@@ -408,11 +408,10 @@ export const PURPOSES: Purpose[] = [
     lane: ["save a supplier", "add a product and price", "cheapest vs best value", "landed cost and margin", "write the negotiation"],
     // The desk's OWN tools - save_vendor, save_product, rate_product, show,
     // compare, draft_negotiation and the rest - are not harness tools and are
-    // not listed here: they run inside the app, through the pane's onJob and
-    // /api/vendor-sourcing/chat, which is what lets a sentence write a row
-    // whether or not a PC agent is mounted. What IS in lane here is the harness
-    // work the sourcing desk leans on: looking a supplier up on the web,
-    // reading a listing page, remembering a preference, and changing this app.
+    // not listed here: the page hands them over itself (useDesk `hands`), which
+    // is what lets a sentence write a row whether or not a PC agent is mounted.
+    // What IS in lane here is the harness work the desk leans on: looking a
+    // supplier up on the web, reading a listing page, remembering a preference.
     tools: [...COMMON, "draw_image"],
   },
   {

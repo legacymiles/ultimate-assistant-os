@@ -273,6 +273,8 @@
 .ws-start {
   text-align: left;
 }
+.ws-start > .ws-slab { margin-bottom: 12px; }
+.ws-start > .ws-skills { margin-top: 12px; }
 .ws-slab {
   background: linear-gradient(180deg, #151a27, #0f1320);
   border: 1px solid var(--ws-line);
@@ -284,27 +286,6 @@
 .ws-slab:focus-within {
   border-color: #6f6bff66;
   box-shadow: 0 24px 60px -28px #000, 0 0 0 1px #6f6bff33 inset;
-}
-.ws-slab-input {
-  display: block;
-  width: 100%;
-  resize: none;
-  border: 0;
-  background: transparent;
-  color: var(--ws-ink);
-  font: inherit;
-  font-size: 15.5px;
-  line-height: 1.6;
-  padding: 16px 16px 8px;
-  outline: none;
-}
-.ws-slab-input.small {
-  font-size: 13.5px;
-  color: var(--ws-ink-2);
-  padding-top: 4px;
-}
-.ws-slab-input::placeholder {
-  color: var(--ws-ink-3);
 }
 
 .ws-url-row {
@@ -332,49 +313,7 @@
   color: var(--ws-ink-3);
 }
 
-.ws-refs {
-  display: flex;
-  gap: 8px;
-  list-style: none;
-  margin: 0;
-  padding: 4px 16px 6px;
-  flex-wrap: wrap;
-}
-.ws-refs li {
-  position: relative;
-  width: 54px;
-  height: 40px;
-  border-radius: 8px;
-  overflow: hidden;
-  border: 1px solid var(--ws-line);
-}
-.ws-refs img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-.ws-refs button {
-  position: absolute;
-  top: 1px;
-  right: 1px;
-  width: 16px;
-  height: 16px;
-  border: 0;
-  border-radius: 5px;
-  background: #000b;
-  color: #fff;
-  font-size: 12px;
-  line-height: 1;
-  cursor: pointer;
-}
 
-.ws-slab-bar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 8px 4px;
-}
 .ws-go {
   margin-left: auto;
   appearance: none;
@@ -1463,53 +1402,21 @@
   display: grid;
   gap: 8px;
 }
-.ws-compose-box,
-.ws-slab-box {
-  position: relative;
-}
 .ws-actions-row {
   display: flex;
   align-items: center;
   gap: 8px;
   min-width: 0;
 }
-.ws-compose textarea {
-  width: 100%;
-  resize: none;
-  border: 1px solid var(--ws-line);
-  background: var(--ws-panel);
-  color: var(--ws-ink);
-  border-radius: 11px;
-  font: inherit;
-  font-size: 13px;
-  line-height: 1.55;
-  padding: 10px 12px;
-  outline: none;
-  transition: border-color var(--ws-fast);
-}
-.ws-compose textarea:focus {
-  border-color: #6f6bff55;
-}
-.ws-compose-bar {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
 .ws-note {
-  font-size: 11.5px;
+  margin: 0;
+  font-size: 15px;
   color: var(--ws-ink-2);
   line-height: 1.45;
   flex: 1;
 }
 .ws-note.warn {
   color: #ffd2a8;
-}
-.ws-note.faint {
-  color: var(--ws-ink-3);
-}
-.ws-compose-bar .ws-btn {
-  margin-left: auto;
-  flex: none;
 }
 
 .ws-files {
@@ -2136,26 +2043,10 @@
 
 /* The slab's bottom row: three controls that must share one phone width.
    The skills button carries a long skill name, so it is the one that gives. */
-.ws-slab-bar {
-  flex-wrap: wrap;
-}
-.ws-slab-bar .ws-skills {
-  min-width: 0;
-  flex: 1 1 auto;
-}
-.ws-slab-bar .ws-skills-btn {
-  max-width: 100%;
-  width: 100%;
-  justify-content: flex-start;
-}
 .ws-go {
   flex: none;
 }
 @media (max-width: 460px) {
-  .ws-slab-bar .ws-skills {
-    order: 3;
-    flex-basis: 100%;
-  }
   .ws-go {
     margin-left: auto;
   }
@@ -2238,78 +2129,6 @@
 }
 .ws-checklist.compact {
   padding: 10px 12px;
-}
-
-/* ----- the Software Factory switch in the side panel ---------------------- */
-.ws-factory {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 11.5px;
-  color: var(--ws-ink-2);
-  cursor: pointer;
-  user-select: none;
-}
-.ws-factory input {
-  appearance: none;
-  width: 28px;
-  height: 16px;
-  border-radius: 999px;
-  background: var(--ws-line);
-  position: relative;
-  cursor: pointer;
-  transition: background var(--ws-fast);
-  flex: none;
-}
-.ws-factory input::after {
-  content: "";
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: var(--ws-ink);
-  transition: transform var(--ws-fast);
-}
-.ws-factory input:checked {
-  background: var(--ws-accent);
-}
-.ws-factory input:checked::after {
-  transform: translateX(12px);
-}
-.ws-factory input:focus-visible {
-  outline: 2px solid var(--ws-accent);
-  outline-offset: 2px;
-}
-.ws-factory em {
-  font-style: normal;
-  color: var(--ws-ink-3);
-}
-.ws-compose-tools {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-/* Commercial / 2x — under the factory switch, 2x stepped in as its child. */
-.ws-compose-depth {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-top: 6px;
-}
-.ws-compose-depth .ws-factory + .ws-factory {
-  padding-left: 14px;
-}
-.ws-factory[aria-disabled="true"],
-.ws-factory:has(input:disabled) {
-  cursor: default;
-  opacity: 0.55;
-}
-.ws-factory input:disabled {
-  cursor: default;
 }
 
 /* ----- the old boards, one press away from the home ----------------------- */
@@ -3459,13 +3278,6 @@
   cursor: pointer;
 }
 .cf-starters button:hover { background: #ffffff16; border-color: hsl(var(--cf-hue) 80% 55% / 0.45); }
-/* The shared pane is dense on purpose — it lives in the Jarvis dock. This page
-   is the house floor, so its sizes are lifted HERE rather than in the pane,
-   which every other studio shares. */
-.cf-agent-pane { min-height: 0; }
-.cf-agent-pane [class*="text-["] { font-size: 15px; }
-.cf-agent-pane h2 { font-size: 17px; }
-.cf-agent-pane button, .cf-agent-pane textarea { min-height: 44px; }
 
 /* --- the panels that open over the desk --------------------------------- */
 .cf-sheet-wrap { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; padding: 24px; }

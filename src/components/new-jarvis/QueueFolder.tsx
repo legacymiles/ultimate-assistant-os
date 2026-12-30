@@ -14,7 +14,8 @@
 // phone without anyone pressing anything.
 // ---------------------------------------------------------------------------
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { ChatComposer } from "@/components/chat-shell/ChatComposer";
 import { Icon } from "../icons";
 import { PoweredBy } from "./PoweredBy";
 import { call } from "@/lib/new-jarvis/bridge";
@@ -40,7 +41,10 @@ export function RequestComposer({
   const [images, setImages] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
-  const file = useRef<HTMLInputElement>(null);
+  const box = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (autoFocus) box.current?.focus();
+  }, [autoFocus]);
 
   const send = async () => {
     if (busy || (!text.trim() && images.length === 0)) return;
@@ -57,10 +61,9 @@ export function RequestComposer({
     }
   };
 
-  const attach = async (files: FileList | null) => {
-    if (!files?.length) return;
+  const attach = async (files: File[]) => {
     const room = MAX_IMAGES - images.length;
-    const picked = [...files].filter((f) => f.type.startsWith("image/")).slice(0, room);
+    const picked = files.filter((f) => f.type.startsWith("image/")).slice(0, room);
     try {
       const shrunk = await Promise.all(picked.map((f) => shrinkImage(f)));
       setImages((cur) => [...cur, ...shrunk].slice(0, MAX_IMAGES));
@@ -70,85 +73,22 @@ export function RequestComposer({
   };
 
   return (
-    <div className="nj-rq-compose">
-      {images.length > 0 && (
-        <div className="flex flex-wrap gap-1.5 px-2 pt-2">
-          {images.map((src, i) => (
-            <span key={i} className="relative">
-              {/* eslint-disable-next-line @next/next/no-img-element -- a local data URL thumbnail */}
-              <img src={src} alt={`Attached picture ${i + 1}`} className="h-12 w-12 rounded border border-line object-cover" />
-              <button
-                type="button"
-                onClick={() => setImages((cur) => cur.filter((_, j) => j !== i))}
-                className="absolute -right-1.5 -top-1.5 rounded-full border border-line bg-panel p-0.5 text-ink-muted hover:text-ink"
-                title="Remove this picture"
-              >
-                <Icon.Close width={9} height={9} />
-                <span className="sr-only">Remove picture {i + 1}</span>
-              </button>
-            </span>
-          ))}
-        </div>
-      )}
-      <div className="flex items-end gap-1.5 p-1.5">
-        <button
-          type="button"
-          onClick={() => file.current?.click()}
-          disabled={images.length >= MAX_IMAGES}
-          title={images.length >= MAX_IMAGES ? `Up to ${MAX_IMAGES} pictures` : "Attach a picture (a character, a screenshot…)"}
-          className="shrink-0 rounded p-1.5 text-ink-muted transition hover:bg-elevated hover:text-ink disabled:opacity-40"
-        >
-          <Icon.Image width={14} height={14} />
-          <span className="sr-only">Attach a picture</span>
-        </button>
-        <input
-          ref={file}
-          type="file"
-          accept="image/*"
-          multiple
-          hidden
-          onChange={(e) => {
-            void attach(e.target.files);
-            e.target.value = "";
-          }}
-        />
-        <textarea
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey) {
-              e.preventDefault();
-              void send();
-            }
-          }}
-          onPaste={(e) => {
-            const pics = [...e.clipboardData.files].filter((f) => f.type.startsWith("image/"));
-            if (pics.length) {
-              e.preventDefault();
-              const list = new DataTransfer();
-              pics.forEach((p) => list.items.add(p));
-              void attach(list.files);
-            }
-          }}
-          rows={1}
-          autoFocus={autoFocus}
-          placeholder={placeholder}
-          aria-label={placeholder}
-          className="max-h-40 min-h-[30px] flex-1 resize-y rounded-md border border-line bg-canvas px-2 py-1.5 text-[12px] leading-snug text-ink outline-none transition placeholder:text-ink-faint focus:border-brand-2"
-        />
-        <button
-          type="button"
-          onClick={() => void send()}
-          disabled={busy || (!text.trim() && images.length === 0)}
-          className="inline-flex shrink-0 items-center gap-1 rounded-md bg-brand-2/90 px-2.5 py-1.5 text-[11px] font-medium text-white transition hover:bg-brand-2 disabled:opacity-40"
-        >
-          <Icon.Send width={11} height={11} aria-hidden /> {busy ? "Queuing…" : "Queue"}
-        </button>
-      </div>
-      <p className="px-2.5 pb-1.5 text-[10px] text-ink-faint">
-        {said ?? requests.error ?? "Enter to queue · Shift+Enter for a new line · a list of “- items” queues one per line"}
-      </p>
-    </div>
+    <ChatComposer
+      value={text}
+      onChange={setText}
+      onSend={() => void send()}
+      busy={busy}
+      placeholder={placeholder}
+      label={placeholder}
+      sendLabel="Queue"
+      textareaRef={box}
+      attachments={images}
+      maxAttachments={MAX_IMAGES}
+      attachLabel="Attach a picture (a character, a screenshot)"
+      onAttach={(files) => void attach(files)}
+      onRemoveAttachment={(i) => setImages((cur) => cur.filter((_, j) => j !== i))}
+      footnote={said ?? requests.error ?? "Enter to queue. A list of “- items” queues one per line."}
+    />
   );
 }
 

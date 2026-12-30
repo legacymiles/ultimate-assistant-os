@@ -112,7 +112,6 @@ export function BillsChatSheet({
             <JarvisChatPane
               purpose="bills"
               queueFolder="app:jarvis"
-              accent="#5fd38d"
               className="h-full"
             />
           </div>

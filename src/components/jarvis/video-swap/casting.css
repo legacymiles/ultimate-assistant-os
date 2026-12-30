@@ -527,15 +527,8 @@
 }
 .cs-chat-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin-bottom: 8px; }
 .cs-chat-head h3 { margin: 0; }
-.cs-chat-head p { margin: 0; font-size: 12px; color: var(--ink-3); }
-.cs-pane {
-  border: 1px solid var(--rule);
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.5);
-  padding: 2px 10px 6px;
-  max-height: 340px;
-  overflow: auto;
-}
+.cs-chat-head p { margin: 0; font-size: 15px; color: var(--ink-3); }
+.cs-pane { display: grid; height: 560px; }
 
 /* --- the footer ---------------------------------------------------------- */
 

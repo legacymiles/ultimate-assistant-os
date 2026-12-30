@@ -17,6 +17,8 @@
 // ---------------------------------------------------------------------------
 
 import { useEffect, useRef, useState } from "react";
+import { ChatComposer } from "@/components/chat-shell/ChatComposer";
+import { reportCaught } from "@/lib/site-errors/client";
 import type { DirectorPreset } from "@/lib/seedance/presets/types";
 import type { MixSpec } from "@/lib/seedance/create/mix";
 import { interpretTune } from "@/lib/seedance/create/tune";
@@ -60,6 +62,8 @@ export function TuneChat({ spec, presets, bpm, onSpec }: Props) {
     // the server has no key, and the fallback when the request fails.
     const offline = interpretTune(said, spec, presets, bpm);
     let result = offline;
+    // Said on the answer itself, so a reading by the rules is never passed off as the AI's.
+    const byRules = offline.changed ? offline : { ...offline, said: `${offline.said} (The AI couldn't be reached, so my built-in rules read that. Send it again to retry.)` };
     try {
       const res = await fetch("/api/seedance/tune", {
         method: "POST",
@@ -78,9 +82,13 @@ export function TuneChat({ spec, presets, bpm, onSpec }: Props) {
           json.spec.blend >= 0 &&
           json.spec.blend <= 1;
         if (ok && json.said) result = { spec: json.spec!, said: json.said, changed: json.changed !== false };
+      } else {
+        reportCaught(`status ${res.status}`, "seedance-studio/create/tune");
+        result = byRules;
       }
-    } catch {
-      // Keep the offline reading. Nothing to report: the user gets an answer.
+    } catch (e) {
+      reportCaught(e, "seedance-studio/create/tune");
+      result = byRules;
     }
 
     setLines((l) => [...l, { id: uid(), who: "jarvis", text: result.said }]);
@@ -121,24 +129,14 @@ export function TuneChat({ spec, presets, bpm, onSpec }: Props) {
         </div>
       )}
 
-      <form
-        className="mvc-tform"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void send(draft);
-        }}
-      >
-        <input
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          placeholder="What should change in the VFX editing style?"
-          aria-label="What should change in the VFX editing style?"
-          disabled={busy}
-        />
-        <button type="submit" aria-label="Send" disabled={busy || !draft.trim()}>
-          ↑
-        </button>
-      </form>
+      <ChatComposer
+        value={draft}
+        onChange={setDraft}
+        onSend={() => void send(draft)}
+        busy={busy}
+        placeholder="What should change in the VFX editing style?"
+        label="What should change in the VFX editing style?"
+      />
     </div>
   );
 }

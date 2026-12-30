@@ -25,6 +25,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
 import { useChatVoice } from "../voice/useChatVoice";
 import { ChatVoiceButton } from "../voice/ChatVoiceButton";
+import { useHubVoice } from "../voice/VoiceProvider";
+import { ChatComposer } from "@/components/chat-shell/ChatComposer";
 import { frameAddress } from "@/lib/client-review/frame";
 import { useAppBuilder } from "@/lib/app-builder/useAppBuilder";
 import { DEPTH_BLURB, depthOf } from "@/lib/app-builder/depth";
@@ -36,7 +38,6 @@ import { FeatureTable } from "../app-builder/FeatureTable";
 import { MoveIntoHub } from "../app-builder/MoveIntoHub";
 import { MockupBakeOff } from "../mockup/MockupBakeOff";
 import "../app-builder/app-builder.css";
-import { ModelPicker } from "../new-jarvis/ModelPicker";
 import { FlowStudio } from "./FlowStudio";
 import { PipelineRail } from "./PipelineRail";
 import { DesignSlash } from "./DesignSlash";
@@ -56,6 +57,7 @@ const ORDER: Stage[] = ["ask", "look", "pages", "build", "live"];
 export function DraftWorkspace({ draftId, onBack, onChanged }: Props) {
   const ab = useAppBuilder();
   const { model: harnessModel, setModel: setHarnessModel } = useChatModel();
+  const hub = useHubVoice();
   const [text, setText] = useState("");
   const [plan, setPlan] = useState<FlowPlan | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
@@ -543,46 +545,37 @@ export function DraftWorkspace({ draftId, onBack, onChanged }: Props) {
           )}
           {action}
           <div className="ws-compose">
-            <div className="ws-compose-box">
-              <DesignSlash
-                text={text}
-                onText={setText}
-                onPick={(skill) => {
-                  const now = p.skills ?? (look ? [look] : []);
-                  if (!now.includes(skill)) ab.setSkills([...now, skill]);
-                }}
-              />
-              <textarea
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey) {
-                    e.preventDefault();
-                    send();
-                  }
-                }}
-                rows={2}
-                placeholder={
-                  p.understanding
-                    ? action
-                      ? "Or ask for a change — “accept 1 and 3”, “add a gallery”. Press / for a skill."
-                      : "Change the plan — “accept 1 and 3”, “add a gallery”. Press / for a skill."
-                    : "One moment…"
-                }
-                aria-label="Talk to the agent"
-                disabled={busy}
-              />
-            </div>
-            <div className="ws-compose-bar">
-              {/* The model that builds it, in the panel you talk to it from. */}
-              <ModelPicker value={harnessModel} onChange={setHarnessModel} up />
-              <span className="ws-note faint">{accepted.length} accepted</span>
-              {/* The one voice button: Jarvis's avatar, talking to this draft's agent. */}
-              <ChatVoiceButton size="sm" busy={busy} />
-              <button className="ws-btn small" onClick={send} disabled={busy || !text.trim()}>
-                Send
-              </button>
-            </div>
+            <ChatComposer
+              value={text}
+              onChange={setText}
+              onSend={send}
+              busy={busy}
+              disabled={busy}
+              placeholder={
+                p.understanding
+                  ? action
+                    ? "Or ask for a change — “accept 1 and 3”, “add a gallery”. Press / for a skill."
+                    : "Change the plan — “accept 1 and 3”, “add a gallery”. Press / for a skill."
+                  : "One moment…"
+              }
+              label="Talk to the agent"
+              above={
+                <DesignSlash
+                  text={text}
+                  onText={setText}
+                  onPick={(skill) => {
+                    const now = p.skills ?? (look ? [look] : []);
+                    if (!now.includes(skill)) ab.setSkills([...now, skill]);
+                  }}
+                />
+              }
+              // The model that BUILDS it (useBuild reads this pick when the build starts).
+              model={{ value: harnessModel, onChange: setHarnessModel }}
+              // One voice button: the hub's when it is here, the box's own when not.
+              mic={!hub?.allowed}
+              trailing={<ChatVoiceButton size="sm" busy={busy} />}
+              footnote={`${accepted.length} feature${accepted.length === 1 ? "" : "s"} accepted`}
+            />
           </div>
         </>
       }

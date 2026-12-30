@@ -917,13 +917,6 @@
   border-color: rgba(251, 113, 133, 0.6);
   background: rgba(251, 113, 133, 0.2);
 }
-.cr-steer textarea:disabled {
-  opacity: 0.5;
-}
-.cr-steer-hint {
-  font-size: 11.5px;
-  color: var(--cr-faint);
-}
 
 /* Edits waiting to be built, the build that just landed, and Jarvis's notes. */
 .cr-wait,

@@ -28,7 +28,7 @@ import {
   verdictLine,
   type SourcingDoc,
 } from "./engine";
-import { TOOLS, applyTool, findProduct, findVendor, negotiationScript, offlineRead, systemNote } from "./agent";
+import { TOOLS, applyTool, deskBrief, deskRow, findProduct, findVendor, negotiationScript, offlineRead, systemNote } from "./agent";
 
 /** A desk with two suppliers and three products, built the way the chat builds one. */
 function desk(): SourcingDoc {
@@ -615,5 +615,32 @@ describe("the clerk keeps the owner's own words", () => {
     const d = desk();
     const read = offlineRead(d, "Dongguan Hongtu Apparel, hoodies, $5.00, moq 100, 300gsm");
     expect(read?.args.name).toBe("Hoodies 300gsm");
+  });
+});
+
+describe("what the chat shows after it saves", () => {
+  const one = applyTool(normalizeDoc(null), "save_product", { vendor: "Luoqi", name: "Fleece hoodie", category: "hoodies", unitPrice: 7.95, moq: 200, gsm: 450 }).doc;
+
+  it("is the row, with what a piece really lands at", () => {
+    const row = deskRow(one, "save_product", { vendor: "Luoqi", name: "Fleece hoodie" });
+    expect(row).toMatchObject({ name: "Fleece hoodie", detail: "Luoqi · MOQ 200 · 450gsm", figureNote: "landed" });
+    expect(row?.figure).toMatch(/^\$\d/);
+    // One product is not "the best" of anything.
+    expect(row?.best).toBe(false);
+  });
+
+  it("shows no price it was never given", () => {
+    const doc = applyTool(one, "save_product", { vendor: "Luoqi", name: "Mystery tee" }).doc;
+    expect(deskRow(doc, "save_product", { vendor: "Luoqi", name: "Mystery tee" })?.figure).toBeUndefined();
+  });
+
+  it("is a supplier when a supplier was saved, and nothing after a delete", () => {
+    expect(deskRow(one, "save_vendor", { name: "Luoqi" })?.name).toBe("Luoqi");
+    expect(deskRow(one, "remove", { vendor: "Luoqi" })).toBeNull();
+  });
+
+  it("tells the brain what is on the board right now", () => {
+    expect(deskBrief(one)).toContain("1. Fleece hoodie");
+    expect(deskBrief(normalizeDoc(null))).toContain("The board is empty.");
   });
 });
