@@ -1,5 +1,14 @@
 [
  {
+  "id": "f5bf0337:jarvis",
+  "date": "2026-12-29",
+  "slug": "jarvis",
+  "title": "Forget apps that no longer exist, so Recent never offers a dead button",
+  "detail": "Removing six apps left two of them sitting in the Deck's \"Recent\" strip, and that strip is worse than a stale label: it renders a real link only while the slug is still in the catalog, and otherwise falls back to go(id) — the Jarvis TAB switcher. A removed app's slug is not a tab, so pressing the bu",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "87c33d63:contradicting",
   "date": "2026-12-29",
   "slug": "contradicting",
