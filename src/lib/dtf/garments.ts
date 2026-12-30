@@ -83,6 +83,17 @@ export const ZONES: Record<ZoneId, PlacementZone> = {
     rect: { x: 0, y: below(8, 45), w: 28, h: 45 },
     hint: "Centred, 8 cm below the collar — the classic big graphic",
   },
+  // The hoodie is the one garment whose front is interrupted: its kangaroo pocket
+  // starts 38.2 cm below the collar (measured on hoodie-front.webp, collar 703,280
+  // at 14.7 px/cm). So its box stops 2 cm above that instead of running 45 cm down
+  // over the pocket seam (owner, 2026-12-30).
+  "hoodie-front": {
+    id: "hoodie-front",
+    label: "Full front",
+    side: "front",
+    rect: { x: 0, y: below(8, 28), w: 28, h: 28 },
+    hint: "Centred, 8 cm below the collar — stops above the pocket",
+  },
   "front-chest": {
     id: "front-chest",
     label: "Front chest",
@@ -212,8 +223,8 @@ export const GARMENTS: Garment[] = [
     sizes: ADULT,
     colors: pick("black", "heather-grey", "charcoal", "navy", "bone", "sand", "olive", "forest", "burgundy", "royal", "pink", "white"),
     sides: ["front", "back", "sleeve-left", "sleeve-right"],
-    zones: ["full-front", "back", "sleeve-long"],
-    defaultZones: { front: "full-front", back: "back", "sleeve-left": "sleeve-long", "sleeve-right": "sleeve-long" },
+    zones: ["hoodie-front", "back", "sleeve-long"],
+    defaultZones: { front: "hoodie-front", back: "back", "sleeve-left": "sleeve-long", "sleeve-right": "sleeve-long" },
     extents: { front: { x: 0, y: -38, w: 68, h: 84 }, back: { x: 0, y: -38, w: 68, h: 84 }, "sleeve-left": LONG_SLEEVE, "sleeve-right": LONG_SLEEVE },
   },
   {

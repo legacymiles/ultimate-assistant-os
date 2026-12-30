@@ -28,6 +28,7 @@ export type SideId = "front" | "back" | "sleeve-left" | "sleeve-right";
 
 export type ZoneId =
   | "full-front"
+  | "hoodie-front"
   | "front-chest"
   | "left-chest"
   | "right-chest"
