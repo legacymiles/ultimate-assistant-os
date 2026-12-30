@@ -105,6 +105,21 @@ const GUIDE: Partial<Record<ConnectablePlatform, { idLabel: string; secretLabel:
     docs: { label: "Meta: Facebook Login for Business", href: "https://developers.facebook.com/docs/facebook-login/facebook-login-for-business" },
     steps: [
       {
+        // First, because it is the step whose absence looks like a bug. Meta's
+        // API cannot post to a personal profile at all — only to a Page. An
+        // owner who connects without one gets a login that works, a sync that
+        // finds nothing and posts that never go out, with nothing on screen
+        // saying why.
+        title: "Have a Facebook Page (not just your profile)",
+        open: { label: "Open Facebook Pages", href: "https://www.facebook.com/pages/creation/" },
+        todo: [
+          "Facebook only lets apps post to a Page. A personal profile cannot be posted to by any app, ever.",
+          "Use the Page you already have, or make one — it takes a name and a category.",
+          "Be an admin of it on the same Facebook account you'll press Connect with.",
+        ],
+        copy: [],
+      },
+      {
         title: "Make the app",
         open: { label: "Open Meta for Developers", href: "https://developers.facebook.com/apps/creation/" },
         todo: ["Create app › use case Manage everything on your Page.", "App settings › Basic: paste the Privacy, Terms and Data deletion links below."],
@@ -179,7 +194,10 @@ export function ConnectSetup({
 }) {
   const [info, setInfo] = useState<SetupInfo | null>(null);
   const [error, setError] = useState("");
-  const [platform, setPlatform] = useState<ConnectablePlatform>(initial ?? "tiktok");
+  // Opened from the home screen with no platform named, this starts on
+  // Facebook: it is the one the owner asked to connect first (2026-12-29) and
+  // one of the two that can really post by itself.
+  const [platform, setPlatform] = useState<ConnectablePlatform>(initial ?? "facebook");
   const [id, setId] = useState("");
   const [secret, setSecret] = useState("");
   const [busy, setBusy] = useState(false);
@@ -233,7 +251,13 @@ export function ConnectSetup({
     if (!r || !r.ok) return setMsg({ text: j.error || "Couldn't save — check your connection and try again.", bad: true });
     setId("");
     setSecret("");
-    setMsg({ text: `${PLATFORM_NAME[platform]} is ready. Anyone can now press Connect and sign in.` });
+    // The server asked the platform itself whether the pair is real, so say
+    // which of the two things just happened rather than a flat "saved".
+    setMsg({
+      text: j.verified
+        ? `${PLATFORM_NAME[platform]} checked these keys and they work. Press Connect and sign in.`
+        : `${PLATFORM_NAME[platform]} is ready. Anyone can now press Connect and sign in.${j.unchecked ? ` (${j.unchecked})` : ""}`,
+    });
     await load();
     onReady();
   };

@@ -74,6 +74,13 @@ export const api = {
   ideas: (p: Persona, opts: { day: string; count?: number; direction?: string; previous?: string[] }) =>
     call<{ ideas: Idea[]; by: "ai" | "heuristic"; warning?: string }>("ideas", { persona: lean(p), ...opts }),
   chat: (p: Persona) => call<{ reply: string; offline?: boolean }>("chat", { persona: { ...lean(p) }, messages: p.chat }),
+  /**
+   * One turn of the studio's own chat: the model picks the tools, this browser
+   * runs them (src/lib/social-personas/agent.ts). `state` is the short board
+   * note, not the board — nothing here needs the posts.
+   */
+  agent: (input: { text: string; state: string; history: { role: "user" | "assistant"; content: string }[]; model?: string }) =>
+    call<{ say: string; calls: { name: string; args: Record<string, unknown> }[]; offline?: boolean }>("agent", input),
   schedule: (jobs: ScheduleRequest[], now = false) => call<{ jobs: PublicJob[] }>("schedule", { jobs, now }),
   unschedule: (draftId: string, accountIds?: string[]) => call<{ jobs: PublicJob[] }>("unschedule", { draftId, accountIds }),
   queue: (run = false) => call<{ jobs: PublicJob[] }>(`queue${run ? "?run=1" : ""}`),

@@ -65,6 +65,17 @@ describe("castingAsk — when the sheet opens", () => {
     expect(castingAsk("use the swap")).toBeNull();
   });
 
+  it("never opens over an instruction to run a channel", () => {
+    // Measured in Content Creator Studio, where this reader runs on every turn:
+    // one word of video ("clip") used to turn a channel into a casting call.
+    expect(castingAsk("start a channel called Clip Test - a test channel, talks blunt, never swears", PERSONAS)).toBeNull();
+    expect(castingAsk("plan next week for Barry", PERSONAS)).toBeNull();
+    expect(castingAsk("pillars for Barry: teach, show the shop, sell", PERSONAS)).toBeNull();
+    expect(castingAsk("what should my posting schedule be?", PERSONAS)).toBeNull();
+    // And it still opens on the job it is for.
+    expect(castingAsk("change the background of this clip to a rooftop")).not.toBeNull();
+  });
+
   it("never opens over another workflow the owner named", () => {
     expect(castingAsk("draw me a poster with gflow")).toBeNull();
     expect(castingAsk("make a music video for this song in Music Video Studio")).toBeNull();

@@ -112,6 +112,15 @@ export interface JarvisChatPaneProps {
    */
   onJob?: (turn: { text: string; files: File[] }) => Promise<string | null>;
   /**
+   * The one line shown under an empty composer, in the host's own words.
+   *
+   * A page with an onJob does something specific with a turn — 3D Assets starts
+   * a build, Content Creator Studio changes the channel it names — and the
+   * generic "attach a photo" line was written for the first of those. A host
+   * that says what ITS chat does says it here; the rest keep the old lines.
+   */
+  hint?: string;
+  /**
    * The page's quick reader, run before ANY brain - the borrowed agent
    * included. For the asks a page can answer exactly without a model: Forms
    * reads "my birthday is ..." and "rename X to Y" here and puts the card up
@@ -161,6 +170,7 @@ export function JarvisChatPane({
   shell = true,
   onSent,
   onJob,
+  hint,
   read,
   below,
   composerRef,
@@ -526,7 +536,9 @@ export function JarvisChatPane({
       {filed && <p className="text-[15px] text-ink-muted">{filed}</p>}
       {!borrowed && !filed && !turns.length && !thinking && (
         <p className="text-[15px] leading-snug text-ink-muted">
-          {onJob
+          {hint
+            ? hint
+            : onJob
             ? "Attach a photo or describe it, and it starts on your PC. Questions are answered right here."
             : brainWhenAlone
             ? "Jarvis isn't open on this page, so there's no agent to borrow. Questions are answered right here; anything that needs your PC — or any picture you attach — goes to In Queue."

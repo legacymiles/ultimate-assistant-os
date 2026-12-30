@@ -1,6 +1,6 @@
 import { config, keys, scopesFor } from "@/lib/social-personas/server/connectors";
 import { body, fail, publicOrigin } from "@/lib/social-personas/server/http";
-import { checkKey, clearKey, saveKey } from "@/lib/social-personas/server/platformKeys";
+import { checkKey, clearKey, saveKey, verifyKey } from "@/lib/social-personas/server/platformKeys";
 import { CONNECTABLE, canAutoPost, hasInbox, isConnectable } from "@/lib/social-personas/types";
 
 export const runtime = "nodejs";
@@ -53,8 +53,15 @@ export async function POST(req: Request) {
   const bad = checkKey(p, id, secret);
   if (bad) return fail(400, bad);
   if ((await keys(p)).source === "env") return fail(409, "This platform's keys are set in the site's environment, which wins over keys saved here. Remove them there first if you want to change them here.");
+
+  // Ask the platform whether the pair is real BEFORE saving it. A wrong
+  // character caught here is a retype; caught at login it is an error screen
+  // nobody can read. An outage never blocks the save — it is reported with it.
+  const proof = await verifyKey(p, id, secret);
+  if (proof.ok === false) return fail(400, proof.why);
+
   if (!(await saveKey(p, id, secret))) return fail(503, "Couldn't save the keys — the live site needs SUPABASE_SERVICE_ROLE_KEY to keep them.");
-  return Response.json({ ok: true });
+  return Response.json({ ok: true, ...(proof.ok === true ? { verified: true } : { unchecked: proof.why }) });
 }
 
 // DELETE ?platform=… — forget saved keys (Connect stops working until new ones are saved).

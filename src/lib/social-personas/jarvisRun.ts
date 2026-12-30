@@ -15,6 +15,8 @@
 
 import { boardNow, commitBoard, mutatePersona } from "@/components/social-personas/useBoard";
 import { api } from "@/components/social-personas/api";
+import { fileRequest } from "@/lib/studio-home/fileRequest";
+import { APP_CHANGE, boardNote, offlineRead } from "./agent";
 import { localDay, newPersona } from "./logic";
 import { normalizeShares } from "./pillars";
 import { planBatch } from "./weekPlan";
@@ -168,4 +170,58 @@ export async function runPersonaTool(name: string, a: Record<string, unknown>): 
     default:
       throw new Error(`There is no persona tool called ${name}.`);
   }
+}
+
+// ---------------------------------------------------------------------------
+// One turn of the studio's OWN chat (the dock on /apps/personas-studio, where
+// there is no Jarvis agent to borrow).
+//
+// Inside Jarvis this is never reached: the pane hands the turn to the one
+// agent, which calls runPersonaTool above through its own tool list. Here the
+// model picks on the server (/api/social-personas/agent) and the calls are run
+// against the board in this browser — the same functions, the same board, the
+// same normalisation.
+//
+// Three rules it keeps:
+//   * a tool that throws does not lose the ones that worked. Each call is
+//     reported on its own line, in the order it ran.
+//   * a change to the APP is filed in In Queue, never pretended to be done.
+//   * nothing here posts. Planning fills the calendar with unapproved ideas.
+// ---------------------------------------------------------------------------
+
+export const STUDIO_QUEUE_FOLDER = "app:personas-studio";
+
+export async function runStudioTurn(
+  text: string,
+  history: { role: "user" | "assistant"; content: string }[] = [],
+): Promise<string | null> {
+  const res = await api.agent({ text, state: boardNote(boardNow()), history });
+
+  // No key, no model, or a model that answered with nothing: read the sentence
+  // here instead. An unreadable one falls through to the pane's own brain
+  // rather than ending in a shrug.
+  const calls = res.ok && !res.data.offline ? res.data.calls : [offlineRead(boardNow(), text)].filter((c): c is NonNullable<typeof c> => c !== null);
+  const say = res.ok && !res.data.offline ? res.data.say : "";
+  if (!calls.length) return say || null;
+
+  const lines: string[] = [];
+  for (const call of calls) {
+    if (call.name === APP_CHANGE) {
+      const change = typeof call.args.change === "string" && call.args.change.trim() ? (call.args.change as string).trim() : text;
+      try {
+        const state = await fileRequest(STUDIO_QUEUE_FOLDER, `Content Creator Studio: ${change}`);
+        lines.push(state === "filed" ? `Filed for your PC in In Queue (${STUDIO_QUEUE_FOLDER}): “${change}”. Claude Code picks it up — it isn't changed yet.` : `That change is already waiting in In Queue (${STUDIO_QUEUE_FOLDER}).`);
+      } catch (e) {
+        lines.push(e instanceof Error ? e.message : "In Queue didn't take that change.");
+      }
+      continue;
+    }
+    try {
+      lines.push(await runPersonaTool(call.name, call.args));
+    } catch (e) {
+      // The model's own correction loop: the message names what exists.
+      lines.push(e instanceof Error ? e.message : `${call.name} didn't run.`);
+    }
+  }
+  return [say, ...lines].filter(Boolean).join("\n\n");
 }

@@ -2,7 +2,7 @@
 
 Route: `/apps/personas-studio` · Category: AI · Live
 
-Record reviewed: 2026-12-18 — every chat on the page moved onto the hub's one shared composer.
+Record reviewed: 2026-12-30 — the chat on its own page grew hands, and Connect setup checks the keys.
 
 Renamed from **Personas Studio** on 2026-12-17. The slug, routes, API paths, storage bucket, the
 `social-personas:v1` data key and the Recall credential folder path all keep the old name on
@@ -19,7 +19,31 @@ A content studio for people who run several creator personas at once — a rap c
 
 ## Features
 
-_Seeded from this app's edit log. Rewrite it into plain features the next time the app is edited, then set Record reviewed._
+- **The chat really runs the studio, on its own page too** (2026-12-30) — the harness was
+  already mounted (`JarvisChatDock purpose="content"`), but on `/apps/personas-studio` there is
+  no Jarvis agent to borrow, so the pane's own system note told the model "you cannot run tools
+  this turn": it could discuss a plan and not make one. `agent.ts` (pure, 11 tests) +
+  `/api/social-personas/agent` + `runStudioTurn` in `jarvisRun.ts` close that: the MODEL picks
+  the tool on the server, the BROWSER runs it through the same `runPersonaTool` the buttons call,
+  against the same board. Measured live: "start a channel called Fade Room — a barber shop in
+  Cleveland, friendly and local to men 20-45, never political" wrote the whole profile (purpose,
+  audience, voice, never, formats, handle) in one turn; "plan next week for Fade Room" put 7
+  unapproved posts on the calendar; "add a next-post countdown" filed itself in In Queue.
+  Nothing in that tool list can post — Approve is still a button, and `app_change` is the one
+  tool that touches no data.
+- **The no-key reader** (2026-12-30) — `offlineRead` reads "start a channel called X", "plan
+  next week for Y" and "pillars for Y: a, b, c" with no model at all, and `offlineHelp` names
+  what it can read rather than shrugging (R4). A model that answers nothing is logged with the
+  provider's own reason (`finish_reason`, "reasoned instead of answering"), never swallowed.
+- **Connect setup checks the keys before saving them** (2026-12-30) — `verifyKey` asks Meta (and
+  TikTok) for an app-level token with the pasted pair: a missed character is now caught in the
+  setup sheet, in words ("Meta says that secret doesn't match that App ID — press Show and copy
+  it again"), instead of at the login screen. An outage never blocks the save; it is reported
+  with it. Setup also opens on **Facebook** when no platform was named, and the Facebook guide's
+  first step is now the one whose absence looked like a bug: **you need a Page** — Meta's API
+  cannot post to a personal profile at all.
+
+_The rest below is seeded from this app's edit log. Rewrite it into plain features the next time the app is edited, then set Record reviewed._
 
 - **The figures count up** (2026-12-17) — `TickNumber` in `bits.tsx` puts Magic UI’s Number
   Ticker on the headline numbers of both the home KPI row and the persona desk. Not decoration:
@@ -157,6 +181,15 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
 - **Every view keeps one `data-standout` and one real `data-component`.** Measured in the live
   DOM, not assumed: the home has 1 standout + 3 tickers, the persona desk 1 + 2. An unmarked
   standout reads to the design check as none.
+- **The studio's chat can never publish.** There is no posting tool in `openAiTools()`, and a
+  test asserts it: planning fills the calendar with UNAPPROVED ideas and the owner's Approve is a
+  button. A chat that could post would route around `approvalGate.ts`, which is asked twice on
+  purpose.
+- **A plain instruction to run a channel never opens the casting sheet.** `castingRead` runs on
+  every turn here, and one video word inside a channel sentence used to hijack it — measured:
+  "start a channel called Clip Test, talks blunt" opened a line-up of actors. `CHANNEL_WORK` in
+  `casting.ts` holds that door shut, with the swap's own job ("change the background of this
+  clip") still opening it.
 - **A voice is never cloned from a note nobody marked.** `reference` means listen to it;
   `clone-source` is the owner saying it may be copied. `cloneReadiness` counts only the second
   kind and names what is missing — a clone built from a reference note would be a copy nobody
@@ -262,6 +295,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 
 | Methods | Route | Who can call it |
 |---|---|---|
+| POST | `/api/social-personas/agent` | owner's sign-in |
 | POST | `/api/social-personas/analyze` | owner's sign-in |
 | POST | `/api/social-personas/attach` | owner's sign-in |
 | POST | `/api/social-personas/brain` | owner's sign-in |
@@ -298,7 +332,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 
 ### Keys & outside services
 
-- `AI_MODEL` — `src/lib/social-personas/server/ai.ts`
+- `AI_MODEL` — `src/app/api/social-personas/agent/route.ts`, `src/lib/social-personas/server/ai.ts`
 - `FACEBOOK_APP_ID` — `src/lib/social-personas/server/connectors.ts`
 - `FACEBOOK_APP_SECRET` — `src/lib/social-personas/server/connectors.ts`
 - `INSTAGRAM_APP_ID` — `src/lib/social-personas/server/connectors.ts`
@@ -313,7 +347,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `VIDEO_DIRECTOR_MEDIA_DIR` — `src/app/api/social-personas/attach/route.ts`
 - `YOUTUBE_CLIENT_ID` — `src/lib/social-personas/server/connectors.ts`
 - `YOUTUBE_CLIENT_SECRET` — `src/lib/social-personas/server/connectors.ts`
-- AI calls through `src/lib/ai/provider.ts` — `src/lib/social-personas/server/ai.ts`
+- AI calls through `src/lib/ai/provider.ts` — `src/app/api/social-personas/agent/route.ts`, `src/lib/social-personas/server/ai.ts`
 
 ### Called on a schedule
 
@@ -321,6 +355,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 
 ### Tests
 
+- `src/lib/social-personas/agent.test.ts`
 - `src/lib/social-personas/approval.test.ts`
 - `src/lib/social-personas/calendar.test.ts`
 - `src/lib/social-personas/handoff.test.ts`

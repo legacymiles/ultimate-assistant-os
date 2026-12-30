@@ -7191,10 +7191,13 @@
   "title": "Content Creator Studio",
   "route": "/apps/personas-studio",
   "category": "AI",
-  "reviewed": "2026-12-18",
+  "reviewed": "2026-12-30",
   "seeded": null,
   "whatItDoes": "A content studio for people who run several creator personas at once — a rap channel, an explainer page, a baby-growth diary. Each persona holds its profile overview, niche and voice, plus its TikTok, Instagram, YouTube, Facebook and X accounts with their usernames and sign-ins (kept in the encrypted Jarvis vault). Connect an account with the platform's own login and its videos sync in with views, likes and comments, and every sync records each video's progress. Every morning each persona gets fresh, shootable ideas built on what's working; press Plan it and the idea becomes a post in a pipeline (idea → script → film → edit → ready) and a week calendar you drag posts onto. Scheduled posts go out on their own through the official APIs — Instagram reels and Facebook Page videos publish at the time, TikTok videos land in the creator's inbox to post with one tap — and anything a platform can't take by API becomes a reminder that copies the caption and opens the app. Analytics shows views per day, follower growth, every video's growth curve against the persona's own normal (breakouts flagged), the best hours to post, and which formats earn the most. Works offline with template ideas when no AI key is set.",
   "features": [
+   "The chat really runs the studio, on its own page too (2026-12-30) — the harness was already mounted (`JarvisChatDock purpose=\"content\"`), but on `/apps/personas-studio` there is no Jarvis agent to borrow, so the pane's own system note told the model \"you cannot run tools this turn\": it could discuss a plan and not make one. `agent.ts` (pure, 11 tests) + `/api/social-personas/agent` + `runStudioTurn` in `jarvisRun.ts` close that: the MODEL picks the tool on the server, the BROWSER runs it through the same `runPersonaTool` the buttons call, against the same board. Measured live: \"start a channel called Fade Room — a barber shop in Cleveland, friendly and local to men 20-45, never political\" wrote the whole profile (purpose, audience, voice, never, formats, handle) in one turn; \"plan next week for Fade Room\" put 7 unapproved posts on the calendar; \"add a next-post countdown\" filed itself in In Queue. Nothing in that tool list can post — Approve is still a button, and `app_change` is the one tool that touches no data.",
+   "The no-key reader (2026-12-30) — `offlineRead` reads \"start a channel called X\", \"plan next week for Y\" and \"pillars for Y: a, b, c\" with no model at all, and `offlineHelp` names what it can read rather than shrugging (R4). A model that answers nothing is logged with the provider's own reason (`finish_reason`, \"reasoned instead of answering\"), never swallowed.",
+   "Connect setup checks the keys before saving them (2026-12-30) — `verifyKey` asks Meta (and TikTok) for an app-level token with the pasted pair: a missed character is now caught in the setup sheet, in words (\"Meta says that secret doesn't match that App ID — press Show and copy it again\"), instead of at the login screen. An outage never blocks the save; it is reported with it. Setup also opens on Facebook when no platform was named, and the Facebook guide's first step is now the one whose absence looked like a bug: you need a Page — Meta's API cannot post to a personal profile at all.",
    "The figures count up (2026-12-17) — `TickNumber` in `bits.tsx` puts Magic UI’s Number Ticker on the headline numbers of both the home KPI row and the persona desk. Not decoration: those tiles move while you watch (a post lands, followers change), and a figure that slides is one you notice changed. `compact` renders 48,200 as \"48.2K\", which a raw ticker cannot, so the number and its suffix are split — the ticker runs on 48.2 and the K sits beside it. The home hero (the light that leans toward the pointer) now carries `data-standout`.",
    "Make this channel’s voice (2026-12-17) — `voiceClone.ts` (pure, 13 tests) + `MakeTheVoice` in `VoiceLookSheet.tsx`. The hub cannot clone a voice and does not pretend to: it hands the owner’s PC a precise job through In Queue (`app:personas-studio`) naming every note’s storage key, telling it to use the local AuK/Phonon route — free, never a paid voice service — and where to save the result so it comes back as an asset with `use: \"clone\"`. A per-note \"This voice may be cloned\" tick is what turns a note into clone material (`setAssetUse` in `useProfile.ts`), and the button only appears once one exists.",
    "One post, every platform (2026-12-17) — `variants.ts` (pure, 21 tests): a variant is an OVERRIDE on the draft, never a copy, so fixing the base still reaches every platform that is not holding its own version. Generated versions trim the hashtags to what reads as native there (X 2 · YouTube/Facebook 3 · TikTok 5 · Instagram 10). An edited version is never silently overwritten — \"Rewrite the untouched ones\" spares anything marked yours, and says so when there was nothing to rewrite. `VariantsSection.tsx` shows every account with its own words and its own character count on the post itself, not behind a \"customise\" toggle.",
@@ -7230,6 +7233,8 @@
    "The Feature Rail's buttons open real tabs. They began as no-op handlers; a rail of labels that do nothing is worse than no rail. With no personas yet they call \"New persona\".",
    "The chat dock does not float on a phone. Pinned at `bottom:0` it covered the rail's \"Plan\" button at 375px — 0.7px apart, and half of Plan untappable. Below 640px it sits at the end of the page. Changing that back re-breaks a real thumb trap, not just a gate.",
    "Every view keeps one `data-standout` and one real `data-component`. Measured in the live DOM, not assumed: the home has 1 standout + 3 tickers, the persona desk 1 + 2. An unmarked standout reads to the design check as none.",
+   "The studio's chat can never publish. There is no posting tool in `openAiTools()`, and a test asserts it: planning fills the calendar with UNAPPROVED ideas and the owner's Approve is a button. A chat that could post would route around `approvalGate.ts`, which is asked twice on purpose.",
+   "A plain instruction to run a channel never opens the casting sheet. `castingRead` runs on every turn here, and one video word inside a channel sentence used to hijack it — measured: \"start a channel called Clip Test, talks blunt\" opened a line-up of actors. `CHANNEL_WORK` in `casting.ts` holds that door shut, with the swap's own job (\"change the background of this clip\") still opening it.",
    "A voice is never cloned from a note nobody marked. `reference` means listen to it; `clone-source` is the owner saying it may be copied. `cloneReadiness` counts only the second kind and names what is missing — a clone built from a reference note would be a copy nobody agreed to.",
    "The hub never claims it can clone a voice. The work is the PC’s; the screen says so, and the brief says local and free with no paid service named. Showing a button that would fail is worse than showing the reason it cannot run yet.",
    "A clone-source note whose length was never measured is NOT refused. Refusing on a missing number would block a note that is actually two minutes long.",
@@ -7276,6 +7281,14 @@
     "src/lib/social-personas/"
    ],
    "api": [
+    {
+     "path": "/api/social-personas/agent",
+     "methods": [
+      "POST"
+     ],
+     "access": "owner",
+     "file": "src/app/api/social-personas/agent/route.ts"
+    },
     {
      "path": "/api/social-personas/analyze",
      "methods": [
@@ -7545,6 +7558,7 @@
     {
      "what": "AI_MODEL",
      "files": [
+      "src/app/api/social-personas/agent/route.ts",
       "src/lib/social-personas/server/ai.ts"
      ]
     },
@@ -7638,6 +7652,7 @@
     }
    ],
    "ai": [
+    "src/app/api/social-personas/agent/route.ts",
     "src/lib/social-personas/server/ai.ts"
    ],
    "callers": [
@@ -7649,6 +7664,7 @@
     }
    ],
    "tests": [
+    "src/lib/social-personas/agent.test.ts",
     "src/lib/social-personas/approval.test.ts",
     "src/lib/social-personas/calendar.test.ts",
     "src/lib/social-personas/handoff.test.ts",

@@ -21,6 +21,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "../icons";
 import { removePersona, upsertPersona } from "@/lib/social-personas/store";
+import { runStudioTurn } from "@/lib/social-personas/jarvisRun";
 import { uid } from "@/lib/social-personas/logic";
 import { PLATFORM_NAME, type ConnectablePlatform, type Draft, type Persona, type SocialPlatform } from "@/lib/social-personas/types";
 import { api, type Status } from "./api";
@@ -48,6 +49,11 @@ export function PersonasStudio({ embedded = false }: { embedded?: boolean }) {
   useEffect(() => {
     void api.status().then((r) => r.ok && setStatus(r.data));
   }, []);
+
+  /** What this page's own chat has said so far, so "plan it for them too" knows
+   *  which channel. Only the last few turns travel; the thread itself is the
+   *  pane's. */
+  const chatHistory = useRef<{ role: "user" | "assistant"; content: string }[]>([]);
 
   const toastTimer = useRef<number | undefined>(undefined);
   const flash = useCallback((text: string, bad = false) => {
@@ -185,9 +191,17 @@ export function PersonasStudio({ embedded = false }: { embedded?: boolean }) {
       {/* The studio's own agent. One harness, one lane: it reaches first for
           channels, personas, ideas, the plan and the calendar, and it still
           holds every other power Jarvis has (src/lib/jarvis-chat/purposes.ts).
-          Inside Jarvis it borrows the one agent and really does the work; as
-          its own page it answers from the cloud and files PC work and attached
-          pictures in In Queue. Never a second chat loop — npm run check:chats. */}
+          Inside Jarvis it borrows the one agent and really does the work.
+
+          On its OWN page there is no agent to borrow, and until now that meant
+          the pane could only TALK about the plan (owner, 2026-12-29: "so i can
+          talk to the chat harness and tell it what to do … planning ideas and
+          posting schedules, what to change, what to post"). onJob is the hands:
+          the model picks the tools on the server and runStudioTurn runs them
+          HERE, through the same functions the buttons call, against this same
+          board. A change to the app itself is filed in In Queue instead, and
+          nothing in that list can post — Approve stays a button.
+          Never a second chat loop — npm run check:chats. */}
       <JarvisChatDock
         purpose="content"
         queueFolder="app:personas-studio"
@@ -195,6 +209,20 @@ export function PersonasStudio({ embedded = false }: { embedded?: boolean }) {
         brainWhenAlone
         read={castingRead}
         label="Ask Jarvis — channels, ideas, the plan"
+        hint="Tell me what to do: “start a channel for my barber shop”, “plan next week for Barry”, “pillars: teach, show, sell”. I change the studio as we talk. Posting still waits for your Approve."
+        onJob={async ({ text, files }) => {
+          // A picture is material to work from, not an instruction: it goes to
+          // In Queue the way it always did, so it can be opened on the PC.
+          if (files.length) return null;
+          const said = await runStudioTurn(text, chatHistory.current);
+          if (said) {
+            // The board is one shared store and every tool wrote through it
+            // (commitBoard / mutatePersona), so every open screen already shows
+            // the change — there is nothing to refresh here.
+            chatHistory.current = [...chatHistory.current, { role: "user" as const, content: text }, { role: "assistant" as const, content: said }].slice(-10);
+          }
+          return said;
+        }}
       />
       {/* A persona recast into a clip is this studio's own job, so the casting
           sheet opens here too — with the persona they named already in. */}

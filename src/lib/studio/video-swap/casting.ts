@@ -62,10 +62,23 @@ export function namedElsewhere(text: string): string {
  * the brain as usual: a chat that opens a sheet on a maybe is worse than one
  * that asks.
  */
+/**
+ * Plain instructions to run a CHANNEL, which this sheet must never answer.
+ *
+ * Measured 2026-12-30 in Content Creator Studio, where this reader runs on
+ * every turn: "start a channel called Clip Test — a test channel, talks blunt"
+ * opened the casting sheet, because one word of it ("clip") reads as video
+ * work to the workflow router. The owner asked for a channel and got a line-up
+ * of actors, which is the same "it isn't listening" failure namedElsewhere was
+ * written to prevent — so the studio's own verbs win here too.
+ */
+const CHANNEL_WORK = /\b(start|make|create|add|set up)\b[^.]{0,60}\b(channel|persona)\b|\bplan\b[^.]{0,40}\b(week|month|posts?|calendar)\b|\bpillars?\b|\bpost(ing)? schedule\b/i;
+
 export function castingAsk(text: string, personas: CastingPersona[] = []): CastingAsk | null {
   const words = (text ?? "").trim();
   if (!words) return null;
   if (namedElsewhere(words)) return null;
+  if (CHANNEL_WORK.test(words)) return null;
 
   const routed = routeWorkflow(words);
   if (routed.id !== "custom-video-swap") return null;
