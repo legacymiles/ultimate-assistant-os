@@ -1,5 +1,23 @@
 [
  {
+  "id": "96981e36:dtf-studio",
+  "date": "2026-12-30",
+  "slug": "dtf-studio",
+  "title": "The AI tab keeps its chat after Put it on shirt, and Save style to Explore always saves",
+  "detail": "Found testing live on bighomieai.com: - Put it on shirt selected the new layer, the layer editor replaced the AI tab and the conversation was lost. The AI tab now stays mounted behind the editor. - The buttons were locked while the after-draw proof-read ran; it now runs in the background with its ow",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "96981e36:projects-timeline",
+  "date": "2026-12-30",
+  "slug": "projects-timeline",
+  "title": "The AI tab keeps its chat after Put it on shirt, and Save style to Explore always saves",
+  "detail": "Found testing live on bighomieai.com: - Put it on shirt selected the new layer, the layer editor replaced the AI tab and the conversation was lost. The AI tab now stays mounted behind the editor. - The buttons were locked while the after-draw proof-read ran; it now runs in the background with its ow",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "5d785c00:dtf-studio",
   "date": "2026-12-30",
   "slug": "dtf-studio",
