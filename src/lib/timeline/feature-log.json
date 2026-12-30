@@ -1,5 +1,41 @@
 [
  {
+  "id": "e769f051:jarvis-chat",
+  "date": "2026-12-30",
+  "slug": "jarvis-chat",
+  "title": "The clerk is a column, and the desk stops restyling the shared chat",
+  "detail": "The owner, twice: \"the chat is so big across the page\", then \"i like 3 bold but the chat is still taking up half the page ... i just went over this universal jarvis chat harness for a reason so i dont have to keep telling u to reddesign it shouldnt u see the universal standard look i said i wanted f",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e769f051:vendor-sourcing",
+  "date": "2026-12-30",
+  "slug": "vendor-sourcing",
+  "title": "The clerk is a column, and the desk stops restyling the shared chat",
+  "detail": "The owner, twice: \"the chat is so big across the page\", then \"i like 3 bold but the chat is still taking up half the page ... i just went over this universal jarvis chat harness for a reason so i dont have to keep telling u to reddesign it shouldnt u see the universal standard look i said i wanted f",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e769f051:projects-timeline",
+  "date": "2026-12-30",
+  "slug": "projects-timeline",
+  "title": "The clerk is a column, and the desk stops restyling the shared chat",
+  "detail": "The owner, twice: \"the chat is so big across the page\", then \"i like 3 bold but the chat is still taking up half the page ... i just went over this universal jarvis chat harness for a reason so i dont have to keep telling u to reddesign it shouldnt u see the universal standard look i said i wanted f",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "20a9c8df:projects-timeline",
+  "date": "2026-12-30",
+  "slug": "projects-timeline",
+  "title": "Regenerate the app records after the vendor-sourcing record edit",
+  "detail": "check:records went red on main: the hand-written half of docs/apps/vendor-sourcing.md was edited without regenerating its mirror in src/lib/timeline/app-records.json.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "cfe3beea:vendor-sourcing",
   "date": "2026-12-30",
   "slug": "vendor-sourcing",
