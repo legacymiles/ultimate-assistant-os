@@ -1,5 +1,41 @@
 [
  {
+  "id": "ddb018ad:iphone-notes",
+  "date": "2026-12-29",
+  "slug": "iphone-notes",
+  "title": "The failing-checks line names the button that shows them",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "4a934f30:iphone-notes",
+  "date": "2026-12-29",
+  "slug": "iphone-notes",
+  "title": "Builds wait for your Ship it on the note, and the PC puts them live",
+  "detail": "The brief asked the builder to commit and merge, which its sandbox cannot do, and the card vanished as soon as Build it was pressed. The builder now stops on READY, the PC checks it, and the note stays in Waiting with Look at it first and Ship it until the change is live.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "4a934f30:client-review",
+  "date": "2026-12-29",
+  "slug": "client-review",
+  "title": "Builds wait for your Ship it on the note, and the PC puts them live",
+  "detail": "The brief asked the builder to commit and merge, which its sandbox cannot do, and the card vanished as soon as Build it was pressed. The builder now stops on READY, the PC checks it, and the note stays in Waiting with Look at it first and Ship it until the change is live.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "4a934f30:projects-timeline",
+  "date": "2026-12-29",
+  "slug": "projects-timeline",
+  "title": "Builds wait for your Ship it on the note, and the PC puts them live",
+  "detail": "The brief asked the builder to commit and merge, which its sandbox cannot do, and the card vanished as soon as Build it was pressed. The builder now stops on READY, the PC checks it, and the note stays in Waiting with Look at it first and Ship it until the change is live.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "87c33d63:contradicting",
   "date": "2026-12-29",
   "slug": "contradicting",
