@@ -1,0 +1,50 @@
+{
+ "title": "Jarvis is watching your screen",
+ "screens": [
+  {
+   "id": "1-watching",
+   "name": "As asked: In the chat, watching",
+   "file": "screens/1-watching.html"
+  },
+  {
+   "id": "1-closed",
+   "name": "As asked: Over another window",
+   "file": "screens/1-closed.html"
+  },
+  {
+   "id": "1-open",
+   "name": "As asked: Pop-up open, answering",
+   "file": "screens/1-open.html"
+  },
+  {
+   "id": "2-watching",
+   "name": "Polished: In the chat, watching",
+   "file": "screens/2-watching.html"
+  },
+  {
+   "id": "2-closed",
+   "name": "Polished: Over another window",
+   "file": "screens/2-closed.html"
+  },
+  {
+   "id": "2-open",
+   "name": "Polished: Pop-up open, answering",
+   "file": "screens/2-open.html"
+  },
+  {
+   "id": "3-watching",
+   "name": "Bold: In the chat, watching",
+   "file": "screens/3-watching.html"
+  },
+  {
+   "id": "3-closed",
+   "name": "Bold: Over another window",
+   "file": "screens/3-closed.html"
+  },
+  {
+   "id": "3-open",
+   "name": "Bold: Pop-up open, answering",
+   "file": "screens/3-open.html"
+  }
+ ]
+}

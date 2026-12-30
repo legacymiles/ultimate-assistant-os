@@ -2658,6 +2658,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `src/lib/new-jarvis/requests.test.ts`
 - `src/lib/new-jarvis/runner.test.ts`
 - `src/lib/new-jarvis/screenCapture.test.ts`
+- `src/lib/new-jarvis/screenWatch.test.ts`
 - `src/lib/new-jarvis/services.test.ts`
 - `src/lib/new-jarvis/shareUp.test.ts`
 - `src/lib/new-jarvis/spectrum.test.ts`

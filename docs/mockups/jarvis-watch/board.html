@@ -1,0 +1,80 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>App — screens</title><style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#0a0b0f;color:#eef1f7;font:16px/1.5 ui-sans-serif,system-ui,"Segoe UI",sans-serif}
+.top{position:sticky;top:0;z-index:3;display:flex;gap:18px;align-items:center;flex-wrap:wrap;padding:18px 28px;background:rgba(10,11,15,.85);backdrop-filter:blur(14px);border-bottom:1px solid rgba(255,255,255,.1)}
+.top h1{margin:0;font-size:24px;letter-spacing:-.02em}.top nav{display:flex;gap:8px;flex-wrap:wrap}.top nav a{color:#cfd8ff;text-decoration:none;padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.06);min-height:40px;display:inline-flex;align-items:center}
+.hint{color:rgba(238,241,247,.6);font-size:14px}.card{padding:28px;border-bottom:1px solid rgba(255,255,255,.08)}
+.card header{display:flex;gap:14px;align-items:baseline;flex-wrap:wrap;margin-bottom:16px}.card h2{margin:0;font-size:22px}.card p{margin:0;color:rgba(238,241,247,.6)}
+.id{font:600 13px ui-monospace,monospace;padding:4px 10px;border-radius:8px;background:rgba(143,176,255,.16);color:#a9c1ff}.open{margin-left:auto;color:#a9c1ff}
+.frames{display:flex;gap:28px;align-items:flex-start;overflow-x:auto}figure{margin:0}figcaption{font-size:13px;color:rgba(238,241,247,.55);margin-top:8px}
+.vp{position:relative;overflow:hidden;border-radius:22px;border:1px solid rgba(255,255,255,.14);background:#fff;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+.phone .vp{width:292px;height:632px}.phone iframe{width:390px;height:844px;transform:scale(.75);transform-origin:0 0;border:0}
+.desk .vp{width:864px;height:540px}.desk iframe{width:1440px;height:900px;transform:scale(.6);transform-origin:0 0;border:0}
+.missing{padding:40px;border:2px dashed #ff8aa3;color:#ff8aa3;border-radius:16px}
+</style></head><body>
+<div class="top"><h1>App · 9 screens</h1>
+<nav><a href="#1-watching">1-watching</a><a href="#1-closed">1-closed</a><a href="#1-open">1-open</a><a href="#2-watching">2-watching</a><a href="#2-closed">2-closed</a><a href="#2-open">2-open</a><a href="#3-watching">3-watching</a><a href="#3-closed">3-closed</a><a href="#3-open">3-open</a></nav>
+<span class="hint">To change one screen, say "<b>screen-id</b>: the change". Only that file is edited.</span></div>
+<section class="card" id="1-watching">
+  <header><span class="id">1-watching</span><h2>1-watching</h2><a class="open" href="screens/1-watching.html" target="_blank">Open ↗</a></header>
+  <div class="frames">
+    <figure class="phone"><div class="vp"><iframe src="screens/1-watching.html" loading="lazy" title="1-watching phone"></iframe></div><figcaption>Phone · 390</figcaption></figure>
+    <figure class="desk"><div class="vp"><iframe src="screens/1-watching.html" loading="lazy" title="1-watching desktop"></iframe></div><figcaption>Desktop · 1440</figcaption></figure>
+  </div>
+</section>
+<section class="card" id="1-closed">
+  <header><span class="id">1-closed</span><h2>1-closed</h2><a class="open" href="screens/1-closed.html" target="_blank">Open ↗</a></header>
+  <div class="frames">
+    <figure class="phone"><div class="vp"><iframe src="screens/1-closed.html" loading="lazy" title="1-closed phone"></iframe></div><figcaption>Phone · 390</figcaption></figure>
+    <figure class="desk"><div class="vp"><iframe src="screens/1-closed.html" loading="lazy" title="1-closed desktop"></iframe></div><figcaption>Desktop · 1440</figcaption></figure>
+  </div>
+</section>
+<section class="card" id="1-open">
+  <header><span class="id">1-open</span><h2>1-open</h2><a class="open" href="screens/1-open.html" target="_blank">Open ↗</a></header>
+  <div class="frames">
+    <figure class="phone"><div class="vp"><iframe src="screens/1-open.html" loading="lazy" title="1-open phone"></iframe></div><figcaption>Phone · 390</figcaption></figure>
+    <figure class="desk"><div class="vp"><iframe src="screens/1-open.html" loading="lazy" title="1-open desktop"></iframe></div><figcaption>Desktop · 1440</figcaption></figure>
+  </div>
+</section>
+<section class="card" id="2-watching">
+  <header><span class="id">2-watching</span><h2>2-watching</h2><a class="open" href="screens/2-watching.html" target="_blank">Open ↗</a></header>
+  <div class="frames">
+    <figure class="phone"><div class="vp"><iframe src="screens/2-watching.html" loading="lazy" title="2-watching phone"></iframe></div><figcaption>Phone · 390</figcaption></figure>
+    <figure class="desk"><div class="vp"><iframe src="screens/2-watching.html" loading="lazy" title="2-watching desktop"></iframe></div><figcaption>Desktop · 1440</figcaption></figure>
+  </div>
+</section>
+<section class="card" id="2-closed">
+  <header><span class="id">2-closed</span><h2>2-closed</h2><a class="open" href="screens/2-closed.html" target="_blank">Open ↗</a></header>
+  <div class="frames">
+    <figure class="phone"><div class="vp"><iframe src="screens/2-closed.html" loading="lazy" title="2-closed phone"></iframe></div><figcaption>Phone · 390</figcaption></figure>
+    <figure class="desk"><div class="vp"><iframe src="screens/2-closed.html" loading="lazy" title="2-closed desktop"></iframe></div><figcaption>Desktop · 1440</figcaption></figure>
+  </div>
+</section>
+<section class="card" id="2-open">
+  <header><span class="id">2-open</span><h2>2-open</h2><a class="open" href="screens/2-open.html" target="_blank">Open ↗</a></header>
+  <div class="frames">
+    <figure class="phone"><div class="vp"><iframe src="screens/2-open.html" loading="lazy" title="2-open phone"></iframe></div><figcaption>Phone · 390</figcaption></figure>
+    <figure class="desk"><div class="vp"><iframe src="screens/2-open.html" loading="lazy" title="2-open desktop"></iframe></div><figcaption>Desktop · 1440</figcaption></figure>
+  </div>
+</section>
+<section class="card" id="3-watching">
+  <header><span class="id">3-watching</span><h2>3-watching</h2><a class="open" href="screens/3-watching.html" target="_blank">Open ↗</a></header>
+  <div class="frames">
+    <figure class="phone"><div class="vp"><iframe src="screens/3-watching.html" loading="lazy" title="3-watching phone"></iframe></div><figcaption>Phone · 390</figcaption></figure>
+    <figure class="desk"><div class="vp"><iframe src="screens/3-watching.html" loading="lazy" title="3-watching desktop"></iframe></div><figcaption>Desktop · 1440</figcaption></figure>
+  </div>
+</section>
+<section class="card" id="3-closed">
+  <header><span class="id">3-closed</span><h2>3-closed</h2><a class="open" href="screens/3-closed.html" target="_blank">Open ↗</a></header>
+  <div class="frames">
+    <figure class="phone"><div class="vp"><iframe src="screens/3-closed.html" loading="lazy" title="3-closed phone"></iframe></div><figcaption>Phone · 390</figcaption></figure>
+    <figure class="desk"><div class="vp"><iframe src="screens/3-closed.html" loading="lazy" title="3-closed desktop"></iframe></div><figcaption>Desktop · 1440</figcaption></figure>
+  </div>
+</section>
+<section class="card" id="3-open">
+  <header><span class="id">3-open</span><h2>3-open</h2><a class="open" href="screens/3-open.html" target="_blank">Open ↗</a></header>
+  <div class="frames">
+    <figure class="phone"><div class="vp"><iframe src="screens/3-open.html" loading="lazy" title="3-open phone"></iframe></div><figcaption>Phone · 390</figcaption></figure>
+    <figure class="desk"><div class="vp"><iframe src="screens/3-open.html" loading="lazy" title="3-open desktop"></iframe></div><figcaption>Desktop · 1440</figcaption></figure>
+  </div>
+</section></body></html>
