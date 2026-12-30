@@ -33,7 +33,7 @@ import { money, quote } from "@/lib/dtf/pricing";
 import { loadDesignFonts } from "@/lib/dtf/fonts";
 import { sideLayers } from "@/lib/dtf/project";
 import { renderProductMockup } from "../mockup/photoRender";
-import AiPanel from "./AiPanel";
+import StudioAi from "./StudioAi";
 import FlatEditor from "./FlatEditor";
 import Inspector from "./Inspector";
 import { AddPanel, CheckPanel, GarmentPanel, LayersPanel } from "./panels";
@@ -92,6 +92,11 @@ function Shell() {
   useEffect(() => {
     void loadDesignFonts().then(() => s.remeasureText());
     const p = new URLSearchParams(window.location.search);
+    // The AI tab, opened by a link: ?tool=ai, or an old Create link (?mode= ?style= ?design= ?edit=).
+    if (p.get("tool") === "ai" || ["mode", "style", "design", "edit"].some((k) => p.get(k))) {
+      setTool("ai");
+      setPanelOpen(true);
+    }
     const order = p.get("order");
     if (order) {
       setOrderFocus({ id: order, session: p.get("session_id") });
@@ -283,9 +288,6 @@ function Shell() {
           <button className="dtf-pill" onClick={s.redo} disabled={!s.canRedo} aria-label="Redo" title="Redo (Ctrl+Shift+Z)">
             <Redo2 className="h-4 w-4" />
           </button>
-          <a className="dtf-pill" href="/apps/dtf-studio/create" data-standout="create-link" aria-label="Create artwork with the AI artist">
-            <Sparkles className="h-4 w-4" /> <span className="hidden sm:inline">Create</span>
-          </a>
           <a className="dtf-pill hidden xl:inline-flex" href="/apps/dtf-studio/explore">
             <Palette className="h-4 w-4" /> Explore
           </a>
@@ -418,7 +420,7 @@ function ToolBody({ tool }: { tool: Tool }) {
     case "text":
       return <AddPanel show="text" />;
     case "ai":
-      return <AiPanel />;
+      return <StudioAi />;
     case "layers":
       return <LayersPanel />;
     case "check":

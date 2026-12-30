@@ -22,12 +22,13 @@ describe("brief — T-shirt first", () => {
   it("never asks a drawer for a picture, a poster or a frame, and puts the key colour last", () => {
     const b = draftBrief("design", "a raccoon stealing money, funny, for a black tee");
     const p = drawPrompt(b);
-    expect(p.prompt).toMatch(/^Standalone die-cut graphic artwork for DTF printing/);
-    expect(p.prompt).toMatch(/not a picture, not a poster, not a photograph/);
-    expect(p.prompt).toMatch(/no frame, no border, no checkerboard/);
+    expect(p.prompt).toMatch(/^T-shirt print artwork for DTF printing/);
+    expect(p.prompt).toMatch(/no mockup, no model wearing it, not a rectangular poster/);
+    expect(p.prompt).toMatch(/no vignette, no checkerboard/);
+    expect(p.prompt).toMatch(/nothing touches the edges of the image/);
     expect(p.negative).toMatch(/t-shirt mockup/);
     expect(p.negative).toMatch(/checkerboard transparency pattern/);
-    expect(p.prompt.indexOf("Background:")).toBeGreaterThan(p.prompt.indexOf("Subject:"));
+    expect(p.prompt.indexOf("Everything outside the design")).toBeGreaterThan(p.prompt.indexOf("Subject:"));
     expect(p.prompt).not.toMatch(/\n/);
   });
 
@@ -209,6 +210,42 @@ describe("alpha — real transparency, measured", () => {
     expect(r.box).toEqual({ x: 15, y: 15, w: 30, h: 30 });
   });
 
+  it("never punches holes in a face: a pale, greenish highlight inside the art is kept", () => {
+    // The 29 Dec 2026 portrait: beard and cheek highlights came out as holes,
+    // because the old key cut removed anything near the key, anywhere.
+    const p = canvas(80, 80, [0, 250, 10, 255]);
+    rect(p, 15, 15, 65, 65, [120, 80, 60, 255]); // a face
+    rect(p, 30, 30, 40, 40, [170, 215, 150, 255]); // pale highlight, green-ish under the light
+    rect(p, 50, 50, 52, 52, [10, 245, 20, 255]); // 4 stray pixels of pure backdrop green
+    cutBackground(p, [0, 255, 0]);
+    expect(at(p, 0, 0)[3]).toBe(0);
+    expect(at(p, 35, 35)[3]).toBe(255); // the highlight: solid, untouched
+    expect(at(p, 35, 35).slice(0, 3)).toEqual([170, 215, 150]);
+    expect(at(p, 20, 20)[3]).toBe(255);
+    // pure backdrop specks are spill: never left as green ink
+    const speck = at(p, 51, 51);
+    expect(speck[1]).toBeLessThanOrEqual(Math.max(speck[0], speck[2]));
+  });
+
+  it("a white background that bleeds into a white shirt is kept whole, not cut", () => {
+    const p = canvas(80, 80, [255, 255, 255, 255]);
+    rect(p, 25, 10, 55, 40, [150, 100, 80, 255]); // face
+    // a white shirt fading out to the white background, touching the bottom edge
+    for (let y = 40; y < 80; y++) rect(p, 15, y, 65, y + 1, [255 - Math.round((80 - y) * 0.9), 255 - Math.round((80 - y) * 0.9), 255 - Math.round((80 - y) * 0.9), 255]);
+    const before = Array.from(p.data);
+    const r = cutBackground(p);
+    expect(r.kept).toBeTruthy();
+    expect(Array.from(p.data)).toEqual(before);
+  });
+
+  it("a design that runs to the edges is left exactly as drawn", () => {
+    const p = canvas(40, 40, [0, 0, 0, 255]);
+    for (let y = 0; y < 40; y++) for (let x = 0; x < 40; x++) rect(p, x, y, x + 1, y + 1, [(x * 67 + y * 29) % 256, (x * 13 + y * 101) % 256, (x * 41 + y * 7) % 256, 255]); // a scene, edge to edge
+    const before = Array.from(p.data);
+    expect(cutBackground(p, [0, 255, 0]).kind).toBe("none");
+    expect(Array.from(p.data)).toEqual(before);
+  });
+
   it("a plain white background is flooded from the edges only — white inside the art stays", () => {
     const p = canvas(40, 40, [255, 255, 255, 255]);
     rect(p, 10, 10, 30, 30, [10, 10, 10, 255]);
@@ -261,7 +298,7 @@ describe("queue text", () => {
     const { briefSummary, QUEUE_MAX } = await import("./queueText");
     const t = briefSummary(draftBrief("design", 'a raccoon "TRASH PANDA FINANCIAL" for a black tee'), STARTER_STYLES[0]);
     expect(t.length).toBeLessThanOrEqual(QUEUE_MAX);
-    expect(t).toContain("PROMPT: Standalone die-cut graphic artwork");
+    expect(t).toContain("PROMPT: T-shirt print artwork");
     expect(t).toContain("TRASH PANDA FINANCIAL");
   });
 });
@@ -415,3 +452,48 @@ describe("nameFor", () => {
     expect(nameFor(cleanBrief({}))).toBe("Untitled design");
   });
 });
+
+describe("real first — realistic people inside a designed backdrop", () => {
+  it("a design with people is drawn photoreal with a designed backdrop, and variants change the backdrop", async () => {
+    const { BACKDROPS } = await import("./craft");
+    const b = cleanBrief({ mode: "design", kind: "illustration", subject: "a dad holding his baby daughter, both laughing", composition: "two heads cheek to cheek, big smiles" }, "design");
+    const p0 = drawPrompt(b, null, 0).prompt;
+    const p1 = drawPrompt(b, null, 1).prompt;
+    expect(p0).toContain("PHOTOREALISTIC");
+    expect(BACKDROPS.some((x) => p0.includes(x))).toBe(true);
+    expect(p0).not.toEqual(p1);
+    expect(BACKDROPS.filter((x) => p1.includes(x))).not.toEqual(BACKDROPS.filter((x) => p0.includes(x)));
+  });
+
+  it("a cartoon, a logo or a drawn portrait look is NOT forced photoreal", () => {
+    expect(drawPrompt(cleanBrief({ mode: "design", kind: "illustration", subject: "a cartoon raccoon stealing money" }, "design")).prompt).not.toContain("PHOTOREALISTIC");
+    expect(drawPrompt(cleanBrief({ mode: "design", kind: "logo", subject: "a bakery logo" }, "design")).prompt).not.toContain("PHOTOREALISTIC");
+    const comic = cleanBrief({ mode: "portrait", subject: "my dad", portrait: { subjects: 1, keep: [], treatment: "comic" } }, "portrait");
+    expect(drawPrompt(comic).prompt).not.toContain("Render it PHOTOREALISTIC");
+  });
+
+  it("portraits default to Photoreal", () => {
+    expect(cleanBrief({ mode: "portrait", subject: "my dad" }, "portrait").portrait?.treatment).toBe("photoreal");
+  });
+
+  it("a brief that names its own backdrop keeps it on the first draw", () => {
+    const b = cleanBrief({ mode: "design", kind: "illustration", subject: "a couple in leather jackets", composition: "busts in front of a tattoo-flash backdrop of roses and swallows" }, "design");
+    expect(drawPrompt(b, null, 0).prompt).not.toContain("Behind the subject,");
+  });
+});
+
+describe("Remove background, pressed on purpose", () => {
+  it("cuts a bleeding white backdrop when forced, after the automatic cut kept it", () => {
+    const w = 60, h = 60;
+    const p = { data: new Uint8ClampedArray(w * h * 4).fill(255), width: w, height: h };
+    // a dark figure whose white shirt touches the white backdrop
+    for (let y = 10; y < 50; y++) for (let x = 20; x < 40; x++) { const i = (y * w + x) * 4; const shirt = y > 30; p.data[i] = shirt ? 238 : 40; p.data[i + 1] = shirt ? 238 : 30; p.data[i + 2] = shirt ? 238 : 30; }
+    const kept = cutBackground({ ...p, data: new Uint8ClampedArray(p.data) });
+    expect(kept.kind).toBe("none");
+    const cut = cutBackground(p, undefined, { force: true });
+    expect(cut.kind).toBe("plain");
+    expect(p.data[3]).toBe(0);
+    expect(p.data[(20 * w + 30) * 4 + 3]).toBe(255); // the dark head stays
+  });
+});
+

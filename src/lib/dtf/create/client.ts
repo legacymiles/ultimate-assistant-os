@@ -15,6 +15,7 @@
 // (`app:dtf-studio`) instead of a dead end.
 // ---------------------------------------------------------------------------
 
+import { reportCaught } from "@/lib/site-errors/client";
 import { drawOnMyPc, probeAnyDrawer, probeGflowState } from "@/lib/images/pcDraw";
 import { fileRequest } from "@/lib/studio-home/fileRequest";
 import { api as dtfApi, ApiError } from "../client";
@@ -93,6 +94,8 @@ export interface Cutout {
   report: AlphaReport;
   background: string;
   inks: number;
+  /** Set when the background was deliberately left in place, with the reason in plain words. */
+  kept?: string;
 }
 
 function canvasOf(w: number, h: number): HTMLCanvasElement {
@@ -111,14 +114,14 @@ function toBlob(c: HTMLCanvasElement): Promise<Blob> {
  * `force` = the person pressed "Remove background" on a picture that looked
  * clear already: the border colour is keyed out regardless.
  */
-export async function cutout(src: string, key?: string, opts: { trim?: boolean } = {}): Promise<Cutout> {
+export async function cutout(src: string, key?: string, opts: { trim?: boolean; force?: boolean } = {}): Promise<Cutout> {
   const img = await loadImage(src);
   const c = canvasOf(img.naturalWidth, img.naturalHeight);
   const ctx = c.getContext("2d", { willReadFrequently: true })!;
   ctx.drawImage(img, 0, 0);
   const data = ctx.getImageData(0, 0, c.width, c.height);
   const px = { data: data.data, width: c.width, height: c.height };
-  const { kind } = cutBackground(px, key ? (hexToRgb(key) ?? undefined) : undefined);
+  const { kind, kept } = cutBackground(px, key ? (hexToRgb(key) ?? undefined) : undefined, { force: opts.force });
   ctx.putImageData(data, 0, 0);
   let report = alphaReport(px);
   let out = c;
@@ -133,7 +136,7 @@ export async function cutout(src: string, key?: string, opts: { trim?: boolean }
   }
   const ink = out.getContext("2d", { willReadFrequently: true })!.getImageData(0, 0, out.width, out.height);
   const blob = await toBlob(out);
-  return { blob, dataUrl: out.toDataURL("image/png"), width: out.width, height: out.height, report, background: kind, inks: inkCount({ data: ink.data, width: out.width, height: out.height }) };
+  return { blob, dataUrl: out.toDataURL("image/png"), width: out.width, height: out.height, report, background: kind, kept, inks: inkCount({ data: ink.data, width: out.width, height: out.height }) };
 }
 
 /** Measure a PNG that is already saved — "alpha ✓" on every card is this, not a claim. */
@@ -261,10 +264,6 @@ export async function checkWords(src: string, expected: string[]): Promise<Spell
   return createApi.check({ image: c.toDataURL("image/jpeg", 0.9), expected });
 }
 
-/** The second ask when a drawer paints a backdrop in. */
-const FLAT_AGAIN = (key: string) =>
-  `IMPORTANT: everything outside the artwork's outline is ONE perfectly flat ${key} colour, edge to edge — no panel, no square, no vignette, no scenery and no shading behind the subject.`;
-
 export async function drawDesign(
   brief: DesignBrief,
   style: ShirtStyle | null,
@@ -286,30 +285,27 @@ export async function drawDesign(
     try {
       let out = await drawOnMyPc({ prompt: prompt.prompt, negative: prompt.negative, width: prompt.width, height: prompt.height, refs, seed: (Date.now() % 100000) + variant, engine });
       if (!out) return { ok: false, unreachable: true, why: "Your PC stopped answering mid-way." };
-      let cut = brief.transparent ? await cutout(out.image, prompt.key.hex) : await cutout(out.image, undefined, { trim: false });
+      // The picture is drawn whole, cool backdrop and all. Removal is a
+      // guardrail run AFTER, and only when there is a flat backdrop around the
+      // design that cuts cleanly (owner, 29 Dec 2026: "make the image without
+      // the background removal, only use it if needed after the image is
+      // created"). A design that runs to the edges, or a backdrop that bleeds
+      // into the subject, is kept whole and the page offers Remove background.
+      const cut = brief.transparent ? await cutout(out.image, prompt.key.hex) : await cutout(out.image, undefined, { trim: false });
+      const wasCut = brief.transparent && cut.background !== "none";
       if (brief.transparent && !cut.report.realAlpha) {
-        // The drawer painted a backdrop in. One more try, told harder, before
-        // anything is shown — a shaded square can't be cut out cleanly later.
-        const again = await drawOnMyPc({
-          prompt: `${prompt.prompt} ${FLAT_AGAIN(prompt.key.name)}`,
-          negative: `${prompt.negative}, background panel, square backdrop, vignette, scenery behind the artwork`,
-          width: prompt.width,
-          height: prompt.height,
-          refs,
-          seed: (Date.now() % 100000) + variant + 7919,
-          engine,
-        });
-        if (again) {
-          const recut = await cutout(again.image, prompt.key.hex);
-          if (recut.report.realAlpha || recut.report.transparentShare > cut.report.transparentShare) {
-            out = again;
-            cut = recut;
-          }
-        }
+        lastErr = cut.kept ?? "This one runs to the edges, so it was kept whole — press Remove background if it needs to sit on the shirt without a backdrop.";
       }
-      if (brief.transparent && !cut.report.realAlpha) {
-        // Said, never hidden: the page shows it and offers Remove background.
-        lastErr = "The drawer ignored the plain background, so this one still has a backdrop — press Remove background, or draw again.";
+      // When a cut happened, the uncut original is kept too, so "Restore background" is one press.
+      let rawAssetId: string | undefined;
+      if (wasCut) {
+        try {
+          const raw = await (await fetch(out.image)).blob();
+          rawAssetId = (await dtfApi.upload(raw, "ai", `${brief.subject || "design"} (with background).png`.slice(0, 80))).asset.id;
+        } catch (err) {
+          // The cut version still saves; only the one-press restore is lost, and that is logged.
+          reportCaught(err, "dtf-create/keep-original");
+        }
       }
       const { asset } = await dtfApi.upload(cut.blob, "ai", `${brief.subject || "design"}.png`.slice(0, 80));
       const version: DesignVersion = {
@@ -320,6 +316,7 @@ export async function drawDesign(
         note: opts.note ?? (variant ? `variation ${variant}` : "drawn"),
         drawnBy: out.label,
         transparentShare: Math.round(cut.report.transparentShare * 1000) / 1000,
+        rawAssetId,
         createdAt: new Date().toISOString(),
       };
       const one: DrawnVersion = { version, preview: cut.dataUrl, report: cut.report, inks: cut.inks, note: [out.note, brief.transparent && !cut.report.realAlpha ? lastErr : ""].filter(Boolean).join(" ") || undefined, prompt };

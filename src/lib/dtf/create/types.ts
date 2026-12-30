@@ -221,6 +221,8 @@ export interface DesignVersion {
   drawnBy?: string;
   /** Share of pixels that are fully transparent, measured. */
   transparentShare: number;
+  /** The picture as drawn, before its background was cut — kept so the cut can be undone. */
+  rawAssetId?: string;
   createdAt: string;
 }
 
@@ -240,6 +242,8 @@ export interface Design {
 
 /** The portrait treatments the owner listed, each a one-line instruction. */
 export const PORTRAIT_STYLES: { id: string; label: string; instruction: string }[] = [
+  // First, and the default (owner, 29 Dec 2026: "it's very important … to create realistic looking images").
+  { id: "photoreal", label: "Photoreal", instruction: "a PHOTOREALISTIC portrait that looks like a real photograph — true skin texture and pores, individual hair strands, real catchlights in the eyes, natural key light with a crisp rim light, 85 mm lens, tack sharp — set inside a bold designed streetwear backdrop; not a painting, not a cartoon, not airbrushed plastic skin" },
   { id: "hyper-real", label: "Hyper-real illustrated", instruction: "hyper-realistic illustrated portrait, painterly rendering, crisp detail on eyes and hair, smooth skin gradients" },
   { id: "cinematic", label: "Cinematic", instruction: "cinematic portrait, dramatic rim light, deep shadows, film-poster intensity, cut out cleanly" },
   { id: "airbrush", label: "Airbrush", instruction: "professional 90s airbrush t-shirt art, soft glowing gradients, sparkles and chrome highlights" },

@@ -87,7 +87,7 @@ function ExploreInner() {
   };
 
   const use = (s: ShirtStyle) => {
-    window.location.href = `/apps/dtf-studio/create?mode=design&style=${encodeURIComponent(s.id)}`;
+    window.location.href = `/apps/dtf-studio?tool=ai&mode=design&style=${encodeURIComponent(s.id)}`;
   };
 
   const pin = (s: ShirtStyle, size: "big" | "normal" = "normal") => (
@@ -130,7 +130,7 @@ function ExploreInner() {
           <h1>Explore styles</h1>
           <p>Every look you've saved, plus the shop's starters. Pick one and it rides along on every design you make with it.</p>
         </div>
-        <a className="cbtn go" href="/apps/dtf-studio/create?mode=style" style={{ color: "#05232c" }}>
+        <a className="cbtn go" href="/apps/dtf-studio?tool=ai&mode=style" style={{ color: "#05232c" }}>
           Read a new style
         </a>
       </div>
@@ -281,7 +281,7 @@ function StyleDrawer({
           <button className="cbtn go" type="button" onClick={() => use(s)}>
             Use this style
           </button>
-          <a className="cbtn" href={`/apps/dtf-studio/create?mode=style&edit=${encodeURIComponent(s.id)}`}>
+          <a className="cbtn" href={`/apps/dtf-studio?tool=ai&mode=style&edit=${encodeURIComponent(s.id)}`}>
             {starter ? "Make a copy in chat" : "Edit in chat"}
           </a>
           <button className="cbtn" type="button" disabled={working} onClick={() => void run("Duplicate", { action: "duplicate", id: s.id }, (r) => {

@@ -2,7 +2,7 @@
 
 Route: `/apps/dtf-studio` · Category: Apps · Live
 
-Record reviewed: 2026-12-29 — Create (AI Design · Portrait · Meme & Quote · Style), Explore styles and My designs added beside the Studio.
+Record reviewed: 2026-12-30 — Create moved into the Studio's AI tab (the Create page is gone; its links redirect), with Put it on shirt / Save style to Explore on every result; real-first prompts with designed backdrops; the cut no longer punches holes and keeps a drawing whole when its backdrop is not flat.
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -32,25 +32,23 @@ A customer-facing apparel studio wired to the shop's real Lancelot M1630 Pro DTF
 - Print readiness (`src/lib/dtf/readiness.ts`): effective DPI at print size, transparency, solid-background detection, soft/semi-transparent edges, stroke-width (fine line) analysis, zone fit, safe/max printer width, file type by bytes, empty design. One-click background removal makes a processed copy; Restore original brings the upload back.
 - Drafts autosave on the device (IndexedDB for files) and to the account when signed in; Your designs lists them; a bag with per-design size/colour/quantity; checkout through Stripe when keyed, otherwise an order the shop confirms payment for (says so plainly); order tracking with the eight stages.
 
-**Create — `/apps/dtf-studio/create` (sign-in to draw and save; added 2026-12-29)**
-- One page, four modes on paint-pot buttons: **AI Design**, **Portrait** (15 named looks: hyper-real, cinematic, airbrush, cartoon, 3D character, vintage, comic book, graffiti, luxury fashion, tattoo, retro poster, bold outline, pencil & ink, watercolour, streetwear; one person, couples, families, pets), **Meme & Quote** (the artist pitches lines as tappable chips; the lettering is part of the art) and **Style** (reverse-engineer a look).
-- **The artist confirms before drawing.** Every turn goes through the shop artist (`/api/dtf/me/create/chat`, free-first model ladder `chatLadder` in `src/lib/dtf/server/create.ts`), which asks what it needs and then shows "The plan — Like this?": what, layout, faces, words, style, inks as swatches, print size at 300 DPI, keep, avoid. Nothing is drawn until **Draw it**; "Change something" keeps talking.
-- **T-shirt first, transparent by default.** The drawer is told the shirt colour, never to paint a shirt or a backdrop, and to fill the background with one flat key colour (chroma green / magenta / blue, picked so it is not in the inks); `alpha.ts` cuts it to real alpha and the page says whether the cut is real (corners clear, % clear). A painted-in backdrop is redrawn once automatically, then reported with a "Draw it again" button — never shown as transparent when it is not.
-- Drawn on the owner's PC through `drawOnMyPc` (gflow → Flux 2 Klein; with Flow signed out it asks Flux directly at the print's own shape, ~1200×1360, instead of a cropped 1280×720). PC off → the confirmed brief goes to In Queue `app:dtf-studio` with its pictures.
-- **References:** up to three pictures. The artist decides whether a picture is the subject ("copy" — drawn from it) or only the layout and look ("inspire" — e.g. "a wolf instead of the bear"); for "inspire" the drawer never sees the picture, because Flux edits whatever it is shown.
-- **Spelling check:** after every draw a vision reader (`/api/dtf/me/create/check`) reads the words actually on the art and compares them with the confirmed words — near misses ("VILL") and missing words are said plainly with "Draw it again" / "Fix the words in the Studio". With no words asked for, stray lettering is caught instead.
-- **The film stage:** the art sits on a DTF transfer film over the chosen shirt colour; drag the corner to peel it (keyboard slider too). Checkerboard shows the alpha; shirt swatches preview it on black, white, heather, sand, red, navy, forest. Low-contrast inks are warned about in words ("One ink (#222222) barely shows on a black shirt").
-- **Edit tools:** talk ("bigger text", "keep the raccoon, make it gold"), Remove background, Recolour one ink, Trim to the art, 2 more variations, Fix text. Every change is a new version; Undo / Redo / Back to the original; the original is never lost and versions are saved with the design.
-- **Export:** placement (full front, chest, left chest, full/upper back, sleeve) and width in cm → Download PNG at 300 DPI with pHYs (e.g. 3213×3940 for a full front) — or **Put it on a shirt →**, which opens the Studio with the art as a real layer (`?artwork=&w=&h=&name=`), ready for the bag and the existing print workflow.
-- A saved style can ride along on any mode (Style picker, searchable). A style built around lettering never pushes words onto a design that asked for none.
+**The AI tab — the Studio's left dock (sign-in to draw and save; Create folded in 2026-12-30)**
+- There is no separate Create page any more (owner, 29 Dec 2026). `/apps/dtf-studio/create` and its `?mode= ?style= ?design= ?edit=` links redirect to `/apps/dtf-studio?tool=ai&…`, which opens the AI tab. UI `src/components/dtf/create/ArtistChat.tsx` inside `studio/StudioAi.tsx`.
+- Five modes in one bar: **AI Design**, **Portrait** (16 looks, **Photoreal first and the default**, then hyper-real, cinematic, airbrush, cartoon, 3D character, vintage, comic book, graffiti, luxury fashion, tattoo, retro poster, bold outline, pencil & ink, watercolour, streetwear), **Meme & Quote** (the artist pitches lines as chips), **Style** (reverse-engineer a look) and **Edit layout** — the layout assistant that was the AI tab before (move, resize, restyle what is on the shirt; Apply/Undo), kept as the fifth mode. The artist stays mounted while Edit layout shows, so the conversation survives.
+- **The artist confirms before drawing.** Every turn goes through the shop artist (`/api/dtf/me/create/chat`, free-first ladder `chatLadder`), in the shared ChatComposer with the Brain and Style pickers and up to three pictures. It shows "The plan — Like this?" (what, backdrop, faces, words, style, inks, print size); nothing is drawn until **Draw it**.
+- **Real first, designed backdrops (owner, 29 Dec 2026).** People, animals and things are drawn PHOTOREAL unless a cartoon or drawn look is asked for (`wantsRealism` in `brief.ts`), and every design gets a designed backdrop from a bank of seven proven on Nano Banana 3 (90s airbrushed shield with chrome stars, torn-poster collage, painted wreath with ribbon, graffiti burst, tattoo flash, neon frame on brick, concert-poster sunburst — `BACKDROPS` in `craft.ts`), a different one per variation, never a plain circle. Proof set: `docs/superpowers/specs/dtf-studio-create/real-people/`.
+- **Drawn whole, cut only where it is safe.** One draw, no automatic redraw. The outside of the design is one flat key colour; `alpha.ts` `keyFlood` cuts it from the edges inward plus enclosed pockets of pure key, and unmixes key colour from smoke and glow at the rim — it never reaches into a face, a white shirt or a highlight. A plain backdrop that runs into the artwork is kept whole (`floodLeak`) and said so. The uncut picture is kept with the version (`rawAssetId`), so **Restore background** undoes a cut; **Remove background** pressed on purpose cuts even a kept backdrop (`force`).
+- **The result card** under the chat: the art on a checkerboard with its measured alpha, then two big buttons — **Put it on shirt** (a real layer on the Studio garment, right there; readiness, bag and print file work on it unchanged) and **Save style to Explore** (the design's LOOK is read into a reusable 14-trait style with this design as its preview, saved to Explore and picked in the Style menu; "Fine-tune" opens it in Style mode) — then Restore/Remove background, 2 more, Download PNG, versions with Undo/Redo/Back to the original, and More tools: Recolour one ink, Trim, Fix text, placement + width in cm, the 300 DPI spec and contrast warnings.
+- Drawn on the owner's PC through `drawOnMyPc` (gflow Nano Banana → Flux 2 Klein). PC off → the confirmed brief goes to In Queue `app:dtf-studio`. A vision reader proof-reads the lettering after every draw.
+- Failures show in the panel with a button (Try again, Open Explore, Sign in); every caught failure is logged (`dtf-create/*`, `dtf-studio-ai/*`).
 
 **Explore styles — `/apps/dtf-studio/explore`**
 - A flash wall of every style: the 12 shop starters + the person's own. Search (`/`), sort (featured, recent, popular, name), 20 category chips plus Favourites and Mine, a Featured row.
-- Open a style → a drawer with all 14 traits, print notes, the picture it was read from (shown, never copied), preview art; **Use this style** (opens Create with it), **Edit in chat**, Duplicate (opens the copy; second copies are numbered), Favourite, rename (Enter or Save name) and delete with a confirm. Starters are read-only — duplicate to change one.
+- Open a style → a drawer with all 14 traits, print notes, the picture it was read from (shown, never copied), preview art; **Use this style** (opens the Studio's AI tab with it), **Edit in chat**, Duplicate (opens the copy; second copies are numbered), Favourite, rename (Enter or Save name) and delete with a confirm. Starters are read-only — duplicate to change one.
 - Style mode reads a dropped picture into the 14 traits + inks, refines in chat ("grittier, drop the purple" changes only those traits, highlighted), **Preview it** draws three new subjects in the style, **Save to Explore**.
 
 **My designs — `/apps/dtf-studio/designs`**
-- Every drawn design, separate from styles: search, sort (recent / oldest / name), filters (favourites, AI design, portrait, meme), a Recent strip; each card opens in Create, goes On a shirt, or More ▾ → Rename, Duplicate, Download PNG, Delete (confirm). The More menu closes on a pick, a click elsewhere or Escape.
+- Every drawn design, separate from styles: search, sort (recent / oldest / name), filters (favourites, AI design, portrait, meme), a Recent strip; each card opens in the Studio's AI tab, goes On a shirt, or More ▾ → Rename, Duplicate, Download PNG, Delete (confirm). The More menu closes on a pick, a click elsewhere or Escape.
 
 **Production — `/apps/dtf-production` (owner only)**
 - KPI row, a board by stage, and a full order record: mockups, flat previews, customer references, print jobs with a fresh pixel-level readiness pass, press position, payment, shipping, tracking number, production notes, history.
@@ -72,11 +70,14 @@ A customer-facing apparel studio wired to the shop's real Lancelot M1630 Pro DTF
 - A print file is only stored with matching pHYs DPI and physical size; low-res enlargement needs the operator's tick.
 - Station routes need the paired token; nothing a station does can start a print; Stripe webhook verifies the signature.
 - Files over 4.5 MB move through signed storage URLs in production (uploads, print files, station downloads).
-- Create never draws before the person presses **Draw it** on the plan card, and never says "transparent" unless the cut is real alpha (corners clear).
-- Put it on a shirt lands the art in the Studio as a normal layer, so readiness, bag, checkout and the print file all work on it unchanged.
+- The AI tab never draws before the person presses **Draw it** on the plan card, and never says "transparent" unless the cut is real alpha (corners clear).
+- The cut never removes pixels inside the subject (faces, white shirts, highlights); a backdrop that can't be cut safely is kept whole and said so, and Restore background always brings the drawn picture back.
+- Put it on shirt lands the art in the Studio as a normal layer, so readiness, bag, checkout and the print file all work on it unchanged.
+- Save style to Explore saves the LOOK as a style, never the picture as a subject.
+- Old `/apps/dtf-studio/create` links still land in the AI tab with their mode, style or design.
 - A style is never saved as a copy of the uploaded picture: the picture is kept only as "read from", and the drawer is told never to draw it as a subject.
 - Every design keeps its original version; Undo/Redo/Back to the original survive a reload.
-- Explore, Create and My designs fit a 390 px phone with no sideways scroll.
+- The Studio AI tab, Explore and My designs fit a 390 px phone with no sideways scroll.
 
 ## Setup the owner must do once
 

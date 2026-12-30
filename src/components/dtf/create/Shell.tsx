@@ -13,7 +13,7 @@ import { api, loadBag, type Capabilities } from "@/lib/dtf/client";
 import { reportCaught } from "@/lib/site-errors/client";
 import "./create.css";
 
-type Tab = "create" | "explore" | "designs";
+type Tab = "explore" | "designs";
 type Tone = "ok" | "err";
 interface Toast {
   id: number;
@@ -58,7 +58,7 @@ export function Shell({ tab, children }: { tab: Tab; children: ReactNode }) {
   }, []);
 
   const signedOut = caps && !caps.signedIn;
-  const here = tab === "create" ? "create" : tab === "explore" ? "explore" : "designs";
+  const here = tab === "explore" ? "explore" : "designs";
 
   return (
     <ShellCtx.Provider value={{ toast, caps }}>
@@ -69,9 +69,6 @@ export function Shell({ tab, children }: { tab: Tab; children: ReactNode }) {
             <span className="st">STUDIO</span>
           </a>
           <nav className="tabs" aria-label="DTF Studio">
-            <a className="tab" href="/apps/dtf-studio/create" aria-current={tab === "create" ? "page" : undefined}>
-              Create
-            </a>
             <a className="tab" href="/apps/dtf-studio/explore" aria-current={tab === "explore" ? "page" : undefined}>
               Explore
             </a>

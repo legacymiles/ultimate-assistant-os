@@ -10,9 +10,9 @@
 // result, so the page can say "alpha ✓" because it counted, not because it
 // asked. It handles the three backgrounds a drawer actually returns:
 //
-//   key       the flat key colour, as asked — keyed out everywhere (so the
-//             holes inside an "O" go too), with a soft edge and the key's
-//             colour spill pulled out of the antialiased rim
+//   key       the flat key colour, as asked — flooded from the edges, plus
+//             enclosed pockets of the exact key (the inside of an "O"), never
+//             a pale highlight inside a face; soft rim, spill pulled out
 //   plain     it ignored the key and painted white/grey/black — removed by a
 //             flood from the edges only, so white INSIDE the artwork stays
 //   checker   it painted a fake transparency checkerboard — both checker
@@ -228,12 +228,191 @@ export function floodOut(p: Pixels, colors: Rgb[], opts: CutOptions = {}): Pixel
   return p;
 }
 
-/** Read the background and cut it out. Returns what was done, for the version note. */
-export function cutBackground(p: Pixels, expected?: Rgb): { kind: BackgroundKind; pixels: Pixels } {
+/**
+ * Cut a flat key colour WITHOUT ever reaching inside the artwork.
+ *
+ * keyOut (above) removes the key everywhere, which is what punched holes in
+ * faces, beards and hair highlights (owner, 29 Dec 2026, on a father-and-baby
+ * portrait: "fix the transparent background issue"). This one:
+ *   1. floods from the four edges, so only background that TOUCHES the outside
+ *      is removed — a pale highlight inside a face is never connected to it;
+ *   2. then removes enclosed pockets only when they are the key itself (tight
+ *      tolerance, saturated, at least `minPocket` of the picture) — the inside
+ *      of an "O" or the gap under an arm, never a few drifting pixels of skin;
+ *   3. softens and despills just the rim that borders what was removed.
+ */
+export function keyFlood(p: Pixels, key: Rgb, opts: CutOptions & { pocketTolerance?: number; minPocket?: number } = {}): Pixels {
+  const tol = opts.tolerance ?? 100;
+  const soft = opts.soft ?? 60;
+  const pocketTol = opts.pocketTolerance ?? 48;
+  const { data, width: w, height: h } = p;
+  const minPocket = Math.max(16, Math.round((opts.minPocket ?? 0.0004) * w * h));
+  const dom = key.indexOf(Math.max(...key));
+  const cleared = new Uint8Array(w * h);
+  const queue = new Uint32Array(w * h);
+  const d = (k: number) => Math.sqrt(dist2(data[k * 4], data[k * 4 + 1], data[k * 4 + 2], key));
+  // How far the key's own channel leads the other two: the key itself leads by
+  // ~255, smoke or glow drawn over it by less, skin and warm colours not at all.
+  // keyFor() never picks a key the palette uses, so a big lead is backdrop.
+  const others = [0, 1, 2].filter((j) => j !== dom);
+  const keyLead = key[dom] - Math.max(key[others[0]], key[others[1]]);
+  const lead = (k: number) => data[k * 4 + dom] - Math.max(data[k * 4 + others[0]], data[k * 4 + others[1]]);
+  const backdropish = (k: number) => lead(k) >= keyLead * 0.55;
+
+  // 1. From the edges.
+  let head = 0;
+  let tail = 0;
+  const seed = (k: number) => {
+    if (cleared[k] || d(k) > tol) return;
+    cleared[k] = 1;
+    queue[tail++] = k;
+  };
+  for (let x = 0; x < w; x++) {
+    seed(x);
+    seed((h - 1) * w + x);
+  }
+  for (let y = 0; y < h; y++) {
+    seed(y * w);
+    seed(y * w + w - 1);
+  }
+  const grow = (accept: (k: number) => boolean, mark: Uint8Array, list?: number[]) => {
+    while (head < tail) {
+      const k = queue[head++];
+      list?.push(k);
+      const x = k % w;
+      for (const n of [x > 0 ? k - 1 : -1, x < w - 1 ? k + 1 : -1, k >= w ? k - w : -1, k + w < w * h ? k + w : -1]) {
+        if (n < 0 || mark[n] || !accept(n)) continue;
+        mark[n] = 1;
+        queue[tail++] = n;
+      }
+    }
+  };
+  grow((n) => d(n) <= tol, cleared);
+
+  // 2. Enclosed pockets of the key itself. Near-exact key (a gap in a chain-link
+  // fence, a speck of backdrop between splatter dots) goes at any size; a
+  // looser match only when it is a real pocket, so drifting skin never does.
+  const exactTol = 34;
+  const visited = new Uint8Array(w * h);
+  for (let k = 0; k < w * h; k++) {
+    if (cleared[k] || visited[k] || (d(k) > pocketTol && !backdropish(k))) continue;
+    head = 0;
+    tail = 0;
+    visited[k] = 1;
+    queue[tail++] = k;
+    const pocket: number[] = [];
+    grow((n) => !cleared[n] && (d(n) <= pocketTol || backdropish(n)), visited, pocket);
+    const exact = pocket.filter((q) => d(q) <= exactTol || backdropish(q));
+    if (pocket.length >= minPocket) for (const q of pocket) cleared[q] = 1;
+    else if (exact.length >= 9) for (const q of exact) cleared[q] = 1;
+  }
+
+  // 3. Clear, then soften + despill the rim.
+  for (let k = 0; k < w * h; k++) if (cleared[k]) data[k * 4 + 3] = 0;
+
+  // 3a. Spill band: within `band` px of what was cut, smoke, glow and
+  // antialiasing drawn OVER the key carry its colour. There the key's channel
+  // above the others is spill: it becomes transparency, and the colour left
+  // is neutralised. Deeper inside the art nothing is touched, so a green leaf
+  // in the middle of a wreath stays green.
+  const band = Math.max(4, Math.round(Math.min(w, h) / 90));
+  const dist = new Uint16Array(w * h).fill(65535);
+  head = 0;
+  tail = 0;
+  for (let k = 0; k < w * h; k++) if (cleared[k]) { dist[k] = 0; queue[tail++] = k; }
+  while (head < tail) {
+    const k = queue[head++];
+    if (dist[k] >= band) continue;
+    const x = k % w;
+    for (const n of [x > 0 ? k - 1 : -1, x < w - 1 ? k + 1 : -1, k >= w ? k - w : -1, k + w < w * h ? k + w : -1]) {
+      if (n < 0 || dist[n] <= dist[k] + 1) continue;
+      dist[n] = dist[k] + 1;
+      queue[tail++] = n;
+    }
+  }
+  for (let k = 0; k < w * h; k++) {
+    if (cleared[k]) continue;
+    const l = lead(k);
+    // In the band any spill counts; deeper in, only pixels that are mostly key.
+    if (l <= 30 || (dist[k] > band && l < keyLead * 0.5)) continue;
+    // Unmixing a neutral colour laid over the key: what leads is the key showing through.
+    const spill = Math.min(1, Math.max(0, (l - 30) / Math.max(60, keyLead - 30)));
+    const i = k * 4;
+    data[i + 3] = Math.round(data[i + 3] * (1 - spill));
+    despill(data, i, dom);
+  }
+  for (let k = 0; k < w * h; k++) {
+    if (cleared[k]) continue;
+    const x = k % w;
+    const near = (x > 0 && cleared[k - 1]) || (x < w - 1 && cleared[k + 1]) || (k >= w && cleared[k - w]) || (k + w < w * h && cleared[k + w]);
+    if (!near) continue;
+    const i = k * 4;
+    const dk = d(k);
+    if (dk < tol + soft) data[i + 3] = Math.round(Math.min(data[i + 3], Math.max(0, (dk - tol) / soft) * 255));
+    despill(data, i, dom);
+  }
+  return p;
+}
+
+/**
+ * Read the background and cut it out — only when there IS a flat background.
+ * A design that runs to the edges ("none") is left exactly as drawn: removal
+ * is a guardrail, not a step every picture goes through (owner, 29 Dec 2026).
+ */
+export function cutBackground(p: Pixels, expected?: Rgb, opts: { force?: boolean } = {}): { kind: BackgroundKind; pixels: Pixels; kept?: string } {
   const bg = readBackground(p, expected);
-  if (bg.kind === "key") keyOut(p, bg.colors[0]);
-  else if (bg.kind === "plain" || bg.kind === "checker") floodOut(p, bg.colors);
+  if (bg.kind === "key") keyFlood(p, bg.colors[0]);
+  else if (bg.kind === "plain" || bg.kind === "checker") {
+    // `force`: the person pressed Remove background themselves, after seeing it kept.
+    const leak = opts.force ? 0 : floodLeak(p, bg.colors);
+    if (leak > 0.12) return { kind: "none", pixels: p, kept: "The background runs into the artwork (a white shirt or a highlight the same colour as it), so it was kept rather than cut. Press Remove background to cut it anyway." };
+    floodOut(p, bg.colors);
+  }
   return { kind: bg.kind, pixels: p };
+}
+
+/** How many pixels a flood from the edges reaches at tolerance `tol` (nothing is changed). */
+function floodCount(p: Pixels, colors: Rgb[], tol: number): number {
+  const { data, width: w, height: h } = p;
+  const near = (k: number) => colors.some((c) => dist2(data[k * 4], data[k * 4 + 1], data[k * 4 + 2], c) <= tol * tol);
+  const seen = new Uint8Array(w * h);
+  const queue = new Uint32Array(w * h);
+  let head = 0;
+  let tail = 0;
+  const seed = (k: number) => {
+    if (seen[k] || !near(k)) return;
+    seen[k] = 1;
+    queue[tail++] = k;
+  };
+  for (let x = 0; x < w; x++) {
+    seed(x);
+    seed((h - 1) * w + x);
+  }
+  for (let y = 0; y < h; y++) {
+    seed(y * w);
+    seed(y * w + w - 1);
+  }
+  while (head < tail) {
+    const k = queue[head++];
+    const x = k % w;
+    if (x > 0) seed(k - 1);
+    if (x < w - 1) seed(k + 1);
+    if (k >= w) seed(k - w);
+    if (k + w < w * h) seed(k + w);
+  }
+  return tail;
+}
+
+/**
+ * Does a plain background LEAK into the artwork? A truly flat backdrop clears
+ * the same area at a tight and a loose tolerance; one that fades into a white
+ * shirt or a pale highlight keeps growing as the tolerance loosens. Returned as
+ * the share by which the loose flood outgrows the tight one.
+ */
+export function floodLeak(p: Pixels, colors: Rgb[]): number {
+  const tight = floodCount(p, colors, 12);
+  const loose = floodCount(p, colors, 34);
+  return tight ? (loose - tight) / tight : 0;
 }
 
 export interface AlphaReport {

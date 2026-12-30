@@ -87,7 +87,7 @@ function LibraryInner() {
         <button type="button" className="heart" aria-pressed={!!d.favorite} aria-label={d.favorite ? `Unfavourite ${d.name}` : `Favourite ${d.name}`} onClick={() => void run("Favourite", { action: "favorite", id: d.id, on: !d.favorite })}>
           {d.favorite ? "♥" : "♡"}
         </button>
-        <a href={`/apps/dtf-studio/create?design=${encodeURIComponent(d.id)}`} style={{ display: "block", color: "inherit", textDecoration: "none" }} aria-label={`Open ${d.name}`}>
+        <a href={`/apps/dtf-studio?tool=ai&design=${encodeURIComponent(d.id)}`} style={{ display: "block", color: "inherit", textDecoration: "none" }} aria-label={`Open ${d.name}`}>
           <div className="art checker" style={{ ["--ar" as string]: v ? `${v.width}/${v.height}` : "1" }}>
             {v ? <img src={assetUrl(v.assetId)} alt={d.name} loading="lazy" /> : <span>no artwork</span>}
           </div>
@@ -144,7 +144,7 @@ function LibraryInner() {
           </div>
         ) : (
           <div className="acts">
-            <a className="cbtn go" href={`/apps/dtf-studio/create?design=${encodeURIComponent(d.id)}`}>
+            <a className="cbtn go" href={`/apps/dtf-studio?tool=ai&design=${encodeURIComponent(d.id)}`}>
               Open
             </a>
             {v && (
@@ -194,7 +194,7 @@ function LibraryInner() {
           <h1>My designs</h1>
           <p>Everything you've drawn, every version kept. Open one to keep changing it — the original is never lost.</p>
         </div>
-        <a className="cbtn go" href="/apps/dtf-studio/create" style={{ color: "#05232c" }}>
+        <a className="cbtn go" href="/apps/dtf-studio?tool=ai" style={{ color: "#05232c" }}>
           New design
         </a>
       </div>
@@ -246,7 +246,7 @@ function LibraryInner() {
             {recent.map((d) => {
               const v = currentVersion(d);
               return (
-                <a key={d.id} href={`/apps/dtf-studio/create?design=${encodeURIComponent(d.id)}`} className="checker">
+                <a key={d.id} href={`/apps/dtf-studio?tool=ai&design=${encodeURIComponent(d.id)}`} className="checker">
                   {v && <img src={assetUrl(v.assetId)} alt={d.name} loading="lazy" />}
                   <span>{d.name}</span>
                 </a>
@@ -270,7 +270,7 @@ function LibraryInner() {
                   Clear search and filters
                 </button>
               ) : (
-                <a className="cbtn go" href="/apps/dtf-studio/create">
+                <a className="cbtn go" href="/apps/dtf-studio?tool=ai">
                   Make your first design
                 </a>
               )}
