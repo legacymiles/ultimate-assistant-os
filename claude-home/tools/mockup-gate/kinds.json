@@ -1,0 +1,222 @@
+{
+  "_why": "The owner, 2026-12-30: 'it makes it cool but doesnt consider what the website is actually for ... ok this is a social media website let me see what they need and what they look like, explore scroll pages, needs cool profiles that u can edit, ai can do everything so that needs to be in there where it looks easy to use'. brief.mjs reads this. concept: none = the product is the look, a prop world is refused; accent = one prop moment, with a reason; full = a world is welcome.",
+  "levels": {
+    "professional-saas": "software people work in: the real product UI is the hero, calm neutrals, one accent, perfect type and spacing, fast small motion",
+    "luxury-editorial": "premium brands and portfolios: large photography, a serif or a refined grotesk with room around it, slow reveals, few words",
+    "futuristic-cinematic": "AI, technology, launches: light and depth, a 3D or video hero, scroll-driven scenes, precise type",
+    "experimental-artistic": "sites that must stand out: one invented mechanic, kinetic type or WebGL, rules broken on purpose"
+  },
+  "prop_words": ["wallet", "island", "oilcloth", "tablecloth", "pigeonhole", "shoebox", "toybox", "toy", "kraft", "parchment", "scrapbook", "corkboard", "origami", "papercraft", "paper island", "stitched", "treasure", "carnival", "circus", "crayon", "sticker book", "sorting office", "filing cabinet", "rubber stamp", "postage", "light table", "lighthouse", "campfire", "greenhouse", "aquarium", "clothesline", "lunchbox"],
+  "toy_layouts": ["tabletop-objects", "tactile-toybox", "collage-scrapbook", "polaroid-pinboard", "game-level", "split-flap-board", "playable-world", "card-stack-deck", "museum-plinth"],
+  "kinds": {
+    "social": {
+      "match": "social|community|creator|influencer|content creator|followers|feed|friends|dating|fans",
+      "job": "see what people are posting, be seen, and post something good in under a minute",
+      "level": "futuristic-cinematic", "concept": "none", "lead": "interactive-web-studio",
+      "needs": { "feed": "an endless feed of real pictures and video that plays as it arrives", "explore": "an explore page: search, trends, a masonry of posters and clips", "profile": "a profile with cover, avatar, counts and media tabs, edited in place", "create": "one big Create: drop media or type an idea and AI makes the post", "activity": "likes, comments, follows and messages", "ai": "AI on every step in plain words: write it, cut it, caption it, schedule it" },
+      "layouts": ["feed-explore", "masonry-explore", "profile-cover", "vertical-video", "stories-rail"],
+      "look_at": ["https://www.pinterest.com/ideas/", "https://www.tiktok.com/explore", "https://www.cosmos.so", "https://bsky.app", "https://later.com", "https://buffer.com"],
+      "media": { "image": 8, "moving": 2, "what": "real-looking posts: people, places, food, music; short vertical clips that autoplay muted; a cover video on the profile" },
+      "components": ["Instagram-style stories rail (21st.dev)", "Masonry (React Bits)", "Expandable Card (Aceternity)", "Family Drawer (Cult UI)", "Animated Tabs (Aceternity)", "Number Flow counts"],
+      "wrong": "a control room, a dashboard of tiles, or a studio metaphor: people should recognise a social app in one second"
+    },
+    "email-productivity": {
+      "match": "e-?mails?|inbox|tasks?|to-?do|calendar|notes?|organi[sz]|categori[sz]|productivity|planner|reminders?",
+      "job": "know what needs me, deal with it, and trust that the rest is filed",
+      "level": "professional-saas", "concept": "none", "lead": "taste-skill",
+      "needs": { "triage": "what needs you now, first, with the reason beside it", "list": "a fast, dense, readable list with real senders and avatars", "detail": "open an item without losing the list", "organise": "categories with counts, and one press to move or fix a category", "command": "search and a command bar that does things", "ai": "AI that sorts, explains why, drafts and undoes, in one plain box" },
+      "layouts": ["three-pane-workspace", "command-first", "split-inbox", "triage-stream", "timeline-agenda"],
+      "look_at": ["https://superhuman.com", "https://www.shortwave.com", "https://www.hey.com", "https://www.notion.com/product/mail", "https://missiveapp.com", "https://linear.app"],
+      "media": { "image": 4, "moving": 1, "what": "real faces and brand marks for senders or accounts, attachment previews, a calm full-bleed photograph or loop behind sign-in and inbox zero" },
+      "components": ["Command menu (cmdk)", "Direction Aware Tabs (Cult UI)", "Animated List (Magic UI)", "Resizable panels (shadcn)", "Popover Form (Cult UI)", "Sonner undo toast"],
+      "wrong": "envelopes, paper, stamps, wallets, islands: the owner turned these down as childish"
+    },
+    "saas-dashboard": {
+      "match": "dashboard|saas|crm|admin|analytics|management|software|tracker|inventory|operations|back ?office",
+      "job": "see what changed, find out why, and act on it without leaving",
+      "level": "professional-saas", "concept": "none", "lead": "taste-skill",
+      "needs": { "overview": "the two or three numbers that matter, each with what changed", "table": "a table you can filter, sort and act on in bulk", "detail": "a record page or side panel", "action": "the main job doable from the first screen", "command": "search and command bar", "ai": "ask in words, get the chart, the answer or the finished job" },
+      "layouts": ["three-pane-workspace", "command-first", "data-canvas", "record-detail", "cockpit-dashboard"],
+      "look_at": ["https://linear.app", "https://attio.com", "https://vercel.com", "https://stripe.com", "https://www.raycast.com", "https://mercury.com"],
+      "media": { "image": 3, "moving": 1, "what": "real product screens, people's photos on records, a product film or 3D object on the public page" },
+      "components": ["Data table (shadcn)", "Command menu (cmdk)", "Expandable Screen (Cult UI)", "Number Flow", "Resizable panels (shadcn)", "Side Panel (Cult UI)"],
+      "wrong": "a wall of equal KPI tiles; a cockpit costume"
+    },
+    "ai-product": {
+      "match": "\\bai\\b|agent|chat ?bot|assistant|generator|copilot|\\bllm\\b|automation",
+      "job": "type or drop one thing and get a result good enough to use",
+      "level": "futuristic-cinematic", "concept": "accent", "lead": "cinematic-ui",
+      "needs": { "prompt": "one large input that takes words, files and pictures", "examples": "one-press starting points with real results on them", "live": "the work visible as it happens, first result in seconds", "result": "the result large, with edit, redo and share", "history": "everything made before, as pictures", "trust": "what it used, what it will do, and undo" },
+      "layouts": ["conversation-first", "prompt-stage", "split-build", "masonry-explore", "scroll-film"],
+      "look_at": ["https://runwayml.com", "https://elevenlabs.io", "https://openai.com", "https://www.perplexity.ai", "https://www.framer.com", "https://www.cosmos.so"],
+      "media": { "image": 6, "moving": 2, "what": "real outputs of the tool, large; a video or 3D hero of the thing happening" },
+      "components": ["AI prompt box (21st.dev)", "Dynamic Island (Cult UI)", "Silk / Liquid Ether background (React Bits)", "Compare (Aceternity)", "Masonry (React Bits)", "Morphing Dialog (Motion Primitives)"],
+      "wrong": "a glowing orb and a purple gradient with nothing it made on the page"
+    },
+    "video-creative-tool": {
+      "match": "video|editor|film|clip|image|photo|studio|design tool|animation|render|mockup",
+      "job": "drop footage or an idea, see it on a big stage, change it, export it",
+      "level": "futuristic-cinematic", "concept": "accent", "lead": "cinematic-ui",
+      "needs": { "stage": "the work itself, the biggest thing on screen", "import": "drop, paste a link or describe it", "styles": "looks shown as real frames or playing clips", "edit": "direct edits plus a plain-words box", "library": "everything made, as posters that play on hover", "export": "share or download in one press, with progress" },
+      "layouts": ["stage-and-timeline", "prompt-stage", "masonry-explore", "split-build", "filmstrip-library"],
+      "look_at": ["https://runwayml.com", "https://www.descript.com", "https://frame.io", "https://www.capcut.com", "https://www.framer.com", "https://mubi.com"],
+      "media": { "image": 8, "moving": 3, "what": "posters and playing clips for every style, project and example; a showreel hero" },
+      "components": ["Focus Cards (Aceternity)", "Lens (Magic UI)", "Compare (Aceternity)", "Elastic Slider (React Bits)", "Dynamic Island render status (Cult UI)", "Direction Aware Hover (Aceternity)"],
+      "wrong": "coloured boxes with a style name on them; props from a darkroom or a kitchen table"
+    },
+    "streaming-media": {
+      "match": "movie|\\btv\\b|stream|watch|series|episode|podcast|anime|entertainment",
+      "job": "find something worth watching and press play",
+      "level": "futuristic-cinematic", "concept": "accent", "lead": "cinematic-ui",
+      "needs": { "feature": "one title filling the screen with its trailer moving", "rows": "rows of posters by mood and what is next", "title": "a title page: trailer, cast, episodes", "player": "a player with big controls", "search": "search by title, mood or a sentence", "continue": "pick up where you left off" },
+      "layouts": ["full-bleed-feature", "poster-rows", "scroll-film", "horizontal-gallery", "index-list-first"],
+      "look_at": ["https://mubi.com", "https://www.netflix.com", "https://a24films.com", "https://www.apple.com", "https://www.tiktok.com/explore"],
+      "media": { "image": 12, "moving": 3, "what": "key art for every title, moving trailers in the hero and on hover" },
+      "components": ["Apple Cards Carousel (Aceternity)", "Hero Video Dialog (Magic UI)", "Circular Gallery (React Bits)", "Expandable Card (Aceternity)", "Family Drawer (Cult UI)"],
+      "wrong": "blank coloured poster boxes"
+    },
+    "music": {
+      "match": "music|song|beat|audio|\\bdj\\b|playlist|album|artist|sound",
+      "job": "press play, follow the mood, keep what you like",
+      "level": "futuristic-cinematic", "concept": "accent", "lead": "interactive-web-studio",
+      "needs": { "player": "a player that never leaves the screen", "cover": "cover art large, colour taken from it", "browse": "browse by mood, artist and energy", "library": "lists, playlists and saved songs", "wave": "a waveform you can scrub", "ai": "describe a sound and get songs or a new one" },
+      "layouts": ["now-playing-stage", "poster-rows", "curved-gallery", "sound-first", "index-list-first"],
+      "look_at": ["https://open.spotify.com", "https://soundcloud.com", "https://splice.com", "https://www.teenage.engineering", "https://elevenlabs.io"],
+      "media": { "image": 10, "moving": 2, "what": "cover art, artist photographs, looping visuals behind the playing song" },
+      "components": ["Circular Gallery (React Bits)", "Audio player (21st.dev)", "Elastic Slider (React Bits)", "Expandable Card (Aceternity)", "Progressive Blur (Magic UI)"],
+      "wrong": "a drawn turntable instead of the music"
+    },
+    "ecommerce": {
+      "match": "shop|store|e-?commerce|product|merch|clothing|apparel|sneaker|cart|checkout|marketplace|sell",
+      "job": "want it, trust it, buy it",
+      "level": "luxury-editorial", "concept": "accent", "lead": "soft-skill",
+      "needs": { "hero": "the product large, moving or in use", "browse": "a collection you can filter without a reload", "product": "a product page: big media, size, price, delivery, reviews", "cart": "a cart drawer, checkout two steps away", "proof": "real reviews, returns and shipping in plain words", "story": "why this one, told in pictures" },
+      "layouts": ["storefront-lookbook", "single-object-orbit", "editorial-spread", "object-configurator", "horizontal-gallery"],
+      "look_at": ["https://www.apple.com", "https://www.nike.com", "https://www.gentlemonster.com", "https://www.teenage.engineering", "https://www.allbirds.com"],
+      "media": { "image": 10, "moving": 2, "what": "product photography from several angles, people wearing or using it, a 3D turntable or exploded view" },
+      "components": ["Image zoom Lens (Magic UI)", "Vaul cart drawer", "3D product viewer (Three.js)", "Apple Cards Carousel (Aceternity)", "Texture Button (Cult UI)"],
+      "wrong": "product cards with no photographs"
+    },
+    "portfolio-agency": {
+      "match": "portfolio|agency|freelanc|resume|personal site|photographer|designer|architect|my work",
+      "job": "see the work, believe the person, get in touch",
+      "level": "experimental-artistic", "concept": "full", "lead": "awwwards",
+      "needs": { "statement": "who and what in one line, unforgettable", "work": "the work, large, with real images or film", "case": "case studies with the problem and the result", "about": "a face and a voice", "contact": "one obvious way to reach them", "footer": "a footer that is a finale" },
+      "layouts": ["index-list-first", "horizontal-gallery", "kinetic-poster", "persona-poster", "chaptered-slides", "curved-gallery"],
+      "look_at": ["https://www.locomotive.ca", "https://activetheory.net", "https://www.pentagram.com", "https://landonorris.com", "https://www.igloo.inc"],
+      "media": { "image": 8, "moving": 2, "what": "the work, full bleed; a showreel; a portrait" },
+      "components": ["Flowing Menu (React Bits)", "Image trail (React Bits)", "Text Pressure (React Bits)", "Magnet (React Bits)", "Smooth Cursor (Magic UI)"],
+      "wrong": "three cards of projects with grey thumbnails"
+    },
+    "brand-launch": {
+      "match": "landing|launch|startup|brand|company|waitlist|campaign|homepage|marketing",
+      "job": "understand it in five seconds, feel it in ten, act",
+      "level": "futuristic-cinematic", "concept": "accent", "lead": "interactive-web-studio",
+      "needs": { "hero": "the thing itself, alive, in the first screen", "why": "the one promise, in plain words", "show": "it working, not described", "proof": "real evidence", "act": "one action repeated", "footer": "a designed footer" },
+      "layouts": ["scroll-film", "sticky-split-story", "single-object-orbit", "chaptered-slides", "editorial-spread"],
+      "look_at": ["https://www.apple.com", "https://stripe.com", "https://www.framer.com", "https://www.bostondynamics.com", "https://www.igloo.inc"],
+      "media": { "image": 5, "moving": 3, "what": "a scroll film or 3D object, macro stills of the product, the product in someone's hands" },
+      "components": ["Sticky Scroll Reveal (Aceternity)", "Fluted Glass (Cult UI)", "Scroll Velocity (React Bits)", "Hero Video Dialog (Magic UI)", "Morphing Dialog (Motion Primitives)"],
+      "wrong": "centred headline, two buttons, three icon cards"
+    },
+    "finance-trading": {
+      "match": "trading|forex|stocks?|crypto|finance|banking|money|budget|invest|\\bbills?\\b",
+      "job": "know where I stand, see the risk, act without a mistake",
+      "level": "professional-saas", "concept": "none", "lead": "taste-skill",
+      "needs": { "position": "the balance and today's change, first", "chart": "a chart worth touching", "list": "positions or transactions, dense and tabular", "action": "one careful action with consequences in words", "alerts": "what needs attention", "ai": "plain-words questions answered from the real numbers" },
+      "layouts": ["data-canvas", "cockpit-dashboard", "three-pane-workspace", "record-detail", "command-first"],
+      "look_at": ["https://robinhood.com", "https://mercury.com", "https://www.tradingview.com", "https://stripe.com"],
+      "media": { "image": 3, "moving": 1, "what": "company marks, merchant logos, a 3D card or an abstract data film on the public page" },
+      "components": ["Interactive line chart (shadcn charts)", "Number Flow", "Slide to confirm (Kokonut)", "Command menu (cmdk)", "Animated Tabs (Aceternity)"],
+      "wrong": "coins, pits, receipts and paper tickets"
+    },
+    "food-restaurant": {
+      "match": "restaurant|food|recipe|menu|cafe|bakery|\\bbar\\b|kitchen|cook",
+      "job": "get hungry, choose, book or cook",
+      "level": "luxury-editorial", "concept": "accent", "lead": "soft-skill",
+      "needs": { "hero": "food you can almost smell, moving", "menu": "a menu that reads well on a phone", "dish": "a dish or recipe page with a large picture", "book": "book, order or start cooking in two presses", "place": "the room, the hours, the map", "social": "real people's plates" },
+      "layouts": ["editorial-spread", "horizontal-gallery", "sticky-split-story", "masonry-explore", "full-bleed-feature"],
+      "look_at": ["https://www.eater.com", "https://resy.com", "https://www.sweetgreen.com", "https://www.airbnb.com"],
+      "media": { "image": 10, "moving": 2, "what": "close food photography in one light, steam and pour clips, the room with people in it" },
+      "components": ["Expandable Card (Aceternity)", "Parallax images (Aceternity)", "Family Drawer (Cult UI)", "Direction Aware Tabs (Cult UI)", "Progressive Blur (Magic UI)"],
+      "wrong": "drawn food and gingham"
+    },
+    "booking-local": {
+      "match": "booking|appointment|barber|salon|\\bspa\\b|gym|clinic|cleaning|contractor|local business|service",
+      "job": "trust them, see the price, book a time",
+      "level": "luxury-editorial", "concept": "accent", "lead": "soft-skill",
+      "needs": { "hero": "the place and the people, for real", "services": "services with prices and times", "book": "a calendar that takes a booking in three presses", "people": "who you will see, with their work", "proof": "reviews and before/after", "find": "map, hours, call" },
+      "layouts": ["sticky-split-story", "editorial-spread", "full-bleed-feature", "split-diptych", "horizontal-gallery"],
+      "look_at": ["https://www.fresha.com", "https://resy.com", "https://www.airbnb.com", "https://cal.com"],
+      "media": { "image": 8, "moving": 2, "what": "the room, hands at work, finished results; a slow film of the place" },
+      "components": ["Calendar (shadcn)", "Compare before/after (Aceternity)", "Wheel Picker (Kokonut)", "Family Drawer (Cult UI)", "Stateful Button (Aceternity)"],
+      "wrong": "clip-art scissors, stock smiles"
+    },
+    "real-estate-travel": {
+      "match": "real estate|property|home|house|rental|travel|hotel|trip|listing|airbnb",
+      "job": "picture yourself there, compare, arrange it",
+      "level": "luxury-editorial", "concept": "accent", "lead": "soft-skill",
+      "needs": { "search": "where, when, how much, at once", "map": "a map tied to the list", "place": "a place page led by film and full-bleed photographs", "compare": "save and compare", "visit": "book or ask in one step", "area": "what it is like to be there" },
+      "layouts": ["map-first", "scroll-film", "editorial-spread", "full-bleed-feature", "horizontal-gallery"],
+      "look_at": ["https://www.airbnb.com", "https://www.compass.com", "https://www.apple.com", "https://resy.com"],
+      "media": { "image": 10, "moving": 2, "what": "wide architectural photography, a walk-through film scrubbed by scroll" },
+      "components": ["Map (shadcn registry / Leaflet)", "Apple Cards Carousel (Aceternity)", "Compare (Aceternity)", "Vaul drawer", "Animated Tabs (Aceternity)"],
+      "wrong": "house icons and price tags"
+    },
+    "health-fitness": {
+      "match": "fitness|workout|health|meditation|sleep|diet|wellness|medical|therapy|running",
+      "job": "do today's thing, see that it is working",
+      "level": "futuristic-cinematic", "concept": "accent", "lead": "taste-skill",
+      "needs": { "today": "today's one thing, ready to start", "do": "a focused session screen", "progress": "progress that means something", "plan": "a plan that changes with you", "coach": "AI coach in plain words", "privacy": "what is kept, clearly" },
+      "layouts": ["full-bleed-feature", "timeline-agenda", "record-detail", "vertical-video", "sticky-split-story"],
+      "look_at": ["https://www.strava.com", "https://www.headspace.com", "https://www.nike.com", "https://www.apple.com"],
+      "media": { "image": 6, "moving": 2, "what": "real bodies moving, exercise clips, a 3D body or ring" },
+      "components": ["Animated Circular Progress (Magic UI)", "Calendar heatmap (21st.dev)", "Stateful Button (Aceternity)", "Family Drawer (Cult UI)", "Number Flow"],
+      "wrong": "cartoon dumbbells"
+    },
+    "education": {
+      "match": "learn|course|lesson|school|student|quiz|tutor|study|teach",
+      "job": "start where I am, understand, prove it",
+      "level": "professional-saas", "concept": "accent", "lead": "taste-skill",
+      "needs": { "next": "the next lesson, one press away", "lesson": "a lesson you do, not read", "path": "the path and where you are", "practice": "practice with a useful answer when wrong", "tutor": "an AI tutor beside the work", "record": "what you can now do" },
+      "layouts": ["sticky-split-story", "timeline-agenda", "scrollytelling-essay", "record-detail", "three-pane-workspace"],
+      "look_at": ["https://www.khanacademy.org", "https://www.duolingo.com", "https://www.apple.com", "https://www.notion.com"],
+      "media": { "image": 6, "moving": 2, "what": "pictures and short films of the subject itself, a 3D model you can turn" },
+      "components": ["Multi Step Loader (Aceternity)", "Direction Aware Tabs (Cult UI)", "Animated List (Magic UI)", "Resizable panels (shadcn)", "Tracing Beam (Aceternity)"],
+      "wrong": "chalkboards and apples, for adults"
+    },
+    "kids": {
+      "match": "\\bkids?\\b|child|baby|toddler|cartoon|nursery",
+      "job": "touch it and something wonderful happens",
+      "level": "experimental-artistic", "concept": "full", "lead": "interactive-web-studio",
+      "needs": { "play": "play from the first tap", "character": "a real 3D or drawn character, never a stick figure", "sound": "sound on everything, with a mute", "reward": "rewards that change", "parent": "a grown-ups' corner behind a gate", "safe": "nothing to buy, nowhere to wander" },
+      "layouts": ["playable-world", "tactile-toybox", "game-level", "card-stack-deck", "spatial-room"],
+      "look_at": ["https://pbskids.org", "https://www.duolingo.com"],
+      "media": { "image": 8, "moving": 3, "what": "3D characters and places with depth, celebration clips" },
+      "components": ["Bounce Cards (React Bits)", "Stack (React Bits)", "Rive character", "Confetti (Magic UI)", "Pull Cord (Kokonut)"],
+      "wrong": "grey, small type, small targets"
+    },
+    "game": {
+      "match": "game|arcade|puzzle|\\brpg\\b|multiplayer|leaderboard",
+      "job": "be playing in five seconds and want one more go",
+      "level": "futuristic-cinematic", "concept": "full", "lead": "interactive-web-studio",
+      "needs": { "play": "Play, first and largest", "world": "the world moving behind it", "choose": "pick a hero, a mode or a table from key art", "progress": "what you unlocked and what is next", "people": "friends and ranks", "how": "rules learnt by doing" },
+      "layouts": ["full-bleed-feature", "poster-rows", "playable-world", "game-level", "stage-spotlight"],
+      "look_at": ["https://playvalorant.com", "https://store.steampowered.com", "https://landonorris.com"],
+      "media": { "image": 8, "moving": 3, "what": "key art per mode and character, gameplay loops, 3D heroes" },
+      "components": ["Holo card (React Bits)", "Circular Gallery (React Bits)", "Noise/3D card (Aceternity)", "Number Flow", "Animated Tabs (Aceternity)"],
+      "wrong": "emoji pieces on a flat table"
+    },
+    "publication": {
+      "match": "blog|news|magazine|article|journal|newsletter|documentation|wiki",
+      "job": "find something worth reading and stay in it",
+      "level": "luxury-editorial", "concept": "accent", "lead": "awwwards",
+      "needs": { "lead": "one lead story, chosen", "index": "an index you can scan", "read": "a reading page with real typography", "media": "pictures and film that carry the story", "next": "what to read next", "follow": "subscribe or save" },
+      "layouts": ["editorial-spread", "index-list-first", "long-read-sidenotes", "scrollytelling-essay", "swiss-typographic"],
+      "look_at": ["https://www.theverge.com", "https://www.eater.com", "https://www.are.na", "https://a24films.com"],
+      "media": { "image": 8, "moving": 1, "what": "a commissioned-looking picture for every story, one moving cover" },
+      "components": ["Scroll Progress (Magic UI)", "Morphing Dialog (Motion Primitives)", "Flowing Menu (React Bits)", "Progressive Blur (Magic UI)", "Command menu (cmdk)"],
+      "wrong": "a grid of equal article cards"
+    }
+  }
+}

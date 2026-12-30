@@ -292,6 +292,14 @@ nothing has to be edited to switch it on. Until it is given, a Flow step with
 refs **says** it could not use them rather than drawing something that ignores
 your picture.
 
+**"Attached" means a chip in the prompt box, nothing less** (2026-12-30). An
+upload can reach the library and never reach the prompt, and the prompt box
+looks fine either way. Both attach functions count
+`flow-ingredient-bar flow-ingredient-chip` and report a miss unless the count
+rose. The menu lists uploads as `role="option"`; one click attaches and closes
+it. The **home composer has no upload button**, so a draw with references opens
+a project first (free).
+
 **Two things about uploads that cost an hour:**
 
 - **An uploaded file has NO thumbnail.** It is listed by name with a generic
@@ -403,7 +411,8 @@ down with it.
    judged on the URL now, across every tab (`readSession`).
 8. **An upload has no thumbnail, a library item has no useful title.** Match
    uploads by filename (unique per run) and library items by thumbnail URL
-   (§6b). Getting these the wrong way round drops the reference in silence.
+   (§6b). Getting these the wrong way round drops the reference in silence. A
+   visible prompt box proves nothing: only a new chip in it does.
 9. **Ingredients are matched by thumbnail URL, not title.** Flow auto-titles by
    content, so six foxes give six entries all called "Red fox on snowy ridge",
    and positions shift as images land.

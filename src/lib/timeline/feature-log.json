@@ -1,5 +1,14 @@
 [
  {
+  "id": "860001a:projects-timeline",
+  "date": "2026-12-30",
+  "slug": "projects-timeline",
+  "title": "Log the Legacy Miles Shop fixes",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "4450772:dtf-studio",
   "date": "2026-12-30",
   "slug": "dtf-studio",
@@ -266,6 +275,33 @@
   "slug": "projects-timeline",
   "title": "Create moves into the Studio's AI tab, with Put it on shirt and Save style to Explore",
   "detail": "- The Create page is gone; its chat, modes (AI Design, Portrait, Meme & Quote, Style) and tools live in the Studio's left AI tab. The old layout assistant is the fifth mode, Edit layout. Old /create links redirect with their mode, style or design. - Every result shows two big buttons: Put it on shir",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "01eb8383:site-media",
+  "date": "2026-12-30",
+  "slug": "site-media",
+  "title": "Purpose first, real research, and a media queue for live sites",
+  "detail": "- The design brief now asks what the site is for, in the owner's exact words, names the look-alike it is not, and refuses prop worlds on work tools. - One command photographs real sites of the same kind before the first idea. - GSAP, Motion, Three.js, Spline, Rive, four design levels and the owner's",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "01eb8383:design-intelligence",
+  "date": "2026-12-30",
+  "slug": "design-intelligence",
+  "title": "Purpose first, real research, and a media queue for live sites",
+  "detail": "- The design brief now asks what the site is for, in the owner's exact words, names the look-alike it is not, and refuses prop worlds on work tools. - One command photographs real sites of the same kind before the first idea. - GSAP, Motion, Three.js, Spline, Rive, four design levels and the owner's",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "01eb8383:projects-timeline",
+  "date": "2026-12-30",
+  "slug": "projects-timeline",
+  "title": "Purpose first, real research, and a media queue for live sites",
+  "detail": "- The design brief now asks what the site is for, in the owner's exact words, names the look-alike it is not, and refuses prop worlds on work tools. - One command photographs real sites of the same kind before the first idea. - GSAP, Motion, Three.js, Spline, Rive, four design levels and the owner's",
   "group": "supporting",
   "source": "git"
  },

@@ -19,9 +19,9 @@ import { join } from "node:path";
 import { PLANS, poolFromName, summary } from "./flow-quota.mjs";
 import { drawSet } from "./flow-run.mjs";
 import { FLOW_URL, close, openContext, openFlow, signedIn, verifySignedIn } from "./flow-profile.mjs";
-import { openComposer, rightsDialogOpen, startUpload } from "./flow-draw.mjs";
+import { ingredientCount, openComposer, projectUrlOf, rightsDialogOpen, startUpload, uploadLanded } from "./flow-draw.mjs";
 import { refToFile } from "./flow-refs.mjs";
-import { LEDGER_PATH, PROFILE_DIR, clearSignin, loadLedger, needSignin, plan, rememberUploadsAllowed, uploadsAllowed } from "./flow-store.mjs";
+import { LEDGER_PATH, PROFILE_DIR, clearSignin, loadLedger, needSignin, plan, rememberUploadsAllowed, saveLedger, uploadsAllowed } from "./flow-store.mjs";
 import { notifySignedOut } from "./flow-notify.mjs";
 
 const PLAN_LABEL = {
@@ -292,12 +292,15 @@ async function cmdAllowUploads() {
       return 2;
     }
     const page = cx.pages()[0] ?? (await cx.newPage());
-    await openComposer(page, { projectUrl: loadLedger().projectUrl || null });
+    await openComposer(page, { projectUrl: loadLedger().projectUrl || null, needProject: true });
+    const projectUrl = projectUrlOf(page);
+    if (projectUrl) saveLedger({ ...loadLedger(), projectUrl });
 
     // A real file has to be chosen before Flow shows the dialog at all.
     const sample = refToFile(
       "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
     );
+    const before = await ingredientCount(page);
     const chooser = await startUpload(page);
     await chooser.setFiles(sample);
     await page.waitForTimeout(3000);
@@ -320,13 +323,9 @@ async function cmdAllowUploads() {
       await page.waitForTimeout(2000);
       if (await rightsDialogOpen(page)) continue;
       // The dialog is gone. That alone is not a yes -- it is also what Cancel
-      // looks like. Flow accepting the upload is the proof, so wait for the
-      // picture to turn up in the ingredients list.
-      const landed = await page.evaluate(() => {
-        const c = document.querySelector(".cdk-overlay-container");
-        return [...(c?.querySelectorAll('[role="menuitem"], button') ?? [])].some((el) => el.querySelector("img"));
-      });
-      if (landed) { agreed = true; break; }
+      // looks like. Flow accepting the upload is the proof, so wait for THIS
+      // file to turn up.
+      if (await uploadLanded(page, sample, before)) { agreed = true; break; }
     }
 
     if (!agreed) {

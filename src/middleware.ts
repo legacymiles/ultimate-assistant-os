@@ -134,6 +134,13 @@ const TOKEN_AUTH_PATHS = new Set([
   "/api/3d-assets/publish",
   // The same PC asking what to build next and saying how it is going.
   "/api/3d-assets/worker",
+  // Pictures and video for sites that are already live. A visitor of a client
+  // site has no session here: these two only READ finished files, by site and slot.
+  "/api/site-media",
+  "/api/site-media/file",
+  // The same PC planning a site's slots, drawing them and handing them back —
+  // connector token, checked in the route.
+  "/api/site-media/runner",
   // Parked downloads, drained by the PC helper whenever it is next awake — the
   // phone cannot reach the helper itself, so the job waits here instead. Same
   // token and pinned account as the memory MCP. Exempt by exact match, and

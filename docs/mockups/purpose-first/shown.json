@@ -1,0 +1,9 @@
+{
+ "deliveries": [
+  {
+   "at": "2026-12-30T19:01:41.343Z",
+   "how": "SendUserFile: before-after.png, share/creator.html, share/email.html in chat, 2026-12-30",
+   "screens": 7
+  }
+ ]
+}

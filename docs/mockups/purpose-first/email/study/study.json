@@ -1,0 +1,380 @@
+[
+ {
+  "url": "https://superhuman.com",
+  "key": "superhuman.com",
+  "at": "2026-12-30T18:35:12.771Z",
+  "shots": {
+   "phone": "C:\\Users\\honey\\.claude\\state\\design-study\\3b9b4afa96c21d55\\phone.jpg",
+   "top": "C:\\Users\\honey\\.claude\\state\\design-study\\3b9b4afa96c21d55\\top.jpg",
+   "middle": "C:\\Users\\honey\\.claude\\state\\design-study\\3b9b4afa96c21d55\\middle.jpg",
+   "footer": "C:\\Users\\honey\\.claude\\state\\design-study\\3b9b4afa96c21d55\\footer.jpg"
+  },
+  "title": "Superhuman: Docs, Mail, and AI That Work Everywhere",
+  "nav": [
+   "Products",
+   "Solutions",
+   "AI",
+   "Resources",
+   "Pricing",
+   "Love",
+   "Contact sales",
+   "Sign in",
+   "Superhuman Go",
+   "Agents",
+   "Mail",
+   "Calendar",
+   "Docs",
+   "Databases"
+  ],
+  "headings": [
+   "Superpowers, everywhere you work",
+   "Mail, Docs, and AI that works in every app and tab",
+   "Get help from agents right where you work",
+   "Save 4+ hours every week on email and scheduling",
+   "Align your team with collaborative AI documents",
+   "Designed for humans, built for enterprise",
+   "Make it your best workday yet"
+  ],
+  "buttons": [
+   "Products",
+   "Solutions",
+   "AI",
+   "Resources",
+   "Pricing",
+   "Contact sales",
+   "Sign in",
+   "Get Superhuman",
+   "Try Go",
+   "Learn more"
+  ],
+  "fonts": [
+   "Super Sans VF"
+  ],
+  "colours": [
+   "rgb(41, 40, 39)",
+   "color(srgb 1 1 1 / 0.8)",
+   "color(srgb 0.0784314 0.0784314 0.0745098 / 0.65)",
+   "rgb(255, 255, 255)",
+   "rgb(247, 245, 242)",
+   "rgb(113, 76, 182)"
+  ],
+  "h1px": 64,
+  "motion": [
+   "motion"
+  ],
+  "media": {
+   "images": 55,
+   "videos": 1,
+   "canvas": 1
+  },
+  "tall": 8.7
+ },
+ {
+  "url": "https://www.shortwave.com",
+  "key": "shortwave.com",
+  "at": "2026-12-30T18:35:12.773Z",
+  "shots": {
+   "phone": "C:\\Users\\honey\\.claude\\state\\design-study\\9bb39cd370a5db0e\\phone.jpg",
+   "top": "C:\\Users\\honey\\.claude\\state\\design-study\\9bb39cd370a5db0e\\top.jpg",
+   "middle": "C:\\Users\\honey\\.claude\\state\\design-study\\9bb39cd370a5db0e\\middle.jpg",
+   "footer": "C:\\Users\\honey\\.claude\\state\\design-study\\9bb39cd370a5db0e\\footer.jpg"
+  },
+  "title": "Shortwave — Automate your email with AI",
+  "nav": [
+   "Download",
+   "Learn",
+   "Changelog",
+   "Pricing",
+   "Sign in"
+  ],
+  "headings": [
+   "Automate your email with AI",
+   "Advanced AI automation",
+   "Organize your inbox",
+   "Integrate with your favorite tools",
+   "Filter emails with AI",
+   "Write & enhance emails",
+   "Search — and find answers",
+   "Autocomplete intelligently",
+   "Schedule with ease",
+   "The ultimate inbox experience",
+   "Split your inbox",
+   "Bulk triage with bundles"
+  ],
+  "buttons": [
+   "Sign in",
+   "Get started for free"
+  ],
+  "fonts": [
+   "Poppins",
+   "Times New Roman"
+  ],
+  "colours": [
+   "rgb(255, 255, 255)",
+   "rgb(161, 161, 161)",
+   "rgb(222, 222, 222)",
+   "rgb(53, 106, 255)",
+   "rgb(101, 147, 255)",
+   "rgb(158, 158, 255)"
+  ],
+  "h1px": 64,
+  "motion": [
+   "motion"
+  ],
+  "media": {
+   "images": 49,
+   "videos": 0,
+   "canvas": 0
+  },
+  "tall": 15.8
+ },
+ {
+  "url": "https://www.hey.com",
+  "key": "hey.com",
+  "at": "2026-12-30T18:35:12.775Z",
+  "shots": {
+   "top": "C:\\Users\\honey\\.claude\\state\\design-study\\4e8f967221f09625\\top.jpg",
+   "phone": "C:\\Users\\honey\\.claude\\state\\design-study\\4e8f967221f09625\\phone.jpg",
+   "middle": "C:\\Users\\honey\\.claude\\state\\design-study\\4e8f967221f09625\\middle.jpg",
+   "footer": "C:\\Users\\honey\\.claude\\state\\design-study\\4e8f967221f09625\\footer.jpg"
+  },
+  "title": "HEY — A delightfully fresh take on email + calendar, from 37signals",
+  "nav": [
+   "Features",
+   "AI Agents & CLI",
+   "Calendar",
+   "For domains",
+   "Pricing",
+   "FAQs",
+   "Sign in",
+   "Try HEY free"
+  ],
+  "headings": [
+   "We finally fixed your email + calendar!",
+   "HEY has a calendar now!"
+  ],
+  "buttons": [
+   "Sign in",
+   "Try HEY free",
+   "Try HEY free for 30-days",
+   "Take a closer look",
+   "Subscribe"
+  ],
+  "fonts": [
+   "Moniker",
+   "Really Sans Large"
+  ],
+  "colours": [
+   "rgb(35, 28, 51)",
+   "rgb(85, 34, 250)",
+   "rgb(179, 244, 224)",
+   "rgb(255, 255, 255)",
+   "rgb(237, 234, 230)",
+   "rgb(115, 108, 131)"
+  ],
+  "h1px": 83,
+  "motion": [
+   "motion"
+  ],
+  "media": {
+   "images": 15,
+   "videos": 1,
+   "canvas": 0
+  },
+  "tall": 9.4
+ },
+ {
+  "url": "https://www.notion.com/product/mail",
+  "key": "notion.com/product/mail",
+  "at": "2026-12-30T18:35:12.775Z",
+  "shots": {
+   "top": "C:\\Users\\honey\\.claude\\state\\design-study\\9f82582e27c18cb9\\top.jpg",
+   "phone": "C:\\Users\\honey\\.claude\\state\\design-study\\9f82582e27c18cb9\\phone.jpg",
+   "middle": "C:\\Users\\honey\\.claude\\state\\design-study\\9f82582e27c18cb9\\middle.jpg",
+   "footer": "C:\\Users\\honey\\.claude\\state\\design-study\\9f82582e27c18cb9\\footer.jpg"
+  },
+  "title": "A shared brain for your team and agents | Notion",
+  "nav": [
+   "Product",
+   "How to",
+   "Enterprise",
+   "Resources",
+   "Pricing",
+   "Request a demo",
+   "Try Notion",
+   "Get Notion free",
+   "New page",
+   "Features",
+   "What’s New",
+   "Notion AI",
+   "Download",
+   "Explore more"
+  ],
+  "headings": [
+   "A shared brain for your team and agents.",
+   "Scaling your",
+   "Notion knows what your agents don’t.",
+   "All your context, in one place.",
+   "The smartest teams already work this way.",
+   "Join the new way of working."
+  ],
+  "buttons": [
+   "Resources",
+   "Get Notion free",
+   "Request a demo",
+   "New page",
+   "GTM",
+   "EPD",
+   "CX",
+   "How they work",
+   "English (US)",
+   "Do Not Sell or Share My Info"
+  ],
+  "fonts": [
+   "NotionInter",
+   "system-ui",
+   "Die Grotesk"
+  ],
+  "colours": [
+   "rgba(0, 0, 0, 0.95)",
+   "oklch(0.5806 0.0083 80.7)",
+   "rgba(0, 0, 0, 0.898)",
+   "oklch(0.7003 0.0079 80.7)",
+   "rgb(255, 255, 255)",
+   "rgba(0, 0, 0, 0.54)"
+  ],
+  "h1px": 80,
+  "motion": [
+   "motion"
+  ],
+  "media": {
+   "images": 102,
+   "videos": 1,
+   "canvas": 0
+  },
+  "tall": 5.8
+ },
+ {
+  "url": "https://missiveapp.com",
+  "key": "missiveapp.com",
+  "at": "2026-12-30T18:35:22.948Z",
+  "shots": {
+   "phone": "C:\\Users\\honey\\.claude\\state\\design-study\\98742c76185781be\\phone.jpg",
+   "top": "C:\\Users\\honey\\.claude\\state\\design-study\\98742c76185781be\\top.jpg",
+   "middle": "C:\\Users\\honey\\.claude\\state\\design-study\\98742c76185781be\\middle.jpg",
+   "footer": "C:\\Users\\honey\\.claude\\state\\design-study\\98742c76185781be\\footer.jpg"
+  },
+  "title": "Missive · Inbox collaboration for teams that run on email",
+  "nav": [],
+  "headings": [
+   "Inbox collaboration for teams that run on email",
+   "6500+ companies rely on Missive every day",
+   "Email wasn’t designed for teams",
+   "Enjoy having multiple cooks in the kitchen",
+   "Always know who’s doing what",
+   "Make it your own",
+   "Not another AI sidebar. A real assistant.",
+   "We love building for small businesses",
+   "We live in our inboxes. Let’s make email enjoyable."
+  ],
+  "buttons": [
+   "I understand",
+   "Pricing",
+   "Customers",
+   "Log in",
+   "Book a demo",
+   "Try for free",
+   "Watch demo",
+   "Explore the AI assistant",
+   "Read Story"
+  ],
+  "fonts": [
+   "Arial",
+   "Inter",
+   "Tiempos Headline"
+  ],
+  "colours": [
+   "rgb(34, 102, 237)",
+   "rgb(52, 54, 58)",
+   "rgb(255, 255, 255)",
+   "rgb(100, 108, 118)",
+   "rgb(51, 51, 51)",
+   "rgb(245, 246, 246)"
+  ],
+  "h1px": 56,
+  "motion": [
+   "motion"
+  ],
+  "media": {
+   "images": 36,
+   "videos": 5,
+   "canvas": 0
+  },
+  "tall": 9.1
+ },
+ {
+  "url": "https://linear.app",
+  "key": "linear.app",
+  "at": "2026-12-30T18:35:21.632Z",
+  "shots": {
+   "top": "C:\\Users\\honey\\.claude\\state\\design-study\\3103c4b7ad118969\\top.jpg",
+   "phone": "C:\\Users\\honey\\.claude\\state\\design-study\\3103c4b7ad118969\\phone.jpg",
+   "middle": "C:\\Users\\honey\\.claude\\state\\design-study\\3103c4b7ad118969\\middle.jpg",
+   "footer": "C:\\Users\\honey\\.claude\\state\\design-study\\3103c4b7ad118969\\footer.jpg"
+  },
+  "title": "Linear – Plan, build, and review software",
+  "nav": [
+   "Product",
+   "Resources",
+   "Customers",
+   "Pricing",
+   "Now",
+   "Contact",
+   "Log in",
+   "Sign up"
+  ],
+  "headings": [
+   "Where your teams plan, build, and review software",
+   "Build on a shared foundation. Structured context for your software factory.",
+   "The best place to build with AI. Start, steer, and review agent work.",
+   "Review more than just code. Understand what’s changed and why.",
+   "Self-driving product operations. Automate recurring workstreams.",
+   "A platform you can build on",
+   "Built for the future. Available today."
+  ],
+  "buttons": [
+   "Product",
+   "Resources",
+   "Favorites",
+   "Trip summary",
+   "Overview",
+   "Activity",
+   "Signals",
+   "Issues",
+   "Autopilot On",
+   "Agent"
+  ],
+  "fonts": [
+   "Inter Variable",
+   "Berkeley Mono"
+  ],
+  "colours": [
+   "rgb(247, 248, 248)",
+   "rgb(138, 143, 152)",
+   "rgb(8, 9, 10)",
+   "lch(90.451 1.2 272)",
+   "lch(10.149 0.689 272)",
+   "rgb(208, 214, 224)"
+  ],
+  "h1px": 44,
+  "motion": [
+   "motion"
+  ],
+  "media": {
+   "images": 20,
+   "videos": 0,
+   "canvas": 0
+  },
+  "tall": 9.8
+ }
+]

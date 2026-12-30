@@ -1,0 +1,21 @@
+// Uses both proofs the way a person would, at phone and laptop size.
+import { createRequire } from "node:module"; import path from "node:path"; import { homedir } from "node:os";
+let pw; for (const d of [path.join(homedir(), ".claude/tools/dev-team/"), path.resolve("../../../../../../")]) for (const n of ["playwright-core", "playwright"]) { try { pw ??= createRequire(path.join(d, "x.js"))(n); } catch { /* next place */ } }
+const b = await pw.chromium.launch({ channel: "chrome" }); const url = (f) => "file:///" + path.resolve("screens", f).replace(/\\/g, "/"); let bad = 0;
+const ok = (w, n, v) => { if (!v) bad++; console.log(v ? "ok  " : "FAIL", w, n); };
+await Promise.all([1440, 390].flatMap((w) => [
+ (async () => { const p = await b.newPage({ viewport: { width: w, height: 850 } }); p.setDefaultTimeout(4000); p.on("pageerror", (e) => ok(w, e.message, false)); await p.goto(url("email.html"));
+  const say = async (t) => { await p.fill("[data-command]", t); await p.click("#ask .btn"); await p.waitForTimeout(350); }; const n = (c) => p.locator(`#nav [data-cat=${c}] b`).innerText();
+  try { await say("add clips.backup@gmail.com for storage"); ok(w, "email: say an address and it is filed", await n("storage") === "3"); await p.click("#kit-toast button"); await p.waitForTimeout(350); ok(w, "email: undo", await n("storage") === "2");
+  await say("where should a supplier invoice go?"); ok(w, "email: tells me which address to use", (await p.locator("#said").innerText()).includes("info@northsideprints.com"));
+  await say("move Skate clips to personal"); ok(w, "email: move by talking", await n("personal") === "2");
+  await p.click("#nav [data-cat=trading]"); await p.waitForTimeout(400); await p.click("#rows [data-id='5']"); await p.waitForTimeout(400); await p.click("[data-do=clean]"); await p.waitForTimeout(400); ok(w, "email: clean the junk", await p.locator(".junk").count() === 0);
+  await p.click("[data-open=move]"); await p.click("#opts [data-to=banking]"); await p.waitForTimeout(400); ok(w, "email: change its job by hand", await n("banking") === "2"); if (w < 700 && await p.locator(".back").isVisible()) await p.click(".back"); await p.waitForTimeout(400);
+  await p.fill("#q", "zzz"); ok(w, "email: nothing found says so", await p.locator(".none").first().isVisible()); } catch (e) { ok(w, "email: " + e.message.split("\n")[0], false); } })(),
+ (async () => { const p = await b.newPage({ viewport: { width: w, height: 850 } }); p.setDefaultTimeout(4000); p.on("pageerror", (e) => ok(w, e.message, false)); await p.goto(url("creator.html"));
+  const tab = async (t) => { await p.click(`.rail [data-tab="p:${t}"]`); await p.waitForTimeout(450); };
+  try { await p.click("[data-like]"); ok(w, "creator: like", await p.locator("[data-like]").first().innerText() === "12,401"); await p.click("[data-fol]"); ok(w, "creator: follow", (await p.locator("[data-fol]").first().innerText()) === "Following");
+  await tab("explore"); await p.click("[data-chip=Sport]"); ok(w, "creator: topic", await p.locator("#wall .pin:visible").count() === 2); await p.fill("#q", "zzz"); ok(w, "creator: nothing found says so", await p.locator("#none").isVisible()); await p.fill("#q", "ramen"); await p.fill("#q", "broth"); await p.locator("#wall .pin:visible").first().click(); ok(w, "creator: open a post", await p.locator("#view").isVisible());
+  await p.click("#view [data-make]"); await p.fill("#idea", "Night ramen"); await p.click("[data-ai=write]"); await p.waitForTimeout(800); ok(w, "creator: AI writes from my words", (await p.locator("#ptext").innerText()).toLowerCase().includes("night ramen")); await p.click("#post"); await p.waitForTimeout(500); ok(w, "creator: posted, on my profile", await p.locator('[data-panel="m:posts"] .pin').count() === 7);
+  await p.click("#edit"); await p.click("h1[data-edit]"); await p.keyboard.type("Noa L"); await p.keyboard.press("Enter"); ok(w, "creator: edit name in place", await p.locator("h1[data-edit]").innerText() === "Noa L"); await p.click('[data-tab="m:clips"]'); await p.waitForTimeout(400); ok(w, "creator: profile tabs", await p.locator('[data-panel="m:clips"]').isVisible()); } catch (e) { ok(w, "creator: " + e.message.split("\n")[0], false); } })(),
+])); await b.close(); console.log(bad ? `${bad} FAILED` : "ALL OK");
