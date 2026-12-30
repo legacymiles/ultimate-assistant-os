@@ -17,7 +17,10 @@ reporting.
 
 **Three laws. In this order.**
 
-1. **The look is not a choice any more.** Large, minimal, glass, futuristic. Section 2.
+0. **It makes sense first** (owner, 2026-12-30: *"cool … but it lacks direction and doesnt consider
+   what the website is actually for … childish"*). What it is for, real sites of its kind looked at, then
+   the look. `references/personality.md` is the method. Cool that ignores the job is a fail.
+1. **The look is not a choice any more.** Large, minimal, futuristic; glass where it fits the level. Section 2.
    **There is no default theme, and dark is never the default** (owner, 2026-12-23: *"if i have
    to say dont make the website dark and boring 348 times … i need u to surprise me … be unique i
    want to be amazed everytime"*). Every build draws a NEW direction from the Surprise Engine
@@ -148,6 +151,10 @@ Rules that keep it glass and not grey plastic:
 The owner: *"its no reason for boring basic safe websites be unique i want to be amazed
 everytime … i have a ton of skills and tools component websites."* Safe is the failure. So the
 look of every build is GENERATED, like a Felix novelty engine, not defaulted:
+
+**Surprise serves the job.** Be new in type, pictures, motion and the one signature moment, not by
+turning a work tool into a toy. For tools people work in, three axes different from the last builds is
+enough and the ground may stay light and calm. For everything else, four.
 
 1. **Draw a direction from the design grammar** — one value per axis, written into the design
    brief and passed through `node ~/.claude/tools/mockup-gate/brief.mjs <brief.json>` before any

@@ -323,56 +323,62 @@ is genuinely fine to ignore, say why in a comment on that line.
   otherwise. Polished and Bold mockups each show one moving. Search the Magic UI and shadcn MCPs
   before writing layout code.
 
-## Personality first, a design skill INVOKED, never the tile grid — enforced (owner, 2026-12-26)
+## Purpose first, then a look worth showing off — enforced (owner, 2026-12-26, rewritten 2026-12-30)
 
-The owner: *"they need personality … its not using new, cool or unique components like dropdowns
-… every website has the same boring look with big blocks and tiles … it shouldnt have the exact
-same layout as before just square boring blocks with a new background color … this has to use a
-design skills from now on as an enforeced rule. every single time … i want to be suprised every
-single time."*
+The owner: *"it comes up with a cool website but it lacks direction and doesnt consider what the
+website is actually for … super childish … its a time and place for things"* — an app to organise
+email addresses came back as a paper island, then a wallet, because the old rule demanded a metaphor
+and never asked what the site was for. And still: never the same boring blocks and tiles.
 
-Measured that day: the Surprise Engine (house-standard §2e) had been the rule for three days and
-the design bank held **one** line. Prose again. So the mockup gate now checks three things, in
-order, before any page, component or stylesheet may be written:
+**Start every site here, about 30 seconds:**
+`node ~/.claude/tools/mockup-gate/brief.mjs --start "<their exact words>" --dir <dir>`
+It names the kind of site, photographs real ones of that kind and half-fills the brief. Then:
 
-1. **A design lead skill was really INVOKED** with the Skill tool — chosen for THIS request, not
-   defaulted. A PostToolUse hook records every skill call; naming one in a sentence does not count.
-   Pick by the request's personality: `interactive-web-studio` (interactive, playful, 3D),
-   `awwwards` (bold editorial, kinetic type), `hallmark` (an ownable brand look), `taste-skill`
-   (polished product/company), `cinematic-ui` (film-grade), `soft-skill` (warm luxury),
-   `brutalist-skill`, `minimalist-skill`, `frontend-design:frontend-design`, `design-md-library`
-   ("like <site>"). Specialists stack on top: `animate`, `scroll-craft`, `promo-poster`,
-   `webgl-trail-reveal`, `oil-motion`, `blender-to-web`, `dataviz`.
-2. **A design brief passed `node ~/.claude/tools/mockup-gate/brief.mjs <brief.json>`**
-   (`--example` prints one, `--grammar` the choices). It refuses: a personality of "modern, clean,
-   sleek"; a card/tile grid as the layout; three directions that share a layout (a new background
-   colour is not a new direction); fewer than four registry components or none that is a CONTROL
-   (dropdown, menu, select, picker, command, tabs, drawer); and eight axes that repeat any of the
-   last three builds in `~/.claude/aios/design-bank.md`. A brief naming a lead that was never
-   invoked is refused by the gate. On pass it writes the build's line into the design bank, so the
-   bank fills itself.
-3. **The boards were delivered** (the section above).
+1. **Look at `contact.jpg`** and fill the brief: their exact words, the famous app it is NOT, where each
+   thing people expect lives (a social app: feed, explore, editable profile, activity, one Create with AI
+   inside), the level, the pictures, the motion.
+2. **Invoke the lead design skill** with the Skill tool, chosen for THIS request.
+3. **`brief.mjs <brief.json>` must pass**, then the boards are shown (section above). The mockup gate
+   refuses screens until all three are true. Three directions = three layouts, at least two skills.
 
-**The brief also has to show its sources and its assets** (owner, same day: *"it has to use the
-websites that i gave u before for components and ideas like, 21st.dev, awwards, etc. … i have
-really cool design skills that should be using my h3 video to make super cool scroll videos, or
-loops … u have to be more creative and use them. no more basic"*):
+**Four levels.** *Professional SaaS* (software, tools): the product is the hero, calm, one accent.
+*Luxury editorial* (premium brands, portfolios): big photography, few words. *Futuristic cinematic*
+(AI, tech, creators): light, depth, video or 3D. *Experimental* (must stand out): one invented mechanic.
+A prop world (paper, wallet, control room, toy box) is refused on tools people work in, unless they ask.
 
-- `references` — at least one site really looked at on a gallery (Awwwards, Codrops, Godly /
-  recent.design, Siteinspire, Lapa Ninja, Land-book, Mobbin) AND at least one component page on a
-  registry (21st.dev, Magic UI, Aceternity, React Bits, Kokonut, Cult UI, Skiper, Motion Primitives,
-  Origin), each with what is being taken from it.
-- `assets` — at least one asset skill from the free studio: `3d-builds`, `h3-scroll-world`,
-  `scroll-craft`, `blender-to-web`, `exploded-showcase`, `anymachine`, `oil-motion`,
-  `webgl-trail-reveal`, `promo-poster`, `real-estate-reveal`… A page with nothing generated on it is
-  the plain page the owner keeps rejecting. The **3D Assets** library (`/apps/3d-assets`) is the first
-  place to look: a model already built is free to reuse.
+**Motion tools, all allowed, pick by the job:** **GSAP** (scroll scenes, text, timelines) · **Motion**
+(React springs, things that grow and move between places) · **Three.js** (real 3D) · **Spline** (an
+embedded 3D scene, needs its link) · **Rive** (characters and icons that react, needs a .riv file).
 
-How to think it through — `~/.claude/skills/house-standard/references/personality.md`: the request
-→ who it is for → three feeling words only THIS site fits → the world it lives in (a metaphor) →
-the layout archetype that metaphor implies → the signature interaction → the components that make
-the controls themselves feel new. *A content creator studio* is a TV control room ten seconds
-before going live, not a dashboard of tiles.
+**Pictures and video everywhere, never a blank coloured box.** Name every slot in the brief's `media`.
+Draw the stills free (`docs/images.md`). Whatever is missing at launch goes in the **media queue**, which
+draws it on the PC and puts it on the live page with no redeploy:
+`node tools/site-media/site-media.mjs plan <brief.json> --site <slug>`, one script tag, and
+`data-media="<slot>"` on each spot. Reach for the free asset skills: `h3-scroll-world`, `scroll-craft`,
+`blender-to-web`, `3d-builds`, `exploded-showcase`, `anymachine`, `oil-motion`, `webgl-trail-reveal`,
+`promo-poster`; look in `/apps/3d-assets` first.
+
+**The owner's saved sites.** Not all every time; the component libraries always.
+
+| For | Sites |
+|---|---|
+| Components (use these every build) | 21st.dev · ui.aceternity.com · magicui.design · reactbits.dev · cult-ui.com · ui.shadcn.com · uiverse.io |
+| Whole sites worth studying | awwwards.com · godly.design · godly.website (now recent.design) · siteinspire.com · land-book.com |
+| Real app screens and flows | mobbin.com/discover/apps/ios/latest · refero.design |
+| One part done well | unsection.com/interactions · footer.design |
+
+uiverse.io, land-book.com and siteinspire.com turn automated visits away: open them by hand, never work
+around it.
+
+**Finish like an agency.** A real nav and a designed footer, hover and press on every control, loading,
+empty and error states, phone and laptop, reduced motion. Restyle every component to one set of tokens:
+art-directed, not stacked.
+
+**Fast.** Research is cached for 30 days. Copy `~/.claude/tools/mockup-kit/kit.js` beside a mockup for
+tabs, dialogs, undo, search and edit-in-place instead of writing them again. Draw pictures in the
+background while the page is written. Most of the lost time was boards sent back, so get step 1 right.
+
+How to think it through: `~/.claude/skills/house-standard/references/personality.md`.
 
 ## Never ship a default-looking interface
 
@@ -387,7 +393,7 @@ feature the owner has to hunt for.
   be amazed everytime"*).** There is no default theme and dark is never the default. Every build
   draws a new direction from house-standard §2e's design grammar (ground, palette, type, layout,
   hero mechanic, signature component, imagery, motion), differs from the last three builds on ≥ 4
-  axes including the ground, and is logged in `~/.claude/aios/design-bank.md`. The report names the
+  axes (≥ 3 for tools people work in, which may stay light and calm), and is logged in `~/.claude/aios/design-bank.md`. The report names the
   design skill, the registry components and the asset skills used — the owner's whole arsenal is
   there to be used.
 - **The look carries through the WHOLE app, not just the front page** (owner, 2026-12-24: *"the cool
