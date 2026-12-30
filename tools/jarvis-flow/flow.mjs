@@ -21,7 +21,8 @@ import { drawSet } from "./flow-run.mjs";
 import { FLOW_URL, close, openContext, openFlow, signedIn, verifySignedIn } from "./flow-profile.mjs";
 import { openComposer, rightsDialogOpen, startUpload } from "./flow-draw.mjs";
 import { refToFile } from "./flow-refs.mjs";
-import { LEDGER_PATH, PROFILE_DIR, loadLedger, plan, rememberUploadsAllowed, uploadsAllowed } from "./flow-store.mjs";
+import { LEDGER_PATH, PROFILE_DIR, loadLedger, needSignin, plan, rememberUploadsAllowed, uploadsAllowed } from "./flow-store.mjs";
+import { notifySignedOut } from "./flow-notify.mjs";
 
 const PLAN_LABEL = {
   [PLANS.NONE]: "no Google AI plan (20 NB3 · 400 NB2.1 a day)",
@@ -48,6 +49,14 @@ async function cmdStatus() {
   const inOk = await verifySignedIn(cx);
   out(`Browser:  running off-screen, on ${cx.pages()[0]?.url() ?? "(no tab)"}`);
   out(inOk ? "Signed in: yes" : "Signed in: NO — run `node flow.mjs signin` and sign in by hand.");
+  if (!inOk) {
+    // A check that finds a dead session and keeps it to itself is how eight
+    // hours of Flux pictures happened. Anything that LOOKS is also something
+    // that TELLS -- this is the cheapest detector there is, so it is the one
+    // most worth wiring to the owner.
+    needSignin("Google has signed the Flow profile out, so Nano Banana is unavailable until you sign in again.");
+    await notifySignedOut({ source: "a status check", onLine: out });
+  }
   await close();
   return inOk ? 0 : 2;
 }
@@ -62,7 +71,15 @@ async function cmdQuota() {
   return 0;
 }
 
-async function cmdSignin() {
+/**
+ * Put Google's own sign-in screen on the owner's screen and wait for it.
+ *
+ * Shared by `signin` and by `draw --signin`, because a workflow that has just
+ * found the session dead is exactly where the owner wants to be ASKED rather
+ * than told to go and run something. Returns true once the session is really
+ * back.
+ */
+async function signinWindow({ minutes = 15 } = {}) {
   out("Opening Flow in a window you can see.");
   out("");
   out("  1. Sign in with the SEPARATE Gmail — not your main account.");
@@ -76,10 +93,10 @@ async function cmdSignin() {
     cx = page.context();
   } catch (err) {
     out(`Could not start a browser: ${err.message}`);
-    return 1;
+    return false;
   }
 
-  const deadline = Date.now() + 15 * 60 * 1000;
+  const deadline = Date.now() + minutes * 60 * 1000;
   let was = null;
   while (Date.now() < deadline) {
     // Every tab, never just the first: Google's sign-in can finish in a tab it
@@ -97,20 +114,41 @@ async function cmdSignin() {
         out("");
         out("Done. The profile is signed in and every later run is off-screen.");
         await close();
-        return 0;
+        return true;
       }
       was = null;
     }
     await page.waitForTimeout(5000);
   }
 
-  out("Gave up after 15 minutes. Run it again when you have a moment.");
+  out(`Gave up after ${minutes} minutes. Run it again when you have a moment.`);
   await close();
-  return 2;
+  return false;
+}
+
+async function cmdSignin() {
+  const ok = await signinWindow({ minutes: 15 });
+  return ok ? 0 : 2;
 }
 
 function parseArgs(argv) {
-  const opts = { count: 1, outDir: process.cwd(), prompt: "", pin: null, size: "1k", refs: [] };
+  const opts = {
+    count: 1,
+    outDir: process.cwd(),
+    prompt: "",
+    pin: null,
+    size: "1k",
+    refs: [],
+    // Substituting Flux 2 for Nano Banana is now something the caller has to
+    // ASK for. The owner, 2026-12-29: *"we should let me know asap and fix it
+    // instead of creating with flux"*. The environment variable is for the
+    // unattended runners (24/7 agents) where there is nobody to tell.
+    fluxOk: process.env.JARVIS_FLOW_FLUX_OK === "1",
+    // ...and this is the other half of what they asked for: the workflow puts
+    // the real Google window up and waits, instead of printing a command.
+    signin: false,
+    signinMinutes: 10,
+  };
   const rest = [];
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i];
@@ -119,6 +157,9 @@ function parseArgs(argv) {
     else if (a === "--model") opts.pin = poolFromName(argv[++i]);
     else if (a === "--size") opts.size = argv[++i];
     else if (a === "--ref") opts.refs.push(argv[++i]);
+    else if (a === "--flux-ok" || a === "--flux") opts.fluxOk = true;
+    else if (a === "--signin") opts.signin = true;
+    else if (a === "--signin-minutes") opts.signinMinutes = Number(argv[++i]) || 10;
     else rest.push(a);
   }
   opts.prompt = rest.join(" ").trim();
@@ -138,24 +179,65 @@ async function cmdDraw(argv) {
 
   // The loop lives in flow-run.mjs; this front door only decides where the
   // bytes land and prints what the engine says.
-  const { images, steps, fatal } = await drawSet(
-    { prompt: opts.prompt, count: opts.count, size: opts.size, pin: opts.pin, refs: opts.refs },
-    {
-      onLine: out,
-      onImage: (img) => {
-        const file = join(opts.outDir, `flow-${stamp}-${String(img.index).padStart(2, "0")}.${img.ext}`);
-        try {
-          writeFileSync(file, img.bytes);
-        } catch (err) {
-          return `drew it, but saving failed — ${err.message}`;
-        }
-        saved.push(file);
-        return img.left === null
-          ? `saved ${file}   (free, on your own card — no quota used)`
-          : `saved ${file}   (${img.left} left in that pool today)`;
+  const run = async (fluxOk) =>
+    drawSet(
+      { prompt: opts.prompt, count: opts.count, size: opts.size, pin: opts.pin, refs: opts.refs },
+      {
+        fluxOk,
+        onLine: out,
+        onImage: (img) => {
+          const file = join(opts.outDir, `flow-${stamp}-${String(img.index).padStart(2, "0")}.${img.ext}`);
+          try {
+            writeFileSync(file, img.bytes);
+          } catch (err) {
+            return `drew it, but saving failed — ${err.message}`;
+          }
+          saved.push(file);
+          return img.left === null
+            ? `saved ${file}   (free, on your own card — no quota used)`
+            : `saved ${file}   (${img.left} left in that pool today)`;
+        },
       },
-    },
-  );
+    );
+
+  let { images, steps, fatal, signedOut, substituted, refused } = await run(opts.fluxOk);
+
+  // Signed out, and the caller did not agree to Flux: offer the window, right
+  // here, and draw for real once they are back. `--signin` is what a workflow
+  // passes when the owner is at the keyboard; without it the run stops and says
+  // so loudly, which is the point -- a session that gets this is meant to tell
+  // the owner in its very next message, not quietly ship Flux pictures.
+  if (refused && signedOut && opts.signin) {
+    out("");
+    out("Putting Google's sign-in screen on your screen now.");
+    out("");
+    const back = await signinWindow({ minutes: opts.signinMinutes });
+    if (back) {
+      out("");
+      out("Signed in — drawing the set on Nano Banana after all.");
+      out("");
+      ({ images, steps, fatal, signedOut, substituted, refused } = await run(opts.fluxOk));
+    }
+  }
+
+  if (refused && signedOut) {
+    out("");
+    out("  ──────────────────────────────────────────────────────────────");
+    out("  NANO BANANA IS SIGNED OUT. Nothing was drawn.");
+    out("");
+    out("  Google has signed the Flow profile out, so the only thing left");
+    out("  is Flux 2 on your own card — which is NOT what was asked for.");
+    out("");
+    out("  Tell the owner now, then pick one:");
+    out("    node flow.mjs signin                 open the real Google window");
+    out("    node flow.mjs draw \"…\" --signin      open it and draw once back");
+    out("    node flow.mjs draw \"…\" --flux-ok     draw it with Flux 2 anyway");
+    out("  ──────────────────────────────────────────────────────────────");
+    await close();
+    // 3, not 2: `status` already uses 2 for "not signed in", and a caller needs
+    // to tell "I looked and you are out" from "I had work to do and could not".
+    return 3;
+  }
 
   if (fatal && !images.length) {
     await close();
@@ -164,6 +246,17 @@ async function cmdDraw(argv) {
 
   out("");
   out(saved.length ? `${saved.length} of ${steps} drawn into ${opts.outDir}` : "Nothing was drawn.");
+  if (substituted && saved.length) {
+    // It fell back on purpose and the pictures did arrive. Still say it in the
+    // last line, because the last line is the only one a long build log keeps.
+    out("");
+    out(
+      signedOut
+        ? "  NOTE: Nano Banana was SIGNED OUT — these came from Flux 2, not Nano Banana."
+        : "  NOTE: Flow could not be reached — these came from Flux 2, not Nano Banana.",
+    );
+    out(signedOut ? "  Tell the owner, and run `node flow.mjs signin` to fix it." : "  Tell the owner they are not the Nano Banana pictures that were asked for.");
+  }
   await close();
   return saved.length ? 0 : 1;
 }
@@ -263,6 +356,9 @@ async function main() {
       out("  node flow.mjs quota     what is left in each pool today");
       out("  node flow.mjs allow-uploads   agree once, so --ref works on Nano Banana");
       out('  node flow.mjs draw "<prompt>" [--count N] [--out DIR] [--model nb3|2.1] [--ref PATH]');
+      out("                          [--signin] open the Google window if it is signed out");
+      out("                          [--flux-ok] draw with Flux 2 when Nano Banana is out");
+      out("  node flow-notify.mjs test     prove the signed-out notification reaches you");
       out("");
       out("  A set leads on Nano Banana 3 and continues on 2.1, with the lead");
       out("  attached as a reference so the rest match it.");

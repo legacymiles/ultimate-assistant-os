@@ -63,6 +63,7 @@ node tools/jarvis-flow/flow-serve.mjs       # 127.0.0.1:3392
 | `GET /quota` | `{ ok, plan, pools }` |
 | `POST /draw` | the body below |
 | `POST /signin` | opens Google's own login screen, on screen and in front (§11) |
+| `GET /signin/open` | the same, from a plain navigation — the Windows notification's button (§11a) |
 | `GET /signin/status` | `{ signedIn, signingIn, at, image }` — poll it; `image` is a live screenshot |
 | `POST /signin/close` | parks the window off-screen again |
 
@@ -464,13 +465,68 @@ returned nothing, with the free local drawer up and idle beside it. It steps
 down the same way now — no sign-in is asked for, because signing in would not
 fix a missing browser.
 
+## 11a. …but SILENCE is an error
+
+**Owner, 2026-12-29:** *"i guess im signed out of gflow skill .. i need to set it
+up so when im signed out i can get a notifcation or something .. i guess it just
+started creating images with flux .. we should let me know asap and fix it
+instead of creating with flux"*
+
+Everything in §11 worked. The note was written, the set stepped down, the
+pictures arrived. And the note sat in `~/.jarvis-flow/flow-signin.json` —
+correct and unread — for **eight hours**, while the owner got Flux pictures and
+no explanation. §11 made the fallback invisible; this makes it audible.
+
+**Three changes, and the order matters.**
+
+1. **The check happens BEFORE anything is drawn.** `drawSet` verifies the
+   session up front whenever the plan contains a Flow step — so a signed-out
+   session is known in the three seconds Chrome takes to say so, not after a
+   two-minute Flux render. An all-local set (pools spent, or pinned to Flux)
+   still never opens Chrome and is never held up.
+2. **The CLI stops.** `node flow.mjs draw` exits **3**, draws nothing, and
+   prints a block saying Nano Banana is signed out. Flags:
+
+   | Flag | What it does |
+   |---|---|
+   | `--signin` | puts Google's window up, waits up to 10 min, draws for real once back |
+   | `--flux-ok` | say yes to Flux 2 on purpose (also `JARVIS_FLOW_FLUX_OK=1`, for unattended runners) |
+
+   The HTTP door is unchanged: a hub page has nobody to ask, so it still falls
+   back, and `POST /draw` now answers `signedOut: true` alongside
+   `signinWanted: true`. A browser that will not start also still falls back
+   without asking — signing in would not fix it — but every substitution is
+   reported in the summary either way.
+3. **The owner is told by machine** (`flow-notify.mjs`), from whichever detector
+   saw it first:
+
+   | Channel | What arrives |
+   |---|---|
+   | Windows notification | *"Nano Banana is signed out"* + a **Sign in now** button opening `GET /signin/open` |
+   | In Queue | a row in `skill:jarvis-flow` through this machine's memory connector — survives the PC being off |
+
+   De-duplicated in `~/.jarvis-flow/flow-notified.json` by the note's own
+   `since` stamp: a **new** sign-out always tells however recent the last one
+   was, the **same** one nags every 6 h (`JARVIS_FLOW_NAG_MS`). The toast carries
+   one tag, so a nag replaces the old card instead of stacking.
+   `node flow-notify.mjs test` fires both and says which arrived.
+
+The toast's AppUserModelID is Windows PowerShell's own, because a toast with an
+ID that has no Start-menu entry is dropped silently; registering one of our own
+would mean writing a shortcut into the owner's Start menu. The XML is loaded
+from a string in a temp `.ps1`, not built with `AppendChild` — under PowerShell
+5.1 `GetElementsByTagName(...)` then `AppendChild` throws *"Collection was
+modified"*, the documented WinRT iterator bug, and the toast arrives blank.
+
 ### Staying signed in
 
-`flow-serve` visits Flow every four hours while nothing is drawing
+`flow-serve` visits Flow every **90 minutes** while nothing is drawing
 (`JARVIS_FLOW_WARM_MS`), plus once a minute after it starts. A real visit
 refreshes Google's own session cookies, and if the session has lapsed anyway the
 standing note is written **then** — while the owner is not waiting on anything —
-instead of in the middle of a job.
+and they are told then too. The interval came down from four hours on
+2026-12-29 because it is, exactly, the longest the owner can be left not
+knowing.
 
 ### The sign-in window
 

@@ -35,6 +35,7 @@ import {
   waitForNewAssets,
 } from "./flow-draw.mjs";
 import { openContext, verifySignedIn } from "./flow-profile.mjs";
+import { notifySignedOut } from "./flow-notify.mjs";
 import { clearSignin, loadLedger, needSignin, plan, saveLedger, uploadsAllowed } from "./flow-store.mjs";
 
 /**
@@ -45,7 +46,10 @@ import { clearSignin, loadLedger, needSignin, plan, saveLedger, uploadsAllowed }
  * failure of one step never ends the set: it is logged and the rest carry on,
  * which is the whole reason a six-image ask can come back as six.
  */
-export async function drawSet({ prompt, count = 1, size = "1k", pin = null, refs = [] }, { onLine = () => {}, onImage = null } = {}) {
+export async function drawSet(
+  { prompt, count = 1, size = "1k", pin = null, refs = [] },
+  { onLine = () => {}, onImage = null, fluxOk = true } = {},
+) {
   const line = (s) => onLine(s);
   const now = Date.now();
   let ledger = loadLedger();
@@ -98,10 +102,69 @@ export async function drawSet({ prompt, count = 1, size = "1k", pin = null, refs
   // True when the run met an expired Google session. The caller turns this into
   // the sign-in popup; it is never the reason a draw "failed".
   let signinWanted = false;
+  // True when Flow was signed out, as opposed to any other reason it dropped
+  // out. The CLI turns this into an exit code; the endpoint into the popup.
+  let signedOut = false;
+  // True when a Nano Banana step was drawn by Flux 2 instead, whatever the
+  // reason. The summary line reads off this, so no set ever comes back as if it
+  // were the thing that was asked for when it is not.
+  let substituted = false;
   // Why Flow dropped out, kept for the ONE case where it matters: nothing drew
   // at all, so the caller needs a reason rather than "Nothing was drawn." Both
   // `flow.mjs` and the endpoint read it only when `images` is empty, which is
   // what lets a set that fell back and succeeded carry no error at all.
+
+  // ---- the sign-in is checked BEFORE a single pixel is drawn ---------------
+  //
+  // It used to be discovered at the step that needed it. On a set whose first
+  // step was local that meant a two-minute Flux render went by before anybody
+  // knew, and on a one-image Flow set the owner watched a spinner for the three
+  // seconds it took Chrome to say "signed out" and then got a Flux picture with
+  // no idea why. The owner, 2026-12-29: *"we should let me know asap"*. Asap is
+  // here -- before the GPU is asked for anything.
+  //
+  // Only when the plan actually HAS a Flow step. An all-local set (both pools
+  // spent, or --model pinned at Flux) must never be held up, let alone refused,
+  // for being signed out of something it was never going to use.
+  const wantsFlow = steps.some((s) => s.lane === LANES.FLOW);
+  if (wantsFlow) {
+    const ready = await ensureFlow();
+    if (!ready.ok) {
+      fatal = { code: ready.code, why: ready.why };
+      const signedOutNow = ready.code === 2;
+      if (signedOutNow) {
+        needSignin("Google has signed the Flow profile out, so Nano Banana is unavailable until you sign in again.");
+        signinWanted = true;
+        signedOut = true;
+        // Outward, on channels that do not need a page to be open. This is the
+        // part that was missing: the note below has always been written, and on
+        // the day the owner complained it had been written -- and unread -- for
+        // eight hours.
+        await notifySignedOut({ why: ready.why, source: "a draw that wanted Nano Banana", onLine: line });
+      }
+      line(signedOutNow ? `SIGNED OUT — ${ready.why}` : `Flow is unavailable — ${ready.why}`);
+      // The caller gets to refuse the substitution. A Claude Code session has a
+      // person right there to tell, so it stops and tells them; a hub page has
+      // nobody to ask, so it falls back and the picture still arrives.
+      //
+      // ONLY for a sign-out. Refusing here because the browser would not start
+      // was a bug this fix introduced and a test caught the same hour: a machine
+      // with no Playwright would have drawn nothing at all, where before it drew
+      // on Flux, and no amount of signing in would have changed that. The
+      // substitution is still SAID in the summary -- it is the silence the owner
+      // objected to, not the fallback.
+      if (!fluxOk && signedOutNow) {
+        line("Stopping rather than drawing this with Flux 2. Sign in, or pass --flux-ok to draw it anyway.");
+        return { images: [], notes, steps: steps.length, fatal, signinWanted, signedOut, substituted, refused: true };
+      }
+      line("Drawing the whole set on your own card instead.");
+      substituted = true;
+      steps = fallBackToLocal(steps, {
+        from: 0,
+        why: signedOutNow ? "Flow is signed out, so Flux 2 drew this" : "Flow's browser would not start, so Flux 2 drew this",
+      });
+    }
+  }
 
   // Indexed, because a signed-out session rewrites the steps that have not run.
   for (let at = 0; at < steps.length; at += 1) {
@@ -155,7 +218,18 @@ export async function drawSet({ prompt, count = 1, size = "1k", pin = null, refs
       if (ready.code === 2) {
         needSignin("Google has signed the Flow profile out, so Nano Banana is unavailable until you sign in again.");
         signinWanted = true;
+        signedOut = true;
+        // The pre-flight check above says this is a session that expired DURING
+        // the set -- rare, and exactly the moment the owner most needs telling,
+        // because half the set already came from Nano Banana and the rest will
+        // not match it.
+        await notifySignedOut({ why: ready.why, source: "a set that was already running", onLine: line });
+        if (!fluxOk) {
+          line(`${n}/${steps.length}  SIGNED OUT — ${ready.why} Stopping here rather than finishing on Flux 2.`);
+          break;
+        }
         line(`${n}/${steps.length}  ${ready.why} Drawing the rest on your own card instead.`);
+        substituted = true;
         steps = fallBackToLocal(steps, { from: at, why: "Flow is signed out, so Flux 2 drew this" });
         at -= 1; // run this same image again, now as a local step
         continue;
@@ -168,6 +242,7 @@ export async function drawSet({ prompt, count = 1, size = "1k", pin = null, refs
       // draw, Flux can -- so it steps down the same way. No sign-in is asked
       // for, because signing in would not fix a missing browser.
       line(`${n}/${steps.length}  ${ready.why} Drawing the rest on your own card instead.`);
+      substituted = true;
       steps = fallBackToLocal(steps, { from: at, why: "Flow's browser would not start, so Flux 2 drew this" });
       at -= 1;
       continue;
@@ -287,5 +362,5 @@ export async function drawSet({ prompt, count = 1, size = "1k", pin = null, refs
     }
   }
 
-  return { images, notes, steps: steps.length, fatal, signinWanted };
+  return { images, notes, steps: steps.length, fatal, signinWanted, signedOut, substituted };
 }

@@ -203,17 +203,44 @@ gflow drives a real browser on a **separate Google account**, and Google signs
 that profile out every so often. Until 2026-12-24 that ended a whole set: the
 run stopped at the first step, and the page was handed a shell command to run.
 
-It no longer stops. When Flow is signed out (or its browser will not start at
-all), the **remaining steps are rewritten to Flux 2 Klein on the owner's own
-card** (`fallBackToLocal` in `tools/jarvis-flow/flow-set.mjs`) and the set
-finishes. The reply still carries `signinWanted: true`, so the owner is told —
-but they are told next to the pictures, not instead of them.
+It no longer stops **for a hub page**. When Flow is signed out (or its browser
+will not start at all), the **remaining steps are rewritten to Flux 2 Klein on
+the owner's own card** (`fallBackToLocal` in `tools/jarvis-flow/flow-set.mjs`)
+and the set finishes. The reply still carries `signinWanted: true`, so the owner
+is told — but they are told next to the pictures, not instead of them.
 
 | Where | What it says |
 |---|---|
-| `POST /draw` reply | `signinWanted: true`, `ok: true`, every step drawn |
+| `POST /draw` reply | `signinWanted: true`, `signedOut: true`, `ok: true`, every step drawn |
 | `GET /health` | `session: { state, needsSignin, why, signingIn }` |
 | The hub | the sign-in popup, raised by `askSignIn("gflow", why)` |
+
+### …but silence IS an error (2026-12-29)
+
+The owner: *"i guess it just started creating images with flux .. we should let
+me know asap and fix it instead of creating with flux"*. Measured that day:
+every mechanism above had worked perfectly, and the standing note had been
+sitting in `~/.jarvis-flow/flow-signin.json` — correct and unread — for **eight
+hours**. A note a page can read if a page is open is not a person being told.
+
+So `tools/jarvis-flow/flow-notify.mjs` goes **outward**, the moment any detector
+sees it (the draw loop, the keep-warm visit, `flow.mjs status`):
+
+- a **Windows notification** whose *Sign in now* button opens
+  `GET 127.0.0.1:3392/signin/open`, which brings the real Google window up
+- a row in the owner's **In Queue** (`skill:jarvis-flow`) via this machine's
+  memory connector — still there tomorrow, on the phone, with the PC off
+- de-duplicated across all of them in `~/.jarvis-flow/flow-notified.json`: a new
+  sign-out always tells, the same one nags every 6 h (`JARVIS_FLOW_NAG_MS`)
+- `node tools/jarvis-flow/flow-notify.mjs test` proves both channels arrive
+
+And **a Claude Code session no longer substitutes Flux by itself**:
+`flow.mjs draw` exits **3** and draws nothing when Flow is signed out.
+`--signin` puts Google's window up, waits, and draws for real once the owner is
+back; `--flux-ok` (or `JARVIS_FLOW_FLUX_OK=1`, for the unattended 24/7 runners)
+is how a caller says yes to Flux on purpose. The keep-warm visit also came down
+from four hours to **90 minutes**, because that interval is the longest the
+owner can be left not knowing.
 
 **The popup is the sign-in** (`src/components/new-jarvis/SignInPopup.tsx`).
 `POST /signin` opens the Flow profile's own Chrome **visible**, follows Flow's
