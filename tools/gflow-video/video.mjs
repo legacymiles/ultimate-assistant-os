@@ -22,6 +22,8 @@ import { join } from "node:path";
 import { FREE_DAILY, MODELS, clipsLeft, summary } from "./video-quota.mjs";
 import { makeClips } from "./video-run.mjs";
 import { close, openContext, openFlow, readEmail, showSignin, signedIn, verifySignedIn } from "./video-profile.mjs";
+import { rightsDialogOpen, startUpload } from "../jarvis-flow/flow-draw.mjs";
+import { refToFile } from "../jarvis-flow/flow-refs.mjs";
 import { openVideoComposer, recon } from "./video-draw.mjs";
 import { BASE, PORT, openPopup } from "./video-notify.mjs";
 import { HOME, ROSTER_PATH, addAccount, clearNeedAccount, loadAccounts, profileDir, removeAccount, updateAccount } from "./video-store.mjs";
@@ -274,6 +276,44 @@ async function cmdMake(argv) {
   return saved.length ? 0 : 1;
 }
 
+/**
+ * Google asks each account to agree to its upload terms the first time a
+ * picture goes up. Only the owner can agree, so this opens a window they can
+ * see, gets as far as the question, and waits. It never presses the button.
+ */
+async function cmdAllowUploads(argv) {
+  const acct = findAccount(argv[0]);
+  if (!acct) {
+    out("No account yet. `node video.mjs add-account` first.");
+    return 2;
+  }
+  try {
+    await openContext(acct.id, { visible: true });
+    if (!(await verifySignedIn(acct.id))) {
+      out(`${acct.email || acct.label} is signed out — node video.mjs signin ${acct.id}`);
+      return 2;
+    }
+    const page = await openFlow(acct.id, {});
+    await openVideoComposer(page, { projectUrl: acct.projectUrl });
+    const sample = refToFile("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==");
+    const chooser = await startUpload(page);
+    await chooser.setFiles(sample);
+    await page.waitForTimeout(3000);
+    if (!(await rightsDialogOpen(page))) {
+      out(`${acct.email || acct.label} can already upload pictures — nothing to agree to.`);
+      return 0;
+    }
+    out("Flow is asking YOU to agree to its upload terms. Read them in the window and");
+    out("press 'I agree' if you accept. I will not press it. Waiting up to 5 minutes...");
+    const deadline = Date.now() + 5 * 60_000;
+    while (Date.now() < deadline && (await rightsDialogOpen(page))) await page.waitForTimeout(2000);
+    out((await rightsDialogOpen(page)) ? "Not agreed, so nothing changed." : "Done. Try the clip with the picture again.");
+    return 0;
+  } finally {
+    await close();
+  }
+}
+
 /** What Flow's video screen really has on it, written to disk. Spends nothing. */
 async function cmdRecon(argv) {
   const acct = findAccount(argv[0]);
@@ -329,6 +369,8 @@ async function main() {
       return cmdStatus();
     case "popup":
       return cmdPopup();
+    case "allow-uploads":
+      return cmdAllowUploads(rest);
     case "make":
       return cmdMake(rest);
     case "recon":
@@ -342,6 +384,7 @@ async function main() {
       out("  node video.mjs remove-account <n|email|id>");
       out('  node video.mjs make "<prompt>" [--count N] [--model lite|omni] [--seconds N] [--res 360|720]');
       out("                     [--portrait] [--start PIC] [--end PIC] [--ref PIC] [--out DIR] [--no-wait]");
+      out("  node video.mjs allow-uploads <n|email|id>    agree once to Flow's upload terms (only if asked)");
       out("  node video.mjs recon [account] [--visible]  dump Flow's video screen");
       out("");
       out(`  Models: ${Object.values(MODELS).map((m) => `${m.label} (${m.lengths[0]}-${m.lengths.at(-1)} s)`).join(" · ")}`);

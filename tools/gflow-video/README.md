@@ -6,6 +6,8 @@ out of its daily credits. The video twin of gflow image (`tools/jarvis-flow`),
 and it reuses that tool's measured helpers for the prompt box, the generate
 button, uploads and the walkthrough shield.
 
+**How to use it: [API.md](API.md)** (plain-words quick start at the top).
+
 Skill: `~/.claude/skills/gflow-video/SKILL.md` (also saved to the jarvis-memory
 skill store). State lives in `~/.gflow-video/` (`GFLOW_VIDEO_HOME` overrides).
 
@@ -27,6 +29,7 @@ node video.mjs remove-account <n|email|id>      keeps its Chrome profile on disk
 node video.mjs make "<prompt>" [--count N] [--model lite|omni] [--seconds N] [--res 360|720]
                   [--portrait] [--start PIC] [--end PIC] [--ref PIC] [--out DIR] [--no-wait]
 node video.mjs popup                            the account popup
+node video.mjs allow-uploads <n|email|id>       agree once to upload terms, if Flow asks
 node video.mjs recon [account] [--visible]      dump Flow's screen
 node video-serve.mjs                            endpoint + popup on 127.0.0.1:3394
 ```
@@ -48,6 +51,13 @@ hours refused it.
 | `video-serve.mjs` | 127.0.0.1-only endpoint: `/health`, `/accounts`, `/popup`, `/accounts/add`, `/accounts/:id/signin|remove`, `/make`, `/clip/<file>` |
 | `video.mjs` | the CLI |
 | `*.test.mjs` | quota, store and screen-message tests (run by the repo's vitest) |
+
+## Pictures and outputs
+
+Pictures are uploaded and attached to the prompt box; the run checks for the
+thumbnail chip and sends nothing if one is missing. Video outputs are set to
+x1 and read back ("1 output") before every clip, so a prompt is never charged
+twice.
 
 ## How a clip is found (measured 2026-12-30)
 

@@ -22,12 +22,15 @@
 // ---------------------------------------------------------------------------
 
 import {
-  attachUpload,
   clearWalkthrough,
   closeSettingsPanel,
   projectUrlOf,
+  rightsDialogOpen,
+  startUpload,
   submitPrompt,
 } from "../jarvis-flow/flow-draw.mjs";
+
+import { basename } from "node:path";
 
 export { projectUrlOf, submitPrompt };
 
@@ -66,6 +69,11 @@ export function readCreditsFrom(text) {
   return Number.isFinite(n) && n >= 0 && n < 1_000_000 ? n : null;
 }
 
+/** Does Flow's "Video defaults" line say exactly one output? Two would cost double. */
+export function oneOutput(summary) {
+  return /\b1 output\b/i.test(String(summary ?? ""));
+}
+
 /** Real MP4 bytes, not an HTML sign-in page saved as .mp4. */
 export function isVideo(bytes) {
   if (!bytes || bytes.length < 12) return false;
@@ -83,18 +91,6 @@ export function videoKey(url) {
 // ---------------------------------------------------------------------------
 // The live screen.
 // ---------------------------------------------------------------------------
-
-async function clickFirstText(page, patterns, { scope = "", timeout = 6000 } = {}) {
-  for (const re of patterns) {
-    const loc = page.locator(`${scope} button:visible, ${scope} [role="button"]:visible, ${scope} [role="menuitem"]:visible, ${scope} [role="option"]:visible, ${scope} [role="radio"]:visible, ${scope} [role="tab"]:visible, ${scope} mat-option:visible`.trim()).filter({ hasText: re }).first();
-    if (await loc.count().catch(() => 0)) {
-      await loc.click({ timeout }).catch(() => {});
-      await page.waitForTimeout(1200);
-      return true;
-    }
-  }
-  return false;
-}
 
 async function dismissBanners(page) {
   const closes = page.locator('button[aria-label="Dismiss"]:visible, .upsell-card-close-button:visible');
@@ -204,6 +200,7 @@ export async function setVideoSettings(page, { picker, aspect = "16:9", outputs 
     }
     did.summary = ((await page.locator("flow-generation-defaults-rows button").filter({ hasText: /Video defaults/i }).first().innerText().catch(() => "")) || "").replace(/\b(videocam|arrow_forward|chevron_right|[a-z]+_[a-z_]+)\b/g, "").replace(/\s+/g, " ").trim();
   }
+  did.oneOutput = oneOutput(did.summary);
   did.closed = await closeSettingsPanel(page);
   return did;
 }
@@ -222,54 +219,56 @@ export function videoPrompt({ prompt, seconds, res, startFrame, endFrame, refs =
   return bits.join(" ");
 }
 
-/**
- * Put a picture on the start (or end) frame.
- *
- * Google's page names the controls "+ Add start frame" / "+ Add end frame".
- * Clicking one either opens a file chooser directly or a small menu with an
- * Upload item — both are handled. Returns { attached, why }; never throws.
- */
-export async function attachFrame(page, filePath, which = "start") {
-  if (!filePath) return { attached: false, why: "no picture given" };
-  const label = which === "end" ? /add end frame|end frame|last frame/i : /add start frame|start frame|first frame/i;
-  const btn = page.locator("button:visible, [role='button']:visible").filter({ hasText: label }).first();
-  const byAria = page.locator(`button[aria-label*="${which === "end" ? "end frame" : "start frame"}" i]`).first();
-  const target = (await btn.count().catch(() => 0)) ? btn : (await byAria.count().catch(() => 0)) ? byAria : null;
-  // The project's agent composer has no frame slots (measured 2026-12-30): the
-  // picture goes in as an ingredient and the prompt says which frame it is.
-  if (!target) {
-    const r = await attachUpload(page, filePath);
-    return r.attached ? { attached: true, viaIngredient: true, why: `${which} frame attached as a picture the prompt points at` } : r;
-  }
+/** The thumbnails sitting in the prompt box. Measured 2026-12-30. */
+const CHIP = "flow-ingredient-bar flow-ingredient-chip";
 
-  let chooser = null;
-  try {
-    [chooser] = await Promise.all([page.waitForEvent("filechooser", { timeout: 8000 }), target.click({ timeout: 6000 })]);
-  } catch {
-    // A menu opened instead. Pick its upload item.
-    try {
-      const up = page.locator(".cdk-overlay-container button, .cdk-overlay-container [role='menuitem']").filter({ hasText: /upload/i }).first();
-      [chooser] = await Promise.all([page.waitForEvent("filechooser", { timeout: 15_000 }), up.click({ timeout: 6000 })]);
-    } catch {
-      await page.keyboard.press("Escape").catch(() => {});
-      return { attached: false, why: `the ${which} frame control did not offer an upload` };
-    }
-  }
-  await chooser.setFiles(filePath).catch(() => {});
-  await page.waitForTimeout(4000);
-  const rights = await page.evaluate(() => /Rights to use this image/i.test(document.querySelector(".cdk-overlay-container")?.innerText || "")).catch(() => false);
-  if (rights) {
-    await page.keyboard.press("Escape").catch(() => {});
-    return { attached: false, why: "Flow is asking this account to agree to its upload terms — run `node video.mjs allow-uploads <account>` once" };
-  }
-  // Some layouts ask to crop/confirm.
-  await clickFirstText(page, [/^\s*(done|use|crop|save|confirm|add)\s*$/i], { scope: ".cdk-overlay-container" });
-  return { attached: true, why: `${which} frame set` };
+export async function ingredientCount(page) {
+  return page.locator(CHIP).count().catch(() => 0);
 }
 
-/** A reference picture ("ingredient"), through the image twin's measured upload. */
-export async function attachIngredient(page, filePath) {
-  return attachUpload(page, filePath);
+/**
+ * Upload a picture and put it in the prompt box, proved by its chip.
+ *
+ * Measured 2026-12-30: the ingredients menu lists uploads as role="option";
+ * clicking one attaches it at once and closes the menu. An upload can be
+ * listed before it is usable, so this clicks until a chip really appears and
+ * never reports success without one. The list keeps every past upload and is
+ * matched by name, so give it a unique file name (refToFile does).
+ */
+export async function attachPicture(page, filePath, { timeoutMs = 90_000 } = {}) {
+  if (!filePath) return { attached: false, why: "no picture given" };
+  const before = await ingredientCount(page);
+  const name = basename(filePath);
+
+  let chooser;
+  try {
+    chooser = await startUpload(page);
+  } catch (err) {
+    await page.keyboard.press("Escape").catch(() => {});
+    return { attached: false, why: err.message };
+  }
+  await chooser.setFiles(filePath).catch(() => {});
+  await page.waitForTimeout(2500);
+  if (await rightsDialogOpen(page)) {
+    await page.keyboard.press("Escape").catch(() => {});
+    // Only the owner can agree to Google's terms, in a window they can see.
+    return { attached: false, why: "Flow wants this account to agree to its upload terms first — run `node video.mjs allow-uploads <account>` once" };
+  }
+
+  const options = page.locator(".cdk-overlay-container [role='option']");
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if ((await ingredientCount(page)) > before) return { attached: true, why: "picture attached" };
+    if (!(await options.count().catch(() => 0))) {
+      await page.locator('button[aria-label="Add ingredients to the prompt box"]').first().click({ timeout: 6000 }).catch(() => {});
+      await page.waitForTimeout(2000);
+    }
+    const mine = options.filter({ hasText: name }).first();
+    if (await mine.count().catch(() => 0)) await mine.click({ timeout: 4000 }).catch(() => {});
+    await page.waitForTimeout(2500);
+  }
+  await page.keyboard.press("Escape").catch(() => {});
+  return { attached: false, why: "the picture never reached the prompt box" };
 }
 
 /**

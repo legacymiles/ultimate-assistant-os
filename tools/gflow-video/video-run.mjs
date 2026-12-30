@@ -19,8 +19,7 @@ import { createHash } from "node:crypto";
 import { loadRefs, refToFile } from "../jarvis-flow/flow-refs.mjs";
 import { creditsLeft, inPeakHours, markExhausted, normaliseClip, pickAccount, planBatch, spend, FREE_DAILY } from "./video-quota.mjs";
 import {
-  attachFrame,
-  attachIngredient,
+  attachPicture,
   downloadVideo,
   openVideoComposer,
   readCredits,
@@ -214,17 +213,31 @@ export async function makeClips(job, { onLine = () => {}, onClip = null, wait = 
       failures += 1;
       continue;
     }
-    if (startFile) {
-      const r = await attachFrame(page, startFile, "start");
-      line(`      ${r.attached ? "(start frame set)" : `(start frame NOT set: ${r.why})`}`);
+    if (!set.oneOutput) {
+      line(`      FAILED — Flow does not show "1 output" for video, so nothing was sent (two outputs would cost double). Run \`node video.mjs recon\` to see the screen.`);
+      failures += 1;
+      continue;
     }
-    if (endFile) {
-      const r = await attachFrame(page, endFile, "end");
-      line(`      ${r.attached ? "(end frame set)" : `(end frame NOT set: ${r.why})`}`);
+    // Every picture asked for must be in the prompt box. A clip that ignores
+    // them would still cost credits, so a miss stops it before it is sent.
+    const wanted = [
+      ...(startFile ? [["start frame", startFile]] : []),
+      ...(endFile ? [["end frame", endFile]] : []),
+      ...refFiles.map((f, k) => [`reference ${k + 1}`, f]),
+    ];
+    let missing = "";
+    for (const [what, file] of wanted) {
+      const res = await attachPicture(page, file);
+      line(`      ${res.attached ? `(${what} attached)` : `(${what} NOT attached: ${res.why})`}`);
+      if (!res.attached) {
+        missing = what;
+        break;
+      }
     }
-    for (const f of refFiles) {
-      const r = await attachIngredient(page, f);
-      line(`      ${r.attached ? "(reference attached)" : `(reference NOT attached: ${r.why})`}`);
+    if (missing) {
+      line(`      FAILED — the ${missing} did not attach, so nothing was sent and no credits were used.`);
+      failures += 1;
+      continue;
     }
 
     const before = await videoTiles(page);

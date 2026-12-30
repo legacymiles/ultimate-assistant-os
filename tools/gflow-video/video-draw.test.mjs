@@ -69,3 +69,13 @@ describe("videoPrompt", () => {
     expect(videoPrompt({ prompt: "x", refs: 2 })).toMatch(/reference pictures/);
   });
 });
+
+describe("oneOutput", () => {
+  it("accepts one output and refuses two or an unread setting", async () => {
+    const { oneOutput } = await import("./video-draw.mjs");
+    expect(oneOutput("Video defaults Veo 3.1 - Lite, 16:9, 1 output")).toBe(true);
+    expect(oneOutput("Video defaults Omni 1.2 Flash, 16:9, 2 outputs")).toBe(false);
+    expect(oneOutput("Video defaults Omni 1.2 Flash, 16:9, 11 outputs")).toBe(false);
+    expect(oneOutput("")).toBe(false);
+  });
+});
