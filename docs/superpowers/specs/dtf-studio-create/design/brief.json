@@ -1,0 +1,105 @@
+{
+  "app": "DTF Studio — Create, Explore and Library",
+  "request": "upgrade dtf studio: a Create page with the universal Jarvis chat where users talk to the agent and confirm the idea before generation; AI design, portrait studio, meme & quote, reverse-engineer styles; Explore style library; transparent print-ready PNGs",
+  "personality": {
+    "for": "people ordering a custom shirt and the shop owner who presses it — they think in shirts, not in pictures",
+    "feeling": [
+      "inky",
+      "cheeky",
+      "hands-on"
+    ],
+    "metaphor": "a print shop's flash wall at closing time: sketches pinned up, the heat press warm, and the artist asking 'like this?' before a drop of ink is spent",
+    "voice": "a shop artist across the counter — short, funny, asks one question then sketches"
+  },
+  "lead": {
+    "skill": "interactive-web-studio",
+    "why": "the signature is a physical mechanic — peeling the printed film off its carrier onto the shirt — which is its speciality"
+  },
+  "specialists": [
+    "animate",
+    "promo-poster"
+  ],
+  "layout": "conversation-first",
+  "directions": [
+    {
+      "name": "As asked",
+      "layout": "conversation-first",
+      "lead": "interactive-web-studio"
+    },
+    {
+      "name": "Polished",
+      "layout": "split-diptych",
+      "lead": "taste-skill"
+    },
+    {
+      "name": "Bold",
+      "layout": "tabletop-objects",
+      "lead": "awwwards"
+    }
+  ],
+  "references": [
+    {
+      "url": "https://www.awwwards.com/websites/fashion/",
+      "took": "interactive lookbooks and try-on: the product is worn, never shown as a flat square"
+    },
+    {
+      "url": "https://magicui.design/docs/components/dock",
+      "took": "the magnifying Dock as the four-mode switcher (Design / Portrait / Meme / Style)"
+    },
+    {
+      "url": "https://ui.aceternity.com/components/lens",
+      "took": "a loupe over the artwork to inspect hairlines at true print size"
+    }
+  ],
+  "assets": [
+    {
+      "skill": "promo-poster",
+      "makes": "cover art for the starter styles on the Explore flash wall, drawn free on the owner's GPU"
+    }
+  ],
+  "signature": "every finished design arrives on a DTF film sheet over a checkerboard; drag its corner and the film peels off its carrier and presses onto the shirt colour you picked — the transparency is something you feel, not a claim",
+  "components": [
+    {
+      "name": "Ink-pot mode switcher (Dock)",
+      "registry": "magicui",
+      "job": "navigation",
+      "reason": "four modes sit like ink pots on the press bench, the one under your hand swells"
+    },
+    {
+      "name": "Artwork loupe (Lens)",
+      "registry": "aceternity",
+      "job": "media"
+    },
+    {
+      "name": "Style command palette",
+      "registry": "cmdk",
+      "job": "command"
+    },
+    {
+      "name": "Shirt colour picker select",
+      "registry": "originui",
+      "job": "picker"
+    },
+    {
+      "name": "Style sheet drawer",
+      "registry": "vaul",
+      "job": "drawer"
+    },
+    {
+      "name": "Print-size DPI counter",
+      "registry": "number-flow",
+      "job": "text"
+    }
+  ],
+  "axes": {
+    "ground": "the existing Showroom stage — warm press-room paper, with a transparent-film checkerboard where the artwork lives",
+    "palette": "plastisol cyan and squeegee violet on carbon ink, with a warning-tape yellow only for print problems",
+    "type": "the DTF italic serif wordmark for headings, a chunky grotesk for buttons, a print-spec mono for every size and DPI",
+    "layout": "the chat builds the idea around you; the film sheet beside it fills as the agent agrees with you",
+    "hero": "the confirm card — the agent's one-paragraph read of your shirt idea with Draw it and Change it",
+    "signature": "peel the film off its carrier and it presses onto the shirt",
+    "imagery": "the person's own generated artwork and their own reference photos; drawn starter-style covers only on Explore",
+    "motion": "tactile: a peel with weight and spring-back, a press that thunks, ink that bleeds in — nothing fades politely"
+  },
+  "dir": "docs/superpowers/specs/dtf-studio-create/design"
+}

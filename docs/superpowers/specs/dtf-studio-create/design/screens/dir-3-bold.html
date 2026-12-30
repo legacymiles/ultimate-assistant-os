@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="mockup-label" content="Bold - the heat-press workbench">
+<meta name="mockup-reading" content="Create page as a tabletop seen from above: ink pots pick the mode, the order ticket is the chat, film sheets are designs you drag onto the folded shirt to press them.">
+<title>DTF Studio - Create (Bold: workbench)</title>
+<style>
+@font-face{font-family:Geist;src:url("../../../../../../public/fonts/geist-variable.woff2") format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Geist Mono";src:url("../../../../../../public/fonts/geist-mono-variable.woff2") format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Instrument Serif";src:url("../../../../../../public/fonts/instrument-serif-400.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+:root{
+  --dock:#101114;--dock2:#1b1d22;--cyan:#5ee1ff;--violet:#a796ff;--warn:#f5c56b;
+  --ink:#16140f;--muted:#6d6a62;--paper:#fffdf7;--line:rgba(22,20,15,.14);
+  --fabric:#c8262b;
+  --c1:#fff1d6;--c2:#ffb21a;--c3:#ff5a1f;--c4:#17100c;
+  --mono:"Geist Mono",ui-monospace,monospace;--sans:Geist,system-ui,sans-serif;--serif:"Instrument Serif",Georgia,serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;overflow-x:clip}
+body{font-family:var(--sans);color:var(--ink);background:#dedbd4;-webkit-font-smoothing:antialiased}
+button,input{font:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
+
+/* ---------- top dock ---------- */
+.top{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:20px;padding:10px 28px;background:var(--dock);color:#f4f3ef;border-bottom:1px solid #000}
+.mark{display:flex;align-items:baseline;gap:8px;text-decoration:none;color:inherit;min-height:44px;align-items:center}
+.mark .dtf{font-family:var(--serif);font-style:italic;font-size:34px;line-height:1}
+.mark .st{font-size:12px;letter-spacing:.42em;font-weight:600;opacity:.85}
+.tabs{display:flex;gap:4px;margin:0 auto;padding:4px;background:var(--dock2);border-radius:999px}
+.tabs a{display:flex;align-items:center;min-height:44px;padding:0 20px;border-radius:999px;color:#b9b8b2;text-decoration:none;font-weight:600;font-size:15px}
+.tabs a[aria-current]{background:#f4f3ef;color:var(--dock);box-shadow:0 0 0 2px var(--cyan)}
+.bag{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid #33363d;background:transparent;color:#f4f3ef;font-weight:600}
+.bag b{font-family:var(--mono);background:var(--cyan);color:var(--dock);border-radius:999px;padding:1px 8px;font-size:13px}
+
+/* ---------- the bench ---------- */
+.bench{position:relative;min-height:calc(100vh - 65px);padding:34px 40px 120px;
+  background:
+   repeating-linear-gradient(176deg,rgba(120,98,70,.05) 0 2px,transparent 2px 9px,rgba(120,98,70,.035) 9px 10px,transparent 10px 23px),
+   repeating-radial-gradient(circle at 18% 120%,rgba(110,90,60,.04) 0 3px,transparent 3px 40px),
+   radial-gradient(90% 70% at 55% 38%,#f8f7f4 0%,#ecebe6 62%,#dedbd4 100%);
+  display:grid;grid-template-columns:minmax(360px,430px) minmax(0,1fr) minmax(300px,360px);grid-template-rows:auto 1fr;column-gap:36px;row-gap:10px;overflow:hidden}
+.bench.thunk{animation:thunk .32s cubic-bezier(.3,1.6,.5,1)}
+@keyframes thunk{0%{transform:translateY(0)}30%{transform:translateY(5px) scale(.997)}100%{transform:none}}
+
+.head{grid-column:1/-1;display:flex;align-items:flex-end;gap:28px;flex-wrap:wrap}
+.head h1{margin:0;line-height:.82;font-weight:900;letter-spacing:-.045em;font-size:clamp(64px,10.5vw,176px)}
+.head h1 i{font-family:var(--serif);font-weight:400;letter-spacing:-.02em;font-style:italic;display:inline-block}
+.head h1 span{display:inline-block;animation:drop .9s cubic-bezier(.2,1.4,.4,1) both}
+.head h1 span:nth-child(2){animation-delay:.08s}.head h1 span:nth-child(3){animation-delay:.16s}
+@keyframes drop{from{transform:translateY(-40px) rotate(-6deg);opacity:0}}
+.head p{margin:0 0 14px;max-width:30ch;font-size:19px;line-height:1.35;color:#3b3933}
+.head p b{font-family:var(--mono);font-size:13px;letter-spacing:.12em;display:block;color:var(--muted);margin-bottom:6px}
+
+/* ---------- ink pots (mode dock) ---------- */
+.left{grid-column:1;display:flex;flex-direction:column;gap:26px;min-width:0}
+.tray{display:flex;gap:10px;justify-content:space-between;padding:14px 14px 12px;background:var(--dock);border-radius:28px;box-shadow:0 18px 40px -18px rgba(0,0,0,.55),inset 0 1px 0 #2b2e35;transform:rotate(-1.4deg)}
+.pot{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;min-height:44px;background:none;border:0;color:#cfcdc6;padding:4px 0;transition:transform .25s cubic-bezier(.3,1.5,.5,1)}
+.pot:hover{transform:scale(1.16) translateY(-4px)}
+.pot:hover+.pot,.pot:has(+.pot:hover){transform:scale(1.07)}
+.jar{position:relative;width:66px;height:66px;border-radius:50%;background:radial-gradient(circle at 38% 32%,#4b4f58,#23252b 60%,#0b0c0e);box-shadow:0 6px 0 #050506,0 10px 18px rgba(0,0,0,.5)}
+.jar::before{content:"";position:absolute;inset:7px;border-radius:50%;background:repeating-conic-gradient(#2e3138 0 6deg,#383b43 6deg 12deg);box-shadow:inset 0 0 0 2px #45484f}
+.jar::after{content:attr(data-g);position:absolute;inset:0;display:grid;place-items:center;font-family:var(--serif);font-style:italic;font-size:26px;color:#e8e6df}
+.pot[aria-pressed="true"] .jar::before{inset:6px;background:radial-gradient(circle at 40% 35%,#fff 0,#b8f3ff 14%,var(--cyan) 40%,#0f7fa0 100%);box-shadow:0 0 22px 4px rgba(94,225,255,.65),inset 0 0 12px rgba(0,0,0,.35);animation:glow 2.4s ease-in-out infinite}
+.pot[aria-pressed="true"] .jar::after{color:var(--dock)}
+.pot[aria-pressed="true"] .lid{opacity:1}
+.lid{position:absolute;right:-16px;top:-12px;width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 40% 30%,#5a5e68,#1a1b1f);transform:rotate(30deg);box-shadow:0 4px 8px rgba(0,0,0,.5);opacity:0}
+@keyframes glow{50%{box-shadow:0 0 34px 8px rgba(94,225,255,.8),inset 0 0 12px rgba(0,0,0,.35)}}
+.pot small{font-size:13px;font-weight:600;line-height:1.15;text-align:center}
+.pot[aria-pressed="true"] small{color:var(--cyan)}
+
+/* ---------- order ticket = chat ---------- */
+.ticket{position:relative;background:var(--paper);border-radius:6px 6px 18px 18px;box-shadow:0 1px 0 #fff inset,0 30px 50px -30px rgba(40,30,10,.55),0 2px 6px rgba(40,30,10,.12);transform:rotate(1.1deg);padding:0 0 18px}
+.ticket::before{content:"";position:absolute;left:50%;top:-14px;width:110px;height:30px;transform:translateX(-50%) rotate(-3deg);background:rgba(255,255,255,.55);border:1px solid rgba(0,0,0,.06);backdrop-filter:blur(2px)}
+.t-head{display:flex;justify-content:space-between;align-items:center;padding:16px 20px 12px;border-bottom:2px dashed var(--line);font-family:var(--mono);font-size:12px;letter-spacing:.1em;color:var(--muted)}
+.t-head b{color:var(--violet);background:#17141f;padding:4px 9px;border-radius:6px;letter-spacing:.14em}
+.log{display:flex;flex-direction:column;gap:14px;padding:16px 20px 6px}
+.msg{font-size:17px;line-height:1.4;max-width:92%}
+.msg.you{align-self:flex-end;background:#efede6;padding:10px 14px;border-radius:16px 16px 4px 16px}
+.msg.ai{border-left:4px solid var(--violet);padding:2px 0 2px 12px}
+.who{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--muted);margin-bottom:3px}
+.msg.ai .who{color:#6b58e8}
+.strips{display:flex;flex-direction:column;gap:0;margin:2px 0 0}
+.strip{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;padding:8px 14px;border:0;border-top:2px dashed var(--line);background:linear-gradient(90deg,#fbfaf4,#f6f4ec);text-align:left;font-weight:900;font-size:17px;letter-spacing:-.01em;color:var(--ink);transition:transform .2s,background .2s}
+.strip:last-child{border-bottom:2px dashed var(--line)}
+.strip:hover{transform:translateX(6px) rotate(-.6deg)}
+.strip em{font-style:normal;font-family:var(--mono);font-size:11px;font-weight:500;color:var(--muted);letter-spacing:.1em;white-space:nowrap}
+.strip[aria-pressed="true"]{background:#e9fbff;box-shadow:inset 4px 0 0 var(--cyan);transform:translateX(10px) rotate(-1deg)}
+.strip[aria-pressed="true"] em{color:#0a7ea0}
+
+.confirm{margin:6px 14px 0;padding:16px 16px 14px;border:2px solid var(--ink);border-radius:14px;background:#fff;position:relative}
+.confirm .stamp{position:absolute;right:12px;top:-14px;background:var(--violet);color:#120e22;font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.14em;padding:5px 10px;border-radius:6px;transform:rotate(3deg)}
+.confirm h3{margin:0 0 10px;font-size:26px;font-weight:900;letter-spacing:-.03em;line-height:1}
+.confirm dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:15px;line-height:1.35}
+.confirm dt{font-family:var(--mono);font-size:11px;letter-spacing:.12em;color:var(--muted);padding-top:3px}
+.confirm dd{margin:0}
+.row{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+.btn{min-height:48px;padding:0 20px;border-radius:999px;border:2px solid var(--ink);background:#fff;color:var(--ink);font-weight:700;font-size:15px;display:inline-flex;align-items:center;gap:8px;transition:transform .15s}
+.btn:active{transform:scale(.96)}
+.btn.go{background:var(--dock);color:#fff;border-color:var(--dock);box-shadow:0 0 0 0 var(--cyan)}
+.btn.go:hover{box-shadow:0 0 0 3px var(--cyan)}
+.btn.go::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--cyan)}
+.composer{display:flex;gap:8px;align-items:center;margin:14px 14px 0;padding:6px;border-radius:999px;background:#efede6}
+.composer input{flex:1;min-width:0;min-height:44px;border:0;background:transparent;padding:0 12px;font-size:16px;color:var(--ink)}
+.composer input::placeholder{color:#8b877d}
+.composer label{min-height:44px;display:inline-flex;align-items:center;padding:0 14px;border-radius:999px;background:#fff;font-weight:600;font-size:14px;cursor:pointer;white-space:nowrap}
+.composer .send{min-height:44px;padding:0 18px;border-radius:999px;border:0;background:var(--violet);color:#120e22;font-weight:800}
+
+/* ---------- film stack ---------- */
+.centre{grid-column:2;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:10px;min-width:0}
+.stack{position:relative;width:min(100%,640px);aspect-ratio:26/24}
+.film{position:absolute;inset:0;border-radius:10px;overflow:hidden;
+  background:conic-gradient(#e3e3e1 25%,#fafaf8 0 50%,#e3e3e1 0 75%,#fafaf8 0) 0 0/24px 24px;
+  box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 24px 40px -26px rgba(30,25,10,.6),0 0 0 1px rgba(0,0,0,.08)}
+.film::after{content:"";position:absolute;inset:0;background:linear-gradient(118deg,rgba(255,255,255,.55) 0,rgba(255,255,255,0) 28%,rgba(255,255,255,0) 62%,rgba(255,255,255,.35) 72%,rgba(255,255,255,0) 80%);pointer-events:none}
+.film svg{position:absolute;inset:6% 5%;width:90%;height:88%}
+.film .tag{position:absolute;left:12px;bottom:10px;z-index:2;font-family:var(--mono);font-size:12px;background:rgba(16,17,20,.86);color:#f4f3ef;padding:5px 9px;border-radius:6px;letter-spacing:.06em}
+.film.u1{transform:rotate(-9deg) translate(-7%,3%);--c1:#17100c;--c2:#fff1d6;--c3:#ffb21a;--c4:#fff1d6}
+.film.u2{transform:rotate(7deg) translate(6%,4%);--c2:#5ee1ff;--c3:#fff1d6;--c1:#fff1d6}
+.film.u3{transform:rotate(-3deg) translate(2%,7%);--c2:#fff1d6;--c3:#ffb21a;--c1:#ffb21a}
+.film.under{filter:saturate(.8);opacity:.92}
+.film.top{transform:rotate(1.5deg);cursor:grab;touch-action:none;transition:transform .45s cubic-bezier(.2,1.3,.4,1),box-shadow .3s;z-index:5}
+.film.top.dragging{cursor:grabbing;transition:none;box-shadow:0 60px 70px -30px rgba(30,25,10,.6),0 0 0 3px var(--cyan)}
+.film.top.drawing::before{content:"";position:absolute;inset:0;z-index:3;background:linear-gradient(180deg,transparent 0,rgba(167,150,255,.35) 48%,rgba(167,150,255,.6) 50%,transparent 52%) 0 -100%/100% 200% no-repeat;animation:scan 1.4s linear infinite}
+@keyframes scan{to{background-position:0 100%}}
+.hint{position:relative;z-index:6;margin:64px 0 0;display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:center;font-size:15px;color:#4a473f}
+.hint kbd{font-family:var(--mono);font-size:12px;background:var(--dock);color:var(--cyan);padding:4px 8px;border-radius:6px}
+.squeegee{margin-top:26px;display:flex;align-items:center;gap:0;min-height:56px;border:0;background:none;padding:0;transform:rotate(-4deg);transition:transform .3s}
+.squeegee:hover{transform:rotate(-1deg) translateX(8px)}
+.squeegee .grip{width:180px;height:30px;border-radius:15px 4px 4px 15px;background:linear-gradient(180deg,#3a3d44,#15161a);box-shadow:0 8px 14px -6px rgba(0,0,0,.5)}
+.squeegee .blade{width:22px;height:110px;margin-left:-4px;border-radius:5px;background:linear-gradient(90deg,#2a2b30,#f2b02a 30%,#f8cd63 60%,#c9881c);box-shadow:0 10px 16px -8px rgba(0,0,0,.5)}
+.squeegee span{margin-left:16px;font-weight:800;font-size:16px;text-align:left;line-height:1.2}
+.squeegee span small{display:block;font-family:var(--mono);font-weight:500;font-size:12px;color:var(--muted)}
+
+/* ---------- shirt + ticket ---------- */
+.right{grid-column:3;display:flex;flex-direction:column;gap:22px;min-width:0}
+.shirt{position:relative;transform:rotate(-3.5deg);filter:drop-shadow(0 26px 22px rgba(60,20,10,.35));transition:transform .3s}
+.shirt.hot{transform:rotate(-3.5deg) scale(1.03)}
+.shirt svg{width:100%;height:auto;display:block}
+.shirt .print{opacity:0;transform-origin:150px 140px;transform:scale(.86);transition:opacity .35s,transform .45s cubic-bezier(.2,1.5,.4,1)}
+.shirt.pressed .print{opacity:1;transform:none}
+.shirt .heat{position:absolute;inset:0;border-radius:30px;background:radial-gradient(closest-side,rgba(255,240,200,.9),rgba(255,180,80,0));opacity:0;pointer-events:none}
+.shirt.flash .heat{animation:heat .6s ease-out}
+@keyframes heat{0%{opacity:.9}100%{opacity:0}}
+.drop-label{position:absolute;left:50%;bottom:16%;transform:translateX(-50%) rotate(3.5deg);font-family:var(--mono);font-size:12px;letter-spacing:.12em;color:rgba(255,255,255,.85);border:1.5px dashed rgba(255,255,255,.6);padding:6px 10px;border-radius:8px;white-space:nowrap}
+.shirt.pressed .drop-label{opacity:0}
+.sel{position:relative}
+.sel-btn{width:100%;min-height:54px;display:flex;align-items:center;gap:12px;padding:0 16px;border-radius:16px;border:2px solid var(--ink);background:#fff;font-weight:700;font-size:16px;text-align:left}
+.sel-btn .sw{width:28px;height:28px;border-radius:50%;background:var(--fabric);box-shadow:inset 0 0 0 2px rgba(0,0,0,.15)}
+.sel-btn .chev{margin-left:auto;font-family:var(--mono);font-size:12px;color:var(--muted)}
+.sel ul{position:absolute;z-index:20;left:0;right:0;top:calc(100% + 8px);margin:0;padding:8px;list-style:none;background:var(--dock);border-radius:18px;display:none;box-shadow:0 30px 50px -20px rgba(0,0,0,.6)}
+.sel.open ul{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.sel li{min-height:46px;display:flex;align-items:center;gap:10px;padding:0 10px;border-radius:12px;color:#e8e6df;font-weight:600;font-size:14px;cursor:pointer}
+.sel li:hover,.sel li[aria-selected="true"]{background:#23252b;box-shadow:inset 0 0 0 2px var(--cyan)}
+.sel li i{width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 2px rgba(255,255,255,.2)}
+.receipt{background:var(--paper);padding:18px 18px 16px;border-radius:4px;transform:rotate(1.6deg);box-shadow:0 24px 40px -26px rgba(40,30,10,.6);
+  -webkit-mask:radial-gradient(circle 6px at 50% 100%,transparent 98%,#000) 0 0/16px 100% repeat-x;mask:radial-gradient(circle 6px at 50% 100%,transparent 98%,#000) 0 0/16px 100% repeat-x;padding-bottom:28px}
+.receipt h4{margin:0 0 10px;font-family:var(--mono);font-size:12px;letter-spacing:.16em;color:var(--muted);display:flex;justify-content:space-between}
+.receipt h4 b{color:#0a7ea0}
+.spec{font-family:var(--mono);font-size:16px;line-height:1.55;margin:0 0 4px}
+.spec .ok{color:#0a7ea0;font-weight:700}
+.warnline{display:none;font-family:var(--mono);font-size:13px;background:var(--warn);color:#2a1d00;padding:6px 9px;border-radius:6px;margin-top:8px}
+.receipt.warn .warnline{display:block}
+.actions{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.actions .btn{justify-content:center;width:100%}
+
+/* ---------- tape measure ---------- */
+.tape{position:absolute;left:0;right:0;bottom:22px;height:44px;background:linear-gradient(180deg,#f3c84b,#e2ae2a);box-shadow:0 8px 16px -8px rgba(0,0,0,.4);transform:rotate(-.8deg);overflow:hidden;pointer-events:none}
+.tape-in{display:flex;width:max-content;animation:run 40s linear infinite;font-family:var(--mono);font-size:12px;color:#2a1d00}
+.tape-in span{width:120px;height:44px;padding:4px 0 0 4px;background:repeating-linear-gradient(90deg,#2a1d00 0 1px,transparent 1px 12px) 0 100%/100% 12px no-repeat,linear-gradient(90deg,#2a1d00 0 2px,transparent 2px) 0 100%/60px 22px repeat-x}
+@keyframes run{to{transform:translateX(-50%)}}
+
+.toast{position:fixed;left:50%;bottom:26px;z-index:60;transform:translate(-50%,120px);background:var(--dock);color:#f4f3ef;padding:14px 20px;border-radius:999px;font-weight:600;box-shadow:0 20px 40px -10px rgba(0,0,0,.5),0 0 0 2px var(--cyan);transition:transform .35s cubic-bezier(.2,1.4,.4,1),opacity .2s;max-width:calc(100vw - 32px);opacity:0;visibility:hidden}
+.toast.show{transform:translate(-50%,0);opacity:1;visibility:visible}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* ---------- phone: the same objects, stacked ---------- */
+@media (max-width:1100px){
+  .bench{grid-template-columns:1fr;padding:22px 16px 110px;row-gap:28px}
+  .left,.centre,.right{grid-column:1}
+  .centre{order:2}.right{order:3}
+  .head p{font-size:17px}
+}
+@media (max-width:640px){
+  .top{padding:8px 12px;gap:10px;flex-wrap:wrap}
+  .tabs{order:3;width:100%;overflow-x:auto;scrollbar-width:none}
+  .tabs a{padding:0 14px;font-size:14px;white-space:nowrap}
+  .bag{margin-left:auto}
+  .tray{gap:2px;padding:12px 8px}
+  .jar{width:54px;height:54px}
+  .pot small{font-size:12px}
+  .film.u1{transform:rotate(-6deg) translate(-3%,2%)}.film.u2{transform:rotate(5deg) translate(3%,3%)}
+  .strip{font-size:15px}
+  .composer{flex-wrap:wrap;border-radius:22px}
+  .composer input{flex-basis:100%}
+  .composer label,.composer .send{flex:1;justify-content:center}
+  .squeegee .grip{width:110px}
+  .shirt{max-width:300px;margin:0 auto}
+  .hint{margin-top:44px}
+}
+@media (pointer:coarse){.film.top{touch-action:pan-y}}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <path id="arcGrill" d="M50 470 Q260 398 470 470"/>
+    <symbol id="art" viewBox="0 0 520 480">
+      <!-- crossed spatulas, behind the badge -->
+      <g id="spat" transform="translate(260 196) rotate(38)">
+        <rect x="-10" y="40" width="20" height="170" rx="10" fill="var(--c4)"/>
+        <rect x="-13" y="34" width="26" height="22" rx="5" fill="var(--c2)" stroke="var(--c4)" stroke-width="5"/>
+        <rect x="-6" y="-92" width="12" height="130" fill="var(--c2)" stroke="var(--c4)" stroke-width="5"/>
+        <rect x="-40" y="-200" width="80" height="114" rx="16" fill="var(--c1)" stroke="var(--c4)" stroke-width="7"/>
+        <rect x="-22" y="-184" width="9" height="74" rx="4" fill="var(--c4)"/>
+        <rect x="-4.5" y="-184" width="9" height="74" rx="4" fill="var(--c4)"/>
+        <rect x="13" y="-184" width="9" height="74" rx="4" fill="var(--c4)"/>
+      </g>
+      <use href="#spat" transform="translate(520 0) scale(-1 1)"/>
+      <!-- flames -->
+      <g transform="translate(0 -20)" stroke="var(--c4)" stroke-width="7" stroke-linejoin="round">
+        <path fill="var(--c3)" d="M166 250 C146 190 178 160 174 110 C200 140 210 118 214 74 C236 114 244 94 260 36 C276 94 284 114 306 74 C310 118 320 140 346 110 C342 160 374 190 354 250 Z"/>
+        <path fill="var(--c2)" stroke-width="5" transform="translate(260 250) scale(.66) translate(-260 -250)" d="M166 250 C146 190 178 160 174 110 C200 140 210 118 214 74 C236 114 244 94 260 36 C276 94 284 114 306 74 C310 118 320 140 346 110 C342 160 374 190 354 250 Z"/>
+      </g>
+      <!-- badge -->
+      <circle cx="260" cy="196" r="98" fill="var(--c4)"/>
+      <circle cx="260" cy="196" r="86" fill="none" stroke="var(--c1)" stroke-width="5"/>
+      <circle cx="260" cy="196" r="76" fill="none" stroke="var(--c2)" stroke-width="2.5" stroke-dasharray="4 7"/>
+      <text x="260" y="160" text-anchor="middle" font-family="Geist" font-weight="800" font-size="14" letter-spacing="3" fill="var(--c2)">LICENSED</text>
+      <text x="260" y="228" text-anchor="middle" font-family="Instrument Serif" font-style="italic" font-size="82" fill="var(--c1)">Dad</text>
+      <text x="260" y="250" text-anchor="middle" font-family="Geist Mono" font-weight="700" font-size="12" letter-spacing="3" fill="var(--c2)">CLASS A</text>
+      <!-- ribbon -->
+      <g stroke="var(--c4)" stroke-width="6" stroke-linejoin="round">
+        <path fill="var(--c3)" d="M86 300 L130 300 L130 352 L86 352 L102 326 Z"/>
+        <path fill="var(--c3)" d="M434 300 L390 300 L390 352 L434 352 L418 326 Z"/>
+        <path fill="var(--c1)" d="M116 290 Q260 272 404 290 L404 344 Q260 326 116 344 Z"/>
+      </g>
+      <text x="260" y="330" text-anchor="middle" font-family="Geist" font-weight="900" font-size="34" letter-spacing="4" fill="var(--c4)">LICENSE TO</text>
+      <!-- GRILL: chunky retro 3D, arched -->
+      <g font-family="Geist" font-weight="900" font-size="106" letter-spacing="3" text-anchor="middle">
+        <text transform="translate(9 12)" fill="var(--c4)"><textPath href="#arcGrill" startOffset="50%">GRILL</textPath></text>
+        <text transform="translate(7 9)" fill="var(--c4)"><textPath href="#arcGrill" startOffset="50%">GRILL</textPath></text>
+        <text transform="translate(5 6)" fill="var(--c3)" stroke="var(--c4)" stroke-width="3"><textPath href="#arcGrill" startOffset="50%">GRILL</textPath></text>
+        <text transform="translate(2.5 3)" fill="var(--c3)"><textPath href="#arcGrill" startOffset="50%">GRILL</textPath></text>
+        <text fill="var(--c2)" stroke="var(--c4)" stroke-width="6" paint-order="stroke"><textPath href="#arcGrill" startOffset="50%">GRILL</textPath></text>
+        <text transform="translate(-2 -3)" fill="none" stroke="var(--c1)" stroke-width="1.6" opacity=".8"><textPath href="#arcGrill" startOffset="50%">GRILL</textPath></text>
+      </g>
+    </symbol>
+  </defs>
+</svg>
+
+<header class="top">
+  <a class="mark" href="#" aria-label="DTF Studio home"><span class="dtf">DTF</span><span class="st">STUDIO</span></a>
+  <nav class="tabs" aria-label="DTF Studio">
+    <a href="#" aria-current="page">Create</a><a href="#">Explore</a><a href="#">My designs</a><a href="#">Studio</a>
+  </nav>
+  <button class="bag" id="bag" type="button">Bag <b id="bagN">2</b></button>
+</header>
+
+<main class="bench" id="bench">
+  <div class="head">
+    <h1><span><i>Meme</i></span> <span>&amp;</span> <span>Quote</span></h1>
+    <p><b>INK POT 3 OF 4 · LID OFF</b>Tell the artist the joke. Agree the gag on the ticket. Drag the film onto the shirt to press it.</p>
+  </div>
+
+  <section class="left" aria-label="Mode and chat">
+    <div class="tray" role="group" aria-label="Choose a mode" data-component="magicui-dock">
+      <button class="pot" type="button" aria-pressed="false" data-mode="AI Design"><span class="jar" data-g="A"><span class="lid"></span></span><small>AI Design</small></button>
+      <button class="pot" type="button" aria-pressed="false" data-mode="Portrait"><span class="jar" data-g="P"><span class="lid"></span></span><small>Portrait</small></button>
+      <button class="pot" type="button" aria-pressed="true" data-mode="Meme &amp; Quote"><span class="jar" data-g="M"><span class="lid"></span></span><small>Meme &amp; Quote</small></button>
+      <button class="pot" type="button" aria-pressed="false" data-mode="Style"><span class="jar" data-g="S"><span class="lid"></span></span><small>Style</small></button>
+    </div>
+
+    <div class="ticket" data-component="jarvis-chat">
+      <div class="t-head"><span>ORDER #0412 · MEME &amp; QUOTE</span><b>JARVIS ARTIST</b></div>
+      <div class="log" id="log" aria-live="polite">
+        <div class="msg you"><span class="who">YOU</span>something for my dad who never stops grilling</div>
+        <div class="msg ai"><span class="who">ARTIST · 3 JOKES, TEAR ONE OFF</span>Dad jokes need a big, readable line and one visual gag. Pick the joke:</div>
+        <div class="strips" role="group" aria-label="Joke options">
+          <button class="strip" type="button" aria-pressed="false">I'M NOT RETIRED, I'M ON THE GRILL <em>LONG · 2 LINES</em></button>
+          <button class="strip" type="button" aria-pressed="false">MEDIUM RARE HUMAN BEING <em>DRY</em></button>
+          <button class="strip" type="button" aria-pressed="true">LICENSE TO GRILL <em>PICKED ✓</em></button>
+        </div>
+        <div class="msg you"><span class="who">YOU</span>LICENSE TO GRILL. love it</div>
+      </div>
+
+      <div class="confirm" data-standout="confirm-card">
+        <span class="stamp">CONFIRM BEFORE I DRAW</span>
+        <h3 id="cJoke">“LICENSE TO GRILL”</h3>
+        <dl>
+          <dt>GAG</dt><dd>A spatula crossed like a sword over a flaming badge</dd>
+          <dt>TYPE</dt><dd>Chunky 3D retro lettering, drop shadow, arched</dd>
+          <dt>INKS</dt><dd id="cInks">4 inks for a red tee: cream, amber, flame, black</dd>
+          <dt>BACK</dt><dd>Transparent, no box, no frame</dd>
+          <dt>SIZE</dt><dd style="font-family:var(--mono)">26 × 24 cm · front</dd>
+        </dl>
+        <div class="row">
+          <button class="btn go" type="button" id="draw">Draw it</button>
+          <button class="btn" type="button" id="change">Change something</button>
+        </div>
+      </div>
+
+      <form class="composer" id="composer">
+        <label class="sr" for="say">Message the artist</label>
+        <input id="say" placeholder="Tell the artist the joke…" autocomplete="off">
+        <label for="pics">Add pictures<input id="pics" type="file" accept="image/*" multiple hidden></label>
+        <button class="send" type="submit">Send</button>
+      </form>
+    </div>
+  </section>
+
+  <section class="centre" aria-label="Film sheets">
+    <div class="stack" id="stack">
+      <div class="film under u1" aria-hidden="true"><svg><use href="#art"/></svg><span class="tag">VAR 4 · INVERTED</span></div>
+      <div class="film under u2" aria-hidden="true"><svg><use href="#art"/></svg><span class="tag">VAR 3 · ICE</span></div>
+      <div class="film under u3" aria-hidden="true"><svg><use href="#art"/></svg><span class="tag">VAR 2 · 3 INKS</span></div>
+      <div class="film top" id="top" data-standout="press" role="img" aria-label="Design: LICENSE TO GRILL, retro 3D lettering under a flaming badge with crossed spatulas, on transparent film">
+        <svg><use href="#art"/></svg><span class="tag" id="topTag">SHEET 1/4 · 26 × 24 cm · ALPHA</span>
+      </div>
+    </div>
+    <div class="hint"><kbd>DRAG</kbd> the top sheet onto the shirt to press it <button class="btn" type="button" id="pressBtn">Press onto shirt</button></div>
+    <button class="squeegee" type="button" id="squeegee" aria-label="Squeegee: put the next variation on top"><i class="grip"></i><i class="blade"></i><span>Pull the squeegee<small>next variation on top</small></span></button>
+  </section>
+
+  <aside class="right" aria-label="Shirt and print">
+    <div class="shirt" id="shirt">
+      <svg viewBox="0 0 300 320" aria-label="Folded tee">
+        <defs><linearGradient id="shade" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></linearGradient></defs>
+        <path d="M30 46 L108 18 Q150 52 192 18 L270 46 L274 300 Q150 316 26 300 Z" fill="var(--fabric)"/>
+        <path d="M30 46 L8 70 L22 132 L30 128 Z M270 46 L292 70 L278 132 L270 128 Z" fill="var(--fabric)" style="filter:brightness(.78)"/>
+        <path d="M108 18 Q150 60 192 18" fill="none" stroke="#000" stroke-opacity=".28" stroke-width="10"/>
+        <path d="M108 18 Q150 52 192 18" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="3"/>
+        <path d="M30 228 Q150 236 274 228" fill="none" stroke="#000" stroke-opacity=".18" stroke-width="3"/>
+        <path d="M30 46 L108 18 Q150 52 192 18 L270 46 L274 300 Q150 316 26 300 Z" fill="url(#shade)"/>
+        <g class="print"><use href="#art" x="72" y="66" width="156" height="144"/></g>
+      </svg>
+      <span class="drop-label">DROP FILM HERE</span>
+      <i class="heat"></i>
+    </div>
+
+    <div class="sel" id="sel" data-component="originui-select">
+      <button class="sel-btn" type="button" id="selBtn" aria-haspopup="listbox" aria-expanded="false"><i class="sw"></i><span id="selName">Fire red tee</span><span class="chev">FABRIC ▾</span></button>
+      <ul role="listbox" aria-label="Shirt colour" id="selList">
+        <li role="option" aria-selected="true" data-c="#c8262b" data-n="Fire red"><i style="background:#c8262b"></i>Fire red</li>
+        <li role="option" data-c="#15161a" data-n="Black"><i style="background:#15161a"></i>Black</li>
+        <li role="option" data-c="#f4f2ec" data-n="White"><i style="background:#f4f2ec"></i>White</li>
+        <li role="option" data-c="#2f4b3a" data-n="Forest"><i style="background:#2f4b3a"></i>Forest</li>
+        <li role="option" data-c="#ffb21a" data-n="Gold"><i style="background:#ffb21a"></i>Gold</li>
+        <li role="option" data-c="#28406e" data-n="Navy"><i style="background:#28406e"></i>Navy</li>
+      </ul>
+    </div>
+
+    <div class="receipt" id="receipt">
+      <h4><span>PRINT TICKET</span><b>READY FOR DTF</b></h4>
+      <p class="spec">26.0 × 24.0 cm · 300 DPI · alpha <span class="ok">✓</span> · 4 inks · min line 0.5 mm</p>
+      <p class="warnline" id="warn">Low contrast: amber ink on gold fabric. Add a black outline?</p>
+      <div class="actions">
+        <button class="btn go" type="button" data-t="Saved to My designs">Save to My designs</button>
+        <button class="btn" type="button" data-t="Exporting transparent PNG, 3071 × 2835 px">Export PNG</button>
+        <button class="btn" type="button" data-t="Added to your Bag on a Fire red tee" id="toShirt">Put it on a shirt</button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="tape" aria-hidden="true"><div class="tape-in" id="tape"></div></div>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let tt;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('show'),2400)}
+
+/* tape measure numbers */
+$('#tape').innerHTML=Array.from({length:40},(_,i)=>`<span>${(i%20)*10} cm</span>`).join('');
+
+/* ink pots = modes */
+$$('.pot').forEach(p=>p.onclick=()=>{$$('.pot').forEach(q=>q.setAttribute('aria-pressed',q===p));toast(p.dataset.mode+' ink open')});
+
+/* tear-off joke strips */
+$$('.strip').forEach(s=>s.onclick=()=>{
+  $$('.strip').forEach(q=>{q.setAttribute('aria-pressed',q===s);q.querySelector('em').textContent=q===s?'PICKED ✓':q.dataset.e||q.querySelector('em').textContent});
+  const j=s.childNodes[0].textContent.trim();$('#cJoke').textContent='“'+j+'”';toast('Ticket updated: '+j);
+});
+$$('.strip').forEach(s=>{if(s.getAttribute('aria-pressed')!=='true')s.dataset.e=s.querySelector('em').textContent;else s.dataset.e='PUNCHY'});
+
+/* chat composer */
+function say(cls,who,text){const d=document.createElement('div');d.className='msg '+cls;d.innerHTML='<span class="who"></span>';d.firstChild.textContent=who;d.append(text);$('#log').append(d);d.scrollIntoView({block:'nearest',behavior:reduce?'auto':'smooth'})}
+$('#composer').onsubmit=e=>{e.preventDefault();const v=$('#say').value.trim();if(!v){$('#say').focus();toast('Type the joke first');return}
+  say('you','YOU',v);$('#say').value='';setTimeout(()=>say('ai','ARTIST','Got it. I updated the ticket. Press Draw it when it reads right.'),600)};
+$('#pics').onchange=e=>{const n=e.target.files.length;if(n)say('you','YOU',`Attached ${n} reference picture${n>1?"s":""}`)};
+$('#change').onclick=()=>{$('#say').value='Change the gag: ';$('#say').focus()};
+$('#draw').onclick=()=>{const t=$('#top');t.classList.add('drawing');$('#draw').textContent='Drawing…';$('#draw').disabled=true;
+  setTimeout(()=>{t.classList.remove('drawing');$('#draw').textContent='Draw it';$('#draw').disabled=false;say('ai','ARTIST','Done. 4 sheets on the bench. Drag the one you like onto the shirt.')},reduce?300:2200)};
+
+/* fabric select */
+const sel=$('#sel'),selBtn=$('#selBtn');
+selBtn.onclick=()=>{const o=sel.classList.toggle('open');selBtn.setAttribute('aria-expanded',o)};
+$$('#selList li').forEach(li=>{li.tabIndex=0;const pick=()=>{
+  $$('#selList li').forEach(x=>x.setAttribute('aria-selected',x===li));
+  document.documentElement.style.setProperty('--fabric',li.dataset.c);$('#selName').textContent=li.dataset.n+' tee';
+  $('#cInks').textContent='4 inks for a '+li.dataset.n.toLowerCase()+' tee: cream, amber, flame, black';
+  $('#toShirt').dataset.t='Added to your Bag on a '+li.dataset.n+' tee';
+  $('#receipt').classList.toggle('warn',li.dataset.n==='Gold');
+  sel.classList.remove('open');selBtn.setAttribute('aria-expanded',false);selBtn.focus()};
+  li.onclick=pick;li.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick()}}});
+document.addEventListener('click',e=>{if(!sel.contains(e.target)){sel.classList.remove('open');selBtn.setAttribute('aria-expanded',false)}});
+
+/* receipt buttons */
+$$('.actions .btn').forEach(b=>b.onclick=()=>{toast(b.dataset.t);if(b.id==='toShirt')$('#bagN').textContent=+$('#bagN').textContent+1});
+$('#bag').onclick=()=>toast('Bag: '+$('#bagN').textContent+' shirts ready to print');
+
+/* squeegee: next variation on top */
+const pal=[['#fff1d6','#ffb21a','#ff5a1f','#17100c','ORIGINAL'],['#ffb21a','#fff1d6','#ffb21a','#17100c','3 INKS'],['#fff1d6','#5ee1ff','#fff1d6','#17100c','ICE'],['#17100c','#fff1d6','#ffb21a','#fff1d6','INVERTED']];
+let vi=0;$('#squeegee').onclick=()=>{vi=(vi+1)%pal.length;const t=$('#top'),p=pal[vi];
+  ['--c1','--c2','--c3','--c4'].forEach((k,i)=>t.style.setProperty(k,p[i]));
+  $('#topTag').textContent=`SHEET ${vi+1}/4 · ${p[4]} · ALPHA`;toast('Variation '+(vi+1)+' of 4 on top')};
+
+/* drag the sheet film onto the shirt = press */
+const sheet=$("#top"),shirt=$('#shirt'),bench=$('#bench');let sx,sy,drag=false;
+sheet.addEventListener('pointerdown',e=>{drag=true;sx=e.clientX;sy=e.clientY;sheet.setPointerCapture(e.pointerId);sheet.classList.add('dragging')});
+sheet.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-sx,dy=e.clientY-sy;sheet.style.transform=`translate(${dx}px,${dy}px) rotate(${1.5+dx/40}deg) scale(1.03)`;
+  shirt.classList.toggle('hot',over())});
+function over(){const a=sheet.getBoundingClientRect(),b=shirt.getBoundingClientRect(),cx=a.left+a.width/2,cy=a.top+a.height/2;return cx>b.left&&cx<b.right&&cy>b.top&&cy<b.bottom}
+function end(){if(!drag)return;drag=false;sheet.classList.remove('dragging');shirt.classList.remove('hot');if(over())press(true);else sheet.style.transform=''}
+sheet.addEventListener('pointerup',end);sheet.addEventListener('pointercancel',()=>{drag=false;sheet.classList.remove('dragging');sheet.style.transform=''});
+function press(fromDrag){
+  const a=sheet.getBoundingClientRect(),b=shirt.getBoundingClientRect();
+  const dx=(b.left+b.width/2)-(a.left+a.width/2),dy=(b.top+b.height*.4)-(a.top+a.height/2);
+  const cur=fromDrag?sheet.style.transform.match(/translate\(([-\d.]+)px,([-\d.]+)px\)/):null;
+  const bx=(cur?+cur[1]:0)+dx,by=(cur?+cur[2]:0)+dy;
+  sheet.style.transform=`translate(${bx}px,${by}px) rotate(-3deg) scale(.42)`;
+  setTimeout(()=>{bench.classList.remove('thunk');void bench.offsetWidth;bench.classList.add('thunk');
+    shirt.classList.remove('flash');void shirt.offsetWidth;shirt.classList.add('flash','pressed');
+    const p=pal[vi],g=shirt.querySelector('.print');['--c1','--c2','--c3','--c4'].forEach((k,i)=>g.style.setProperty(k,p[i]));
+    toast('Pressed: 160 °C · 12 s · LICENSE TO GRILL on the '+$('#selName').textContent);
+    setTimeout(()=>{sheet.style.transform=''},reduce?0:420)},reduce?0:420)}
+$('#pressBtn').onclick=()=>{sheet.style.transform='';press(false)};
+</script>
+</body>
+</html>

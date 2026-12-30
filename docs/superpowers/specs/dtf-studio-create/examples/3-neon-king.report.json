@@ -1,0 +1,16 @@
+{
+  "background": "key",
+  "width": 804,
+  "height": 719,
+  "inks": 49,
+  "transparentShare": 0.3943339630083242,
+  "opaqueShare": 0.5415602792712377,
+  "cornersClear": true,
+  "box": {
+    "x": 15,
+    "y": 4,
+    "w": 774,
+    "h": 700
+  },
+  "realAlpha": true
+}

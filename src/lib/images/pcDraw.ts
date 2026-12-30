@@ -149,6 +149,8 @@ let gflowCache: { at: number; state: GflowState } | null = null;
 export interface GflowState {
   up: boolean;
   uploads: boolean;
+  /** Google has signed the Flow profile out: gflow is up, but only its Flux lane can draw. */
+  signedOut?: boolean;
 }
 
 export async function probeGflowState(force = false): Promise<GflowState> {
@@ -158,10 +160,10 @@ export async function probeGflowState(force = false): Promise<GflowState> {
   let state: GflowState = { up: false, uploads: false };
   try {
     const res = await fetch(`${GFLOW}/health`, { signal: AbortSignal.timeout(PROBE_MS), cache: "no-store" });
-    const body = (await res.json()) as { ok?: boolean; uploads?: boolean };
+    const body = (await res.json()) as { ok?: boolean; uploads?: boolean; session?: { needsSignin?: boolean } };
     // An older gflow has no `uploads` key. Reading that as "yes" would send it
     // a photo it cannot use, so a missing key means no.
-    if (res.ok && body?.ok) state = { up: true, uploads: body.uploads === true };
+    if (res.ok && body?.ok) state = { up: true, uploads: body.uploads === true, signedOut: body.session?.needsSignin === true };
   } catch {
     state = { up: false, uploads: false };
   }
@@ -315,6 +317,12 @@ export interface PcDrawInput {
   negative?: string;
   /** Data URLs of the pictures the person attached. Extras beyond three are ignored. */
   refs?: string[];
+  /**
+   * "flux" skips gflow for this one picture. For a caller that needs the exact
+   * size it asked for: gflow's own Flux lane draws 1280x720 and the frame is
+   * then cropped out of it, while Flux asked directly draws the real shape.
+   */
+  engine?: "flux";
 }
 
 export interface PcDrawOutput {
@@ -461,7 +469,7 @@ async function drawSetNow(
 
 async function drawNow(input: PcDrawInput): Promise<PcDrawOutput | null> {
   const refs = (input.refs ?? []).filter((r) => /^data:image\//i.test(r)).slice(0, MAX_PC_REFS);
-  const wantGflow = preferredEngine() === "gflow";
+  const wantGflow = preferredEngine() === "gflow" && input.engine !== "flux";
   let note: string | undefined;
   let gflowError = "";
 

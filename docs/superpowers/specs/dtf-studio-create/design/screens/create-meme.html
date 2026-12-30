@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="mockup-label" content="create-meme · Create › Meme &amp; Quote (after the draw)">
+<meta name="mockup-reading" content="Meme &amp; Quote mode: the artist pitches four jokes as tappable cards, reads the exact words back in quotes with the lettering treatment, draws chunky retro 3D LICENSE TO GRILL, then keeps every change as a version you can undo, with one-tap edits under the film.">
+<title>DTF Studio · Create — Meme &amp; Quote</title>
+<style>
+@font-face{font-family:"Geist";src:url("../../../../../../public/fonts/geist-variable.woff2") format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Geist Mono";src:url("../../../../../../public/fonts/geist-mono-variable.woff2") format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Instrument Serif";src:url("../../../../../../public/fonts/instrument-serif-400.woff2") format("woff2");font-weight:400;font-style:normal italic;font-display:swap}
+:root{--dock:#101114;--dock-2:#181a1f;--ink:#eceef2;--ink-2:#a3a9b4;--cyan:#5ee1ff;--violet:#a796ff;--warn:#f5c56b;--line:rgba(255,255,255,.09);--shirt:#121212;
+--sans:"Geist",system-ui,sans-serif;--mono:"Geist Mono",ui-monospace,monospace;--serif:"Instrument Serif",Georgia,serif;--r:22px}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font:400 17px/1.5 var(--sans);color:#1b1c20;min-height:100vh;overflow-x:hidden;
+background:radial-gradient(90% 70% at 55% 38%,#f8f7f4 0%,#ecebe6 62%,#dedbd4 100%) #dedbd4}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
+.mono{font-family:var(--mono)}
+/* top bar */
+.top{margin:16px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;background:var(--dock);color:var(--ink);border-radius:var(--r);padding:10px 12px 10px 22px;box-shadow:0 18px 40px -18px rgba(0,0,0,.45)}
+.wm{display:flex;align-items:baseline;gap:8px;padding:5px 0;text-decoration:none;color:var(--ink)}
+.wm .dtf{font:italic 400 34px/1 var(--serif)}
+.wm .st{font:600 11px/1 var(--sans);letter-spacing:.34em}
+.tabs{display:flex;gap:4px;flex:1;justify-content:center}
+.tab{min-height:44px;padding:0 20px;border-radius:14px;border:0;background:transparent;color:var(--ink-2);font-weight:500;font-size:16px}
+.tab:hover{color:var(--ink);background:var(--dock-2)}
+.tab[aria-current="page"]{color:#06222b;background:var(--cyan)}
+.bag{min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--dock-2);color:var(--ink);font-weight:600;display:flex;align-items:center;gap:10px}
+.bag b{background:var(--cyan);color:#06222b;border-radius:999px;padding:1px 9px;font:600 14px var(--mono)}
+/* layout */
+main{max-width:1440px;margin:0 auto;padding:8px 24px 48px;display:grid;grid-template-columns:minmax(0,1.12fr) minmax(380px,.88fr);gap:32px;align-items:start}
+.hero h1{font:italic 400 clamp(44px,5vw,72px)/.95 var(--serif);margin:14px 0 8px;letter-spacing:-.01em}
+.hero h1 span{font-style:normal;color:#5a5f6a}
+.hero p{margin:0 0 20px;color:#4a4e57;font-size:18px;max-width:58ch}
+/* ink pots dock */
+.pots{display:flex;gap:10px;align-items:flex-end;background:var(--dock);border-radius:var(--r);padding:14px 16px 12px;margin-bottom:16px;width:max-content;max-width:100%}
+.pot{border:0;background:none;color:var(--ink-2);display:flex;flex-direction:column;align-items:center;gap:8px;min-width:96px;padding:4px;transition:transform .25s cubic-bezier(.3,1.6,.5,1);transform-origin:50% 100%}
+.pot i{display:block;width:56px;height:56px;border-radius:50%;position:relative;
+background:radial-gradient(60% 45% at 45% 38%,rgba(255,255,255,.35),transparent 60%),radial-gradient(circle at 50% 50%,var(--c) 0 58%,#2a2d33 59% 66%,#0b0c0e 67%);box-shadow:inset 0 -6px 10px rgba(0,0,0,.4),0 6px 14px -6px rgba(0,0,0,.8)}
+.pot span{font-size:15px;font-weight:500;line-height:1.15;text-align:center}
+.pot:hover{transform:scale(1.22)}
+.pot:hover+.pot,.pot:has(+.pot:hover){transform:scale(1.09)}
+.pot[aria-pressed="true"] span{color:var(--ink)}
+.pot[aria-pressed="true"] i{outline:3px solid var(--cyan);outline-offset:3px}
+/* chat */
+.chat{background:var(--dock);color:var(--ink);border-radius:var(--r);box-shadow:0 30px 60px -30px rgba(0,0,0,.55);position:relative}
+.chat-h{display:flex;align-items:center;justify-content:space-between;padding:16px 22px;border-bottom:1px solid var(--line);gap:12px}
+.chat-h strong{font:italic 400 26px/1 var(--serif)}
+.chat-h small{color:var(--ink-2);font-size:15px}
+.who{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600}
+.who.ai{color:var(--violet)}
+.who.ai::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--violet);box-shadow:0 0 12px var(--violet)}
+.log{padding:22px;display:flex;flex-direction:column;gap:18px}
+.msg{max-width:78%;display:flex;flex-direction:column;gap:6px}
+.msg.me{align-self:flex-end;align-items:flex-end}
+.msg.me .b{background:#24272e;border-radius:20px 20px 6px 20px;padding:12px 16px;font-size:17px}
+.msg.ai .b{background:rgba(167,150,255,.08);border:1px solid rgba(167,150,255,.28);border-radius:6px 20px 20px 20px;padding:12px 16px}
+.ref{display:flex;align-items:center;gap:10px;background:#1b1e23;border:1px solid var(--line);border-radius:14px;padding:6px 12px 6px 6px;font-size:14px;color:var(--ink-2)}
+.ref svg{width:64px;height:48px;border-radius:9px;display:block}
+.quick{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.quick button{min-height:44px;border-radius:999px;border:1px solid rgba(167,150,255,.35);background:transparent;color:var(--ink);padding:0 16px;font-size:15px}
+.quick button:hover{background:rgba(167,150,255,.14)}
+/* confirm card — hero */
+.confirm{max-width:100%;width:100%;border-radius:20px;padding:22px;position:relative;
+background:linear-gradient(180deg,rgba(167,150,255,.13),rgba(167,150,255,.04));border:1px solid rgba(167,150,255,.45);box-shadow:0 0 0 6px rgba(167,150,255,.06)}
+.confirm h2{font:italic 400 34px/1.05 var(--serif);margin:6px 0 12px;color:#fff}
+.confirm p{margin:0 0 16px;font-size:17px;line-height:1.6;color:#d9dce3}
+.confirm p b{color:#fff;font-weight:600}
+.inks{display:flex;flex-wrap:wrap;gap:8px 14px;margin-bottom:14px}
+.inks span{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--ink-2)}
+.inks span::before{content:"";width:20px;height:20px;border-radius:50%;background:var(--c);border:2px solid #000;box-shadow:0 0 0 1px rgba(255,255,255,.25)}
+.specrow{font:500 15px var(--mono);color:var(--ink);background:#0a0b0d;border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:14px;display:flex;flex-wrap:wrap;gap:4px 14px}
+.specrow em{font-style:normal;color:var(--cyan)}
+.chip{display:inline-flex;align-items:center;gap:10px;min-height:52px;border-radius:999px;padding:0 4px 0 16px;max-width:100%;background:#1c1f25;border:1px solid var(--line);font-size:15px;color:var(--ink)}
+.chip[hidden]{display:none}
+.chip small{color:var(--ink-2)}
+.chip button{width:44px;height:44px;border-radius:50%;border:0;background:#2a2e36;color:var(--ink-2)}
+.acts{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:16px}
+.btn{min-height:56px;border-radius:16px;padding:0 26px;font-size:18px;font-weight:600;border:1px solid var(--line);background:#1f2228;color:var(--ink);display:inline-flex;align-items:center;gap:10px}
+.btn:hover{background:#2a2e36}
+.btn.go{background:var(--cyan);color:#05232c;border-color:transparent;box-shadow:0 10px 30px -10px rgba(94,225,255,.7)}
+.btn.go:hover{filter:brightness(1.07)}
+.btn.sm{min-height:48px;font-size:16px;padding:0 18px;border-radius:14px}
+.tog{display:inline-flex;align-items:center;gap:10px;min-height:44px;font-size:15px;color:var(--ink-2);background:none;border:0;padding:0 4px}
+.tog i{width:44px;height:26px;border-radius:999px;background:#2a2e36;position:relative;transition:background .2s}
+.tog i::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#cfd3da;transition:transform .2s}
+.tog[aria-checked="true"] i{background:var(--cyan)}
+.tog[aria-checked="true"] i::after{transform:translateX(18px);background:#05232c}
+/* composer */
+.composer{border-top:1px solid var(--line);padding:16px 18px 18px;position:relative}
+.composer textarea{width:100%;resize:none;min-height:60px;max-height:200px;border-radius:16px;border:1px solid var(--line);background:#0a0b0d;padding:16px 18px;font-size:18px;line-height:1.45;color:var(--ink)}
+.composer textarea::placeholder{color:#7d8390}
+.crow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.crow .sp{flex:1}
+.crow .btn{white-space:nowrap}
+@media (max-width:520px){.chip small{display:none}}
+.cmdk{margin:12px 0 0 auto;width:min(380px,100%);background:#16181c;border:1px solid rgba(255,255,255,.14);border-radius:18px;box-shadow:0 30px 60px -20px rgba(0,0,0,.8);padding:8px;z-index:5}
+.cmdk[hidden]{display:none}
+.cmdk input{width:100%;min-height:48px;border-radius:12px;border:0;background:#0a0b0d;padding:0 14px;font-size:16px}
+.cmdk h4{margin:10px 10px 4px;font:600 12px var(--mono);letter-spacing:.12em;color:var(--ink-2);text-transform:uppercase}
+.cmdk [role="option"]{display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 12px;border-radius:10px;font-size:16px;cursor:pointer}
+.cmdk [role="option"] small{color:var(--ink-2);font:13px var(--mono)}
+.cmdk [role="option"][aria-selected="true"],.cmdk [role="option"]:hover{background:#252932}
+.cmdk [role="option"][aria-selected="true"]::after{content:"✓ picked";color:var(--cyan);font:600 13px var(--mono)}
+.cmdk footer{font:13px var(--mono);color:#7d8390;padding:8px 10px 2px}
+/* film sheet */
+.side{position:sticky;top:16px;display:flex;flex-direction:column;gap:16px}
+.sheet-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.sheet-h h2{font:italic 400 34px/1 var(--serif);margin:0}
+.sheet-h span{font:500 14px var(--mono);color:#5a5f6a}
+.stage{position:relative;aspect-ratio:28/30;width:100%;border-radius:10px;overflow:hidden;box-shadow:0 40px 70px -35px rgba(30,25,15,.55),0 2px 0 rgba(0,0,0,.05);touch-action:none;user-select:none}
+.layer{position:absolute;inset:0;display:grid;place-items:center}
+.layer svg{width:88%;height:88%}
+.base{background-color:var(--shirt);background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.035) 0 1px,transparent 1px 3px),repeating-linear-gradient(90deg,rgba(0,0,0,.12) 0 1px,transparent 1px 4px);transition:background-color .35s}
+.base svg{filter:contrast(1.04) saturate(.94)}
+.base .tag{position:absolute;left:14px;bottom:12px;font:500 13px var(--mono);color:rgba(255,255,255,.7);background:rgba(0,0,0,.35);padding:4px 10px;border-radius:999px}
+.film{background-color:#fff;background-image:conic-gradient(#e3e3e3 25%,#fff 0 50%,#e3e3e3 0 75%,#fff 0);background-size:22px 22px}
+.film::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,rgba(255,255,255,.45),transparent 30%,transparent 70%,rgba(255,255,255,.25));pointer-events:none}
+.film .edge{position:absolute;left:12px;top:10px;font:500 12px var(--mono);letter-spacing:.08em;color:#8a8f98}
+.flapwrap{position:absolute;inset:0;filter:drop-shadow(-6px -6px 10px rgba(0,0,0,.28));pointer-events:none}
+.flap{position:absolute;inset:0;background:linear-gradient(135deg,rgba(250,252,255,.97),rgba(222,230,238,.95) 55%,rgba(188,198,210,.96))}
+.handle{position:absolute;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;border:2px solid #fff;background:rgba(16,17,20,.86);color:var(--cyan);font:600 12px var(--mono);cursor:grab;display:grid;place-items:center;box-shadow:0 6px 18px rgba(0,0,0,.35);z-index:3}
+.handle:active{cursor:grabbing}
+.hint{position:absolute;right:92px;bottom:22px;font:500 14px var(--mono);color:#3a3e46;background:rgba(255,255,255,.86);border-radius:999px;padding:6px 12px;z-index:2;pointer-events:none;transition:opacity .3s}
+.drawing{position:absolute;inset:0;display:grid;place-items:center;background:rgba(16,17,20,.72);color:var(--ink);z-index:4;font-size:18px;text-align:center}
+.drawing[hidden]{display:none}
+.drawing .bar{width:220px;height:8px;border-radius:999px;background:#2a2e36;margin:12px auto 0;overflow:hidden}
+.drawing .bar i{display:block;height:100%;width:0;background:var(--cyan);transition:width 2.2s linear}
+.dock{background:var(--dock);color:var(--ink);border-radius:var(--r);padding:18px;display:flex;flex-direction:column;gap:16px}
+.lbl{font:600 13px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2);margin:0 0 10px}
+.sw{display:flex;gap:10px;flex-wrap:wrap}
+.sw button{display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;color:var(--ink-2);font-size:14px;min-width:56px;padding:2px}
+.sw button i{width:44px;height:44px;border-radius:50%;background:var(--c);border:2px solid #2a2e36}
+.sw button[aria-checked="true"]{color:var(--ink)}
+.sw button[aria-checked="true"] i{outline:3px solid var(--cyan);outline-offset:3px}
+.spec{font:500 15px var(--mono);color:var(--ink);background:#0a0b0d;border-radius:12px;padding:12px 14px;border:1px solid var(--line)}
+.spec .ok{color:var(--cyan)}
+.checks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:15px;color:var(--ink-2)}
+.checks li::before{content:"✓ ";color:var(--cyan);font-weight:700}
+.checks li.w{color:var(--warn)}
+.checks li.w::before{content:"! ";color:var(--warn)}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+.vars{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.vars button{display:flex;flex-direction:column;justify-content:flex-start;border:2px solid transparent;border-radius:12px;padding:0;background:none;color:var(--ink-2);font-size:13px;text-align:left}
+.vars button div{aspect-ratio:28/30;border-radius:9px;display:grid;place-items:center;background-color:#fff;background-image:conic-gradient(#e3e3e3 25%,#fff 0 50%,#e3e3e3 0 75%,#fff 0);background-size:10px 10px}
+.vars button svg{width:84%;height:84%}
+.vars button span{display:block;padding:6px 4px 2px;line-height:1.25}
+.vars button[aria-pressed="true"]{border-color:var(--cyan)}
+.vars button[aria-pressed="true"] span{color:var(--ink)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;background:var(--dock);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:14px 20px;font-size:16px;transition:.25s;z-index:20;pointer-events:none;max-width:calc(100vw - 32px)}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+/* ── Meme additions ── */
+.msg.wide{max-width:100%;width:100%}
+.ideas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:4px}
+.idea{min-height:84px;text-align:left;border-radius:16px;border:1px solid rgba(167,150,255,.35);background:#15171c;padding:12px 16px;color:var(--ink);display:flex;flex-direction:column;justify-content:center;gap:4px;transition:transform .2s,background .2s,border-color .2s}
+.idea:hover{background:rgba(167,150,255,.12);transform:translateY(-2px)}
+.idea b{font:900 20px/1.05 "Arial Black",Impact,sans-serif;letter-spacing:.02em;color:#f3e9d2}
+.idea small{color:var(--ink-2);font-size:14px}
+.idea[aria-pressed="true"]{border-color:var(--cyan);background:rgba(94,225,255,.1);box-shadow:0 0 0 4px rgba(94,225,255,.12)}
+.idea[aria-pressed="true"] b::after{content:" ✓";color:var(--cyan)}
+.lines{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px 16px;margin:0 0 16px;font-size:16px}
+.lines dt{font:600 12px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2);padding-top:4px}
+.lines dd{margin:0;color:#d9dce3;line-height:1.5}
+.lines dd b{color:#fff;font-weight:600}
+.lines dd .inks,.lines dd .specrow{margin:0}
+.words{display:block;font:900 clamp(24px,3vw,34px)/1.05 "Arial Black",Impact,sans-serif;color:#f3e9d2;letter-spacing:.02em;background:#0a0b0d;border:1px dashed rgba(94,225,255,.5);border-radius:14px;padding:14px 16px;margin-bottom:6px}
+.words q{quotes:"“" "”"}
+.words q::before,.words q::after{color:var(--cyan)}
+.stamp{display:inline-flex;align-items:center;gap:8px;font:600 13px var(--mono);color:var(--cyan);background:rgba(94,225,255,.08);border:1px solid rgba(94,225,255,.3);border-radius:999px;padding:6px 12px;margin-bottom:10px}
+.vtag{display:inline-block;font:600 12px var(--mono);color:#05232c;background:var(--cyan);border-radius:6px;padding:1px 7px;margin-right:6px}
+.hist{background:var(--dock);color:var(--ink);border-radius:var(--r);padding:16px 18px;display:flex;flex-direction:column;gap:14px}
+.hist-h{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.hist-h .lbl{margin:0}
+.ur{display:flex;gap:8px}
+.ur .btn{min-height:48px}
+.ur .btn[aria-disabled="true"]{opacity:.45}
+.vrail{display:flex;gap:10px;overflow-x:auto;overscroll-behavior-x:contain;padding:4px 2px 8px;scroll-snap-type:x proximity;scrollbar-width:thin;scrollbar-color:#3a3f49 transparent;position:relative}
+.vrail::before{content:"";position:absolute;left:12px;right:12px;top:52px;height:2px;background:repeating-linear-gradient(90deg,#3a3f49 0 6px,transparent 6px 12px);z-index:0}
+.ver{flex:0 0 132px;scroll-snap-align:start;position:relative;z-index:1;display:flex;flex-direction:column;gap:6px;border:2px solid #2a2e36;border-radius:14px;background:#15171c;padding:6px;color:var(--ink-2);font-size:13px;text-align:left;transition:border-color .2s,transform .2s}
+.ver:hover{transform:translateY(-2px)}
+.ver div{aspect-ratio:28/30;width:100%;height:auto;max-height:96px;border-radius:9px;display:grid;place-items:center;background-color:#fff;background-image:conic-gradient(#e3e3e3 25%,#fff 0 50%,#e3e3e3 0 75%,#fff 0);background-size:10px 10px;overflow:hidden}
+.ver svg{width:84%;height:84%}
+.ver span{line-height:1.25;padding:0 2px 2px}
+.ver span b{display:block;color:var(--ink);font:600 13px var(--mono)}
+.ver[aria-current="true"]{border-color:var(--cyan);background:rgba(94,225,255,.07)}
+.ver[aria-current="true"] span b::after{content:" · current";color:var(--cyan)}
+.ver.future{opacity:.55}
+.edits{display:flex;flex-wrap:wrap;gap:8px}
+.edits .btn{min-height:48px;font-size:15px;padding:0 14px;border-radius:14px}
+.edits .btn svg{width:18px;height:18px;flex:none}
+@media (max-width:960px){
+ main{grid-template-columns:minmax(0,1fr);padding:4px 14px 40px;gap:24px}
+ .side{position:static}
+ .top{margin:12px;padding:10px 12px 10px 16px}
+ .tabs{order:3;flex-basis:100%;justify-content:space-between}
+ .tab{flex:1;padding:0 6px;font-size:15px}
+ .bag{margin-left:auto}
+ .msg{max-width:92%}
+ .pots{width:100%;justify-content:space-between;padding:12px 8px}
+ .pot{min-width:0;flex:1}
+ .pot i{width:48px;height:48px}
+ .log{padding:16px}
+ .confirm{padding:18px}
+ .confirm h2{font-size:30px}
+ .btn{flex:1;justify-content:center}
+ .composer textarea{min-height:86px;font-size:17px}
+ .ur .btn{flex:0 1 auto}
+}
+@media (max-width:520px){
+ .ideas{grid-template-columns:minmax(0,1fr)}
+ .lines{grid-template-columns:minmax(0,1fr);gap:2px}
+ .lines dd{margin-bottom:12px}
+ .vars{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .ver{flex-basis:116px}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}.pot:hover,.pot:hover+.pot,.pot:has(+.pot:hover),.idea:hover,.ver:hover{transform:none}}
+</style>
+</head>
+<body>
+<!-- the artwork: parts defined once, composed into three versions (v1, v2, v3) -->
+<svg id="artSrc" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 460" width="400" height="460" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
+<defs>
+ <filter id="keyline" x="-8%" y="-8%" width="116%" height="116%">
+  <feMorphology in="SourceAlpha" operator="dilate" radius="11" result="d2"/><feFlood flood-color="#1d1a17"/><feComposite in2="d2" operator="in" result="k2"/>
+  <feMorphology in="SourceAlpha" operator="dilate" radius="7" result="d"/><feFlood flood-color="#f3e9d2"/><feComposite in2="d" operator="in" result="k"/>
+  <feMerge><feMergeNode in="k2"/><feMergeNode in="k"/><feMergeNode in="SourceGraphic"/></feMerge>
+ </filter>
+ <linearGradient id="faceG" gradientUnits="userSpaceOnUse" x1="0" y1="282" x2="0" y2="376"><stop offset="0" stop-color="#fbf3dd"/><stop offset=".45" stop-color="#f7d778"/><stop offset="1" stop-color="#f2b33d"/></linearGradient>
+ <linearGradient id="faceL" gradientUnits="userSpaceOnUse" x1="0" y1="190" x2="0" y2="234"><stop offset="0" stop-color="#fbf3dd"/><stop offset="1" stop-color="#f3d99a"/></linearGradient>
+ <linearGradient id="steel" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e9edf2"/><stop offset=".55" stop-color="#c9ced6"/><stop offset="1" stop-color="#9aa1ab"/></linearGradient>
+ <text id="tLic" x="200" y="232" text-anchor="middle" font-family="'Arial Black','Arial',Impact,sans-serif" font-weight="900" font-size="54" textLength="300" lengthAdjust="spacingAndGlyphs">LICENSE</text>
+ <text id="tGrill" x="200" y="372" text-anchor="middle" font-family="'Arial Black','Arial',Impact,sans-serif" font-weight="900" font-size="118" textLength="336" lengthAdjust="spacingAndGlyphs">GRILL</text>
+ <!-- one spatula, pointing up, handle end at the origin -->
+ <g id="spat" stroke="#1d1a17" stroke-linejoin="round">
+  <path d="M-24,-124 L24,-124 Q30,-124 30,-118 L30,-74 Q30,-62 18,-58 L6,-52 L-6,-52 L-18,-58 Q-30,-62 -30,-74 L-30,-118 Q-30,-124 -24,-124Z" fill="url(#steel)" stroke-width="5"/>
+  <g fill="#5d646f" stroke="none"><rect x="-17" y="-114" width="6" height="42" rx="3"/><rect x="-3" y="-114" width="6" height="42" rx="3"/><rect x="11" y="-114" width="6" height="42" rx="3"/></g>
+  <rect x="-5" y="-54" width="10" height="34" fill="#9aa1ab" stroke-width="4"/>
+  <rect x="-10" y="-24" width="20" height="96" rx="9" fill="#8a5636" stroke-width="5"/>
+  <path d="M-4,-16 L-4,60" stroke="#b07a50" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="0" cy="-4" r="3" fill="#f3e9d2" stroke-width="1.5"/><circle cx="0" cy="12" r="3" fill="#f3e9d2" stroke-width="1.5"/>
+  <circle cx="0" cy="58" r="4.5" fill="#1d1a17" stroke="none"/>
+ </g>
+ <g id="spats"><g transform="translate(200,186) rotate(-47)"><use href="#spat"/></g><g transform="translate(200,186) rotate(47)"><use href="#spat"/></g></g>
+ <!-- flame badge -->
+ <g id="badge" stroke="#1d1a17" stroke-linejoin="round">
+  <circle cx="200" cy="104" r="58" fill="#2b2b2e" stroke-width="6"/>
+  <circle cx="200" cy="104" r="47" fill="none" stroke="#f2b33d" stroke-width="3" stroke-dasharray="3 7" stroke-linecap="round"/>
+  <path d="M200,58 C216,80 232,90 226,118 C222,136 212,146 200,146 C184,146 172,134 172,116 C172,100 184,94 186,80 C193,90 196,98 200,102 C203,88 202,74 200,58Z" fill="#e2492f" stroke-width="5"/>
+  <path d="M200,96 C209,108 216,116 214,128 C212,137 206,141 200,141 C192,141 187,135 187,127 C187,118 195,113 200,96Z" fill="#f2b33d" stroke-width="3.5"/>
+  <path d="M200,118 C204,124 206,128 205,133 C204,137 202,138 200,138 C197,138 195,136 195,133 C195,128 199,126 200,118Z" fill="#f3e9d2" stroke="none"/>
+ </g>
+ <!-- LICENSE + TO -->
+ <g id="lic" stroke-linejoin="round">
+  <use href="#tLic" x="6" y="8" fill="#1d1a17" stroke="#1d1a17" stroke-width="12"/>
+  <use href="#tLic" x="5" y="6.6" fill="#a8321f" stroke="#a8321f" stroke-width="5"/>
+  <use href="#tLic" x="4" y="5.3" fill="#a8321f" stroke="#a8321f" stroke-width="5"/>
+  <use href="#tLic" x="3" y="4" fill="#c23a24" stroke="#c23a24" stroke-width="5"/>
+  <use href="#tLic" x="2" y="2.7" fill="#c23a24" stroke="#c23a24" stroke-width="5"/>
+  <use href="#tLic" x="1" y="1.3" fill="#c23a24" stroke="#c23a24" stroke-width="5"/>
+  <use href="#tLic" fill="url(#faceL)" stroke="#1d1a17" stroke-width="5" paint-order="stroke"/>
+  <rect x="168" y="246" width="64" height="32" rx="16" fill="#e2492f" stroke="#1d1a17" stroke-width="5"/>
+  <text x="200" y="270.5" text-anchor="middle" font-family="'Arial Black','Arial',Impact,sans-serif" font-weight="900" font-size="23" letter-spacing="2" fill="#f3e9d2">TO</text>
+ </g>
+ <!-- GRILL + grate underline -->
+ <g id="grill" stroke-linejoin="round">
+  <use href="#tGrill" x="11" y="14" fill="#1d1a17" stroke="#1d1a17" stroke-width="14"/>
+  <use href="#tGrill" x="9.4" y="12" fill="#a8321f" stroke="#a8321f" stroke-width="6"/>
+  <use href="#tGrill" x="7.8" y="10" fill="#a8321f" stroke="#a8321f" stroke-width="6"/>
+  <use href="#tGrill" x="6.2" y="8" fill="#b8361f" stroke="#b8361f" stroke-width="6"/>
+  <use href="#tGrill" x="4.6" y="6" fill="#c23a24" stroke="#c23a24" stroke-width="6"/>
+  <use href="#tGrill" x="3" y="4" fill="#c23a24" stroke="#c23a24" stroke-width="6"/>
+  <use href="#tGrill" x="1.5" y="2" fill="#c23a24" stroke="#c23a24" stroke-width="6"/>
+  <use href="#tGrill" fill="url(#faceG)" stroke="#1d1a17" stroke-width="6" paint-order="stroke"/>
+  <g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".85"><path d="M52,300 l10,-6"/><path d="M128,300 l10,-6"/><path d="M190,300 l10,-6"/><path d="M252,300 l10,-6"/><path d="M314,300 l10,-6"/></g>
+  <rect x="78" y="398" width="244" height="18" rx="9" fill="#2b2b2e" stroke="#1d1a17" stroke-width="5"/>
+  <path d="M96,407 H304" stroke="#5d646f" stroke-width="3" stroke-linecap="round" stroke-dasharray="18 10"/>
+ </g>
+ <!-- flame tongues behind the lettering (v3) -->
+ <g id="tongue"><path d="M0,0 C-20,-16 -14,-44 0,-70 C2,-50 14,-40 12,-24 C18,-30 20,-40 18,-48 C30,-30 22,-6 0,0Z" fill="#e2492f" stroke="#1d1a17" stroke-width="5" stroke-linejoin="round"/><path d="M1,-6 C-9,-14 -6,-30 2,-44 C4,-32 12,-26 9,-14 C8,-9 5,-6 1,-6Z" fill="#f2b33d"/></g>
+ <g id="flames">
+  <use href="#tongue" transform="translate(64,300) scale(.9)"/>
+  <use href="#tongue" transform="translate(128,292) scale(1.1)"/>
+  <use href="#tongue" transform="translate(272,292) scale(1.15) scale(-1,1)"/>
+  <use href="#tongue" transform="translate(338,300) scale(.95) scale(-1,1)"/>
+  <use href="#tongue" transform="translate(40,410) scale(.75)"/>
+  <use href="#tongue" transform="translate(360,410) scale(.75) scale(-1,1)"/>
+ </g>
+ <g id="stars" stroke="#1d1a17" stroke-width="4" stroke-linejoin="round">
+  <path d="M84,94 l5,-15 l5,15 l15,5 l-15,5 l-5,15 l-5,-15 l-15,-5Z" fill="#f2b33d"/>
+  <path d="M316,94 l5,-15 l5,15 l15,5 l-15,5 l-5,15 l-5,-15 l-15,-5Z" fill="#f2b33d"/>
+  <circle cx="114" cy="150" r="5" fill="#f3e9d2"/><circle cx="286" cy="150" r="5" fill="#f3e9d2"/>
+ </g>
+ <g id="v1" filter="url(#keyline)"><use href="#spats"/><use href="#badge"/><use href="#lic"/><g transform="translate(200 360) scale(.78) translate(-200 -360)"><use href="#grill"/></g><use href="#stars"/></g>
+ <g id="v2" filter="url(#keyline)"><use href="#spats"/><use href="#badge"/><use href="#lic"/><use href="#grill"/><use href="#stars"/></g>
+ <g id="v3" filter="url(#keyline)"><use href="#spats"/><use href="#badge"/><g transform="rotate(-4 200 300)"><use href="#flames"/><use href="#lic"/><use href="#grill"/></g><use href="#stars"/></g>
+</defs>
+<use id="expUse" href="#v3"/>
+</svg>
+
+<header class="top">
+ <a class="wm" href="#" aria-label="DTF Studio home"><span class="dtf">DTF</span><span class="st">STUDIO</span></a>
+ <nav class="tabs" aria-label="DTF Studio pages">
+  <button class="tab" aria-current="page">Create</button>
+  <button class="tab" data-toast="Explore: the flash wall of saved styles">Explore</button>
+  <button class="tab" data-toast="My designs: every film you saved">My designs</button>
+  <button class="tab" data-toast="Studio: the garment editor you already have">Studio</button>
+ </nav>
+ <button class="bag" data-toast="Bag: 2 shirts waiting to be pressed">Bag <b>2</b></button>
+</header>
+
+<main>
+ <section>
+  <div class="hero">
+   <h1>Say who it's for. <span>I'll write the joke.</span></h1>
+   <p>Jokes, quotes, inside lines — set in lettering that survives the press, every word spelled exactly as you approve it.</p>
+  </div>
+
+  <div class="pots" role="group" aria-label="What are we making?" data-component="magicui-dock">
+   <button class="pot" aria-pressed="false" data-ph="Tell the artist what you want on the shirt…" style="--c:#5ee1ff"><i></i><span>AI Design</span></button>
+   <button class="pot" aria-pressed="false" data-ph="Add a photo of the person, then say the vibe…" style="--c:#f2b33d"><i></i><span>Portrait</span></button>
+   <button class="pot" aria-pressed="true" data-ph="Type the joke or quote — I'll lay out the type…" style="--c:#e2492f"><i></i><span>Meme &amp; Quote</span></button>
+   <button class="pot" aria-pressed="false" data-ph="Add a design you love — I'll pull its style apart…" style="--c:#a796ff"><i></i><span>Style</span></button>
+  </div>
+
+  <div class="chat" data-component="jarvis-chat">
+   <div class="chat-h"><div><strong>The counter</strong><br><small>Nothing is drawn until you say “Draw it”.</small></div><span class="who ai">Jarvis · shop artist</span></div>
+   <div class="log" id="log" aria-live="polite">
+    <div class="msg me"><div class="b">something for my dad who never stops grilling</div></div>
+    <div class="msg ai wide">
+     <span class="who ai">Jarvis</span>
+     <div class="b">A grill dad — say no more. Four jokes; <b>tap the one that sounds like him:</b></div>
+     <div class="ideas" role="radiogroup" aria-label="Joke ideas">
+      <button class="idea" role="radio" aria-pressed="true"><b>LICENSE TO GRILL</b><small>spy-movie swagger · the classic</small></button>
+      <button class="idea" role="radio" aria-pressed="false"><b>GRILL SERGEANT</b><small>he runs the backyard like a drill</small></button>
+      <button class="idea" role="radio" aria-pressed="false"><b>THIS DAD RUNS ON PROPANE</b><small>for the gas-grill guy</small></button>
+      <button class="idea" role="radio" aria-pressed="false"><b>MASTER OF THE FLAME</b><small>big, proud, a little epic</small></button>
+     </div>
+     <div class="quick"><button data-more>4 more jokes</button><button data-fill="Use my own words: ">Use my own words</button></div>
+    </div>
+    <div class="msg me"><div class="b">LICENSE TO GRILL — he'll lose it</div></div>
+    <div class="msg ai wide">
+     <span class="who ai">Jarvis · here is what I'll draw</span>
+     <article class="confirm" aria-label="Confirm the design">
+      <span class="stamp">✓ approved · drawn as v1</span>
+      <h2>Like this?</h2>
+      <dl class="lines">
+       <dt>Words</dt><dd><span class="words"><q>LICENSE TO GRILL</q></span>Exactly these three words, all caps, spelled as written — nothing added.</dd>
+       <dt>Lettering</dt><dd><b>Chunky retro 3D block letters</b> — bone-to-gold faces, a brick-red extrude dropping down-right, black keyline. <b>“TO”</b> sits small in a tomato pill; <b>GRILL</b> is the biggest word.</dd>
+       <dt>Layout</dt><dd>A <b>flame badge</b> on top with <b>two crossed spatulas</b> behind it, LICENSE / TO / GRILL stacked, a grill-grate bar underneath. Cut-out shape, no box.</dd>
+       <dt>Inks</dt><dd><div class="inks" aria-label="Seven ink colours"><span style="--c:#f3e9d2">Bone</span><span style="--c:#f2b33d">Gold</span><span style="--c:#e2492f">Tomato</span><span style="--c:#a8321f">Brick</span><span style="--c:#2b2b2e">Charcoal</span><span style="--c:#c9ced6">Steel</span><span style="--c:#8a5636">Oak</span></div></dd>
+       <dt>Print</dt><dd><div class="specrow"><span>Full front</span><span>28.0 × 30.0 cm</span><span>300 DPI</span><span><em>alpha ✓</em></span><span>no white box</span></div></dd>
+      </dl>
+      <span class="chip" id="styleChip">Style: <span id="styleName">Retro 3D Type</span> <small>from Explore</small><button aria-label="Remove style" id="styleX">✕</button></span>
+      <div class="acts">
+       <button class="btn go" id="drawIt">Draw it again</button>
+       <button class="btn" id="change">Change something</button>
+       <button class="tog" role="switch" aria-checked="false" id="varTog"><i></i>Make 4 variations</button>
+      </div>
+     </article>
+    </div>
+    <div class="msg me"><div class="b">make GRILL bigger</div></div>
+    <div class="msg ai"><span class="who ai">Jarvis</span><div class="b"><span class="vtag">v2</span>GRILL is 28% bigger. LICENSE, TO and the badge didn't move.</div></div>
+    <div class="msg me"><div class="b">more flame, and tilt it up a little</div></div>
+    <div class="msg ai"><span class="who ai">Jarvis</span><div class="b"><span class="vtag">v3</span>Flames licking up behind the letters, whole block tilted 4°. <b>Undo</b> under the film takes you back to v2 any time.</div></div>
+   </div>
+   <div class="composer">
+    <textarea id="box" rows="1" placeholder="Type the joke or quote — I'll lay out the type…" aria-label="Message the artist"></textarea>
+    <div class="crow">
+     <button class="btn sm" id="addPics">＋ Add pictures</button>
+     <button class="btn sm" id="stylePick" aria-haspopup="dialog" aria-expanded="false" aria-controls="cmdk">Style: <span id="pickName">Retro 3D Type</span> ▾</button>
+     <span class="sp"></span>
+     <button class="btn sm go" id="send">Send</button>
+     <input type="file" id="file" accept="image/*" multiple hidden>
+    </div>
+    <div class="cmdk" id="cmdk" role="dialog" aria-label="Pick a style" data-component="cmdk" hidden>
+     <input id="cmdkQ" placeholder="Search styles…" aria-label="Search styles">
+     <div role="listbox" id="cmdkList" aria-label="Styles">
+      <h4>From Explore</h4>
+      <div role="option" aria-selected="true" data-v="Retro 3D Type">Retro 3D Type <small>extruded caps</small></div>
+      <div role="option" aria-selected="false" data-v="Streetwear Chrome">Streetwear Chrome <small>chrome type</small></div>
+      <div role="option" aria-selected="false" data-v="Halftone Pop">Halftone Pop <small>comic dots</small></div>
+      <div role="option" aria-selected="false" data-v="Retro Sunset Badge">Retro Sunset Badge <small>circle</small></div>
+      <h4>Your styles</h4>
+      <div role="option" aria-selected="false" data-v="Old Flash Revival">Old Flash Revival <small>reverse-engineered</small></div>
+     </div>
+     <footer>↑↓ move · Enter pick · Esc close</footer>
+    </div>
+   </div>
+  </div>
+ </section>
+
+ <aside class="side" aria-label="Film sheet">
+  <div class="sheet-h"><h2>Film 01 · <span id="curV" style="font:inherit;color:inherit">v3</span></h2><span>DTF transfer · drag the corner</span></div>
+  <div class="stage" id="stage">
+   <div class="layer base"><svg viewBox="0 0 400 460" aria-hidden="true" class="artv"><use class="artUse" href="#v3"/></svg><span class="tag" id="tag">pressed on Black tee</span></div>
+   <div class="layer film" id="film"><span class="edge">DTF FILM · 300 DPI · MIRROR OFF</span><svg viewBox="0 0 400 460" role="img" class="artv" aria-label="Chunky retro 3D lettering LICENSE TO GRILL with crossed spatulas behind a flame badge, on transparent film"><use class="artUse" href="#v3"/></svg></div>
+   <div class="flapwrap"><div class="flap" id="flap"></div></div>
+   <span class="hint" id="hint">peel me ↘</span>
+   <button class="handle" id="handle" role="slider" aria-label="Peel the film off the carrier" aria-valuemin="0" aria-valuemax="100" aria-valuenow="5">PEEL</button>
+   <div class="drawing" id="drawing" hidden><div>Drawing film 01…<br><small class="mono" id="drawStep">setting LICENSE TO GRILL</small><div class="bar"><i id="bar"></i></div></div></div>
+  </div>
+
+  <div class="hist" data-standout="version-rail" aria-label="Version history">
+   <div class="hist-h">
+    <p class="lbl" id="histL">History · <span id="vCount">3</span> versions</p>
+    <div class="ur"><button class="btn sm" id="undo" aria-keyshortcuts="Control+Z">↶ Undo</button><button class="btn sm" id="redo" aria-disabled="true" aria-keyshortcuts="Control+Shift+Z">Redo ↷</button></div>
+   </div>
+   <div class="vrail" id="vrail" role="listbox" aria-labelledby="histL"></div>
+   <div class="edits" aria-label="Quick edits">
+    <button class="btn" id="eBg"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3h6v6H3zM11 11h6v6h-6z" fill="#5ee1ff"/><path d="M11 3h6v6h-6zM3 11h6v6H3z" fill="#3a3f49"/></svg>Remove background</button>
+    <button class="btn" id="eRe"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="7" cy="8" r="5" fill="#e2492f"/><circle cx="13" cy="8" r="5" fill="#f2b33d" opacity=".85"/><circle cx="10" cy="13" r="5" fill="#5ee1ff" opacity=".8"/></svg>Recolour</button>
+    <button class="btn" id="eCrop"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 1v14h14M1 5h14v14" fill="none" stroke="#eceef2" stroke-width="2"/></svg>Crop</button>
+    <button class="btn" id="eVar"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="1" y="1" width="8" height="8" rx="2" fill="#a796ff"/><rect x="11" y="1" width="8" height="8" rx="2" fill="#5ee1ff"/><rect x="1" y="11" width="8" height="8" rx="2" fill="#f2b33d"/><rect x="11" y="11" width="8" height="8" rx="2" fill="#e2492f"/></svg>Variations</button>
+    <button class="btn" id="eTxt"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4h14M10 4v13M6 17h8" fill="none" stroke="#eceef2" stroke-width="2.4" stroke-linecap="round"/></svg>Fix text</button>
+   </div>
+  </div>
+
+  <div class="dock">
+   <div>
+    <p class="lbl" id="swl">Shirt colour</p>
+    <div class="sw" role="radiogroup" aria-labelledby="swl" data-component="originui-select">
+     <button role="radio" aria-checked="true" data-c="#121212" data-n="Black" style="--c:#121212"><i></i>Black</button>
+     <button role="radio" aria-checked="false" data-c="#f4f3ef" data-n="White" style="--c:#f4f3ef"><i></i>White</button>
+     <button role="radio" aria-checked="false" data-c="#8d9096" data-n="Heather" style="--c:#8d9096"><i></i>Heather</button>
+     <button role="radio" aria-checked="false" data-c="#d8c6a3" data-n="Sand" style="--c:#d8c6a3"><i></i>Sand</button>
+     <button role="radio" aria-checked="false" data-c="#b3261e" data-n="Red" style="--c:#b3261e"><i></i>Red</button>
+    </div>
+   </div>
+   <div class="spec">28.0 × 30.0 cm · 300 DPI · 3307 × 3543 px · <span class="ok">alpha ✓</span></div>
+   <ul class="checks" aria-label="Print check">
+    <li>Words read “LICENSE TO GRILL” — checked letter by letter against what you approved</li>
+    <li>Real transparency — no white box behind the art</li>
+    <li>Thinnest line 1.2 mm — the grate dashes hold up on the press</li>
+    <li class="w">Flame tips taper to 0.4 mm — I'll round them to 0.8 mm on export</li>
+   </ul>
+   <div class="row">
+    <button class="btn sm" data-toast="Saved to My designs with all versions">Save to My designs</button>
+    <button class="btn sm" id="export">Export PNG</button>
+    <button class="btn sm go" data-toast="Opening Studio with this film on a Black tee">Put it on a shirt</button>
+    <button class="btn sm" id="peelBtn">Peel it</button>
+   </div>
+   <div id="varBox" hidden>
+    <p class="lbl">Variations · 4</p>
+    <div class="vars">
+     <button aria-pressed="true"><div><svg viewBox="0 0 400 460" aria-hidden="true"><use href="#v3"/></svg></div><span>A · as it is</span></button>
+     <button aria-pressed="false"><div><svg viewBox="0 0 400 460" aria-hidden="true" style="filter:hue-rotate(190deg) saturate(1.1)"><use href="#v3"/></svg></div><span>B · ice-blue inks</span></button>
+     <button aria-pressed="false"><div><svg viewBox="0 0 400 460" aria-hidden="true" style="filter:grayscale(1) contrast(1.3)"><use href="#v3"/></svg></div><span>C · one ink</span></button>
+     <button aria-pressed="false"><div><svg viewBox="0 0 400 460" aria-hidden="true"><use href="#v2"/></svg></div><span>D · no flames</span></button>
+    </div>
+   </div>
+  </div>
+ </aside>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(()=>{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const toast=$('#toast');let tt;
+const say=m=>{toast.textContent=m;toast.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toast.classList.remove('on'),2400)};
+$$('[data-toast]').forEach(b=>b.addEventListener('click',()=>say(b.dataset.toast)));
+
+/* ink pots */
+const box=$('#box');
+$$('.pot').forEach(p=>p.addEventListener('click',()=>{$$('.pot').forEach(q=>q.setAttribute('aria-pressed',q===p));box.placeholder=p.dataset.ph;box.focus()}));
+
+/* composer */
+const grow=()=>{box.style.height='auto';box.style.height=Math.min(box.scrollHeight,200)+'px'};
+box.addEventListener('input',grow);
+$$('[data-fill]').forEach(b=>b.addEventListener('click',()=>{box.value=b.dataset.fill;grow();box.focus()}));
+const log=$('#log');
+const bubble=(cls,html)=>{const d=document.createElement('div');d.className='msg '+cls;d.innerHTML=html;log.appendChild(d);d.scrollIntoView({block:'nearest',behavior:reduce?'auto':'smooth'})};
+const send=()=>{const t=box.value.trim();if(!t){box.focus();say('Type the joke or the change first');return}
+ const e=document.createElement('div');e.textContent=t;bubble('me','<div class="b">'+e.innerHTML+'</div>');box.value='';grow();
+ setTimeout(()=>bubble('ai','<span class="who ai">Jarvis</span><div class="b">Got it — that will be the next version. Nothing you have is lost; Undo is under the film.</div>'),500)};
+$('#send').addEventListener('click',send);
+box.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});
+const file=$('#file');$('#addPics').addEventListener('click',()=>file.click());
+file.addEventListener('change',()=>{if(file.files.length)say(file.files.length+' picture(s) added as reference')});
+
+/* joke idea cards */
+$$('.idea').forEach(b=>b.addEventListener('click',()=>{$$('.idea').forEach(x=>x.setAttribute('aria-pressed',x===b));const w=b.querySelector('b').textContent;
+ box.value='Use “'+w+'”';grow();say('Picked “'+w+'” — press Send and I\'ll read it back')}));
+const more=[['GRILLFATHER','an offer you can\'t refuse'],['RARE FORM','steak pun, quiet flex'],['DAD BOD, GRILL GOD','loud and proud'],['KING OF THE COALS','charcoal purist']];let moreI=0;
+$('[data-more]').addEventListener('click',()=>{const cards=$$('.idea');cards.forEach((c,i)=>{if(c.getAttribute('aria-pressed')==='true')return;const m=more[(moreI+i)%more.length];c.querySelector('b').textContent=m[0];c.querySelector('small').textContent=m[1]});moreI+=3;say('Fresh jokes — your pick stays')});
+
+/* cmdk style picker */
+const cmdk=$('#cmdk'),pick=$('#stylePick'),q=$('#cmdkQ');
+const setOpen=o=>{cmdk.hidden=!o;pick.setAttribute('aria-expanded',o);if(o)q.focus({preventScroll:true})};
+pick.addEventListener('click',e=>{e.stopPropagation();setOpen(cmdk.hidden)});
+document.addEventListener('click',e=>{if(!cmdk.contains(e.target))setOpen(false)});
+const opts=()=>$$('#cmdkList [role=option]').filter(o=>o.style.display!=='none');
+const choose=o=>{$$('#cmdkList [role=option]').forEach(x=>x.setAttribute('aria-selected',x===o));$('#pickName').textContent=$('#styleName').textContent=o.dataset.v;$('#styleChip').hidden=false;setOpen(false);say('Style set: '+o.dataset.v)};
+$$('#cmdkList [role=option]').forEach(o=>o.addEventListener('click',()=>choose(o)));
+q.addEventListener('input',()=>{const v=q.value.toLowerCase();$$('#cmdkList [role=option]').forEach(o=>o.style.display=o.textContent.toLowerCase().includes(v)?'':'none')});
+cmdk.addEventListener('keydown',e=>{const l=opts();let i=l.findIndex(o=>o.getAttribute('aria-selected')==='true');
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();i=(i+(e.key==='ArrowDown'?1:-1)+l.length)%l.length;l.forEach((o,j)=>o.setAttribute('aria-selected',j===i))}
+ if(e.key==='Enter'&&l[i])choose(l[i]);if(e.key==='Escape'){setOpen(false);pick.focus()}});
+$('#styleX').addEventListener('click',()=>{$('#styleChip').hidden=true;$('#pickName').textContent='None';say('Style removed — I\'ll letter it fresh')});
+
+/* version history: every change is a version; Undo/Redo walk it, a new change drops anything ahead */
+const V=[{id:'v1',href:'#v1',note:'first draw'},{id:'v2',href:'#v2',note:'bigger GRILL'},{id:'v3',href:'#v3',note:'more flame · tilt 4°'}];
+let at=2;const rail=$('#vrail');
+const fxOf=v=>(v.fx||'')+(v.tf?'':'');
+const paint=()=>{const v=V[at];
+ $$('.artUse').forEach(u=>u.setAttribute('href',v.href));$('#expUse').setAttribute('href',v.href);
+ $$('.artv').forEach(s=>{s.style.filter=v.fx||'';s.style.transform=v.tf||''});
+ $('#curV').textContent=v.id;$('#vCount').textContent=V.length;
+ rail.innerHTML='';V.forEach((x,i)=>{const b=document.createElement('button');b.className='ver'+(i>at?' future':'');b.setAttribute('role','option');b.setAttribute('aria-current',i===at);b.setAttribute('aria-selected',i===at);
+  b.innerHTML='<div><svg viewBox="0 0 400 460" aria-hidden="true" style="filter:'+(x.fx||'none')+';transform:'+(x.tf||'none')+'"><use href="'+x.href+'"/></svg></div><span><b>'+x.id+'</b>'+x.note+'</span>';
+  b.addEventListener('click',()=>{at=i;paint();say('Showing '+x.id+' · '+x.note)});rail.appendChild(b)});
+ const cur=rail.children[at];if(cur)rail.scrollLeft=cur.offsetLeft-rail.clientWidth+cur.clientWidth+8;
+ $('#undo').setAttribute('aria-disabled',at===0);$('#redo').setAttribute('aria-disabled',at===V.length-1)};
+const push=(v)=>{V.splice(at+1);v.id='v'+(V.length+1);V.push(v);at=V.length-1;paint()};
+$('#undo').addEventListener('click',()=>{if(at===0){say('Nothing to undo — v1 is the first draw');return}at--;paint();say('Back to '+V[at].id+' · '+V[at].note)});
+$('#redo').addEventListener('click',()=>{if(at===V.length-1){say('Nothing to redo — this is the newest version');return}at++;paint();say('Forward to '+V[at].id)});
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&document.activeElement!==box){e.preventDefault();$(e.shiftKey?'#redo':'#undo').click()}});
+paint();
+
+/* quick edits — each makes a real new version */
+const base=()=>V[at];
+$('#eBg').addEventListener('click',()=>say('Background is already transparent — corner alpha 0, nothing to remove'));
+const hues=[['hue-rotate(185deg) saturate(1.1)','ice-blue inks'],['hue-rotate(95deg) saturate(1.05)','lime + teal'],['grayscale(1) contrast(1.3)','one ink']];let hI=0;
+$('#eRe').addEventListener('click',()=>{const h=hues[hI++%hues.length];push({href:base().href,fx:h[0],tf:base().tf,note:'recolour · '+h[1]});say('Recoloured to '+h[1]+' — Undo to go back')});
+$('#eCrop').addEventListener('click',()=>{push({href:base().href,fx:base().fx,tf:'scale(1.16)',note:'tighter crop'});say('Cropped tighter — Undo to go back')});
+$('#eVar').addEventListener('click',()=>{const vb=$('#varBox');vb.hidden=!vb.hidden;$('#varTog').setAttribute('aria-checked',!vb.hidden);if(!vb.hidden)vb.scrollIntoView({block:'nearest',behavior:reduce?'auto':'smooth'});say(vb.hidden?'Variations hidden':'Four variations of '+V[at].id)});
+$('#eTxt').addEventListener('click',()=>{box.value='Fix text: it should read “LICENSE TO GRILL” — ';grow();box.focus();say('Say what\'s wrong with the words — I\'ll only touch the lettering')});
+
+/* confirm card */
+const tog=$('#varTog');tog.addEventListener('click',()=>{const on=tog.getAttribute('aria-checked')!=='true';tog.setAttribute('aria-checked',on);$('#varBox').hidden=!on});
+$('#change').addEventListener('click',()=>{box.value='Change: ';grow();box.focus()});
+$('#drawIt').addEventListener('click',()=>{const d=$('#drawing'),bar=$('#bar');d.hidden=false;bar.style.width='0';
+ requestAnimationFrame(()=>requestAnimationFrame(()=>bar.style.width='100%'));
+ const steps=['setting LICENSE TO GRILL','extruding the 3D','crossing the spatulas','lighting the flames','checking alpha'];let s=0;
+ const iv=setInterval(()=>{$('#drawStep').textContent=steps[++s%steps.length]},480);
+ setTimeout(()=>{clearInterval(iv);d.hidden=true;push({href:'#v3',fx:'saturate(1.18) contrast(1.05)',note:'redrawn from the card'});say('New version drawn — the old ones are still in History')},reduce?300:2400)});
+
+/* shirt colour */
+$$('.sw button').forEach(b=>b.addEventListener('click',()=>{$$('.sw button').forEach(x=>x.setAttribute('aria-checked',x===b));
+ document.documentElement.style.setProperty('--shirt',b.dataset.c);$('#tag').textContent='pressed on '+b.dataset.n+' tee'}));
+$$('.vars button').forEach(b=>b.addEventListener('click',()=>{$$('.vars button').forEach(x=>x.setAttribute('aria-pressed',x===b));say('Showing variation '+b.textContent.trim())}));
+
+/* the peel — fold line x+y=k; kept film is x+y<=k, the flap is the rest mirrored across the fold */
+const stage=$('#stage'),film=$('#film'),flap=$('#flap'),handle=$('#handle'),hint=$('#hint');
+let t=.94;
+const clipHalf=(poly,k,keepLess)=>{const out=[],f=p=>p[0]+p[1]-k;
+ for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length],fa=f(a),fb=f(b),ina=keepLess?fa<=0:fa>0,inb=keepLess?fb<=0:fb>0;
+  if(ina)out.push(a);if(ina!==inb){const r=fa/(fa-fb);out.push([a[0]+(b[0]-a[0])*r,a[1]+(b[1]-a[1])*r])}}return out};
+const poly=p=>p.length>2?'polygon('+p.map(q=>q[0].toFixed(1)+'px '+q[1].toFixed(1)+'px').join(',')+')':'polygon(0 0,0 0,0 0)';
+const render=()=>{const W=stage.clientWidth,H=stage.clientHeight,k=t*(W+H),rect=[[0,0],[W,0],[W,H],[0,H]];
+ film.style.clipPath=poly(clipHalf(rect,k,true));
+ flap.style.clipPath=poly(clipHalf(rect,k,false).map(([x,y])=>[k-y,k-x]));
+ const hx=Math.max(28,Math.min(W-28,k-H)),hy=Math.max(28,Math.min(H-28,k-W));
+ handle.style.left=hx+'px';handle.style.top=hy+'px';
+ const pct=Math.round((1-t)/(1-.1)*100);handle.setAttribute('aria-valuenow',pct);hint.style.opacity=t>.9?1:0;
+ $('#peelBtn').textContent=t<.6?'Lay it back':'Peel it'};
+const setT=v=>{t=Math.max(.1,Math.min(.94,v));render()};
+let drag=false;
+handle.addEventListener('pointerdown',e=>{drag=true;handle.setPointerCapture(e.pointerId);e.preventDefault()});
+handle.addEventListener('pointermove',e=>{if(!drag)return;const r=stage.getBoundingClientRect(),W=r.width,H=r.height,x=e.clientX-r.left,y=e.clientY-r.top;setT(((x+y)+(W+H))/2/(W+H))});
+['pointerup','pointercancel'].forEach(ev=>handle.addEventListener(ev,()=>drag=false));
+handle.addEventListener('keydown',e=>{const s={ArrowLeft:-.04,ArrowUp:-.04,ArrowRight:.04,ArrowDown:.04}[e.key];if(s!==undefined){e.preventDefault();setT(t+s)}if(e.key==='Home')setT(.94);if(e.key==='End')setT(.1)});
+const animateTo=to=>{if(reduce){setT(to);return}const from=t,t0=performance.now(),d=900;
+ const step=n=>{const p=Math.min(1,(n-t0)/d),e=1-Math.pow(1-p,3);setT(from+(to-from)*e);if(p<1)requestAnimationFrame(step)};requestAnimationFrame(step)};
+$('#peelBtn').addEventListener('click',()=>animateTo(t<.6?.94:.36));
+new ResizeObserver(render).observe(stage);render();
+
+/* Export PNG — rasterises the current version with its alpha channel intact */
+$('#export').addEventListener('click',()=>{try{
+ const src=$('#artSrc').cloneNode(true);src.removeAttribute('style');src.setAttribute('width',1000);src.setAttribute('height',1150);
+ const img=new Image(),url=URL.createObjectURL(new Blob([src.outerHTML],{type:'image/svg+xml'}));
+ img.onload=()=>{const c=document.createElement('canvas');c.width=1000;c.height=1150;const g=c.getContext('2d');g.drawImage(img,0,0,1000,1150);URL.revokeObjectURL(url);
+  const a=g.getImageData(0,0,4,4).data[3];
+  c.toBlob(b=>{const l=document.createElement('a');l.href=URL.createObjectURL(b);l.download='license-to-grill-'+V[at].id+'.png';l.click();say('PNG exported · '+V[at].id+' · corner alpha = '+a+' (0 means truly transparent)')},'image/png')};
+ img.onerror=()=>say('Export failed — try again, or save to My designs');img.src=url}catch(err){say('Export failed — try again')}});
+})();
+</script>
+</body>
+</html>

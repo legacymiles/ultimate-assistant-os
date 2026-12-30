@@ -1,0 +1,73 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DTF Studio — every page in direction 1 (edit any card by its id) — screens</title><style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#0a0b0f;color:#eef1f7;font:16px/1.5 ui-sans-serif,system-ui,"Segoe UI",sans-serif}
+.top{position:sticky;top:0;z-index:3;display:flex;gap:18px;align-items:center;flex-wrap:wrap;padding:18px 28px;background:rgba(10,11,15,.85);backdrop-filter:blur(14px);border-bottom:1px solid rgba(255,255,255,.1)}
+.top h1{margin:0;font-size:24px;letter-spacing:-.02em}.top nav{display:flex;gap:8px;flex-wrap:wrap}.top nav a{color:#cfd8ff;text-decoration:none;padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.06);min-height:40px;display:inline-flex;align-items:center}
+.hint{color:rgba(238,241,247,.6);font-size:14px}.card{padding:28px;border-bottom:1px solid rgba(255,255,255,.08)}
+.card header{display:flex;gap:14px;align-items:baseline;flex-wrap:wrap;margin-bottom:16px}.card h2{margin:0;font-size:22px}.card p{margin:0;color:rgba(238,241,247,.6)}
+.id{font:600 13px ui-monospace,monospace;padding:4px 10px;border-radius:8px;background:rgba(143,176,255,.16);color:#a9c1ff}.open{margin-left:auto;color:#a9c1ff}
+.frames{display:flex;gap:28px;align-items:flex-start;overflow-x:auto}figure{margin:0}figcaption{font-size:13px;color:rgba(238,241,247,.55);margin-top:8px}
+.vp{position:relative;overflow:hidden;border-radius:22px;border:1px solid rgba(255,255,255,.14);background:#fff;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+.phone .vp{width:292px;height:632px}.phone iframe{width:390px;height:844px;transform:scale(.75);transform-origin:0 0;border:0}
+.desk .vp{width:864px;height:540px}.desk iframe{width:1440px;height:900px;transform:scale(.6);transform-origin:0 0;border:0}
+.missing{padding:40px;border:2px dashed #ff8aa3;color:#ff8aa3;border-radius:16px}
+</style></head><body>
+<div class="top"><h1>DTF Studio — every page in direction 1 (edit any card by its id) · 8 screens</h1>
+<nav><a href="#create-design">Create · AI Design</a><a href="#create-portrait">Create · Portrait Studio</a><a href="#create-meme">Create · Meme &amp; Quote</a><a href="#create-style">Create · Style (reverse-engineer)</a><a href="#explore">Explore · the flash wall</a><a href="#style-detail">Explore · a style opened</a><a href="#my-designs">My designs · the flat-file cabinet</a><a href="#export">A design · export &amp; shirt colours</a></nav>
+<span class="hint">To change one screen, say "<b>screen-id</b>: the change". Only that file is edited.</span></div>
+<section class="card" id="create-design">
+  <header><span class="id">create-design</span><h2>Create · AI Design</h2><p>The chat is the page. One question, then the 'Like this?' card — Draw it / Change something. Art lands on the DTF film; peel it onto the shirt colour.</p><a class="open" href="../screens/dir-1-as-asked.html" target="_blank">Open ↗</a></header>
+  <div class="frames">
+    <figure class="phone"><div class="vp"><iframe src="../screens/dir-1-as-asked.html" loading="lazy" title="create-design phone"></iframe></div><figcaption>Phone · 390</figcaption></figure>
+    <figure class="desk"><div class="vp"><iframe src="../screens/dir-1-as-asked.html" loading="lazy" title="create-design desktop"></iframe></div><figcaption>Desktop · 1440</figcaption></figure>
+  </div>
+</section>
+<section class="card" id="create-portrait">
+  <header><span class="id">create-portrait</span><h2>Create · Portrait Studio</h2><p>Add a photo; the artist names what stays recognisable (glasses, curls). 15 portrait looks in one sideways row. Confirm card shows the faces kept.</p><a class="open" href="../screens/create-portrait.html" target="_blank">Open ↗</a></header>
+  <div class="frames">
+    <figure class="phone"><div class="vp"><iframe src="../screens/create-portrait.html" loading="lazy" title="create-portrait phone"></iframe></div><figcaption>Phone · 390</figcaption></figure>
+    <figure class="desk"><div class="vp"><iframe src="../screens/create-portrait.html" loading="lazy" title="create-portrait desktop"></iframe></div><figcaption>Desktop · 1440</figcaption></figure>
+  </div>
+</section>
+<section class="card" id="create-meme">
+  <header><span class="id">create-meme</span><h2>Create · Meme &amp; Quote</h2><p>Your joke or 4 pitched ones. The exact words in quotes on the confirm card. After drawing: version history v1→v3 with Undo/Redo, and Remove background · Recolour · Crop · Variations · Fix text.</p><a class="open" href="../screens/create-meme.html" target="_blank">Open ↗</a></header>
+  <div class="frames">
+    <figure class="phone"><div class="vp"><iframe src="../screens/create-meme.html" loading="lazy" title="create-meme phone"></iframe></div><figcaption>Phone · 390</figcaption></figure>
+    <figure class="desk"><div class="vp"><iframe src="../screens/create-meme.html" loading="lazy" title="create-meme desktop"></iframe></div><figcaption>Desktop · 1440</figcaption></figure>
+  </div>
+</section>
+<section class="card" id="create-style">
+  <header><span class="id">create-style</span><h2>Create · Style (reverse-engineer)</h2><p>Drop a design you love; the artist reads its 14 traits. Talk to change them (changed rows flash). Preview on 3 new subjects, then Save to Explore.</p><a class="open" href="../screens/create-style.html" target="_blank">Open ↗</a></header>
+  <div class="frames">
+    <figure class="phone"><div class="vp"><iframe src="../screens/create-style.html" loading="lazy" title="create-style phone"></iframe></div><figcaption>Phone · 390</figcaption></figure>
+    <figure class="desk"><div class="vp"><iframe src="../screens/create-style.html" loading="lazy" title="create-style desktop"></iframe></div><figcaption>Desktop · 1440</figcaption></figure>
+  </div>
+</section>
+<section class="card" id="explore">
+  <header><span class="id">explore</span><h2>Explore · the flash wall</h2><p>Every style pinned on a pegboard: search, sort, 23 category chips, Featured, hearts, Use. Starter styles are here from day one.</p><a class="open" href="../screens/explore.html" target="_blank">Open ↗</a></header>
+  <div class="frames">
+    <figure class="phone"><div class="vp"><iframe src="../screens/explore.html" loading="lazy" title="explore phone"></iframe></div><figcaption>Phone · 390</figcaption></figure>
+    <figure class="desk"><div class="vp"><iframe src="../screens/explore.html" loading="lazy" title="explore desktop"></iframe></div><figcaption>Desktop · 1440</figcaption></figure>
+  </div>
+</section>
+<section class="card" id="style-detail">
+  <header><span class="id">style-detail</span><h2>Explore · a style opened</h2><p>Drawer: rename, category, description, the 14 traits, inks, print notes, 'Read from — never copied', examples. Use this style · Edit in chat · Duplicate · Delete.</p><a class="open" href="../screens/style-detail.html" target="_blank">Open ↗</a></header>
+  <div class="frames">
+    <figure class="phone"><div class="vp"><iframe src="../screens/style-detail.html" loading="lazy" title="style-detail phone"></iframe></div><figcaption>Phone · 390</figcaption></figure>
+    <figure class="desk"><div class="vp"><iframe src="../screens/style-detail.html" loading="lazy" title="style-detail desktop"></iframe></div><figcaption>Desktop · 1440</figcaption></figure>
+  </div>
+</section>
+<section class="card" id="my-designs">
+  <header><span class="id">my-designs</span><h2>My designs · the flat-file cabinet</h2><p>One drawer per mode. Each design: name, date, versions, heart, menu — Open, Rename, Duplicate, Put it on a shirt, Delete (with Undo).</p><a class="open" href="../screens/my-designs.html" target="_blank">Open ↗</a></header>
+  <div class="frames">
+    <figure class="phone"><div class="vp"><iframe src="../screens/my-designs.html" loading="lazy" title="my-designs phone"></iframe></div><figcaption>Phone · 390</figcaption></figure>
+    <figure class="desk"><div class="vp"><iframe src="../screens/my-designs.html" loading="lazy" title="my-designs desktop"></iframe></div><figcaption>Desktop · 1440</figcaption></figure>
+  </div>
+</section>
+<section class="card" id="export">
+  <header><span class="id">export</span><h2>A design · export &amp; shirt colours</h2><p>Art on film with a loupe, on 6 shirt colours with warnings, PNG with transparency locked on, placement + cm + 300 DPI, enlargement check, alpha check, Download / Put it on a shirt.</p><a class="open" href="../screens/export.html" target="_blank">Open ↗</a></header>
+  <div class="frames">
+    <figure class="phone"><div class="vp"><iframe src="../screens/export.html" loading="lazy" title="export phone"></iframe></div><figcaption>Phone · 390</figcaption></figure>
+    <figure class="desk"><div class="vp"><iframe src="../screens/export.html" loading="lazy" title="export desktop"></iframe></div><figcaption>Desktop · 1440</figcaption></figure>
+  </div>
+</section></body></html>

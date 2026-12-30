@@ -1,0 +1,8 @@
+{
+  "project": "DTF Studio — Create (pick a direction)",
+  "screens": [
+    { "id": "dir-1-as-asked", "file": "screens/dir-1-as-asked.html", "title": "1 · As asked — the chat is the page (AI Design mode)", "note": "Conversation-first. The agent asks one question, then a 'Like this?' card you confirm. The finished art sits on a DTF film you can peel onto the shirt colour." },
+    { "id": "dir-2-polished", "file": "screens/dir-2-polished.html", "title": "2 · Polished — film beside shirt (Portrait mode)", "note": "Split diptych: the transparent film on the left, the same art pressed on the shirt on the right, a draggable seam, a loupe for true-size lines, chat docked underneath." },
+    { "id": "dir-3-bold", "file": "screens/dir-3-bold.html", "title": "3 · Bold — the heat-press bench (Meme & Quote mode)", "note": "Tabletop: ink pots are the modes, the chat is an order ticket with tear-off joke strips, drag the film sheet onto the folded shirt to press it." }
+  ]
+}

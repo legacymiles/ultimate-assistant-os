@@ -1,0 +1,296 @@
+/* ---------------------------------------------------------------------------
+   DTF Studio › Create, Explore, My designs — the owner's pick of 29 Dec 2026,
+   direction 1 "As asked" (docs/superpowers/specs/dtf-studio-create/design/).
+   The Showroom stage stays: light press-room paper, dark floating docks, the
+   italic DTF wordmark, cyan for live/selected, violet ONLY for the AI artist,
+   yellow ONLY for print problems. Scoped to .dtfc so nothing leaks.
+   In Tailwind's components layer so utilities still win (see dtf.css).
+   --------------------------------------------------------------------------- */
+@layer components {
+.dtfc {
+  --dock: #101114; --dock-2: #181a1f; --ink: #eceef2; --ink-2: #a3a9b4; --cyan: #5ee1ff; --violet: #a796ff; --warn: #f5c56b; --bad: #ff8a7a;
+  --line: rgba(255, 255, 255, 0.09); --r: 22px;
+  --sans: var(--font-dtf-sans), system-ui, sans-serif; --mono: var(--font-dtf-mono), ui-monospace, monospace; --serif: var(--font-dtf-serif), Georgia, serif;
+  font: 400 17px/1.5 var(--sans); color: #1b1c20; min-height: 100dvh; overflow-x: hidden;
+  background: radial-gradient(90% 70% at 55% 38%, #f8f7f4 0%, #ecebe6 62%, #dedbd4 100%) fixed #dedbd4;
+  -webkit-font-smoothing: antialiased;
+}
+.dtfc *, .dtfc *::before, .dtfc *::after { box-sizing: border-box; }
+.dtfc button, .dtfc input, .dtfc textarea, .dtfc select { font: inherit; color: inherit; }
+.dtfc button { cursor: pointer; }
+.dtfc button:disabled { cursor: not-allowed; opacity: .5; }
+.dtfc :focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
+.dtfc .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.dtfc .serif { font-family: var(--serif); }
+
+/* top bar */
+.dtfc .top { margin: 16px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; background: var(--dock); color: var(--ink); border-radius: var(--r); padding: 10px 12px 10px 22px; box-shadow: 0 18px 40px -18px rgba(0,0,0,.45); position: relative; z-index: 10; }
+.dtfc .wm { display: flex; align-items: baseline; gap: 8px; text-decoration: none; color: var(--ink); }
+.dtfc .wm .dtf { font: italic 400 34px/1 var(--serif); }
+.dtfc .wm .st { font: 600 11px/1 var(--sans); letter-spacing: .34em; }
+.dtfc .tabs { display: flex; gap: 4px; flex: 1; justify-content: center; }
+.dtfc .tab { min-height: 44px; padding: 0 20px; border-radius: 14px; border: 0; background: transparent; color: var(--ink-2); font-weight: 500; font-size: 16px; display: inline-flex; align-items: center; text-decoration: none; }
+.dtfc .tab:hover { color: var(--ink); background: var(--dock-2); }
+.dtfc .tab[aria-current="page"] { color: #06222b; background: var(--cyan); }
+.dtfc .bag { min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--line); background: var(--dock-2); color: var(--ink); font-weight: 600; display: flex; align-items: center; gap: 10px; text-decoration: none; }
+.dtfc .bag b { background: var(--cyan); color: #06222b; border-radius: 999px; padding: 1px 9px; font: 600 14px var(--mono); }
+
+/* page grid */
+.dtfc main.cr { max-width: 1440px; margin: 0 auto; padding: 8px 24px 48px; display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(380px, .88fr); gap: 32px; align-items: start; }
+.dtfc main.wide { max-width: 1440px; margin: 0 auto; padding: 8px 24px 64px; }
+.dtfc .hero h1 { font: italic 400 clamp(44px, 5vw, 72px)/.95 var(--serif); margin: 14px 0 8px; letter-spacing: -.01em; }
+.dtfc .hero h1 span { font-style: normal; color: #5a5f6a; }
+.dtfc .hero p { margin: 0 0 20px; color: #4a4e57; font-size: 18px; max-width: 58ch; }
+
+/* ink pots (Magic UI Dock behaviour) */
+.dtfc .pots { display: flex; gap: 10px; align-items: flex-end; background: var(--dock); border-radius: var(--r); padding: 14px 16px 12px; margin-bottom: 16px; width: max-content; max-width: 100%; }
+.dtfc .pot { border: 0; background: none; color: var(--ink-2); display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 96px; padding: 4px; transition: transform .25s cubic-bezier(.3,1.6,.5,1); transform-origin: 50% 100%; text-decoration: none; }
+.dtfc .pot i { display: block; width: 56px; height: 56px; border-radius: 50%; position: relative; background: radial-gradient(60% 45% at 45% 38%, rgba(255,255,255,.35), transparent 60%), radial-gradient(circle at 50% 50%, var(--c) 0 58%, #2a2d33 59% 66%, #0b0c0e 67%); box-shadow: inset 0 -6px 10px rgba(0,0,0,.4), 0 6px 14px -6px rgba(0,0,0,.8); }
+.dtfc .pot span { font-size: 15px; font-weight: 500; line-height: 1.15; text-align: center; }
+.dtfc .pot:hover { transform: scale(1.22); }
+.dtfc .pot:hover + .pot, .dtfc .pot:has(+ .pot:hover) { transform: scale(1.09); }
+.dtfc .pot[aria-pressed="true"] span { color: var(--ink); }
+.dtfc .pot[aria-pressed="true"] i { outline: 3px solid var(--cyan); outline-offset: 3px; }
+
+/* the counter (chat) */
+.dtfc .chat { background: var(--dock); color: var(--ink); border-radius: var(--r); box-shadow: 0 30px 60px -30px rgba(0,0,0,.55); position: relative; }
+.dtfc .chat-h { display: flex; align-items: center; justify-content: space-between; padding: 16px 22px; border-bottom: 1px solid var(--line); gap: 12px; flex-wrap: wrap; }
+.dtfc .chat-h strong { font: italic 400 26px/1 var(--serif); display: block; }
+.dtfc .chat-h small { color: var(--ink-2); font-size: 15px; }
+.dtfc .who { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; }
+.dtfc .who.ai { color: var(--violet); }
+.dtfc .who.ai::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--violet); box-shadow: 0 0 12px var(--violet); }
+.dtfc .log { padding: 22px; display: flex; flex-direction: column; gap: 18px; max-height: min(64dvh, 760px); overflow-y: auto; scroll-behavior: smooth; }
+.dtfc .msg { max-width: 82%; display: flex; flex-direction: column; gap: 6px; }
+.dtfc .msg.me { align-self: flex-end; align-items: flex-end; }
+.dtfc .msg.me .b { background: #24272e; border-radius: 20px 20px 6px 20px; padding: 12px 16px; font-size: 17px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.dtfc .msg.ai .b { background: rgba(167,150,255,.08); border: 1px solid rgba(167,150,255,.28); border-radius: 6px 20px 20px 20px; padding: 12px 16px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.dtfc .msg.ai .b b { color: #fff; }
+.dtfc .msg .note { font-size: 14px; color: var(--warn); }
+.dtfc .pics { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.dtfc .pics img { width: 72px; height: 72px; object-fit: cover; border-radius: 12px; border: 1px solid var(--line); }
+.dtfc .quick { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.dtfc .quick button { min-height: 44px; border-radius: 999px; border: 1px solid rgba(167,150,255,.35); background: transparent; color: var(--ink); padding: 0 16px; font-size: 15px; text-align: left; }
+.dtfc .quick button:hover, .dtfc .quick button[aria-pressed="true"] { background: rgba(167,150,255,.18); }
+.dtfc .quick.scroll { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 6px; scrollbar-width: thin; }
+.dtfc .quick.scroll button { flex: none; }
+.dtfc .typing { display: inline-flex; gap: 6px; align-items: center; color: var(--violet); font-size: 15px; }
+.dtfc .typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--violet); animation: dtfc-blink 1s infinite; }
+.dtfc .typing i:nth-child(2) { animation-delay: .15s; } .dtfc .typing i:nth-child(3) { animation-delay: .3s; }
+@keyframes dtfc-blink { 0%, 100% { opacity: .25 } 50% { opacity: 1 } }
+
+/* the confirm card — the hero */
+.dtfc .confirm { width: 100%; border-radius: 20px; padding: 22px; position: relative; background: linear-gradient(180deg, rgba(167,150,255,.13), rgba(167,150,255,.04)); border: 1px solid rgba(167,150,255,.45); box-shadow: 0 0 0 6px rgba(167,150,255,.06); animation: dtfc-ink .5s cubic-bezier(.22,1,.36,1); }
+@keyframes dtfc-ink { from { opacity: 0; transform: translateY(10px) scale(.98); filter: blur(4px) } to { opacity: 1; transform: none; filter: none } }
+.dtfc .confirm h2 { font: italic 400 34px/1.05 var(--serif); margin: 6px 0 12px; color: #fff; }
+.dtfc .confirm dl { margin: 0 0 14px; display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; font-size: 16px; }
+.dtfc .confirm dt { color: var(--ink-2); font: 600 13px/1.9 var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+.dtfc .confirm dd { margin: 0; color: #e4e6ec; }
+.dtfc .inks { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-bottom: 14px; }
+.dtfc .inks span { display: flex; align-items: center; gap: 8px; font: 500 14px var(--mono); color: var(--ink-2); }
+.dtfc .inks span::before { content: ""; width: 20px; height: 20px; border-radius: 50%; background: var(--c); border: 2px solid #000; box-shadow: 0 0 0 1px rgba(255,255,255,.25); }
+.dtfc .chip { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; border-radius: 999px; padding: 0 8px 0 16px; background: #1c1f25; border: 1px solid var(--line); font-size: 15px; color: var(--ink); }
+.dtfc .chip small { color: var(--ink-2); }
+.dtfc .chip button { width: 32px; height: 32px; border-radius: 50%; border: 0; background: #2a2e36; color: var(--ink-2); display: grid; place-items: center; }
+.dtfc .acts { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 16px; }
+.dtfc .cbtn { min-height: 56px; border-radius: 16px; padding: 0 26px; font-size: 18px; font-weight: 600; border: 1px solid var(--line); background: #1f2228; color: var(--ink); display: inline-flex; align-items: center; justify-content: center; gap: 10px; text-decoration: none; }
+.dtfc .cbtn:hover:not(:disabled) { background: #2a2e36; }
+.dtfc .cbtn.go { background: var(--cyan); color: #05232c; border-color: transparent; box-shadow: 0 10px 30px -10px rgba(94,225,255,.7); }
+.dtfc .cbtn.go:hover:not(:disabled) { filter: brightness(1.07); background: var(--cyan); }
+.dtfc .cbtn.sm { min-height: 48px; font-size: 16px; padding: 0 18px; border-radius: 14px; }
+.dtfc .cbtn.xs { min-height: 44px; font-size: 15px; padding: 0 14px; border-radius: 12px; }
+.dtfc .cbtn.danger { color: var(--bad); }
+.dtfc .tog { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; color: var(--ink-2); background: none; border: 0; padding: 0 4px; }
+.dtfc .tog i { width: 44px; height: 26px; border-radius: 999px; background: #2a2e36; position: relative; transition: background .2s; }
+.dtfc .tog i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #cfd3da; transition: transform .2s; }
+.dtfc .tog[aria-checked="true"] i { background: var(--cyan); }
+.dtfc .tog[aria-checked="true"] i::after { transform: translateX(18px); background: #05232c; }
+
+/* composer (the shared ChatComposer lives inside) */
+.dtfc .composer { border-top: 1px solid var(--line); padding: 16px 18px 18px; position: relative; }
+.dtfc .crow { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; }
+.dtfc .busyline { font: 500 14px var(--mono); color: var(--violet); margin: 0 0 10px; display: flex; align-items: center; gap: 8px; }
+
+/* cmdk-style style picker */
+.dtfc .cmdk { width: min(420px, 100%); background: #16181c; border: 1px solid rgba(255,255,255,.14); border-radius: 18px; box-shadow: 0 30px 60px -20px rgba(0,0,0,.8); padding: 8px; margin-top: 12px; }
+.dtfc .cmdk input { width: 100%; min-height: 48px; border-radius: 12px; border: 0; background: #0a0b0d; padding: 0 14px; font-size: 16px; color: var(--ink); }
+.dtfc .cmdk h4 { margin: 10px 10px 4px; font: 600 12px var(--mono); letter-spacing: .12em; color: var(--ink-2); text-transform: uppercase; }
+.dtfc .cmdk .list { max-height: 300px; overflow-y: auto; }
+.dtfc .cmdk [role="option"] { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border-radius: 10px; font-size: 16px; cursor: pointer; color: var(--ink); width: 100%; border: 0; background: none; text-align: left; }
+.dtfc .cmdk [role="option"] small { color: var(--ink-2); font: 13px var(--mono); }
+.dtfc .cmdk [role="option"][data-active="true"], .dtfc .cmdk [role="option"]:hover { background: #252932; }
+.dtfc .cmdk [role="option"][aria-selected="true"]::after { content: "✓ picked"; color: var(--cyan); font: 600 13px var(--mono); }
+
+/* the film sheet */
+.dtfc .side { position: sticky; top: 16px; display: flex; flex-direction: column; gap: 16px; }
+.dtfc .sheet-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.dtfc .sheet-h h2 { font: italic 400 34px/1 var(--serif); margin: 0; }
+.dtfc .sheet-h span { font: 500 14px var(--mono); color: #5a5f6a; }
+.dtfc .stage { position: relative; aspect-ratio: var(--ar, 28/30); width: 100%; border-radius: 10px; overflow: hidden; box-shadow: 0 40px 70px -35px rgba(30,25,15,.55), 0 2px 0 rgba(0,0,0,.05); touch-action: none; user-select: none; }
+.dtfc .layer { position: absolute; inset: 0; display: grid; place-items: center; }
+.dtfc .layer img { max-width: 88%; max-height: 88%; object-fit: contain; }
+.dtfc .base { background-color: var(--shirt, #121212); background-image: repeating-linear-gradient(0deg, rgba(255,255,255,.035) 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, rgba(0,0,0,.12) 0 1px, transparent 1px 4px); transition: background-color .35s; }
+.dtfc .base img { filter: contrast(1.04) saturate(.94); }
+.dtfc .base .tag { position: absolute; left: 14px; bottom: 12px; font: 500 13px var(--mono); color: rgba(255,255,255,.75); background: rgba(0,0,0,.35); padding: 4px 10px; border-radius: 999px; }
+.dtfc .checker, .dtfc .film { background-color: #fff; background-image: conic-gradient(#e3e3e3 25%, #fff 0 50%, #e3e3e3 0 75%, #fff 0); background-size: 22px 22px; }
+.dtfc .film::after { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, rgba(255,255,255,.45), transparent 30%, transparent 70%, rgba(255,255,255,.25)); pointer-events: none; }
+.dtfc .film .edge { position: absolute; left: 12px; top: 10px; font: 500 12px var(--mono); letter-spacing: .08em; color: #8a8f98; z-index: 1; }
+.dtfc .flapwrap { position: absolute; inset: 0; filter: drop-shadow(-6px -6px 10px rgba(0,0,0,.28)); pointer-events: none; }
+.dtfc .flap { position: absolute; inset: 0; background: linear-gradient(135deg, rgba(250,252,255,.97), rgba(222,230,238,.95) 55%, rgba(188,198,210,.96)); }
+.dtfc .handle { position: absolute; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; border: 2px solid #fff; background: rgba(16,17,20,.86); color: var(--cyan); font: 600 12px var(--mono); cursor: grab; display: grid; place-items: center; box-shadow: 0 6px 18px rgba(0,0,0,.35); z-index: 3; }
+.dtfc .handle:active { cursor: grabbing; }
+.dtfc .hint { position: absolute; right: 92px; bottom: 22px; font: 500 14px var(--mono); color: #3a3e46; background: rgba(255,255,255,.86); border-radius: 999px; padding: 6px 12px; z-index: 2; pointer-events: none; transition: opacity .3s; }
+.dtfc .drawing { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(16,17,20,.78); color: var(--ink); z-index: 4; font-size: 18px; text-align: center; padding: 20px; }
+.dtfc .drawing .bar { width: 220px; height: 8px; border-radius: 999px; background: #2a2e36; margin: 12px auto 0; overflow: hidden; }
+.dtfc .drawing .bar i { display: block; height: 100%; width: 40%; background: var(--cyan); animation: dtfc-slide 1.4s ease-in-out infinite; }
+@keyframes dtfc-slide { 0% { transform: translateX(-100%) } 100% { transform: translateX(260%) } }
+.dtfc .empty-film { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 28px; color: #4a4e57; z-index: 1; }
+.dtfc .empty-film b { font: italic 400 30px/1.1 var(--serif); color: #1b1c20; display: block; margin-bottom: 8px; }
+
+.dtfc .dock { background: var(--dock); color: var(--ink); border-radius: var(--r); padding: 18px; display: flex; flex-direction: column; gap: 16px; }
+.dtfc .lbl { font: 600 13px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-2); margin: 0 0 10px; }
+.dtfc .sw { display: flex; gap: 10px; flex-wrap: wrap; }
+.dtfc .sw button { display: flex; flex-direction: column; align-items: center; gap: 6px; background: none; border: 0; color: var(--ink-2); font-size: 14px; min-width: 56px; padding: 2px; }
+.dtfc .sw button i { width: 44px; height: 44px; border-radius: 50%; background: var(--c); border: 2px solid #2a2e36; }
+.dtfc .sw button[aria-checked="true"] { color: var(--ink); }
+.dtfc .sw button[aria-checked="true"] i { outline: 3px solid var(--cyan); outline-offset: 3px; }
+.dtfc .spec { font: 500 15px var(--mono); color: var(--ink); background: #0a0b0d; border-radius: 12px; padding: 12px 14px; border: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.dtfc .spec .ok { color: var(--cyan); }
+.dtfc .spec .no { color: var(--warn); }
+.dtfc .checks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 15px; color: var(--ink-2); }
+.dtfc .checks li::before { content: "✓ "; color: var(--cyan); font-weight: 700; }
+.dtfc .checks li.w { color: var(--warn); }
+.dtfc .checks li.w::before { content: "! "; color: var(--warn); }
+.dtfc .row { display: flex; flex-wrap: wrap; gap: 10px; }
+.dtfc .vars { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.dtfc .vars button { display: flex; flex-direction: column; border: 2px solid transparent; border-radius: 12px; padding: 0; background: none; color: var(--ink-2); font-size: 13px; text-align: left; min-width: 0; }
+.dtfc .vars button div { aspect-ratio: 1; border-radius: 9px; display: grid; place-items: center; background-color: #fff; background-image: conic-gradient(#e3e3e3 25%, #fff 0 50%, #e3e3e3 0 75%, #fff 0); background-size: 10px 10px; overflow: hidden; }
+.dtfc .vars button img { max-width: 86%; max-height: 86%; object-fit: contain; }
+.dtfc .vars button span { display: block; padding: 6px 4px 2px; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dtfc .vars button[aria-pressed="true"] { border-color: var(--cyan); }
+.dtfc .vars button[aria-pressed="true"] span { color: var(--ink); }
+.dtfc .field { display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--ink-2); }
+.dtfc .field input, .dtfc .field select, .dtfc .field textarea { min-height: 48px; border-radius: 12px; border: 1px solid var(--line); background: #0a0b0d; color: var(--ink); padding: 0 12px; font-size: 16px; }
+.dtfc .field textarea { padding: 10px 12px; min-height: 90px; resize: vertical; line-height: 1.5; }
+.dtfc .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+/* style profile table */
+.dtfc .traits { display: grid; grid-template-columns: minmax(130px, max-content) 1fr; border-top: 1px solid var(--line); }
+.dtfc .traits > div { padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+.dtfc .traits .k { font: 600 12px/1.6 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); padding-right: 14px; }
+.dtfc .traits .v { color: #e4e6ec; }
+.dtfc .traits .v[data-changed="true"] { color: #fff; background: linear-gradient(90deg, rgba(167,150,255,.18), transparent); }
+.dtfc .traits textarea { width: 100%; background: #0a0b0d; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); padding: 8px 10px; font-size: 15px; min-height: 60px; resize: vertical; }
+
+/* flash wall (Explore, My designs) */
+.dtfc .wall-h { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 14px; margin: 14px 0 18px; }
+.dtfc .wall-h h1 { font: italic 400 clamp(44px, 5vw, 72px)/.95 var(--serif); margin: 0; }
+.dtfc .wall-h p { margin: 6px 0 0; color: #4a4e57; font-size: 18px; max-width: 60ch; }
+.dtfc .filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; background: var(--dock); color: var(--ink); border-radius: var(--r); padding: 12px; margin-bottom: 22px; }
+.dtfc .filters input[type="search"] { flex: 1 1 260px; min-height: 48px; border-radius: 12px; border: 1px solid var(--line); background: #0a0b0d; padding: 0 14px; font-size: 16px; color: var(--ink); }
+.dtfc .filters select { min-height: 48px; border-radius: 12px; border: 1px solid var(--line); background: #0a0b0d; padding: 0 12px; font-size: 16px; color: var(--ink); }
+.dtfc .cats { display: flex; gap: 8px; overflow-x: auto; flex-basis: 100%; padding-bottom: 4px; scrollbar-width: thin; }
+.dtfc .cats button { flex: none; min-height: 44px; border-radius: 999px; border: 1px solid var(--line); background: #1c1f25; color: var(--ink-2); padding: 0 16px; font-size: 15px; }
+.dtfc .cats button[aria-pressed="true"] { background: var(--cyan); color: #05232c; border-color: transparent; }
+.dtfc .wall { columns: 4 260px; column-gap: 22px; }
+.dtfc .pin { break-inside: avoid; margin: 0 0 26px; background: #fbfaf7; border-radius: 6px; padding: 12px 12px 14px; box-shadow: 0 18px 30px -18px rgba(40,30,10,.45), 0 1px 0 rgba(0,0,0,.06); position: relative; transform: rotate(var(--rot, 0deg)); transition: transform .3s cubic-bezier(.3,1.5,.5,1), box-shadow .3s; display: block; width: 100%; text-align: left; border: 0; color: #1b1c20; }
+.dtfc .pin:hover { transform: rotate(0deg) translateY(-4px) scale(1.02); box-shadow: 0 28px 40px -20px rgba(40,30,10,.5); z-index: 2; }
+.dtfc .pin::before { content: ""; position: absolute; top: -9px; left: 50%; width: 70px; height: 20px; margin-left: -35px; background: rgba(245,197,107,.55); transform: rotate(-3deg); box-shadow: 0 1px 2px rgba(0,0,0,.1); }
+.dtfc .pin .art { aspect-ratio: var(--ar, 1); border-radius: 4px; display: grid; place-items: center; overflow: hidden; }
+.dtfc .pin .art img { max-width: 90%; max-height: 90%; object-fit: contain; }
+.dtfc .pin h3 { font: italic 400 26px/1.05 var(--serif); margin: 12px 0 4px; }
+.dtfc .pin .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font: 500 13px var(--mono); color: #5a5f6a; }
+.dtfc .pin .dots { display: flex; gap: 4px; }
+.dtfc .pin .dots i { width: 14px; height: 14px; border-radius: 50%; background: var(--c); border: 1.5px solid #1b1c20; }
+.dtfc .pin .acts { margin-top: 10px; gap: 8px; }
+.dtfc .pin .cbtn { min-height: 44px; font-size: 15px; padding: 0 14px; border-radius: 12px; }
+.dtfc .pin .cbtn.lite { background: #ecebe6; color: #1b1c20; border-color: rgba(0,0,0,.08); }
+.dtfc .pin .heart { position: absolute; top: 18px; right: 18px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(255,255,255,.9); display: grid; place-items: center; color: #5a5f6a; box-shadow: 0 4px 10px rgba(0,0,0,.12); z-index: 1; }
+.dtfc .pin .heart[aria-pressed="true"] { color: #e2492f; }
+.dtfc .pin .badge { position: absolute; left: 18px; top: 18px; font: 600 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; background: rgba(16,17,20,.82); color: var(--ink); border-radius: 999px; padding: 4px 10px; z-index: 1; }
+.dtfc .swatch-art { width: 100%; height: 100%; display: grid; place-items: center; position: relative; }
+
+/* drawer (Vaul-style, right side) */
+.dtfc .scrim { position: fixed; inset: 0; background: rgba(16,17,20,.45); backdrop-filter: blur(3px); z-index: 40; animation: dtfc-fade .2s; }
+@keyframes dtfc-fade { from { opacity: 0 } }
+.dtfc .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(640px, 100vw); background: var(--dock); color: var(--ink); z-index: 41; overflow-y: auto; padding: 22px 24px 40px; box-shadow: -30px 0 60px -20px rgba(0,0,0,.6); animation: dtfc-in .35s cubic-bezier(.22,1,.36,1); }
+@keyframes dtfc-in { from { transform: translateX(40px); opacity: 0 } }
+.dtfc .drawer h2 { font: italic 400 42px/1 var(--serif); margin: 8px 0 6px; }
+.dtfc .drawer .close { position: absolute; top: 16px; right: 16px; }
+
+.dtfc .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--dock); color: var(--ink); border: 1px solid var(--line); border-radius: 14px; padding: 14px 20px; font-size: 16px; z-index: 60; max-width: calc(100vw - 32px); display: flex; gap: 14px; align-items: center; box-shadow: 0 20px 40px -20px rgba(0,0,0,.6); animation: dtfc-ink .3s; }
+.dtfc .toast.err { border-color: rgba(255,138,122,.5); }
+.dtfc .banner { background: var(--dock); color: var(--ink); border-radius: 16px; padding: 14px 18px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 16px; border: 1px solid var(--line); }
+.dtfc .banner.warn { border-color: rgba(245,197,107,.5); }
+.dtfc .banner p { margin: 0; flex: 1 1 260px; }
+.dtfc .center-empty { text-align: center; padding: 60px 20px; color: #4a4e57; }
+.dtfc .center-empty b { display: block; font: italic 400 38px/1.1 var(--serif); color: #1b1c20; margin-bottom: 10px; }
+
+@media (max-width: 960px) {
+  .dtfc main.cr { grid-template-columns: minmax(0, 1fr); padding: 4px 14px 40px; gap: 24px; }
+  .dtfc main.wide { padding: 4px 14px 48px; }
+  .dtfc .side { position: static; }
+  .dtfc .top { margin: 12px; padding: 10px 12px 10px 16px; }
+  .dtfc .tabs { order: 3; flex-basis: 100%; justify-content: space-between; }
+  .dtfc .tab { flex: 1; padding: 0 6px; font-size: 15px; justify-content: center; }
+  .dtfc .bag { margin-left: auto; }
+  .dtfc .msg { max-width: 94%; }
+  .dtfc .pots { width: 100%; justify-content: space-between; padding: 12px 8px; }
+  .dtfc .pot { min-width: 0; flex: 1; }
+  .dtfc .pot i { width: 48px; height: 48px; }
+  .dtfc .log { padding: 16px; max-height: none; }
+  .dtfc .confirm { padding: 18px; }
+  .dtfc .confirm h2 { font-size: 30px; }
+  .dtfc .confirm dl { grid-template-columns: 1fr; gap: 2px; }
+  .dtfc .confirm dd { margin-bottom: 8px; }
+  .dtfc .acts .cbtn { flex: 1; }
+  .dtfc .wall { columns: 2 150px; column-gap: 14px; }
+  .dtfc .pin h3 { font-size: 21px; }
+  .dtfc .traits { grid-template-columns: 1fr; }
+  .dtfc .traits .k { border-bottom: 0; padding-bottom: 0; }
+  .dtfc .grid2 { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dtfc *, .dtfc *::before, .dtfc *::after { transition: none !important; animation: none !important; }
+  .dtfc .pot:hover, .dtfc .pot:hover + .pot, .dtfc .pot:has(+ .pot:hover), .dtfc .pin:hover { transform: none; }
+}
+}
+
+/* The shared ChatComposer (chat-shell) keeps its own shape; inside DTF it
+   wears the dock's colours — violet is the artist, cyan is "go". */
+@layer components {
+.dtfc .composer { --color-elevated: #1c1f25; --color-line: rgba(255,255,255,.12); --color-ink: #eceef2; --color-ink-muted: #a3a9b4; --color-ink-faint: #7d8390; --color-brand: #5ee1ff; --color-surface: #0a0b0d; }
+.dtfc .composer textarea { font-size: 17px !important; line-height: 1.5 !important; }
+}
+
+@layer components {
+  /* My designs: the More menu (a native <details>, keyboard and phone friendly) */
+  .dtfc .more { position: relative; }
+  .dtfc .more > summary { list-style: none; cursor: pointer; }
+  .dtfc .more > summary::-webkit-details-marker { display: none; }
+  .dtfc .more .menu { position: absolute; right: 0; bottom: calc(100% + 6px); z-index: 20; min-width: 190px; display: grid; padding: 6px; border-radius: 14px; background: #16171b; border: 1px solid rgba(255,255,255,.12); box-shadow: 0 18px 40px rgba(0,0,0,.35); }
+  .dtfc .more .menu > * { min-height: 44px; display: flex; align-items: center; padding: 0 12px; border-radius: 10px; border: 0; background: none; color: #eef0f4; font: 500 16px var(--sans); text-align: left; text-decoration: none; cursor: pointer; }
+  .dtfc .more .menu > *:hover, .dtfc .more .menu > *:focus-visible { background: rgba(94,225,255,.12); outline: none; }
+  .dtfc .more .menu .danger { color: #ff8a73; }
+
+  /* My designs: the recent strip */
+  .dtfc .recent-strip { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(180px, 1fr); gap: 14px; overflow-x: auto; padding-bottom: 6px; }
+  .dtfc .recent-strip a { position: relative; display: grid; place-items: center; aspect-ratio: 4/3; border-radius: 16px; overflow: hidden; border: 1px solid rgba(0,0,0,.1); text-decoration: none; transition: transform .25s var(--ease, ease); }
+  .dtfc .recent-strip a:hover { transform: translateY(-3px); }
+  .dtfc .recent-strip img { max-width: 86%; max-height: 80%; object-fit: contain; }
+  .dtfc .recent-strip span { position: absolute; left: 10px; bottom: 8px; font: 600 14px var(--sans); color: #1b1c20; background: rgba(255,255,255,.85); padding: 3px 10px; border-radius: 999px; }
+
+  .dtfc .msg .note { display: block; margin-top: 6px; color: var(--ink-2); }
+  @media (prefers-reduced-motion: reduce) { .dtfc .recent-strip a { transition: none; } }
+}
+
+/* Already-chosen controls still answer: see nudge.ts. */
+@layer components {
+  .dtfc [data-nudge] { animation: dtfc-nudge 0.9s ease-out; outline: 2px solid var(--cyan); outline-offset: 4px; border-radius: inherit; }
+  @keyframes dtfc-nudge {
+    0% { outline-color: var(--cyan); outline-offset: 2px; }
+    60% { outline-color: var(--cyan); outline-offset: 8px; }
+    100% { outline-color: transparent; outline-offset: 10px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .dtfc [data-nudge] { animation: none; } }
+}

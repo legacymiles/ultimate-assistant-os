@@ -14,6 +14,7 @@ import {
   Maximize2,
   Minus,
   Package,
+  Palette,
   Plus,
   Redo2,
   Shirt,
@@ -99,6 +100,30 @@ function Shell() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // "Put it on a shirt" from Create: ?artwork=<assetId>&w=&h=&name= lands the
+  // design on the garment once the saved draft has loaded (so the draft can't
+  // overwrite it), then the address is cleaned so a reload doesn't add it twice.
+  const placed = useRef(false);
+  useEffect(() => {
+    if (!s.loaded || placed.current) return;
+    const p = new URLSearchParams(window.location.search);
+    if (p.get("sheet") === "bag") {
+      placed.current = true;
+      setSheet("bag");
+      p.delete("sheet");
+      window.history.replaceState(null, "", `${window.location.pathname}${p.toString() ? `?${p}` : ""}`);
+      return;
+    }
+    const artwork = p.get("artwork");
+    if (!artwork) return;
+    placed.current = true;
+    s.addAsset({ assetId: artwork, width: Number(p.get("w")) || 1000, height: Number(p.get("h")) || 1000, name: p.get("name") ?? "Artwork" });
+    setTool("layers");
+    s.notify("Your design is on the shirt — drag, resize or rotate it, then Add to bag.", "ok");
+    ["artwork", "w", "h", "name"].forEach((k) => p.delete(k));
+    window.history.replaceState(null, "", `${window.location.pathname}${p.toString() ? `?${p}` : ""}`);
+  }, [s.loaded, s]);
 
   // Development only: lets scripts (checks, clip recorders) drive the studio.
   // Compiled out of production builds.
@@ -258,6 +283,12 @@ function Shell() {
           <button className="dtf-pill" onClick={s.redo} disabled={!s.canRedo} aria-label="Redo" title="Redo (Ctrl+Shift+Z)">
             <Redo2 className="h-4 w-4" />
           </button>
+          <a className="dtf-pill" href="/apps/dtf-studio/create" data-standout="create-link" aria-label="Create artwork with the AI artist">
+            <Sparkles className="h-4 w-4" /> <span className="hidden sm:inline">Create</span>
+          </a>
+          <a className="dtf-pill hidden xl:inline-flex" href="/apps/dtf-studio/explore">
+            <Palette className="h-4 w-4" /> Explore
+          </a>
           <button className="dtf-pill hidden lg:inline-flex" onClick={() => setPreview({ open: true, start: null })}>
             <Eye className="h-4 w-4" /> Preview
           </button>

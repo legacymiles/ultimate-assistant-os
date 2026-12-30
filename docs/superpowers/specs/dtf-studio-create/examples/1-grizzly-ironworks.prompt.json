@@ -1,0 +1,37 @@
+{
+  "brief": {
+    "mode": "design",
+    "subject": "a hyper-detailed, realistic grizzly bear blacksmith mascot from the chest up, flexing one huge arm while gripping a glowing red-hot forge hammer, welding goggles pushed up on its forehead, scarred leather apron, sparks flying off the hammer",
+    "kind": "mascot",
+    "composition": "esports-mascot lockup: the bear is the hero in the upper two thirds, breaking out in front of a big orange sunburst disc with sharp rays that is trimmed to a circle behind its shoulders; the title sits across the bottom, overlapping the bear's belly; sparks and small embers scatter around the silhouette; the whole design reads as one strong die-cut shape",
+    "text": [
+      "GRIZZLY",
+      "IRONWORKS"
+    ],
+    "typography": "GRIZZLY in huge chunky 3D bevelled block letters, white face with a thick dark brown extrusion and an orange outer outline; IRONWORKS smaller, in tracked-out bold caps on a dark ribbon banner underneath",
+    "palette": [
+      "#f28c28",
+      "#ffd166",
+      "#5a3a22",
+      "#f3ede2",
+      "#c0392b"
+    ],
+    "shirtColor": "#f4f4f2",
+    "placement": "full-front",
+    "widthCm": 28,
+    "heightCm": 31.1,
+    "direction": "premium semi-realistic digital painting like a pro esports/sports mascot logo: realistic fur strands, rim light from the forge, deep shadows, every shape locked in by a thick dark outline and a cream keyline around the outside",
+    "keep": [],
+    "avoid": [],
+    "transparent": true,
+    "variations": 1
+  },
+  "prompt": "Professional T-shirt graphic artwork for DTF printing on a light shirt — a standalone die-cut design, not a picture, not a poster, not a photograph. Subject: a hyper-detailed, realistic grizzly bear blacksmith mascot from the chest up, flexing one huge arm while gripping a glowing red-hot forge hammer, welding goggles pushed up on its forehead, scarred leather apron, sparks flying off the hammer. Composition: esports-mascot lockup: the bear is the hero in the upper two thirds, breaking out in front of a big orange sunburst disc with sharp rays that is trimmed to a circle behind its shoulders; the title sits across the bottom, overlapping the bear's belly; sparks and small embers scatter around the silhouette; the whole design reads as one strong die-cut shape. Lettering, spelled exactly and nothing else: \"GRIZZLY\", then \"IRONWORKS\". GRIZZLY in huge chunky 3D bevelled block letters, white face with a thick dark brown extrusion and an orange outer outline; IRONWORKS smaller, in tracked-out bold caps on a dark ribbon banner underneath. Typography is part of the artwork, integrated with the illustration, never a plain sentence floating in the middle. Art direction: premium semi-realistic digital painting like a pro esports/sports mascot logo: realistic fur strands, rim light from the forge, deep shadows, every shape locked in by a thick dark outline and a cream keyline around the outside. Inks: #f28c28, #ffd166, #5a3a22, #f3ede2, #c0392b — strong contrast against a light shirt, solid confident shapes, crisp clean edges, line weight thick enough to survive printing, no hairlines, no faint semi-transparent glows, rich layered detail with highlights and shadows inside the artwork. The artwork fills most of the canvas with a small even margin. Background: one perfectly flat solid pure chroma green (#00ff00) colour from edge to edge — no gradient, no texture, no shadow, no floor, no frame, no border, no checkerboard. Never use pure chroma green inside the artwork.",
+  "negative": "t-shirt mockup, person wearing a shirt, fabric texture, photograph, poster, rectangular frame, square background panel, picture border, drop shadow on the background, checkerboard transparency pattern, gradient background, scenery background, watermark, signature, misspelled text, extra words, blurry edges, tiny unreadable details",
+  "key": {
+    "name": "pure chroma green",
+    "hex": "#00ff00"
+  },
+  "width": 960,
+  "height": 1088
+}

@@ -1,0 +1,34 @@
+{
+  "brief": {
+    "mode": "design",
+    "subject": "a photorealistic bengal tiger head looking straight at the viewer, wearing a small tilted golden crown, intense amber eyes",
+    "kind": "illustration",
+    "composition": "synthwave poster-style shirt graphic WITHOUT a rectangle: the tiger head is centred inside a large glowing neon triangle outline in cyan and hot pink, crackling lightning bolts around the triangle, clusters of halftone dots, flying triangle shards and zig-zags, and a magenta perspective grid floor under the head that fades out into the background; the outer silhouette is an irregular cluster of th",
+    "text": [],
+    "typography": "",
+    "palette": [
+      "#2ee6ff",
+      "#ff3cac",
+      "#8b5cf6",
+      "#f9f871",
+      "#ff9a3c"
+    ],
+    "shirtColor": "#121212",
+    "placement": "full-front",
+    "widthCm": 27.2,
+    "heightCm": 32,
+    "direction": "80s retro-wave airbrush meets hyper-real digital painting: realistic fur and whiskers, neon light spilling cyan and pink onto the fur, glowing electric edges rendered as solid bright colour (not faint glow), crisp shapes",
+    "keep": [],
+    "avoid": [],
+    "transparent": true,
+    "variations": 1
+  },
+  "prompt": "Standalone die-cut graphic artwork for DTF printing, made for dark fabric — only the artwork itself: no T-shirt, no garment, no clothing, no mockup, no model, not a poster, not a photograph. Subject: a photorealistic bengal tiger head looking straight at the viewer, wearing a small tilted golden crown, intense amber eyes. Composition: synthwave poster-style shirt graphic WITHOUT a rectangle: the tiger head is centred inside a large glowing neon triangle outline in cyan and hot pink, crackling lightning bolts around the triangle, clusters of halftone dots, flying triangle shards and zig-zags, and a magenta perspective grid floor under the head that fades out into the background; the outer silhouette is an irregular cluster of th. No text, no letters, no words anywhere. Art direction: 80s retro-wave airbrush meets hyper-real digital painting: realistic fur and whiskers, neon light spilling cyan and pink onto the fur, glowing electric edges rendered as solid bright colour (not faint glow), crisp shapes. Inks: #2ee6ff, #ff3cac, #8b5cf6, #f9f871, #ff9a3c — strong contrast against dark fabric, solid confident shapes, crisp clean edges, line weight thick enough to survive printing, no hairlines, no faint semi-transparent glows, rich layered detail with highlights and shadows inside the artwork. The artwork fills most of the canvas with a small even margin. Background: one perfectly flat solid pure chroma green (#00ff00) colour from edge to edge — no gradient, no texture, no shadow, no floor, no frame, no border, no checkerboard. Never use pure chroma green inside the artwork.",
+  "negative": "t-shirt, t-shirt mockup, garment, clothing, shirt collar and sleeves, person wearing a shirt, fabric texture, photograph, poster, rectangular frame, square background panel, picture border, drop shadow on the background, checkerboard transparency pattern, gradient background, full-frame scenery background, watermark, signature, misspelled text, extra words, blurry edges, tiny unreadable details",
+  "key": {
+    "name": "pure chroma green",
+    "hex": "#00ff00"
+  },
+  "width": 960,
+  "height": 1088
+}

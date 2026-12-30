@@ -1,0 +1,36 @@
+{
+  "brief": {
+    "mode": "design",
+    "subject": "a glossy chrome-and-candy-teal 1964 lowrider car bouncing on hydraulics with its front wheels in the air, cinematic three-quarter low angle, chrome wire wheels catching light, in front of a huge sunset disc sliced by horizontal bars, with p",
+    "kind": "streetwear",
+    "composition": "explosive graffiti collage: the car is the centrepiece in the lower half, the sliced sunset disc behind it, bursts of paint splashes, drips and spray dots in teal, magenta and yellow radiating outward and forming an irregular splash-shaped silhouette, wildstyle graffiti lettering arching across the top; the splashes fade into scattered droplets at the edges so the outline is organic, never a recta",
+    "text": [
+      "MIDNIGHT CRUISER"
+    ],
+    "typography": "wildstyle graffiti lettering with interlocking arrows, a yellow-to-orange fill, a thick black outline, a magenta 3D drop shadow and white shine marks",
+    "palette": [
+      "#19c3c3",
+      "#e0218a",
+      "#ffd23f",
+      "#ff7a1a",
+      "#f6efe0"
+    ],
+    "shirtColor": "#121212",
+    "placement": "full-front",
+    "widthCm": 25.6,
+    "heightCm": 32,
+    "direction": "high-energy pop-art streetwear illustration, saturated colour, realistic reflections on the chrome, bold black linework holding every shape",
+    "keep": [],
+    "avoid": [],
+    "transparent": true,
+    "variations": 1
+  },
+  "prompt": "Professional T-shirt graphic artwork for DTF printing on a dark shirt — a standalone die-cut design, not a picture, not a poster, not a photograph. Subject: a glossy chrome-and-candy-teal 1964 lowrider car bouncing on hydraulics with its front wheels in the air, cinematic three-quarter low angle, chrome wire wheels catching light, in front of a huge sunset disc sliced by horizontal bars, with p. Composition: explosive graffiti collage: the car is the centrepiece in the lower half, the sliced sunset disc behind it, bursts of paint splashes, drips and spray dots in teal, magenta and yellow radiating outward and forming an irregular splash-shaped silhouette, wildstyle graffiti lettering arching across the top; the splashes fade into scattered droplets at the edges so the outline is organic, never a recta. Lettering, spelled exactly and nothing else: \"MIDNIGHT CRUISER\". wildstyle graffiti lettering with interlocking arrows, a yellow-to-orange fill, a thick black outline, a magenta 3D drop shadow and white shine marks. Typography is part of the artwork, integrated with the illustration, never a plain sentence floating in the middle. Art direction: high-energy pop-art streetwear illustration, saturated colour, realistic reflections on the chrome, bold black linework holding every shape. Inks: #19c3c3, #e0218a, #ffd23f, #ff7a1a, #f6efe0 — strong contrast against a dark shirt, solid confident shapes, crisp clean edges, line weight thick enough to survive printing, no hairlines, no faint semi-transparent glows, rich layered detail with highlights and shadows inside the artwork. The artwork fills most of the canvas with a small even margin. Background: one perfectly flat solid pure chroma green (#00ff00) colour from edge to edge — no gradient, no texture, no shadow, no floor, no frame, no border, no checkerboard. Never use pure chroma green inside the artwork.",
+  "negative": "t-shirt mockup, person wearing a shirt, fabric texture, photograph, poster, rectangular frame, square background panel, picture border, drop shadow on the background, checkerboard transparency pattern, gradient background, scenery background, watermark, signature, misspelled text, extra words, blurry edges, tiny unreadable details",
+  "key": {
+    "name": "pure chroma green",
+    "hex": "#00ff00"
+  },
+  "width": 896,
+  "height": 1152
+}

@@ -1,0 +1,36 @@
+{
+  "brief": {
+    "mode": "design",
+    "subject": "a realistic grey wolf howling at a huge full moon, detailed fur",
+    "kind": "vintage-emblem",
+    "composition": "break-the-frame emblem: a circle holds a moonlit landscape — the giant moon, layered pine-covered mountains, mist and a lake — and the wolf stands on a rock that breaks OUT of the bottom of the circle with its head and tail crossing the circle's edge; a curved ribbon banner sweeps across the bottom; a few pine branches and stars spill outside the circle",
+    "text": [
+      "WILD AT HEART"
+    ],
+    "typography": "vintage serif caps on the ribbon banner, cream letters with a dark outline, a slight arc following the banner",
+    "palette": [
+      "#efe6d2",
+      "#2f6f73",
+      "#1e3a5f",
+      "#e0a43a",
+      "#b5562f"
+    ],
+    "shirtColor": "#121212",
+    "placement": "full-front",
+    "widthCm": 28,
+    "heightCm": 29.5,
+    "direction": "vintage outdoor-brand illustration with realistic rendering: fine but print-safe line engraving on the wolf, limited muted inks, subtle distressed print texture, strong silhouette",
+    "keep": [],
+    "avoid": [],
+    "transparent": true,
+    "variations": 1
+  },
+  "prompt": "Standalone die-cut graphic artwork for DTF printing, made for dark fabric — only the artwork itself: no T-shirt, no garment, no clothing, no mockup, no model, not a poster, not a photograph. Subject: a realistic grey wolf howling at a huge full moon, detailed fur. Composition: break-the-frame emblem: a circle holds a moonlit landscape — the giant moon, layered pine-covered mountains, mist and a lake — and the wolf stands on a rock that breaks OUT of the bottom of the circle with its head and tail crossing the circle's edge; a curved ribbon banner sweeps across the bottom; a few pine branches and stars spill outside the circle. Lettering, spelled exactly and nothing else: \"WILD AT HEART\". vintage serif caps on the ribbon banner, cream letters with a dark outline, a slight arc following the banner. Typography is part of the artwork, integrated with the illustration, never a plain sentence floating in the middle. Art direction: vintage outdoor-brand illustration with realistic rendering: fine but print-safe line engraving on the wolf, limited muted inks, subtle distressed print texture, strong silhouette. Inks: #efe6d2, #2f6f73, #1e3a5f, #e0a43a, #b5562f — strong contrast against dark fabric, solid confident shapes, crisp clean edges, line weight thick enough to survive printing, no hairlines, no faint semi-transparent glows, rich layered detail with highlights and shadows inside the artwork. The artwork fills most of the canvas with a small even margin. Background: one perfectly flat solid pure chroma green (#00ff00) colour from edge to edge — no gradient, no texture, no shadow, no floor, no frame, no border, no checkerboard. Never use pure chroma green inside the artwork.",
+  "negative": "t-shirt, t-shirt mockup, garment, clothing, shirt collar and sleeves, person wearing a shirt, fabric texture, photograph, poster, rectangular frame, square background panel, picture border, drop shadow on the background, checkerboard transparency pattern, gradient background, full-frame scenery background, watermark, signature, misspelled text, extra words, blurry edges, tiny unreadable details",
+  "key": {
+    "name": "pure chroma green",
+    "hex": "#00ff00"
+  },
+  "width": 1024,
+  "height": 1024
+}

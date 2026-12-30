@@ -72,6 +72,9 @@ export const SKIPPED = {
   ],
   "Pictures, video, audio and design work": [
     "dtf-studio:bag:v1", "dtf-studio:draft:v1", "dtf_assets", "dtf_orders", "dtf_projects", "dtf_settings",
+    // DTF Create: shirt styles (14 look traits + inks) and drawn designs with their
+    // versions. Pictures are asset ids; there is no address field anywhere in them.
+    "src/lib/dtf/server/create.ts",
     "inspire:builder:v1", "inspire_collections", "inspire_images", "inspire_library", "inspire_usage",
     "styleprint_drafts", "styleprint_favorites", "styleprint_follows", "styleprint_generations",
     "styleprint_refs", "styleprint_reports", "styleprint_usage", "styleprints",

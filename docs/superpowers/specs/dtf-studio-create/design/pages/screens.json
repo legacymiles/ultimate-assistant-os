@@ -1,0 +1,13 @@
+{
+  "project": "DTF Studio — every page in direction 1 (edit any card by its id)",
+  "screens": [
+    { "id": "create-design", "file": "../screens/dir-1-as-asked.html", "title": "Create · AI Design", "note": "The chat is the page. One question, then the 'Like this?' card — Draw it / Change something. Art lands on the DTF film; peel it onto the shirt colour." },
+    { "id": "create-portrait", "file": "../screens/create-portrait.html", "title": "Create · Portrait Studio", "note": "Add a photo; the artist names what stays recognisable (glasses, curls). 15 portrait looks in one sideways row. Confirm card shows the faces kept." },
+    { "id": "create-meme", "file": "../screens/create-meme.html", "title": "Create · Meme & Quote", "note": "Your joke or 4 pitched ones. The exact words in quotes on the confirm card. After drawing: version history v1→v3 with Undo/Redo, and Remove background · Recolour · Crop · Variations · Fix text." },
+    { "id": "create-style", "file": "../screens/create-style.html", "title": "Create · Style (reverse-engineer)", "note": "Drop a design you love; the artist reads its 14 traits. Talk to change them (changed rows flash). Preview on 3 new subjects, then Save to Explore." },
+    { "id": "explore", "file": "../screens/explore.html", "title": "Explore · the flash wall", "note": "Every style pinned on a pegboard: search, sort, 23 category chips, Featured, hearts, Use. Starter styles are here from day one." },
+    { "id": "style-detail", "file": "../screens/style-detail.html", "title": "Explore · a style opened", "note": "Drawer: rename, category, description, the 14 traits, inks, print notes, 'Read from — never copied', examples. Use this style · Edit in chat · Duplicate · Delete." },
+    { "id": "my-designs", "file": "../screens/my-designs.html", "title": "My designs · the flat-file cabinet", "note": "One drawer per mode. Each design: name, date, versions, heart, menu — Open, Rename, Duplicate, Put it on a shirt, Delete (with Undo)." },
+    { "id": "export", "file": "../screens/export.html", "title": "A design · export & shirt colours", "note": "Art on film with a loupe, on 6 shirt colours with warnings, PNG with transparency locked on, placement + cm + 300 DPI, enlargement check, alpha check, Download / Put it on a shirt." }
+  ]
+}

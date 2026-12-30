@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="mockup-label" content="Explore — the flash wall">
+<meta name="mockup-reading" content="Every style is a sheet pinned to the shop's pegboard: taped, tilted, different sizes. Move across the wall and the sheets sway on their pins. Use puts the style on the counter in Create.">
+<title>DTF Studio · Explore styles</title>
+<style>
+@font-face{font-family:"Geist";src:url("../../../../../../public/fonts/geist-variable.woff2") format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Geist Mono";src:url("../../../../../../public/fonts/geist-mono-variable.woff2") format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Instrument Serif";src:url("../../../../../../public/fonts/instrument-serif-400.woff2") format("woff2");font-weight:400;font-style:normal italic;font-display:swap}
+:root{--dock:#101114;--dock-2:#181a1f;--ink:#eceef2;--ink-2:#a3a9b4;--cyan:#5ee1ff;--violet:#a796ff;--warn:#f5c56b;--line:rgba(255,255,255,.09);--shirt:#121212;
+--paper:#fbfaf6;--stage-ink:#1b1c20;--stage-2:#4a4e57;--stage-3:#5f636d;
+--sans:"Geist",system-ui,sans-serif;--mono:"Geist Mono",ui-monospace,monospace;--serif:"Instrument Serif",Georgia,serif;--r:22px;
+--spring:cubic-bezier(.3,1.6,.5,1)}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font:400 17px/1.5 var(--sans);color:var(--stage-ink);min-height:100vh;overflow-x:hidden;
+background:radial-gradient(90% 70% at 55% 38%,#f8f7f4 0%,#ecebe6 62%,#dedbd4 100%) #dedbd4;background-attachment:fixed}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{cursor:not-allowed;opacity:.45}
+:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
+.mono{font-family:var(--mono)}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* top bar — same as Create */
+.top{margin:16px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;background:var(--dock);color:var(--ink);border-radius:var(--r);padding:10px 12px 10px 22px;box-shadow:0 18px 40px -18px rgba(0,0,0,.45);position:relative;z-index:30}
+.wm{display:flex;align-items:baseline;gap:8px;text-decoration:none;color:var(--ink)}
+.wm .dtf{font:italic 400 34px/1 var(--serif)}
+.wm .st{font:600 11px/1 var(--sans);letter-spacing:.34em}
+.tabs{display:flex;gap:4px;flex:1;justify-content:center}
+.tab{min-height:44px;padding:0 20px;border-radius:14px;border:0;background:transparent;color:var(--ink-2);font-weight:500;font-size:16px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.tab:hover{color:var(--ink);background:var(--dock-2)}
+.tab[aria-current="page"]{color:#06222b;background:var(--cyan)}
+.bag{min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--dock-2);color:var(--ink);font-weight:600;display:flex;align-items:center;gap:10px}
+.bag b{background:var(--cyan);color:#06222b;border-radius:999px;padding:1px 9px;font:600 14px var(--mono);transition:transform .3s var(--spring)}
+.bag b.bump{transform:scale(1.35)}
+/* buttons */
+.btn{min-height:56px;border-radius:16px;padding:0 26px;font-size:18px;font-weight:600;border:1px solid var(--line);background:#1f2228;color:var(--ink);display:inline-flex;align-items:center;justify-content:center;gap:10px;text-decoration:none}
+.btn:hover{background:#2a2e36}
+.btn.go{background:var(--cyan);color:#05232c;border-color:transparent;box-shadow:0 10px 30px -10px rgba(94,225,255,.7)}
+.btn.go:hover{filter:brightness(1.07)}
+.btn.sm{min-height:48px;font-size:16px;padding:0 18px;border-radius:14px}
+.btn.xs{min-height:44px;font-size:15px;padding:0 14px;border-radius:12px}
+.btn.lite{background:#fff;color:var(--stage-ink);border-color:rgba(0,0,0,.12)}
+.btn.lite:hover{background:#f3f2ee}
+.btn.danger{background:transparent;border-color:rgba(255,120,100,.4);color:#ff9b8a}
+.btn.danger:hover{background:rgba(255,120,100,.12)}
+.btn.danger.solid{background:#e2492f;color:#fff;border-color:transparent}
+.tog{display:inline-flex;align-items:center;gap:10px;min-height:44px;font-size:15px;color:var(--ink-2);background:none;border:0;padding:0 4px}
+.tog i{width:44px;height:26px;border-radius:999px;background:#2a2e36;position:relative;transition:background .2s;flex:none}
+.tog i::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#cfd3da;transition:transform .2s}
+.tog[aria-checked="true"] i{background:var(--cyan)}
+.tog[aria-checked="true"] i::after{transform:translateX(18px);background:#05232c}
+.lbl{font:600 13px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2);margin:0 0 10px}
+.spec{font:500 15px var(--mono);color:var(--ink);background:#0a0b0d;border-radius:12px;padding:12px 14px;border:1px solid var(--line)}
+.spec .ok,.ok{color:var(--cyan)}
+.checks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:15px;color:var(--ink-2)}
+.checks li::before{content:"✓ ";color:var(--cyan);font-weight:700}
+.checks li.w{color:var(--warn)}
+.checks li.w::before{content:"! ";color:var(--warn)}
+/* transparent film */
+.film{position:relative;background-color:#fff;background-image:conic-gradient(#e3e3e3 25%,#fff 0 50%,#e3e3e3 0 75%,#fff 0);background-size:18px 18px;display:grid;place-items:center;overflow:hidden}
+.film::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,rgba(255,255,255,.45),transparent 30%,transparent 70%,rgba(255,255,255,.25));pointer-events:none}
+.film svg{width:84%;height:84%;display:block}
+.film .edge{position:absolute;left:10px;top:7px;font:500 10px var(--mono);letter-spacing:.08em;color:#7d828b;z-index:1}
+/* page head on the light stage */
+.kicker{font:600 13px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--stage-3);margin:0}
+.page-h{font:italic 400 clamp(52px,6.4vw,96px)/.9 var(--serif);margin:8px 0 10px;letter-spacing:-.015em}
+.page-h span{font-style:normal;color:#5a5f6a}
+.lede{margin:0;color:var(--stage-2);font-size:18px;max-width:56ch}
+/* search + select */
+.search{display:flex;align-items:center;gap:10px;min-height:56px;border-radius:16px;background:#fff;border:1px solid rgba(0,0,0,.12);padding:0 6px 0 16px;box-shadow:0 14px 28px -22px rgba(0,0,0,.5);flex:1;min-width:0}
+.search svg{flex:none;width:22px;height:22px;color:#6a6e78}
+.search input{border:0;background:transparent;flex:1;min-width:0;font-size:17px;min-height:48px;outline:0}
+.search:focus-within{outline:3px solid var(--cyan);outline-offset:2px}
+.search kbd{font:600 13px var(--mono);color:#5f636d;border:1px solid rgba(0,0,0,.15);border-radius:8px;padding:3px 9px;background:#f4f3ef}
+.search .clr{min-width:44px;min-height:44px;border:0;background:none;border-radius:12px;color:#5f636d;font-size:18px}
+.search .clr[hidden]{display:none}
+.sel{position:relative;flex:none}
+.sel-btn{min-height:56px;border-radius:16px;border:0;background:var(--dock);color:var(--ink);padding:0 18px;font-weight:600;font-size:16px;display:inline-flex;align-items:center;gap:10px;white-space:nowrap;width:100%;justify-content:space-between}
+.sel-btn small{color:var(--ink-2);font:500 12px var(--mono);letter-spacing:.1em;text-transform:uppercase}
+.sel-btn .car{transition:transform .2s;color:var(--cyan)}
+.sel-btn[aria-expanded="true"] .car{transform:rotate(180deg)}
+.sel-list{position:absolute;right:0;top:calc(100% + 8px);min-width:250px;list-style:none;margin:0;padding:8px;background:#16181c;color:var(--ink);border:1px solid rgba(255,255,255,.14);border-radius:18px;box-shadow:0 30px 60px -20px rgba(0,0,0,.8);z-index:40}
+.sel-list[hidden]{display:none}
+.sel-list li{display:flex;justify-content:space-between;align-items:center;gap:14px;min-height:44px;padding:0 12px;border-radius:10px;font-size:16px;cursor:pointer}
+.sel-list li small{color:var(--ink-2);font:13px var(--mono)}
+.sel-list li:hover,.sel-list li.act{background:#252932}
+.sel-list li[aria-selected="true"]{color:var(--cyan)}
+/* chips */
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 12px;scroll-snap-type:x proximity;scrollbar-width:thin;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 40px),transparent)}
+.chips button{flex:none;scroll-snap-align:start;min-height:44px;border-radius:999px;border:1px solid rgba(0,0,0,.14);background:rgba(255,255,255,.72);padding:0 16px;font-size:15px;font-weight:500;color:#2a2c31;display:inline-flex;align-items:center;gap:8px}
+.chips button:hover{background:#fff}
+.chips button small{font:500 12px var(--mono);color:#6a6e78}
+.chips button[aria-pressed="true"]{background:var(--dock);color:var(--ink);border-color:var(--dock)}
+.chips button[aria-pressed="true"] small{color:var(--cyan)}
+.chips .gap{flex:none;width:28px}
+/* pins and tape */
+.tape{position:absolute;top:-13px;left:50%;width:92px;height:28px;transform:translateX(-50%) rotate(var(--tr,-4deg));background:rgba(240,226,160,.8);box-shadow:0 1px 2px rgba(0,0,0,.18);z-index:3;pointer-events:none;
+clip-path:polygon(0 8%,4% 0,8% 10%,12% 0,100% 0,96% 12%,100% 24%,96% 38%,100% 52%,96% 66%,100% 80%,96% 92%,100% 100%,0 100%,4% 88%,0 76%,4% 62%,0 48%,4% 34%,0 20%)}
+.tape.l{left:12%;--tr:-30deg;width:64px}.tape.r{left:88%;--tr:26deg;width:64px}
+.pinhead{position:absolute;top:9px;left:50%;margin-left:-10px;width:20px;height:20px;border-radius:50%;z-index:3;pointer-events:none;
+background:radial-gradient(circle at 35% 30%,#ff9d8f,#d8342c 55%,#7a130d);box-shadow:3px 5px 5px rgba(0,0,0,.45)}
+.pinhead.c{background:radial-gradient(circle at 35% 30%,#d6f7ff,#5ee1ff 55%,#0d6d82)}
+.pinhead.y{background:radial-gradient(circle at 35% 30%,#fff1c6,#f2b33d 55%,#7c5310)}
+/* heart */
+.heart{width:44px;height:44px;flex:none;border-radius:50%;border:1px solid rgba(0,0,0,.14);background:#fff;display:grid;place-items:center;color:#4a4e57;padding:0}
+.heart svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;transition:transform .35s var(--spring)}
+.heart[aria-pressed="true"]{color:#e2492f;border-color:rgba(226,73,47,.4);background:#fff3f0}
+.heart[aria-pressed="true"] svg{fill:#e2492f;transform:scale(1.15)}
+.dark .heart{background:#1f2228;border-color:var(--line);color:var(--ink-2)}
+.dark .heart[aria-pressed="true"]{background:rgba(226,73,47,.16);color:#ff8a76}
+.inkdots{display:flex;gap:4px;align-items:center}
+.inkdots i{width:14px;height:14px;border-radius:50%;background:var(--c);border:1.5px solid #141414;display:block}
+/* toast */
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;background:var(--dock);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:10px 10px 10px 20px;font-size:16px;transition:.25s;z-index:90;pointer-events:none;max-width:calc(100vw - 32px);display:flex;align-items:center;gap:14px;min-height:56px}
+.toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.toast button{min-height:44px;border-radius:12px;border:1px solid var(--line);background:#24272e;color:var(--cyan);font-weight:600;padding:0 14px;flex:none}
+.toast button[hidden]{display:none}
+@media (max-width:960px){
+ .top{margin:12px;padding:10px 12px 10px 16px}
+ .tabs{order:3;flex-basis:100%;justify-content:space-between}
+ .tab{flex:1;padding:0 6px;font-size:15px}
+ .bag{margin-left:auto}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+.wm{min-height:44px;align-items:center}
+.tab{white-space:nowrap}
+@media (max-width:420px){.tab{font-size:14px;padding:0 4px}}
+
+main{max-width:1440px;margin:0 auto;padding:8px 24px 72px}
+.head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,600px);gap:22px 40px;align-items:end;margin:22px 0 14px}
+.tools{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.tools .sel{width:230px}
+.tools .new{flex-basis:100%;display:flex;justify-content:flex-end}
+.count-line{font:500 14px var(--mono);color:var(--stage-3);margin:2px 0 0}
+.count-line b{color:var(--stage-ink)}
+.sec-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:30px 0 22px;flex-wrap:wrap}
+.sec-h h2{font:italic 400 42px/1 var(--serif);margin:0}
+.sec-h span{font:500 14px var(--mono);color:var(--stage-3)}
+/* featured: two big taped sheets on the stage */
+.feat{display:grid;grid-template-columns:1.12fr .88fr;gap:44px;align-items:start}
+.fsheet{position:relative;background:var(--paper);border-radius:6px;padding:16px;display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1fr);gap:22px;
+transform:rotate(var(--rot));box-shadow:0 34px 50px -30px rgba(30,25,15,.6),0 2px 0 rgba(0,0,0,.04);transition:transform .6s var(--spring)}
+.fsheet:nth-child(2){margin-top:34px;grid-template-columns:minmax(0,1fr)}
+.fsheet:nth-child(2) .art{aspect-ratio:1.5/1}
+.fsheet:hover{transform:rotate(0) translateY(-4px)}
+.fsheet .art{aspect-ratio:28/32;border-radius:4px;text-decoration:none}
+.fsheet h3{font:italic 400 clamp(38px,3.6vw,52px)/.95 var(--serif);margin:0 0 8px}
+.fsheet h3 a,.sheet h3 a{color:inherit;text-decoration:none;display:inline-flex;align-items:center;min-height:44px}
+.fsheet h3 a:hover,.sheet h3 a:hover{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+.fsheet .d{margin:0 0 14px;color:var(--stage-2);font-size:16px}
+.fsheet .acts{margin-top:14px;flex-wrap:wrap;justify-content:flex-start}
+.stamp{position:absolute;right:-8px;top:-10px;transform:rotate(7deg);font:700 12px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:#c72d22;border:2px solid #c72d22;border-radius:6px;padding:5px 9px;background:rgba(251,250,246,.94);z-index:4}
+.cat{font:600 12px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--stage-3);margin:0}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.uses{font:500 12px var(--mono);color:var(--stage-3)}
+/* the wall: dark pegboard dock */
+.wall{position:relative;margin-top:44px;background-color:var(--dock);color:var(--ink);border-radius:var(--r);padding:34px 30px 48px;
+background-image:radial-gradient(circle,rgba(255,255,255,.075) 1.7px,transparent 2.2px);background-size:26px 26px;box-shadow:inset 0 2px 0 rgba(255,255,255,.04),0 40px 70px -40px rgba(0,0,0,.6)}
+.wall .sec-h{margin:0 0 34px}
+.wall .sec-h h2{color:var(--ink)}
+.wall .sec-h span{color:var(--ink-2)}
+.wall .sec-h .hint{font:500 13px var(--mono);color:var(--violet)}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:40px 28px;grid-auto-flow:dense;align-items:start}
+.sheet{grid-column:span 3;position:relative;background:var(--paper);color:var(--stage-ink);border-radius:5px;padding:10px 10px 12px;
+transform:translateY(var(--dy,0px)) rotate(var(--rot,0deg));rotate:var(--sw,0deg);transform-origin:50% 10px;box-shadow:0 24px 30px -18px rgba(0,0,0,.8);transition:transform .6s var(--spring),box-shadow .3s}
+.sheet.m{grid-column:span 4}.sheet.l{grid-column:span 5}
+.sheet:hover,.sheet:focus-within{transform:translateY(calc(var(--dy,0px) - 6px)) rotate(0deg);box-shadow:0 36px 42px -20px rgba(0,0,0,.9);z-index:2}
+.sheet .art{display:grid;aspect-ratio:1/1.08;border-radius:3px;text-decoration:none}
+.sheet.l .art{aspect-ratio:1.4/1}
+.sheet h3{font:italic 400 28px/1 var(--serif);margin:4px 0 0}
+.sheet .row{margin-top:8px}
+.sheet .acts{margin-top:10px}
+.use{min-height:44px;flex:1;max-width:130px;border-radius:12px;border:0;background:var(--cyan);color:#05232c;font-weight:700;font-size:16px;padding:0 16px;box-shadow:0 8px 20px -10px rgba(94,225,255,.8)}
+.use:hover{filter:brightness(1.06)}
+.mine-tag{position:absolute;right:-10px;top:22px;z-index:4;transform:rotate(9deg);background:var(--warn);color:#2b2208;font:700 12px var(--mono);letter-spacing:.14em;text-transform:uppercase;padding:5px 10px;border-radius:3px;box-shadow:0 4px 8px rgba(0,0,0,.35)}
+/* starter swatch */
+.swatch{display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;padding:10px;gap:8px}
+.sw-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;position:relative;z-index:1}
+.sw-strip i{display:flex;align-items:flex-end;height:46px;border-radius:3px;background:var(--c);border:1.5px solid #141414;padding:3px}
+.sw-strip b{font:600 9px var(--mono);letter-spacing:.06em;text-transform:uppercase;background:rgba(255,255,255,.85);color:#141414;padding:1px 3px;border-radius:2px}
+.swatch .ghost{width:60%;height:auto;align-self:center;position:relative;z-index:1}
+.starter{position:relative;z-index:1;font:600 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:#1f3a93;background:rgba(255,255,255,.92);border:1.5px dashed #1f3a93;border-radius:4px;padding:5px 7px;text-align:center;line-height:1.3}
+.is-starter .use{background:#fff;border:2px solid var(--cyan);box-shadow:none}
+/* empty state */
+.empty{text-align:center;padding:50px 20px 20px;color:var(--ink-2)}
+.empty[hidden]{display:none}
+.empty h3{font:italic 400 38px/1 var(--serif);color:var(--ink);margin:0 0 10px}
+.empty p{margin:0 0 18px}
+@media (max-width:1100px){
+ .head{grid-template-columns:minmax(0,1fr)}
+ .feat{grid-template-columns:minmax(0,1fr);gap:40px}
+ .fsheet:nth-child(2){margin-top:0}
+ .grid{grid-template-columns:repeat(6,minmax(0,1fr))}
+ .sheet{grid-column:span 2}.sheet.m{grid-column:span 3}.sheet.l{grid-column:span 4}
+}
+@media (max-width:640px){
+ main{padding:4px 14px 56px}
+ .head{margin-top:12px}
+ .tools .sel{width:100%}
+ .tools .new{justify-content:stretch}.tools .new .btn{flex:1}
+ .fsheet{grid-template-columns:minmax(0,1fr);padding:12px;gap:14px}
+ .fsheet .acts .btn{flex:1 1 auto;white-space:nowrap}
+ .is-starter .sw-strip i{height:28px}.is-starter .sw-strip b{display:none}.starter{font-size:10px;padding:4px 5px}.swatch .ghost{width:46%}
+ .stamp{right:4px}
+ .wall{padding:26px 12px 34px;margin-top:36px}
+ .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:32px 14px}
+ .sheet,.sheet.m{grid-column:span 1}.sheet.l{grid-column:span 2}
+ .sheet h3{font-size:23px}
+ .sheet .row:not(.acts){flex-wrap:wrap;gap:4px}
+ .use{max-width:none}
+ .mine-tag{right:-4px}
+}
+</style>
+</head>
+<body>
+<svg id="artSrc" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 460" width="400" height="460" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
+<defs>
+ <filter id="keyline" x="-8%" y="-8%" width="116%" height="116%">
+  <feMorphology in="SourceAlpha" operator="dilate" radius="11" result="d2"/><feFlood flood-color="#1d1a17"/><feComposite in2="d2" operator="in" result="k2"/>
+  <feMorphology in="SourceAlpha" operator="dilate" radius="7" result="d"/><feFlood flood-color="#f3e9d2"/><feComposite in2="d" operator="in" result="k"/>
+  <feMerge><feMergeNode in="k2"/><feMergeNode in="k"/><feMergeNode in="SourceGraphic"/></feMerge>
+ </filter>
+ <pattern id="grit" width="46" height="46" patternUnits="userSpaceOnUse">
+  <circle cx="6" cy="9" r="1.6"/><circle cx="31" cy="4" r="1.1"/><circle cx="19" cy="22" r="2.2"/><circle cx="40" cy="30" r="1.4"/><circle cx="9" cy="38" r="1.2"/><circle cx="28" cy="41" r="1.8"/>
+  <path d="M33 15l6 3M4 26l5-2" stroke="#000" stroke-width="1.4" stroke-linecap="round"/>
+ </pattern>
+ <mask id="distress" maskUnits="userSpaceOnUse" x="0" y="0" width="400" height="460"><rect width="400" height="460" fill="#fff"/><rect width="400" height="460" fill="url(#grit)"/></mask>
+ <path id="arc" d="M58,170 A148,148 0 0 1 342,170"/>
+ <path id="ribbonArc" d="M84,432 Q200,446 316,432"/>
+</defs>
+<g id="art" mask="url(#distress)"><g filter="url(#keyline)" stroke="#1d1a17" stroke-linejoin="round" stroke-linecap="round">
+ <!-- arched varsity lettering -->
+ <text font-family="'Arial Black','Arial',Impact,sans-serif" font-weight="900" font-size="46" letter-spacing="1" fill="#e2492f" stroke-width="10" transform="translate(0,5)"><textPath href="#arc" startOffset="50%" text-anchor="middle">TRASH PANDA</textPath></text>
+ <text font-family="'Arial Black','Arial',Impact,sans-serif" font-weight="900" font-size="46" letter-spacing="1" fill="#f2b33d" stroke-width="5" paint-order="stroke"><textPath href="#arc" startOffset="50%" text-anchor="middle">TRASH PANDA</textPath></text>
+ <polygon points="44,196 49,208 62,208 52,216 56,229 44,221 32,229 36,216 26,208 39,208" fill="#f2b33d" stroke-width="3.5"/>
+ <polygon points="356,196 361,208 374,208 364,216 368,229 356,221 344,229 348,216 338,208 351,208" fill="#f2b33d" stroke-width="3.5"/>
+ <!-- flying bills -->
+ <g transform="translate(40,296) rotate(-28)"><rect width="46" height="26" rx="3" fill="#6fcf8e" stroke-width="3.5"/><circle cx="23" cy="13" r="7" fill="none" stroke-width="2.5"/></g>
+ <g transform="translate(318,282) rotate(24)"><rect width="46" height="26" rx="3" fill="#6fcf8e" stroke-width="3.5"/><circle cx="23" cy="13" r="7" fill="none" stroke-width="2.5"/></g>
+ <!-- bills in the sack -->
+ <g transform="translate(146,284) rotate(-18)"><rect width="58" height="32" rx="3" fill="#6fcf8e" stroke-width="4"/><circle cx="29" cy="16" r="8.5" fill="none" stroke-width="2.5"/></g>
+ <g transform="translate(200,276) rotate(14)"><rect width="58" height="32" rx="3" fill="#6fcf8e" stroke-width="4"/><circle cx="29" cy="16" r="8.5" fill="none" stroke-width="2.5"/></g>
+ <!-- money sack -->
+ <path d="M146,322 C132,366 146,410 200,412 C254,410 268,366 254,322 C244,304 156,304 146,322 Z" fill="#f2b33d" stroke-width="5"/>
+ <path d="M236,330 C250,366 244,396 214,406 C236,388 240,360 236,330 Z" fill="#c98a1f" stroke="none"/>
+ <path d="M160,318 Q200,332 240,318" fill="none" stroke="#e2492f" stroke-width="7"/>
+ <text x="200" y="392" text-anchor="middle" font-family="'Arial Black',Impact,sans-serif" font-size="58" font-weight="900" fill="#e2492f" stroke-width="4" paint-order="stroke">$</text>
+ <!-- arms + paws -->
+ <path d="M120,250 C104,290 118,330 142,350 L162,338 C146,318 140,292 146,266 Z" fill="#8b93a1" stroke-width="5"/>
+ <path d="M280,250 C296,290 282,330 258,350 L238,338 C254,318 260,292 254,266 Z" fill="#8b93a1" stroke-width="5"/>
+ <ellipse cx="152" cy="344" rx="20" ry="15" fill="#8b93a1" stroke-width="5"/><ellipse cx="248" cy="344" rx="20" ry="15" fill="#8b93a1" stroke-width="5"/>
+ <path d="M150,334v10M160,334v10M240,334v10M250,334v10" stroke-width="3"/>
+ <!-- ears -->
+ <path d="M118,178 Q112,130 130,110 Q158,122 172,150 Z" fill="#8b93a1" stroke-width="5"/><path d="M128,168 Q126,138 136,124 Q152,134 160,152 Z" fill="#3b3530" stroke="none"/>
+ <path d="M282,178 Q288,130 270,110 Q242,122 228,150 Z" fill="#8b93a1" stroke-width="5"/><path d="M272,168 Q274,138 264,124 Q248,134 240,152 Z" fill="#3b3530" stroke="none"/>
+ <!-- head -->
+ <path d="M200,140 C250,140 290,160 300,195 L322,212 L300,222 L318,240 L292,246 C280,275 245,292 200,292 C155,292 120,275 108,246 L82,240 L100,222 L78,212 L100,195 C110,160 150,140 200,140 Z" fill="#8b93a1" stroke-width="5"/>
+ <path d="M194,146 Q200,142 206,146 L210,196 Q200,204 190,196 Z" fill="#5c626d" stroke="none"/>
+ <path d="M130,200 Q150,178 178,196 Q156,194 134,206 Z M270,200 Q250,178 222,196 Q244,194 266,206 Z" fill="#f3e9d2" stroke="none"/>
+ <ellipse cx="200" cy="258" rx="46" ry="32" fill="#f3e9d2" stroke-width="5"/>
+ <path d="M112,212 C130,190 170,196 200,214 C230,196 270,190 288,212 C280,238 250,246 228,236 C215,230 205,228 200,232 C195,228 185,230 172,236 C150,246 120,238 112,212 Z" fill="#1d1a17" stroke="none"/>
+ <circle cx="160" cy="214" r="12" fill="#f3e9d2" stroke="none"/><circle cx="240" cy="214" r="12" fill="#f3e9d2" stroke="none"/>
+ <circle cx="166" cy="216" r="6.5" fill="#1d1a17" stroke="none"/><circle cx="246" cy="216" r="6.5" fill="#1d1a17" stroke="none"/>
+ <circle cx="168" cy="213" r="2.2" fill="#fff" stroke="none"/><circle cx="248" cy="213" r="2.2" fill="#fff" stroke="none"/>
+ <path d="M140,196 Q158,191 178,198" fill="none" stroke-width="5"/><path d="M222,190 Q240,174 264,186" fill="none" stroke-width="5"/>
+ <path d="M186,240 Q200,233 214,240 Q208,253 200,254 Q192,253 186,240 Z" fill="#1d1a17" stroke="none"/><ellipse cx="196" cy="240" rx="3.4" ry="1.7" fill="#8b93a1" stroke="none"/>
+ <path d="M200,254v6M176,262 Q198,281 228,256" fill="none" stroke-width="4.5"/>
+ <path d="M204,269 L213,266 L212,277 L205,277 Z" fill="#fff" stroke-width="2.5"/>
+ <circle cx="178" cy="256" r="1.8" fill="#1d1a17" stroke="none"/><circle cx="184" cy="265" r="1.8" fill="#1d1a17" stroke="none"/><circle cx="222" cy="250" r="1.8" fill="#1d1a17" stroke="none"/>
+ <!-- ribbon -->
+ <path d="M52,418 L94,418 L94,448 L52,448 L66,433 Z M348,418 L306,418 L306,448 L348,448 L334,433 Z" fill="#a8321f" stroke-width="4.5"/>
+ <path d="M84,404 Q200,418 316,404 L316,440 Q200,454 84,440 Z" fill="#e2492f" stroke-width="5"/>
+ <text font-family="'Arial Black','Arial',sans-serif" font-weight="900" font-size="23" letter-spacing="6" fill="#f3e9d2" stroke="none"><textPath href="#ribbonArc" startOffset="50%" text-anchor="middle">FINANCIAL</textPath></text>
+</g></g>
+<defs>
+ <pattern id="dots" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="1.9" fill="#1d1a17"/></pattern>
+ <filter id="air" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6"/></filter>
+ <linearGradient id="sunG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd23f"/><stop offset=".5" stop-color="#ff7a3d"/><stop offset="1" stop-color="#e2337a"/></linearGradient>
+ <linearGradient id="goldG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f7e3a1"/><stop offset=".45" stop-color="#d4a640"/><stop offset=".7" stop-color="#a77a1f"/><stop offset="1" stop-color="#f0d68a"/></linearGradient>
+ <linearGradient id="dripG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c8ff6a"/><stop offset="1" stop-color="#2fbf71"/></linearGradient>
+ <radialGradient id="airG" cx=".45" cy=".4" r=".7"><stop offset="0" stop-color="#fff"/><stop offset=".3" stop-color="#ff7ad9"/><stop offset=".7" stop-color="#7a5cff"/><stop offset="1" stop-color="#2bd4ff"/></radialGradient>
+ <mask id="sunCut" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="230"><rect width="200" height="230" fill="#fff"/><rect y="112" width="200" height="4" fill="#000"/><rect y="125" width="200" height="6" fill="#000"/><rect y="140" width="200" height="8" fill="#000"/><rect y="157" width="200" height="10" fill="#000"/></mask>
+ <clipPath id="meltClip"><circle cx="100" cy="106" r="90"/></clipPath>
+</defs>
+
+<!-- Streetwear Collage -->
+<symbol id="s-collage" viewBox="0 0 200 230">
+ <g stroke="#111" stroke-width="3" stroke-linejoin="round">
+  <path d="M18 46 L116 30 L126 58 L120 64 L130 112 L26 126 L30 96 L22 90 Z" fill="#f4f1ea"/>
+  <path d="M70 80 L182 70 L188 160 L176 156 L180 168 L76 176 L80 140 L72 134 Z" fill="#ff4d2e"/>
+  <path d="M26 134 L152 122 L160 206 L32 216 Z" fill="#141414"/>
+  <polygon points="156,12 164,34 188,35 169,49 176,72 156,58 136,72 143,49 124,35 148,34" fill="#5ee1ff"/>
+  <circle cx="170" cy="196" r="15" fill="#ffd23f"/>
+ </g>
+ <g fill="#141414"><rect x="38" y="96" width="3" height="20"/><rect x="43" y="96" width="1.5" height="20"/><rect x="47" y="96" width="4" height="20"/><rect x="54" y="96" width="2" height="20"/><rect x="58" y="96" width="1.5" height="20"/><rect x="62" y="96" width="5" height="20"/><rect x="69" y="96" width="2" height="20"/><rect x="74" y="96" width="3" height="20"/><rect x="80" y="96" width="1.5" height="20"/><rect x="84" y="96" width="4" height="20"/></g>
+ <g font-family="'Arial Black',Impact,sans-serif" font-weight="900">
+  <text x="30" y="84" font-size="38" fill="#141414" transform="rotate(-9 70 70)" textLength="70" lengthAdjust="spacingAndGlyphs">NO</text>
+  <text x="40" y="188" font-size="40" fill="#f4f1ea" transform="rotate(-4 96 170)" textLength="108" lengthAdjust="spacingAndGlyphs">SLEEP</text>
+  <text x="100" y="128" font-size="22" fill="#141414" transform="rotate(-5 140 118)" textLength="68" lengthAdjust="spacingAndGlyphs">CLUB</text>
+ </g>
+ <path d="M44 204 l12 -9 l8 11 l12 -13 l10 10" fill="none" stroke="#5ee1ff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+ <circle cx="165" cy="193" r="2" fill="#111"/><circle cx="175" cy="193" r="2" fill="#111"/><path d="M163 200 q7 6 14 0" fill="none" stroke="#111" stroke-width="2.4" stroke-linecap="round"/>
+</symbol>
+
+<!-- Tattoo Flash -->
+<symbol id="s-tattoo" viewBox="0 0 200 230">
+ <g stroke="#141210" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M93 42 L107 42 L107 188 L100 216 L93 188 Z" fill="#dfe6ea"/>
+  <path d="M44 156 C24 156 12 142 14 128 C34 128 46 140 44 156 Z" fill="#2f7a4a"/>
+  <path d="M156 156 C176 156 188 142 186 128 C166 128 154 140 156 156 Z" fill="#2f7a4a"/>
+  <path d="M100 198 C52 166 30 134 42 104 C54 76 88 76 100 100 C112 76 146 76 158 104 C170 134 148 166 100 198 Z" fill="#d8342c"/>
+  <path d="M150 116 C150 140 132 160 112 176" fill="none" stroke-width="3" stroke-dasharray="1 6"/>
+  <rect x="72" y="34" width="56" height="11" rx="4" fill="#e0a526"/>
+  <rect x="94" y="13" width="12" height="21" rx="3" fill="#5a3b22"/>
+  <circle cx="100" cy="11" r="7" fill="#e0a526"/>
+  <path d="M30 124 L14 116 L24 136 L14 152 L40 144 Z" fill="#a8241f"/>
+  <path d="M170 124 L186 116 L176 136 L186 152 L160 144 Z" fill="#a8241f"/>
+  <path d="M32 120 Q100 106 168 120 L168 146 Q100 132 32 146 Z" fill="#f3e9d2"/>
+ </g>
+ <path d="M58 110 C61 98 70 92 80 92" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+ <text x="100" y="138" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-weight="700" font-size="22" letter-spacing="7" fill="#141210">MOM</text>
+</symbol>
+
+<!-- Retro Sunset -->
+<symbol id="s-sunset" viewBox="0 0 200 230">
+ <g mask="url(#sunCut)"><circle cx="100" cy="104" r="72" fill="url(#sunG)"/></g>
+ <path d="M28 104 A72 72 0 0 1 172 104" fill="none" stroke="#2b1a3f" stroke-width="4"/>
+ <g id="palm" fill="#2b1a3f">
+  <path d="M54 178 C58 152 62 128 70 108" fill="none" stroke="#2b1a3f" stroke-width="6" stroke-linecap="round"/>
+  <path d="M70 106 C60 92 44 90 28 98 C46 98 58 102 70 106Z"/>
+  <path d="M70 106 C66 90 70 78 82 68 C78 84 76 94 70 106Z"/>
+  <path d="M70 106 C80 94 96 92 110 98 C94 98 82 100 70 106Z"/>
+  <path d="M70 106 C56 104 46 112 40 126 C52 114 60 110 70 106Z"/>
+  <path d="M70 106 C82 108 92 116 94 130 C84 118 78 112 70 106Z"/>
+ </g>
+ <use href="#palm" transform="translate(193,35) scale(-.8,.8)"/>
+ <path d="M18 178 H182" stroke="#2b1a3f" stroke-width="5" stroke-linecap="round"/>
+ <text x="100" y="214" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-weight="700" font-size="38" fill="#ff7a3d" stroke="#2b1a3f" stroke-width="3" paint-order="stroke" textLength="156" lengthAdjust="spacingAndGlyphs">Sunset</text>
+</symbol>
+
+<!-- Comic Pop -->
+<symbol id="s-comic" viewBox="0 0 200 230">
+ <g transform="translate(0,8)">
+ <polygon points="100,8 116,52 158,22 146,70 196,66 156,100 194,132 146,132 160,180 118,152 100,200 84,152 40,182 54,134 6,134 44,102 4,66 54,70 42,22 84,52" fill="#ffd23f" stroke="#141414" stroke-width="5" stroke-linejoin="round"/>
+ <polygon points="100,8 116,52 158,22 146,70 196,66 156,100 194,132 146,132 160,180 118,152 100,200 84,152 40,182 54,134 6,134 44,102 4,66 54,70 42,22 84,52" fill="url(#dots)" opacity=".28"/>
+ <polygon points="100,8 116,52 158,22 146,70 196,66 156,100 194,132 146,132 160,180 118,152 100,200 84,152 40,182 54,134 6,134 44,102 4,66 54,70 42,22 84,52" fill="#e2492f" stroke="#141414" stroke-width="6" stroke-linejoin="round" transform="translate(100,104) scale(.66) translate(-100,-104)"/>
+ <text x="100" y="124" text-anchor="middle" font-family="'Arial Black',Impact,sans-serif" font-weight="900" font-size="52" fill="#fff" stroke="#141414" stroke-width="6" paint-order="stroke" transform="rotate(-8 100 110)" textLength="132" lengthAdjust="spacingAndGlyphs">POW!</text>
+ </g>
+ <path d="M14 222 L40 212 M160 214 L190 222" stroke="#141414" stroke-width="4" stroke-linecap="round"/>
+</symbol>
+
+<!-- 90s Airbrush -->
+<symbol id="s-airbrush" viewBox="0 0 200 230">
+ <g filter="url(#air)"><ellipse cx="100" cy="104" rx="80" ry="72" fill="url(#airG)" opacity=".85"/></g>
+ <path d="M100 166 C62 140 44 112 54 88 C64 66 90 68 100 88 C110 68 136 66 146 88 C156 112 138 140 100 166 Z" fill="url(#airG)" stroke="#fff" stroke-width="4"/>
+ <ellipse cx="76" cy="92" rx="11" ry="6" fill="#fff" opacity=".85" transform="rotate(-32 76 92)"/>
+ <g fill="#fff"><path transform="translate(152,52)" d="M0 -16 C2 -3 3 -2 16 0 C3 2 2 3 0 16 C-2 3 -3 2 -16 0 C-3 -2 -2 -3 0 -16Z"/><path transform="translate(44,150) scale(.6)" d="M0 -16 C2 -3 3 -2 16 0 C3 2 2 3 0 16 C-2 3 -3 2 -16 0 C-3 -2 -2 -3 0 -16Z"/><path transform="translate(168,140) scale(.45)" d="M0 -16 C2 -3 3 -2 16 0 C3 2 2 3 0 16 C-2 3 -3 2 -16 0 C-3 -2 -2 -3 0 -16Z"/></g>
+ <text x="100" y="212" text-anchor="middle" font-family="'Brush Script MT','Segoe Script','Lucida Handwriting',cursive" font-style="italic" font-size="46" fill="#fff" stroke="#7a5cff" stroke-width="6" paint-order="stroke" textLength="176" lengthAdjust="spacingAndGlyphs">Forever ’98</text>
+</symbol>
+
+<!-- Stacked Type -->
+<symbol id="s-stacked" viewBox="0 0 200 230">
+ <g font-family="'Arial Black',Impact,sans-serif" font-weight="900">
+  <text x="16" y="72" font-size="62" textLength="168" lengthAdjust="spacingAndGlyphs" fill="#141414">STAY</text>
+  <text x="16" y="132" font-size="62" textLength="168" lengthAdjust="spacingAndGlyphs" fill="none" stroke="#e2492f" stroke-width="3">LOUD</text>
+  <text x="16" y="184" font-size="48" textLength="168" lengthAdjust="spacingAndGlyphs" fill="#e2492f">ALWAYS</text>
+ </g>
+ <rect x="16" y="196" width="168" height="20" fill="#141414"/>
+ <text x="100" y="210" text-anchor="middle" font-family="ui-monospace,Consolas,monospace" font-size="10" letter-spacing="2.5" fill="#f3e9d2">NO VOLUME KNOB · 2026</text>
+</symbol>
+
+<!-- Graffiti Drip -->
+<symbol id="s-graffiti" viewBox="0 0 200 230">
+ <path d="M68 46 L78 20 L91 40 L100 14 L109 40 L122 20 L132 46 Z" fill="#ffd23f" stroke="#141414" stroke-width="4" stroke-linejoin="round"/>
+ <g fill="#2fbf71" stroke="#141414" stroke-width="4">
+  <path d="M38 128 v34 a7 7 0 0 0 14 0 v-34z"/><path d="M92 130 v58 a7 7 0 0 0 14 0 v-58z"/><path d="M146 122 v26 a6 6 0 0 0 12 0 v-26z"/>
+ </g>
+ <text x="100" y="138" text-anchor="middle" font-family="Impact,'Arial Black',sans-serif" font-size="90" textLength="178" lengthAdjust="spacingAndGlyphs" fill="url(#dripG)" stroke="#141414" stroke-width="12" paint-order="stroke" stroke-linejoin="round" transform="rotate(-6 100 104)">DRIP</text>
+ <g stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".9"><path d="M30 80 l6 -6"/><path d="M78 76 l6 -6"/><path d="M122 72 l6 -6"/></g>
+ <g fill="#141414"><circle cx="20" cy="190" r="2.2"/><circle cx="30" cy="204" r="1.4"/><circle cx="172" cy="182" r="2.4"/><circle cx="182" cy="198" r="1.5"/><circle cx="160" cy="206" r="1.2"/></g>
+</symbol>
+
+<!-- Minimal Line -->
+<symbol id="s-line" viewBox="0 0 200 230">
+ <circle cx="52" cy="46" r="13" fill="#e2492f"/>
+ <path d="M118 30 C90 28 70 46 68 72 C67 84 60 92 54 102 C50 108 56 112 62 112 C60 120 62 124 66 126 C62 130 64 136 70 136 C70 146 74 156 90 156 C100 156 104 166 102 186 M118 30 C146 32 160 56 156 86 C152 116 132 130 126 150 C122 166 128 186 140 200" fill="none" stroke="#1d1a17" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+ <path d="M140 200 C150 176 172 168 188 172 C182 190 162 204 140 200 Z M140 200 C156 190 168 182 180 176" fill="none" stroke="#1d1a17" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+ <path d="M78 94 q6 -3 10 0" fill="none" stroke="#1d1a17" stroke-width="3" stroke-linecap="round"/>
+</symbol>
+
+<!-- Psychedelic Melt -->
+<symbol id="s-melt" viewBox="0 0 200 230">
+ <g clip-path="url(#meltClip)" fill="none" stroke-width="11">
+  <path d="M-10 30 Q15 14 40 30 T90 30 T140 30 T190 30 T240 30" stroke="#ff5fa2"/>
+  <path d="M-10 52 Q15 36 40 52 T90 52 T140 52 T190 52 T240 52" stroke="#ffd23f"/>
+  <path d="M-10 74 Q15 58 40 74 T90 74 T140 74 T190 74 T240 74" stroke="#5ee1ff"/>
+  <path d="M-10 96 Q15 80 40 96 T90 96 T140 96 T190 96 T240 96" stroke="#a796ff"/>
+  <path d="M-10 118 Q15 102 40 118 T90 118 T140 118 T190 118 T240 118" stroke="#2fbf71"/>
+  <path d="M-10 140 Q15 124 40 140 T90 140 T140 140 T190 140 T240 140" stroke="#ff5fa2"/>
+  <path d="M-10 162 Q15 146 40 162 T90 162 T140 162 T190 162 T240 162" stroke="#ffd23f"/>
+  <path d="M-10 184 Q15 168 40 184 T90 184 T140 184 T190 184 T240 184" stroke="#5ee1ff"/>
+ </g>
+ <circle cx="100" cy="106" r="90" fill="none" stroke="#141414" stroke-width="5"/>
+ <path d="M42 100 A58 58 0 0 1 158 100 L158 128 C158 140 150 142 148 132 L146 124 C144 160 130 166 128 140 C126 124 120 126 118 148 C116 194 100 196 100 152 C100 132 90 132 88 152 C86 174 70 176 70 152 C70 132 62 130 60 142 C58 152 46 152 44 136 Z" fill="#ffd23f" stroke="#141414" stroke-width="5" stroke-linejoin="round"/>
+ <path d="M74 82 C74 68 90 68 90 82 L90 100 C90 108 82 108 82 100 C82 110 74 110 74 98 Z" fill="#141414"/>
+ <path d="M110 82 C110 68 126 68 126 82 L126 98 C126 110 118 110 118 102 C118 108 110 108 110 100 Z" fill="#141414"/>
+ <path d="M70 116 Q100 140 130 116" fill="none" stroke="#141414" stroke-width="5" stroke-linecap="round"/>
+</symbol>
+
+<!-- Luxury Monogram -->
+<symbol id="s-mono" viewBox="0 0 200 230">
+ <path d="M74 183 A76 76 0 0 1 51 54" fill="none" stroke="#a77a1f" stroke-width="3"/>
+ <path d="M126 183 A76 76 0 0 0 149 54" fill="none" stroke="#a77a1f" stroke-width="3"/>
+ <g fill="url(#goldG)" stroke="#6b4c12" stroke-width="1.4">
+  <ellipse cx="100" cy="36" rx="6" ry="14" transform="rotate(-160 100 112) rotate(34 100 36)"/>
+  <ellipse cx="100" cy="36" rx="6" ry="14" transform="rotate(-140 100 112) rotate(34 100 36)"/>
+  <ellipse cx="100" cy="36" rx="6" ry="14" transform="rotate(-120 100 112) rotate(34 100 36)"/>
+  <ellipse cx="100" cy="36" rx="6" ry="14" transform="rotate(-100 100 112) rotate(34 100 36)"/>
+  <ellipse cx="100" cy="36" rx="6" ry="14" transform="rotate(-80 100 112) rotate(34 100 36)"/>
+  <ellipse cx="100" cy="36" rx="6" ry="14" transform="rotate(-60 100 112) rotate(34 100 36)"/>
+  <ellipse cx="100" cy="36" rx="6" ry="14" transform="rotate(-40 100 112) rotate(34 100 36)"/>
+  <ellipse cx="100" cy="36" rx="6" ry="14" transform="rotate(160 100 112) rotate(-34 100 36)"/>
+  <ellipse cx="100" cy="36" rx="6" ry="14" transform="rotate(140 100 112) rotate(-34 100 36)"/>
+  <ellipse cx="100" cy="36" rx="6" ry="14" transform="rotate(120 100 112) rotate(-34 100 36)"/>
+  <ellipse cx="100" cy="36" rx="6" ry="14" transform="rotate(100 100 112) rotate(-34 100 36)"/>
+  <ellipse cx="100" cy="36" rx="6" ry="14" transform="rotate(80 100 112) rotate(-34 100 36)"/>
+  <ellipse cx="100" cy="36" rx="6" ry="14" transform="rotate(60 100 112) rotate(-34 100 36)"/>
+  <ellipse cx="100" cy="36" rx="6" ry="14" transform="rotate(40 100 112) rotate(-34 100 36)"/>
+  <path d="M100 18 l7 9 -7 9 -7 -9z"/>
+ </g>
+ <text x="100" y="138" text-anchor="middle" font-family="Didot,'Bodoni MT','Bodoni 72',Georgia,serif" font-size="76" fill="url(#goldG)" stroke="#6b4c12" stroke-width="1.5" letter-spacing="-6">DS</text>
+ <path d="M64 156 H136" stroke="#a77a1f" stroke-width="1.5"/>
+ <text x="100" y="214" text-anchor="middle" font-family="Georgia,serif" font-size="12" letter-spacing="5" fill="#8a6418">MAISON · MMXXVI</text>
+</symbol>
+
+<!-- Old Flash Revival: rose + HOME -->
+<symbol id="s-revival" viewBox="0 0 200 230">
+ <g stroke="#141210" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M62 128 C32 134 16 118 16 100 C40 98 58 108 62 128Z" fill="#2f7a4a"/>
+  <path d="M138 128 C168 134 184 118 184 100 C160 98 142 108 138 128Z" fill="#2f7a4a"/>
+  <path d="M24 104 C36 108 48 114 56 124 M176 104 C164 108 152 114 144 124" fill="none" stroke-width="2.4"/>
+  <path d="M100 38 C142 36 162 70 156 104 C152 132 126 148 100 148 C74 148 48 132 44 104 C38 70 58 36 100 38Z" fill="#c8283a"/>
+  <path d="M68 84 C70 60 130 60 132 84 C134 106 116 118 100 118 C84 118 66 106 68 84Z" fill="#e0475a"/>
+  <path d="M100 98 C88 98 86 84 98 80 C114 76 120 94 108 102" fill="none"/>
+  <path d="M56 100 C70 122 88 130 100 130 C112 130 130 122 144 100" fill="none"/>
+  <path d="M30 162 L14 154 L24 174 L14 190 L40 182Z M170 162 L186 154 L176 174 L186 190 L160 182Z" fill="#a8241f"/>
+  <path d="M32 158 Q100 146 168 158 L168 186 Q100 174 32 186Z" fill="#f3e9d2"/>
+ </g>
+ <path d="M64 70 C68 60 76 54 86 52" stroke="#fff" fill="none" stroke-width="4" stroke-linecap="round"/>
+ <text x="100" y="178" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="22" letter-spacing="7" fill="#141210">HOME</text>
+ <g fill="#e0a526" stroke="#141210" stroke-width="2.5"><polygon points="24,32 27,40 35,40 29,45 31,53 24,48 17,53 19,45 13,40 21,40"/><polygon points="176,32 179,40 187,40 181,45 183,53 176,48 169,53 171,45 165,40 173,40"/></g>
+</symbol>
+
+<!-- Old Flash Revival: anchor + STAY SALTY -->
+<symbol id="s-anchor" viewBox="0 0 200 230">
+ <g stroke="#141210" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round">
+  <circle cx="100" cy="28" r="13" fill="none" stroke-width="7"/>
+  <rect x="92" y="40" width="16" height="140" rx="3" fill="#2a4a7a"/>
+  <rect x="60" y="52" width="80" height="14" rx="6" fill="#2a4a7a"/>
+  <path d="M36 146 C44 184 76 202 100 204 C124 202 156 184 164 146 L180 156 L166 122 L134 136 L150 142 C142 166 124 180 100 182 C76 180 58 166 50 142 L66 136 L34 122 L20 156Z" fill="#2a4a7a"/>
+  <path d="M30 98 L14 90 L24 110 L14 126 L40 118Z M170 98 L186 90 L176 110 L186 126 L160 118Z" fill="#a8241f"/>
+  <path d="M32 94 Q100 82 168 94 L168 122 Q100 110 32 122Z" fill="#f3e9d2"/>
+ </g>
+ <path d="M97 140 V172" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8"/>
+ <text x="100" y="113" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="17" letter-spacing="2" fill="#141210" textLength="118" lengthAdjust="spacingAndGlyphs">STAY SALTY</text>
+</symbol>
+
+<!-- Cosmic Taco -->
+<symbol id="s-taco" viewBox="0 0 200 230">
+ <ellipse cx="100" cy="118" rx="96" ry="26" fill="none" stroke="#a796ff" stroke-width="7" transform="rotate(-12 100 118)"/>
+ <g stroke="#141414" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M30 116 C34 100 44 102 48 90 C56 98 62 82 72 86 C80 74 90 84 100 76 C110 84 120 74 128 86 C138 82 144 98 152 90 C156 102 166 100 170 116 Z" fill="#6fcf8e"/>
+  <circle cx="66" cy="94" r="8" fill="#e2492f"/><circle cx="104" cy="86" r="8" fill="#e2492f"/><circle cx="140" cy="96" r="8" fill="#e2492f"/>
+  <path d="M24 118 A76 76 0 0 0 176 118 Z" fill="#f2b33d"/>
+  <path d="M84 168 Q100 180 116 168" fill="none"/>
+ </g>
+ <g fill="#c98a1f"><circle cx="50" cy="140" r="4"/><circle cx="150" cy="146" r="5"/><circle cx="132" cy="176" r="3.5"/><circle cx="66" cy="172" r="3"/></g>
+ <circle cx="82" cy="150" r="6.5" fill="#141414"/><circle cx="118" cy="150" r="6.5" fill="#141414"/><circle cx="84" cy="147" r="2" fill="#fff"/><circle cx="120" cy="147" r="2" fill="#fff"/>
+ <path d="M10 140 Q100 176 190 96" fill="none" stroke="#a796ff" stroke-width="7" stroke-linecap="round" opacity=".95"/>
+ <g fill="#5ee1ff"><path transform="translate(30,40)" d="M0 -12 C1.5 -2 2 -1.5 12 0 C2 1.5 1.5 2 0 12 C-1.5 2 -2 1.5 -12 0 C-2 -1.5 -1.5 -2 0 -12Z"/><path transform="translate(172,36) scale(.7)" d="M0 -12 C1.5 -2 2 -1.5 12 0 C2 1.5 1.5 2 0 12 C-1.5 2 -2 1.5 -12 0 C-2 -1.5 -1.5 -2 0 -12Z"/></g>
+ <text x="100" y="222" text-anchor="middle" font-family="'Arial Black',Impact,sans-serif" font-weight="900" font-size="20" fill="#141414" textLength="150" lengthAdjust="spacingAndGlyphs">COSMIC TACO</text>
+</symbol>
+
+<!-- Portrait: Dad at 60 -->
+<symbol id="s-portrait" viewBox="0 0 200 230">
+ <circle cx="100" cy="102" r="84" fill="#5ee1ff" stroke="#141414" stroke-width="5"/>
+ <circle cx="100" cy="102" r="84" fill="url(#dots)" opacity=".16"/>
+ <g stroke="#141414" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M30 200 C36 162 64 150 100 150 C136 150 164 162 170 200 Z" fill="#e2492f"/>
+  <path d="M86 130 L86 156 Q100 166 114 156 L114 130 Z" fill="#e7b48c"/>
+  <path d="M100 42 C130 42 146 64 144 94 C142 122 124 140 100 140 C76 140 58 122 56 94 C54 64 70 42 100 42Z" fill="#f0c39a"/>
+  <path d="M56 90 C50 54 74 32 102 34 C132 34 152 54 146 90 C140 70 128 60 112 58 C96 68 74 68 62 64 C58 72 56 82 56 90Z" fill="#cfcfd4"/>
+  <g fill="none"><circle cx="82" cy="92" r="12"/><circle cx="118" cy="92" r="12"/><path d="M94 92 H106"/></g>
+  <path d="M100 96 L94 114 L104 114" fill="none" stroke-width="3.5"/>
+  <path d="M82 120 Q100 112 118 120 Q100 126 82 120Z" fill="#cfcfd4" stroke-width="3"/>
+  <path d="M86 128 Q100 136 114 128" fill="none" stroke-width="3.5"/>
+ </g>
+ <circle cx="82" cy="93" r="3" fill="#141414"/><circle cx="118" cy="93" r="3" fill="#141414"/>
+ <path d="M100 42 C130 42 146 64 144 94 C142 122 124 140 100 140 Q124 96 100 42Z" fill="url(#dots)" opacity=".22"/>
+ <text x="100" y="222" text-anchor="middle" font-family="'Arial Black',Impact,sans-serif" font-weight="900" font-size="18" fill="#141414" textLength="140" lengthAdjust="spacingAndGlyphs">THE LEGEND · 60</text>
+</symbol>
+
+<!-- Portrait: Mia, class of '26 -->
+<symbol id="s-portrait2" viewBox="0 0 200 230">
+ <circle cx="100" cy="104" r="84" fill="#ff5fa2" stroke="#141414" stroke-width="5"/>
+ <circle cx="100" cy="104" r="84" fill="url(#dots)" opacity=".16"/>
+ <g stroke="#141414" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M52 100 C48 60 70 42 100 42 C130 42 152 60 148 100 L154 162 C130 170 70 170 46 162 Z" fill="#3b2418"/>
+  <path d="M30 200 C36 164 64 152 100 152 C136 152 164 164 170 200 Z" fill="#1f2a44"/>
+  <path d="M86 132 L86 158 Q100 168 114 158 L114 132 Z" fill="#b87a52"/>
+  <path d="M100 50 C130 50 144 70 142 98 C140 124 122 142 100 142 C78 142 60 124 58 98 C56 70 70 50 100 50Z" fill="#c98d62"/>
+  <path d="M58 92 C62 64 84 56 104 58 C126 58 142 72 142 92 C128 80 108 76 92 80 C80 84 66 88 58 92Z" fill="#3b2418"/>
+  <path d="M38 50 L100 26 L162 50 L100 74 Z" fill="#141414"/>
+  <path d="M72 60 L72 74 Q100 86 128 74 L128 60" fill="#141414"/>
+  <path d="M76 102 Q82 96 88 102 M112 102 Q118 96 124 102" fill="none" stroke-width="3.5"/>
+  <path d="M84 120 Q100 136 116 120 Z" fill="#fff" stroke-width="3.5"/>
+ </g>
+ <path d="M100 50 L152 62 L152 90" fill="none" stroke="#ffd23f" stroke-width="3.5"/><circle cx="152" cy="94" r="6" fill="#ffd23f" stroke="#141414" stroke-width="2.5"/>
+ <circle cx="72" cy="116" r="7" fill="#ff8fa8" opacity=".75"/><circle cx="128" cy="116" r="7" fill="#ff8fa8" opacity=".75"/>
+ <text x="100" y="222" text-anchor="middle" font-family="'Arial Black',Impact,sans-serif" font-weight="900" font-size="18" fill="#141414" textLength="136" lengthAdjust="spacingAndGlyphs">CLASS OF ’26</text>
+</symbol>
+
+<!-- Meme: I paused my game -->
+<symbol id="s-quote" viewBox="0 0 200 230">
+ <path d="M52 24 H148 C170 24 184 44 184 68 C184 90 172 100 160 100 C148 100 142 88 132 84 H68 C58 88 52 100 40 100 C28 100 16 90 16 68 C16 44 30 24 52 24Z" fill="#a796ff" stroke="#141414" stroke-width="4.5" stroke-linejoin="round"/>
+ <path d="M44 54 h10 v-10 h10 v10 h10 v10 h-10 v10 h-10 v-10 h-10z" fill="#141414"/>
+ <g stroke="#141414" stroke-width="3"><circle cx="138" cy="48" r="6.5" fill="#e2492f"/><circle cx="152" cy="61" r="6.5" fill="#ffd23f"/><circle cx="138" cy="74" r="6.5" fill="#6fcf8e"/><circle cx="124" cy="61" r="6.5" fill="#5ee1ff"/></g>
+ <rect x="91" y="48" width="7" height="22" rx="1.5" fill="#141414"/><rect x="103" y="48" width="7" height="22" rx="1.5" fill="#141414"/>
+ <g font-family="'Arial Black',Impact,sans-serif" font-weight="900">
+  <text x="16" y="146" font-size="32" textLength="168" lengthAdjust="spacingAndGlyphs" fill="#141414">I PAUSED</text>
+  <text x="16" y="182" font-size="32" textLength="168" lengthAdjust="spacingAndGlyphs" fill="#e2492f" stroke="#141414" stroke-width="2" paint-order="stroke">MY GAME</text>
+  <text x="16" y="214" font-size="25" textLength="168" lengthAdjust="spacingAndGlyphs" fill="#141414">TO BE HERE</text>
+ </g>
+</symbol>
+
+<!-- Meme: Coffee & chaos -->
+<symbol id="s-mug" viewBox="0 0 200 230">
+ <path d="M78 50 C70 38 86 32 78 18 M100 50 C92 38 108 32 100 18 M122 50 C114 38 130 32 122 18" fill="none" stroke="#141414" stroke-width="4" stroke-linecap="round"/>
+ <path d="M142 78 C170 76 174 120 140 126" fill="none" stroke="#141414" stroke-width="13"/>
+ <path d="M142 78 C170 76 174 120 140 126" fill="none" stroke="#f3e9d2" stroke-width="5"/>
+ <path d="M56 58 H144 L138 148 C137 158 130 164 120 164 H80 C70 164 63 158 62 148 Z" fill="#f3e9d2" stroke="#141414" stroke-width="5" stroke-linejoin="round"/>
+ <ellipse cx="100" cy="60" rx="42" ry="7" fill="#5a3b22" stroke="#141414" stroke-width="3"/>
+ <path d="M106 80 L84 118 H100 L94 146 L120 104 H103 Z" fill="#ffd23f" stroke="#141414" stroke-width="3.5" stroke-linejoin="round"/>
+ <g font-family="'Arial Black',Impact,sans-serif" font-weight="900">
+  <text x="100" y="196" text-anchor="middle" font-size="30" textLength="150" lengthAdjust="spacingAndGlyphs" fill="#141414">COFFEE</text>
+  <text x="100" y="224" text-anchor="middle" font-size="24" textLength="130" lengthAdjust="spacingAndGlyphs" fill="#e2492f">&amp; CHAOS</text>
+ </g>
+</symbol>
+
+</svg>
+<header class="top">
+ <a class="wm" href="dir-1-as-asked.html" aria-label="DTF Studio home"><span class="dtf">DTF</span><span class="st">STUDIO</span></a>
+ <nav class="tabs" aria-label="DTF Studio pages">
+  <a class="tab" href="dir-1-as-asked.html">Create</a>
+  <a class="tab" href="explore.html" aria-current="page">Explore</a>
+  <a class="tab" href="my-designs.html">My designs</a>
+  <button class="tab" data-toast="Studio: the garment editor you already have — it opens with your film on the shirt">Studio</button>
+ </nav>
+ <button class="bag" id="bagBtn" aria-label="Bag, 2 shirts">Bag <b id="bagN">2</b></button>
+</header>
+<main>
+ <section class="head" aria-labelledby="h1">
+  <div>
+   <p class="kicker">The flash wall · <span id="total">13</span> styles</p>
+   <h1 class="page-h" id="h1">Explore <span>styles</span></h1>
+   <p class="lede">Every style is a sheet pinned to the wall. Tap <b>Use</b> and the artist draws your idea in it — the style is read, never copied.</p>
+  </div>
+  <div class="tools">
+   <label class="search" for="q"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+    <span class="sr">Search styles</span><input id="q" type="search" placeholder="Search styles, inks, moods…" autocomplete="off"><kbd aria-hidden="true">/</kbd><button class="clr" id="qClear" hidden aria-label="Clear search">✕</button></label>
+   <div class="sel" id="sort" data-component="originui-select">
+    <button class="sel-btn" aria-haspopup="listbox" aria-expanded="false" aria-controls="sortList"><small>Sort</small><span class="sel-val">Featured</span><span class="car" aria-hidden="true">▾</span></button>
+    <ul class="sel-list" id="sortList" role="listbox" aria-label="Sort styles" hidden>
+     <li role="option" aria-selected="true" data-v="feat">Featured <small>picked by the shop</small></li>
+     <li role="option" aria-selected="false" data-v="recent">Recent <small>newest first</small></li>
+     <li role="option" aria-selected="false" data-v="popular">Popular <small>most used</small></li>
+     <li role="option" aria-selected="false" data-v="az" data-label="A–Z">A–Z <small>by name</small></li>
+    </ul>
+   </div>
+   <div class="new"><a class="btn sm lite" href="dir-1-as-asked.html">＋ Read a new style from a picture</a></div>
+  </div>
+ </section>
+
+ <div class="chips" role="toolbar" aria-label="Filter by category" id="chips" data-component="shadcn-toggle-group"><button aria-pressed="true" data-c="All">All<small data-count="All"></small></button><button aria-pressed="false" data-c="Favourites">Favourites<small data-count="Favourites"></small></button><button aria-pressed="false" data-c="Mine">Mine<small data-count="Mine"></small></button><button aria-pressed="false" data-c="Streetwear">Streetwear<small data-count="Streetwear"></small></button><button aria-pressed="false" data-c="Vintage">Vintage<small data-count="Vintage"></small></button><button aria-pressed="false" data-c="Retro">Retro<small data-count="Retro"></small></button><button aria-pressed="false" data-c="Cartoon">Cartoon<small data-count="Cartoon"></small></button><button aria-pressed="false" data-c="Realistic">Realistic<small data-count="Realistic"></small></button><button aria-pressed="false" data-c="Graffiti">Graffiti<small data-count="Graffiti"></small></button><button aria-pressed="false" data-c="Typography">Typography<small data-count="Typography"></small></button><button aria-pressed="false" data-c="Luxury">Luxury<small data-count="Luxury"></small></button><button aria-pressed="false" data-c="Comic book">Comic book<small data-count="Comic book"></small></button><button aria-pressed="false" data-c="Tattoo">Tattoo<small data-count="Tattoo"></small></button><button aria-pressed="false" data-c="Abstract">Abstract<small data-count="Abstract"></small></button><button aria-pressed="false" data-c="Cinematic">Cinematic<small data-count="Cinematic"></small></button><button aria-pressed="false" data-c="Funny">Funny<small data-count="Funny"></small></button><button aria-pressed="false" data-c="Portraits">Portraits<small data-count="Portraits"></small></button><button aria-pressed="false" data-c="Distressed">Distressed<small data-count="Distressed"></small></button><button aria-pressed="false" data-c="3D">3D<small data-count="3D"></small></button><button aria-pressed="false" data-c="Psychedelic">Psychedelic<small data-count="Psychedelic"></small></button><button aria-pressed="false" data-c="Minimalist">Minimalist<small data-count="Minimalist"></small></button><button aria-pressed="false" data-c="Sports">Sports<small data-count="Sports"></small></button><button aria-pressed="false" data-c="Mascots">Mascots<small data-count="Mascots"></small></button><span class="gap"></span></div>
+ <p class="count-line" id="countLine" aria-live="polite"></p>
+
+ <section aria-labelledby="fh" id="featSec">
+  <div class="sec-h"><h2 id="fh">Featured</h2><span>the two the shop prints most this month</span></div>
+  <div class="feat" id="feat"><article class="fsheet" data-name="Vintage Mascot" data-cat="Mascots|Vintage|Cartoon" data-uses="3912" data-date="2026-12-02" data-feat="1" data-fav="1" style="--rot:-1.4deg">
+ <span class="tape l"></span><span class="tape r"></span>
+ <span class="stamp">Featured · No.1</span>
+ <a class="art film" href="style-detail.html" aria-label="Open the Vintage Mascot sheet"><span class="edge">STYLE SHEET · 5 INKS</span><svg viewBox="0 0 400 460" aria-hidden="true"><use href="#art"/></svg></a>
+ <div class="fmeta">
+  <p class="cat">Mascots · Vintage</p>
+  <h3><a href="style-detail.html">Vintage Mascot</a></h3>
+  <p class="d">Badge-style cartoon mascots with a cream keyline, arched varsity type and a light distress. The shop’s best seller on black tees.</p>
+  <div class="row"><span class="inkdots" aria-label="5 inks"><i style="--c:#f3e9d2"></i><i style="--c:#f2b33d"></i><i style="--c:#e2492f"></i><i style="--c:#6fcf8e"></i><i style="--c:#8b93a1"></i></span><span class="uses mono">3,912 uses</span></div>
+  <div class="row acts"><button class="heart" aria-pressed="true" aria-label="Favourite Vintage Mascot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.4-9.3-9.2C1.4 7.8 3.6 4.5 7 4.5c2 0 3.5 1.1 5 3 1.5-1.9 3-3 5-3 3.4 0 5.6 3.3 4.3 6.8-1.8 4.8-9.3 9.2-9.3 9.2z" stroke-linejoin="round"/></svg></button><button class="btn sm go" data-use="Vintage Mascot">Use this style</button><a class="btn sm lite" href="style-detail.html">Open sheet</a></div>
+ </div>
+</article>
+<article class="fsheet" data-name="Streetwear Collage" data-cat="Streetwear|Typography" data-uses="2788" data-date="2026-12-18" data-feat="2" data-fav="0" style="--rot:1.1deg">
+ <span class="tape l"></span><span class="tape r"></span>
+ <span class="stamp">Featured · No.2</span>
+ <a class="art film" href="style-detail.html" aria-label="Open the Streetwear Collage sheet"><span class="edge">STYLE SHEET · 5 INKS</span><svg viewBox="0 0 200 230" aria-hidden="true"><use href="#s-collage"/></svg></a>
+ <div class="fmeta">
+  <p class="cat">Streetwear · Collage</p>
+  <h3><a href="style-detail.html">Streetwear Collage</a></h3>
+  <p class="d">Torn paper, stickers and barcode scraps stacked into one cut-out block. Loud, layered, made for oversized tees.</p>
+  <div class="row"><span class="inkdots" aria-label="5 inks"><i style="--c:#f4f1ea"></i><i style="--c:#ff4d2e"></i><i style="--c:#141414"></i><i style="--c:#5ee1ff"></i><i style="--c:#ffd23f"></i></span><span class="uses mono">2,788 uses</span></div>
+  <div class="row acts"><button class="heart" aria-pressed="false" aria-label="Favourite Streetwear Collage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.4-9.3-9.2C1.4 7.8 3.6 4.5 7 4.5c2 0 3.5 1.1 5 3 1.5-1.9 3-3 5-3 3.4 0 5.6 3.3 4.3 6.8-1.8 4.8-9.3 9.2-9.3 9.2z" stroke-linejoin="round"/></svg></button><button class="btn sm go" data-use="Streetwear Collage">Use this style</button><a class="btn sm lite" href="style-detail.html">Open sheet</a></div>
+ </div>
+</article></div>
+ </section>
+
+ <section class="wall" aria-labelledby="wh" data-standout="flash-wall" id="wallSec">
+  <div class="sec-h"><h2 id="wh">The wall</h2><span class="hint" aria-hidden="true">move across it — the sheets sway on their pins</span></div>
+  <div class="grid" id="grid"><article class="sheet m" data-name="Tattoo Flash" data-cat="Tattoo|Vintage" data-uses="2140" data-date="2026-11-20" data-feat="3" data-fav="1" style="--rot:-2.2deg;--dy:0px">
+ <span class="tape"></span>
+ <a class="art film" href="style-detail.html" aria-label="Open the Tattoo Flash sheet"><svg viewBox="0 0 200 230" aria-hidden="true"><use href="#s-tattoo"/></svg></a>
+ <h3><a href="style-detail.html">Tattoo Flash</a></h3>
+ <p class="cat">Tattoo</p>
+ <div class="row"><span class="inkdots" aria-label="4 inks"><i style="--c:#d8342c"></i><i style="--c:#2f7a4a"></i><i style="--c:#e0a526"></i><i style="--c:#f3e9d2"></i></span><span class="uses mono">2,140 uses</span></div>
+ <div class="row acts"><button class="heart" aria-pressed="true" aria-label="Favourite Tattoo Flash"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.4-9.3-9.2C1.4 7.8 3.6 4.5 7 4.5c2 0 3.5 1.1 5 3 1.5-1.9 3-3 5-3 3.4 0 5.6 3.3 4.3 6.8-1.8 4.8-9.3 9.2-9.3 9.2z" stroke-linejoin="round"/></svg></button><button class="use" data-use="Tattoo Flash" aria-label="Use Tattoo Flash">Use</button></div>
+</article>
+<article class="sheet l" data-name="Retro Sunset" data-cat="Retro|Vintage" data-uses="1874" data-date="2026-12-10" data-feat="4" data-fav="0" style="--rot:1.4deg;--dy:18px">
+ <span class="pinhead "></span>
+ <a class="art film" href="style-detail.html" aria-label="Open the Retro Sunset sheet"><svg viewBox="0 0 200 230" aria-hidden="true"><use href="#s-sunset"/></svg></a>
+ <h3><a href="style-detail.html">Retro Sunset</a></h3>
+ <p class="cat">Retro</p>
+ <div class="row"><span class="inkdots" aria-label="4 inks"><i style="--c:#ffd23f"></i><i style="--c:#ff7a3d"></i><i style="--c:#e2337a"></i><i style="--c:#2b1a3f"></i></span><span class="uses mono">1,874 uses</span></div>
+ <div class="row acts"><button class="heart" aria-pressed="false" aria-label="Favourite Retro Sunset"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.4-9.3-9.2C1.4 7.8 3.6 4.5 7 4.5c2 0 3.5 1.1 5 3 1.5-1.9 3-3 5-3 3.4 0 5.6 3.3 4.3 6.8-1.8 4.8-9.3 9.2-9.3 9.2z" stroke-linejoin="round"/></svg></button><button class="use" data-use="Retro Sunset" aria-label="Use Retro Sunset">Use</button></div>
+</article>
+<article class="sheet s" data-name="Comic Pop" data-cat="Comic book|Funny|Cartoon" data-uses="1630" data-date="2026-12-22" data-feat="5" data-fav="0" style="--rot:2.6deg;--dy:-6px">
+ <span class="pinhead y"></span>
+ <a class="art film" href="style-detail.html" aria-label="Open the Comic Pop sheet"><svg viewBox="0 0 200 230" aria-hidden="true"><use href="#s-comic"/></svg></a>
+ <h3><a href="style-detail.html">Comic Pop</a></h3>
+ <p class="cat">Comic book</p>
+ <div class="row"><span class="inkdots" aria-label="4 inks"><i style="--c:#ffd23f"></i><i style="--c:#e2492f"></i><i style="--c:#141414"></i><i style="--c:#ffffff"></i></span><span class="uses mono">1,630 uses</span></div>
+ <div class="row acts"><button class="heart" aria-pressed="false" aria-label="Favourite Comic Pop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.4-9.3-9.2C1.4 7.8 3.6 4.5 7 4.5c2 0 3.5 1.1 5 3 1.5-1.9 3-3 5-3 3.4 0 5.6 3.3 4.3 6.8-1.8 4.8-9.3 9.2-9.3 9.2z" stroke-linejoin="round"/></svg></button><button class="use" data-use="Comic Pop" aria-label="Use Comic Pop">Use</button></div>
+</article>
+<article class="sheet s" data-name="90s Airbrush" data-cat="Retro|Abstract" data-uses="988" data-date="2026-12-26" data-feat="6" data-fav="0" style="--rot:-1.6deg;--dy:26px">
+ <span class="tape"></span>
+ <a class="art film" href="style-detail.html" aria-label="Open the 90s Airbrush sheet"><svg viewBox="0 0 200 230" aria-hidden="true"><use href="#s-airbrush"/></svg></a>
+ <h3><a href="style-detail.html">90s Airbrush</a></h3>
+ <p class="cat">Retro · Airbrush</p>
+ <div class="row"><span class="inkdots" aria-label="4 inks"><i style="--c:#ff7ad9"></i><i style="--c:#7a5cff"></i><i style="--c:#2bd4ff"></i><i style="--c:#ffffff"></i></span><span class="uses mono">988 uses</span></div>
+ <div class="row acts"><button class="heart" aria-pressed="false" aria-label="Favourite 90s Airbrush"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.4-9.3-9.2C1.4 7.8 3.6 4.5 7 4.5c2 0 3.5 1.1 5 3 1.5-1.9 3-3 5-3 3.4 0 5.6 3.3 4.3 6.8-1.8 4.8-9.3 9.2-9.3 9.2z" stroke-linejoin="round"/></svg></button><button class="use" data-use="90s Airbrush" aria-label="Use 90s Airbrush">Use</button></div>
+</article>
+<article class="sheet m" data-name="Stacked Type" data-cat="Typography|Minimalist" data-uses="1422" data-date="2026-12-05" data-feat="7" data-fav="0" style="--rot:1.1deg;--dy:4px">
+ <span class="tape l"></span><span class="tape r"></span>
+ <a class="art film" href="style-detail.html" aria-label="Open the Stacked Type sheet"><svg viewBox="0 0 200 230" aria-hidden="true"><use href="#s-stacked"/></svg></a>
+ <h3><a href="style-detail.html">Stacked Type</a></h3>
+ <p class="cat">Typography</p>
+ <div class="row"><span class="inkdots" aria-label="3 inks"><i style="--c:#141414"></i><i style="--c:#e2492f"></i><i style="--c:#f3e9d2"></i></span><span class="uses mono">1,422 uses</span></div>
+ <div class="row acts"><button class="heart" aria-pressed="false" aria-label="Favourite Stacked Type"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.4-9.3-9.2C1.4 7.8 3.6 4.5 7 4.5c2 0 3.5 1.1 5 3 1.5-1.9 3-3 5-3 3.4 0 5.6 3.3 4.3 6.8-1.8 4.8-9.3 9.2-9.3 9.2z" stroke-linejoin="round"/></svg></button><button class="use" data-use="Stacked Type" aria-label="Use Stacked Type">Use</button></div>
+</article>
+<article class="sheet m" data-name="Graffiti Drip" data-cat="Graffiti|Streetwear|Distressed" data-uses="1209" data-date="2026-12-14" data-feat="8" data-fav="0" style="--rot:-2.8deg;--dy:-10px">
+ <span class="pinhead c"></span>
+ <a class="art film" href="style-detail.html" aria-label="Open the Graffiti Drip sheet"><svg viewBox="0 0 200 230" aria-hidden="true"><use href="#s-graffiti"/></svg></a>
+ <h3><a href="style-detail.html">Graffiti Drip</a></h3>
+ <p class="cat">Graffiti</p>
+ <div class="row"><span class="inkdots" aria-label="4 inks"><i style="--c:#c8ff6a"></i><i style="--c:#2fbf71"></i><i style="--c:#ffd23f"></i><i style="--c:#141414"></i></span><span class="uses mono">1,209 uses</span></div>
+ <div class="row acts"><button class="heart" aria-pressed="false" aria-label="Favourite Graffiti Drip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.4-9.3-9.2C1.4 7.8 3.6 4.5 7 4.5c2 0 3.5 1.1 5 3 1.5-1.9 3-3 5-3 3.4 0 5.6 3.3 4.3 6.8-1.8 4.8-9.3 9.2-9.3 9.2z" stroke-linejoin="round"/></svg></button><button class="use" data-use="Graffiti Drip" aria-label="Use Graffiti Drip">Use</button></div>
+</article>
+<article class="sheet s" data-name="Minimal Line" data-cat="Minimalist|Portraits" data-uses="764" data-date="2026-11-28" data-feat="9" data-fav="0" style="--rot:1.9deg;--dy:12px">
+ <span class="pinhead "></span>
+ <a class="art film" href="style-detail.html" aria-label="Open the Minimal Line sheet"><svg viewBox="0 0 200 230" aria-hidden="true"><use href="#s-line"/></svg></a>
+ <h3><a href="style-detail.html">Minimal Line</a></h3>
+ <p class="cat">Minimalist</p>
+ <div class="row"><span class="inkdots" aria-label="2 inks"><i style="--c:#1d1a17"></i><i style="--c:#e2492f"></i></span><span class="uses mono">764 uses</span></div>
+ <div class="row acts"><button class="heart" aria-pressed="false" aria-label="Favourite Minimal Line"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.4-9.3-9.2C1.4 7.8 3.6 4.5 7 4.5c2 0 3.5 1.1 5 3 1.5-1.9 3-3 5-3 3.4 0 5.6 3.3 4.3 6.8-1.8 4.8-9.3 9.2-9.3 9.2z" stroke-linejoin="round"/></svg></button><button class="use" data-use="Minimal Line" aria-label="Use Minimal Line">Use</button></div>
+</article>
+<article class="sheet l" data-name="Psychedelic Melt" data-cat="Psychedelic|Funny|Abstract" data-uses="1093" data-date="2026-12-27" data-feat="10" data-fav="1" style="--rot:-1.2deg;--dy:-4px">
+ <span class="tape l"></span><span class="tape r"></span>
+ <a class="art film" href="style-detail.html" aria-label="Open the Psychedelic Melt sheet"><svg viewBox="0 0 200 230" aria-hidden="true"><use href="#s-melt"/></svg></a>
+ <h3><a href="style-detail.html">Psychedelic Melt</a></h3>
+ <p class="cat">Psychedelic</p>
+ <div class="row"><span class="inkdots" aria-label="5 inks"><i style="--c:#ff5fa2"></i><i style="--c:#ffd23f"></i><i style="--c:#5ee1ff"></i><i style="--c:#a796ff"></i><i style="--c:#2fbf71"></i></span><span class="uses mono">1,093 uses</span></div>
+ <div class="row acts"><button class="heart" aria-pressed="true" aria-label="Favourite Psychedelic Melt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.4-9.3-9.2C1.4 7.8 3.6 4.5 7 4.5c2 0 3.5 1.1 5 3 1.5-1.9 3-3 5-3 3.4 0 5.6 3.3 4.3 6.8-1.8 4.8-9.3 9.2-9.3 9.2z" stroke-linejoin="round"/></svg></button><button class="use" data-use="Psychedelic Melt" aria-label="Use Psychedelic Melt">Use</button></div>
+</article>
+<article class="sheet s is-starter" data-name="Sports Crest" data-cat="Sports|Mascots" data-uses="0" data-date="2026-12-28" data-feat="11" data-fav="0" style="--rot:2.2deg;--dy:20px">
+ <span class="pinhead y"></span>
+ <div class="art film swatch" aria-label="Sports Crest starter swatch — no art drawn in it yet">
+  <span class="sw-strip"><i style="--c:#1f3a93"><b>Royal</b></i><i style="--c:#f2b33d"><b>Gold</b></i><i style="--c:#f3e9d2"><b>Bone</b></i><i style="--c:#b3261e"><b>Brick</b></i></span>
+  <svg class="ghost" viewBox="0 0 120 140" aria-hidden="true"><path d="M60 8 L108 24 L104 82 C100 108 82 124 60 134 C38 124 20 108 16 82 L12 24 Z" fill="none" stroke="#1f3a93" stroke-width="3" stroke-dasharray="7 6"/><text x="60" y="80" text-anchor="middle" font-family="'Arial Black',Impact,sans-serif" font-size="30" fill="none" stroke="#1f3a93" stroke-width="1.5" stroke-dasharray="4 4">23</text></svg>
+  <span class="starter">Starter — swatch until you draw in it</span>
+ </div>
+ <h3><a href="style-detail.html">Sports Crest</a></h3>
+ <p class="cat">Sports · Starter</p>
+ <div class="row"><span class="inkdots" aria-label="4 inks"><i style="--c:#1f3a93"></i><i style="--c:#f2b33d"></i><i style="--c:#f3e9d2"></i><i style="--c:#b3261e"></i></span><span class="uses mono">new</span></div>
+ <div class="row acts"><button class="heart" aria-pressed="false" aria-label="Favourite Sports Crest"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.4-9.3-9.2C1.4 7.8 3.6 4.5 7 4.5c2 0 3.5 1.1 5 3 1.5-1.9 3-3 5-3 3.4 0 5.6 3.3 4.3 6.8-1.8 4.8-9.3 9.2-9.3 9.2z" stroke-linejoin="round"/></svg></button><button class="use" data-use="Sports Crest" aria-label="Use Sports Crest">Use</button></div>
+</article>
+<article class="sheet m" data-name="Luxury Monogram" data-cat="Luxury|Typography" data-uses="655" data-date="2026-12-01" data-feat="12" data-fav="0" style="--rot:-1.8deg;--dy:8px">
+ <span class="tape"></span>
+ <a class="art film" href="style-detail.html" aria-label="Open the Luxury Monogram sheet"><svg viewBox="0 0 200 230" aria-hidden="true"><use href="#s-mono"/></svg></a>
+ <h3><a href="style-detail.html">Luxury Monogram</a></h3>
+ <p class="cat">Luxury</p>
+ <div class="row"><span class="inkdots" aria-label="3 inks"><i style="--c:#d4a640"></i><i style="--c:#6b4c12"></i><i style="--c:#f7e3a1"></i></span><span class="uses mono">655 uses</span></div>
+ <div class="row acts"><button class="heart" aria-pressed="false" aria-label="Favourite Luxury Monogram"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.4-9.3-9.2C1.4 7.8 3.6 4.5 7 4.5c2 0 3.5 1.1 5 3 1.5-1.9 3-3 5-3 3.4 0 5.6 3.3 4.3 6.8-1.8 4.8-9.3 9.2-9.3 9.2z" stroke-linejoin="round"/></svg></button><button class="use" data-use="Luxury Monogram" aria-label="Use Luxury Monogram">Use</button></div>
+</article>
+<article class="sheet s mine" data-name="Old Flash Revival" data-cat="Tattoo|Vintage|Mine" data-uses="3" data-date="2026-12-29" data-feat="13" data-fav="1" style="--rot:2.8deg;--dy:-2px">
+ <span class="pinhead c"></span><span class="mine-tag">Mine</span>
+ <a class="art film" href="style-detail.html" aria-label="Open the Old Flash Revival sheet"><svg viewBox="0 0 200 230" aria-hidden="true"><use href="#s-revival"/></svg></a>
+ <h3><a href="style-detail.html">Old Flash Revival</a></h3>
+ <p class="cat">Tattoo · yours</p>
+ <div class="row"><span class="inkdots" aria-label="5 inks"><i style="--c:#c8283a"></i><i style="--c:#2f7a4a"></i><i style="--c:#e0a526"></i><i style="--c:#f3e9d2"></i><i style="--c:#141210"></i></span><span class="uses mono">3 uses</span></div>
+ <div class="row acts"><button class="heart" aria-pressed="true" aria-label="Favourite Old Flash Revival"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.4-9.3-9.2C1.4 7.8 3.6 4.5 7 4.5c2 0 3.5 1.1 5 3 1.5-1.9 3-3 5-3 3.4 0 5.6 3.3 4.3 6.8-1.8 4.8-9.3 9.2-9.3 9.2z" stroke-linejoin="round"/></svg></button><button class="use" data-use="Old Flash Revival" aria-label="Use Old Flash Revival">Use</button></div>
+</article></div>
+  <div class="empty" id="empty" hidden><h3>Nothing pinned up for that.</h3><p id="emptyWhy">No style matches your search.</p><button class="btn sm go" id="clearAll">Clear search and filters</button></div>
+ </section>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button id="toastAct" hidden>Undo</button></div>
+<script>
+(()=>{
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const toast=$('#toast'),toastMsg=$('#toastMsg'),toastAct=$('#toastAct');let tt,toastFn=null;
+const say=(m,act,fn)=>{toastMsg.textContent=m;toastFn=fn||null;toastAct.hidden=!act;if(act)toastAct.textContent=act;toast.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toast.classList.remove('on'),act?5200:2600)};
+toastAct.addEventListener('click',()=>{if(toastFn)toastFn();toast.classList.remove('on')});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-toast]');if(b)say(b.dataset.toast)});
+/* bag */
+const bagN=$('#bagN');
+const addToBag=(name)=>{bagN.textContent=+bagN.textContent+1;bagN.classList.add('bump');setTimeout(()=>bagN.classList.remove('bump'),300);say((name||'Shirt')+' added to the bag','Undo',()=>{bagN.textContent=Math.max(0,+bagN.textContent-1)})};
+$('#bagBtn').addEventListener('click',()=>say('Bag: '+bagN.textContent+' shirts waiting to be pressed'));
+/* hearts */
+document.addEventListener('click',e=>{const h=e.target.closest('.heart');if(!h)return;const on=h.getAttribute('aria-pressed')!=='true';h.setAttribute('aria-pressed',on);
+ const host=h.closest('[data-name]');if(host)host.dataset.fav=on?'1':'0';say(on?'Saved to Favourites':'Taken out of Favourites');document.dispatchEvent(new CustomEvent('favs'))});
+/* select (originui-select pattern: button + listbox, full keyboard) */
+function initSelect(root,onPick){const btn=$('.sel-btn',root),list=$('.sel-list',root),val=$('.sel-val',root);let act=-1;
+ const items=()=>$$('li',list);
+ const open=o=>{list.hidden=!o;btn.setAttribute('aria-expanded',o);if(o){act=items().findIndex(i=>i.getAttribute('aria-selected')==='true');mark()}};
+ const mark=()=>items().forEach((x,j)=>x.classList.toggle('act',j===act));
+ const pick=li=>{items().forEach(x=>x.setAttribute('aria-selected',x===li));val.textContent=li.dataset.label||li.dataset.v;open(false);btn.focus();onPick&&onPick(li.dataset.v,li)};
+ btn.addEventListener('click',e=>{e.stopPropagation();open(list.hidden)});
+ btn.addEventListener('keydown',e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(list.hidden)open(true);const n=items().length;act=(act+(e.key==='ArrowDown'?1:-1)+n)%n;mark()}
+  else if(e.key==='Enter'&&!list.hidden&&act>=0){e.preventDefault();pick(items()[act])}else if(e.key==='Escape')open(false)});
+ items().forEach(li=>li.addEventListener('click',e=>{e.stopPropagation();pick(li)}));
+ document.addEventListener('click',e=>{if(!root.contains(e.target))open(false)});
+ return {pick};}
+/* "/" focuses search */
+document.addEventListener('keydown',e=>{const s=$('#q');if(e.key==='/'&&s&&document.activeElement!==s&&!/input|textarea/i.test(document.activeElement.tagName)){e.preventDefault();s.focus()}});
+
+const all=$$('[data-name]').filter(e=>e.matches('.sheet,.fsheet'));
+const grid=$('#grid'),q=$('#q'),qClear=$('#qClear');
+let cat='All',sortBy='feat';
+/* chip counts */
+const matchCat=(el,c)=>c==='All'||(c==='Favourites'?el.dataset.fav==='1':el.dataset.cat.split('|').includes(c));
+const counts=()=>$$('[data-count]').forEach(s=>{const n=all.filter(e=>matchCat(e,s.dataset.count)).length;s.textContent=n});
+counts();document.addEventListener('favs',()=>{counts();apply()});
+const apply=()=>{const t=q.value.trim().toLowerCase();qClear.hidden=!t;let shown=0;
+ all.forEach(el=>{const ok=matchCat(el,cat)&&(!t||(el.dataset.name+' '+el.dataset.cat+' '+el.textContent).toLowerCase().includes(t));el.hidden=!ok;if(ok)shown++});
+ $('#featSec').hidden=!$$('.fsheet').some(e=>!e.hidden);
+ const wallShown=$$('.sheet').filter(e=>!e.hidden).length;
+ $('#empty').hidden=wallShown>0;$('#emptyWhy').textContent=t?`No style matches “${q.value.trim()}”${cat!=='All'?' in '+cat:''}.`:`Nothing in ${cat} yet${cat==='Favourites'?' — tap a heart on any sheet':cat==='Mine'?' — read one from a picture in Create':''}.`;
+ $('#countLine').innerHTML=`Showing <b>${shown}</b> of ${all.length}${cat!=='All'?' · '+cat:''}${t?' · “'+t.replace(/[<>&]/g,'')+'”':''}`};
+$$('#chips button').forEach(b=>b.addEventListener('click',()=>{$$('#chips button').forEach(x=>x.setAttribute('aria-pressed',x===b));cat=b.dataset.c;apply()}));
+q.addEventListener('input',apply);qClear.addEventListener('click',()=>{q.value='';apply();q.focus()});
+$('#clearAll').addEventListener('click',()=>{q.value='';cat='All';$$('#chips button').forEach((x,i)=>x.setAttribute('aria-pressed',i===0));apply()});
+/* sort */
+const sorters={feat:(a,b)=>a.dataset.feat-b.dataset.feat,recent:(a,b)=>b.dataset.date.localeCompare(a.dataset.date),popular:(a,b)=>b.dataset.uses-a.dataset.uses,az:(a,b)=>a.dataset.name.localeCompare(b.dataset.name)};
+initSelect($('#sort'),v=>{sortBy=v;$$('.sheet').sort(sorters[v]).forEach(s=>grid.appendChild(s));say('Wall sorted: '+{feat:'Featured',recent:'Recent',popular:'Popular',az:'A–Z'}[v])});
+/* Use */
+document.addEventListener('click',e=>{const u=e.target.closest('[data-use]');if(!u)return;say(u.dataset.use+' is on the counter — opening Create…');setTimeout(()=>location.href='dir-1-as-asked.html',1100)});
+/* the sway: pointer speed across the wall nudges each sheet on its pin, then it settles */
+if(!reduce){const wall=$('#wallSec'),sheets=$$('.sheet');let lx=null,vx=0,raf=0;const sw=sheets.map(()=>({a:0,v:0}));
+ const tick=()=>{let live=false;sheets.forEach((s,i)=>{const r=s.getBoundingClientRect();const st=sw[i];
+   const near=Math.max(0,1-Math.abs((r.left+r.width/2)-(lx??-9e3))/420);
+   st.v+=(-st.a*0.08)+vx*near*0.05;st.v*=0.86;st.a+=st.v;if(Math.abs(st.a)>.02||Math.abs(st.v)>.02)live=true;s.style.setProperty('--sw',st.a.toFixed(2)+'deg')});
+  vx*=0.6;raf=live||Math.abs(vx)>.05?requestAnimationFrame(tick):0};
+ wall.addEventListener('pointermove',e=>{if(lx!==null)vx=Math.max(-40,Math.min(40,e.clientX-lx));lx=e.clientX;if(!raf)raf=requestAnimationFrame(tick)});
+ wall.addEventListener('pointerleave',()=>{lx=null})}
+apply();
+})();
+</script>
+</body>
+</html>
