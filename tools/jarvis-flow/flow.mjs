@@ -21,7 +21,7 @@ import { drawSet } from "./flow-run.mjs";
 import { FLOW_URL, close, openContext, openFlow, signedIn, verifySignedIn } from "./flow-profile.mjs";
 import { openComposer, rightsDialogOpen, startUpload } from "./flow-draw.mjs";
 import { refToFile } from "./flow-refs.mjs";
-import { LEDGER_PATH, PROFILE_DIR, loadLedger, needSignin, plan, rememberUploadsAllowed, uploadsAllowed } from "./flow-store.mjs";
+import { LEDGER_PATH, PROFILE_DIR, clearSignin, loadLedger, needSignin, plan, rememberUploadsAllowed, uploadsAllowed } from "./flow-store.mjs";
 import { notifySignedOut } from "./flow-notify.mjs";
 
 const PLAN_LABEL = {
@@ -49,7 +49,15 @@ async function cmdStatus() {
   const inOk = await verifySignedIn(cx);
   out(`Browser:  running off-screen, on ${cx.pages()[0]?.url() ?? "(no tab)"}`);
   out(inOk ? "Signed in: yes" : "Signed in: NO — run `node flow.mjs signin` and sign in by hand.");
-  if (!inOk) {
+  if (inOk) {
+    // A real check just said yes, so any standing "sign in again" note is stale.
+    // Without this, `status` was the one detector that could only ever make
+    // things worse: it raised the note when the session was dead and left it
+    // raised when the session came back. Found on 2026-12-29 by signing in and
+    // watching /health keep saying needsSignin -- which would have nagged the
+    // owner again in six hours about a problem they had already fixed.
+    clearSignin();
+  } else {
     // A check that finds a dead session and keeps it to itself is how eight
     // hours of Flux pictures happened. Anything that LOOKS is also something
     // that TELLS -- this is the cheapest detector there is, so it is the one
