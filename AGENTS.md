@@ -83,7 +83,7 @@ npm run build && npm start    # production build
 | | |
 |---|---|
 | Node | **>= 22.11**. Pinned in `.nvmrc` (24) and `package.json` `engines`. Next itself would take 20, but the check scripts import the app's TypeScript directly through Node's own type stripping, which needs 22.11+. Verified on 24.14. |
-| Package manager | **npm**, with the committed `package-lock.json`. Use `npm ci`, not `npm install`, so the lockfile decides. Do not switch to pnpm, yarn or bun. |
+| Package manager | **npm**, with the committed `package-lock.json`. Use `npm ci`, not `npm install`, so the lockfile decides. Do not switch to pnpm, yarn or bun. The `overrides` entry in `package.json` pinning `@cloudflare/workers-utils`'s `vitest` to this repo's is load-bearing, not leftovers: wrangler ships that package with an *optional* peer on `vitest ^4.1.0 || ^5.0.0`, and npm 10 (what Node 22 bundles) answers an optional peer it cannot satisfy by trying to add a nested vitest 5 that the lockfile has no entry for — so a bare `npm ci` dies with `Missing: vitest@5.1.2 from lock file`. npm 11 (Node 24) honours the `optional` flag and never had the problem. The override changes no installed package; it only stops the older npm from reaching for one. |
 | OS | Developed on Windows, deployed on Linux. Both work; nothing here is Windows-only. |
 | Env vars | **None required.** See §3. |
 | Network | Needed for `npm ci` and nothing else. **`npm run build` fetches nothing** — every webfont is committed (§6), so the build runs in a fully offline or egress-filtered sandbox. Verified by building with all outbound HTTP(S) pointed at a dead proxy. |
