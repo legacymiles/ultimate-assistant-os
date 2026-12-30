@@ -1,5 +1,32 @@
 [
  {
+  "id": "6fe6c865:dtf-studio",
+  "date": "2026-12-29",
+  "slug": "dtf-studio",
+  "title": "Create, Explore styles and My designs — the artist confirms every design before drawing",
+  "detail": "- Create page (/apps/dtf-studio/create): AI Design, Portrait (15 looks), Meme & Quote and Style modes in the shared chat composer. The shop artist shows a plan card (\"Like this?\") and nothing is drawn until Draw it. - T-shirt-first drawing on the owner's PC: flat key-colour background cut to real al",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "6fe6c865:images",
+  "date": "2026-12-29",
+  "slug": "images",
+  "title": "Create, Explore styles and My designs — the artist confirms every design before drawing",
+  "detail": "- Create page (/apps/dtf-studio/create): AI Design, Portrait (15 looks), Meme & Quote and Style modes in the shared chat composer. The shop artist shows a plan card (\"Like this?\") and nothing is drawn until Draw it. - T-shirt-first drawing on the owner's PC: flat key-colour background cut to real al",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "6fe6c865:projects-timeline",
+  "date": "2026-12-29",
+  "slug": "projects-timeline",
+  "title": "Create, Explore styles and My designs — the artist confirms every design before drawing",
+  "detail": "- Create page (/apps/dtf-studio/create): AI Design, Portrait (15 looks), Meme & Quote and Style modes in the shared chat composer. The shop artist shows a plan card (\"Like this?\") and nothing is drawn until Draw it. - T-shirt-first drawing on the owner's PC: flat key-colour background cut to real al",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "f22c5bc6:magicui",
   "date": "2026-12-29",
   "slug": "magicui",
