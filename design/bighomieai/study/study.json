@@ -1,0 +1,324 @@
+[
+ {
+  "url": "https://runwayml.com",
+  "key": "runwayml.com",
+  "at": "2026-12-30T19:08:08.067Z",
+  "shots": {
+   "phone": "C:\\Users\\honey\\.claude\\state\\design-study\\09d3608733aa53d6\\phone.jpg",
+   "top": "C:\\Users\\honey\\.claude\\state\\design-study\\09d3608733aa53d6\\top.jpg",
+   "middle": "C:\\Users\\honey\\.claude\\state\\design-study\\09d3608733aa53d6\\middle.jpg",
+   "footer": "C:\\Users\\honey\\.claude\\state\\design-study\\09d3608733aa53d6\\footer.jpg"
+  },
+  "title": "The generative media platform trusted by the world’s top brands, agencies and studios",
+  "nav": [
+   "Pricing",
+   "Contact Sales",
+   "Log in",
+   "Get started",
+   "Runway Dev",
+   "Read docs (opens in a new tab)",
+   "Platform",
+   "Developers",
+   "Solutions",
+   "Resources",
+   "Research",
+   "Get a demo",
+   "Overview",
+   "Agent"
+  ],
+  "headings": [
+   "The generative media platform trusted by the world’s top brands, agencies and studios.",
+   "A creative partner to bring your idea to life",
+   "Make more ads that perform",
+   "Turn repeat workflows into team apps",
+   "Use Runway where you work",
+   "All the best media models in one place",
+   "Build with the best media models. In one API.",
+   "What teams achieve with Runway",
+   "Runway in production",
+   "Peace of mind for your creative team."
+  ],
+  "buttons": [
+   "Your Privacy Choices",
+   "Cookie Settings",
+   "English"
+  ],
+  "fonts": [
+   "abcNormal"
+  ],
+  "colours": [
+   "rgb(83, 89, 83)",
+   "rgb(12, 12, 12)",
+   "rgb(17, 17, 17)",
+   "rgb(98, 102, 98)",
+   "rgb(255, 255, 255)",
+   "rgb(153, 153, 153)"
+  ],
+  "h1px": 48,
+  "motion": [],
+  "media": {
+   "images": 77,
+   "videos": 1,
+   "canvas": 0
+  },
+  "tall": 7.9
+ },
+ {
+  "url": "https://elevenlabs.io",
+  "key": "elevenlabs.io",
+  "at": "2026-12-30T19:08:08.070Z",
+  "shots": {
+   "phone": "C:\\Users\\honey\\.claude\\state\\design-study\\42940c015477bf9e\\phone.jpg",
+   "top": "C:\\Users\\honey\\.claude\\state\\design-study\\42940c015477bf9e\\top.jpg",
+   "middle": "C:\\Users\\honey\\.claude\\state\\design-study\\42940c015477bf9e\\middle.jpg",
+   "footer": "C:\\Users\\honey\\.claude\\state\\design-study\\42940c015477bf9e\\footer.jpg"
+  },
+  "title": "Free AI Voice Generator & Voice Agents Platform | ElevenLabs",
+  "nav": [
+   "Products",
+   "Solutions",
+   "Customers",
+   "Resources",
+   "Enterprise",
+   "Pricing"
+  ],
+  "headings": [
+   "Bringing technology to life",
+   "Trusted by leading developers and enterprises",
+   "Two platforms built on the same research foundation",
+   "Create, edit, and localize in one AI platform",
+   "Deploy agents that talk, type, and take action",
+   "Or build anything with a powerful host of APIs",
+   "Showcasing the global impact of AI audio research",
+   "Research that redefines human technology interaction",
+   "Safety, built in",
+   "Latest updates"
+  ],
+  "buttons": [
+   "Subscribe",
+   "Skip to content",
+   "Products",
+   "Solutions",
+   "Resources",
+   "Log in",
+   "Sign up",
+   "Contact sales",
+   "Read all stories",
+   "Learn more"
+  ],
+  "fonts": [
+   "Inter",
+   "Waldenburg"
+  ],
+  "colours": [
+   "rgb(119, 113, 105)",
+   "rgb(255, 255, 255)",
+   "rgb(165, 159, 151)",
+   "rgb(68, 64, 59)",
+   "rgba(255, 255, 255, 0.8)",
+   "rgb(245, 243, 241)"
+  ],
+  "h1px": 44,
+  "motion": [],
+  "media": {
+   "images": 49,
+   "videos": 0,
+   "canvas": 2
+  },
+  "tall": 11.8
+ },
+ {
+  "url": "https://openai.com",
+  "key": "openai.com",
+  "at": "2026-12-30T19:08:08.070Z",
+  "shots": {
+   "phone": "C:\\Users\\honey\\.claude\\state\\design-study\\4367ac77fb94e095\\phone.jpg"
+  },
+  "blocked": "answered 403"
+ },
+ {
+  "url": "https://www.perplexity.ai",
+  "key": "perplexity.ai",
+  "at": "2026-12-30T19:08:08.071Z",
+  "shots": {
+   "phone": "C:\\Users\\honey\\.claude\\state\\design-study\\c03b51df1ce53e0b\\phone.jpg",
+   "top": "C:\\Users\\honey\\.claude\\state\\design-study\\c03b51df1ce53e0b\\top.jpg",
+   "middle": "C:\\Users\\honey\\.claude\\state\\design-study\\c03b51df1ce53e0b\\middle.jpg",
+   "footer": "C:\\Users\\honey\\.claude\\state\\design-study\\c03b51df1ce53e0b\\footer.jpg"
+  },
+  "title": "Perplexity",
+  "nav": [
+   "New session",
+   "Automations",
+   "Artifacts",
+   "Plugins",
+   "More",
+   "Teammates",
+   "Create new teammate",
+   "Projects",
+   "Sessions",
+   "Sign In",
+   "View plans"
+  ],
+  "headings": [
+   "Teammates",
+   "Projects",
+   "Sessions",
+   "What do you want to know? What should we work on? What do you want to know?"
+  ],
+  "buttons": [
+   "More",
+   "Teammates",
+   "Create new teammate",
+   "Projects",
+   "Sessions",
+   "Sign In",
+   "View plans",
+   "Search",
+   "Computer",
+   "Model"
+  ],
+  "fonts": [
+   "pplxSans"
+  ],
+  "colours": [
+   "rgb(11, 40, 51)",
+   "color(srgb 0.0431373 0.156863 0.2 / 0.75)",
+   "color(srgb 0.0431373 0.156863 0.2 / 0.5)",
+   "color(srgb 0.984314 0.984314 0.984314)",
+   "color(srgb 0.109804 0.109804 0.109804 / 0.07)",
+   "color(srgb 0.145098 0.145098 0.145098)"
+  ],
+  "h1px": 26,
+  "motion": [],
+  "media": {
+   "images": 1,
+   "videos": 0,
+   "canvas": 0
+  },
+  "tall": 1
+ },
+ {
+  "url": "https://www.framer.com",
+  "key": "framer.com",
+  "at": "2026-12-30T19:08:16.720Z",
+  "shots": {
+   "phone": "C:\\Users\\honey\\.claude\\state\\design-study\\6028cd0cc135849b\\phone.jpg",
+   "top": "C:\\Users\\honey\\.claude\\state\\design-study\\6028cd0cc135849b\\top.jpg",
+   "middle": "C:\\Users\\honey\\.claude\\state\\design-study\\6028cd0cc135849b\\middle.jpg",
+   "footer": "C:\\Users\\honey\\.claude\\state\\design-study\\6028cd0cc135849b\\footer.jpg"
+  },
+  "title": "Framer: Free website builder and AI design agent",
+  "nav": [
+   "Framer",
+   "Platform",
+   "Solutions",
+   "Resources",
+   "Enterprise",
+   "Pricing",
+   "Log in",
+   "Sign up",
+   "Copy logo SVG",
+   "Brand guidelines",
+   "Get started for free",
+   "Connect with",
+   "Framer Awards: Win $10K, a trophy, and more",
+   "Start with agents"
+  ],
+  "headings": [
+   "Framer is the pro website builder with a world-class design agent",
+   "The website builder for shipping standout sites",
+   "Build your website together with agents",
+   "Not just vibes, a full platform",
+   "Shipped with Framer",
+   "Trusted by teams shipping big sites",
+   "Explore the marketplace",
+   "Your next idea starts here"
+  ],
+  "buttons": [],
+  "fonts": [
+   "Inter Variable",
+   "Inter",
+   "sans-serif",
+   "Stageshow Inter"
+  ],
+  "colours": [
+   "rgb(153, 153, 153)",
+   "rgb(255, 255, 255)",
+   "rgb(0, 0, 238)",
+   "rgba(255, 255, 255, 0.6)",
+   "rgb(102, 102, 102)",
+   "rgb(0, 153, 255)"
+  ],
+  "h1px": 54,
+  "motion": [],
+  "media": {
+   "images": 85,
+   "videos": 1,
+   "canvas": 0
+  },
+  "tall": 13.8
+ },
+ {
+  "url": "https://www.cosmos.so",
+  "key": "cosmos.so",
+  "at": "2026-12-30T18:41:02.441Z",
+  "shots": {
+   "phone": "C:\\Users\\honey\\.claude\\state\\design-study\\cb3a309de6211ce9\\phone.jpg",
+   "top": "C:\\Users\\honey\\.claude\\state\\design-study\\cb3a309de6211ce9\\top.jpg",
+   "middle": "C:\\Users\\honey\\.claude\\state\\design-study\\cb3a309de6211ce9\\middle.jpg",
+   "footer": "C:\\Users\\honey\\.claude\\state\\design-study\\cb3a309de6211ce9\\footer.jpg"
+  },
+  "title": "Cosmos",
+  "nav": [
+   "Explore",
+   "Sequence",
+   "Shop",
+   "Log in",
+   "Sign up",
+   "Instagram",
+   "TikTok",
+   "X",
+   "Careers",
+   "Terms",
+   "Privacy",
+   "Copyright",
+   "Contact"
+  ],
+  "headings": [
+   "Find your next lamp with character go-to outfit",
+   "Build your world, your way",
+   "Shop from brands like",
+   "Find what others are saving",
+   "Discover what’s next"
+  ],
+  "buttons": [
+   "Sign up",
+   "Join Cosmos for free",
+   "Show",
+   "Blur",
+   "Hide",
+   "Explore Cosmos",
+   "Follow"
+  ],
+  "fonts": [
+   "cosmosOracle"
+  ],
+  "colours": [
+   "lab(3.63782 -0.00000745058 0)",
+   "lab(100 0 0)",
+   "lab(62.6934 0.986487 0.930774)",
+   "lab(95.1978 0.212193 0.601578)",
+   "lab(45.1621 1.47596 1.15491)",
+   "lab(82.6468 1.06323 0.382411)"
+  ],
+  "h1px": 72,
+  "motion": [],
+  "media": {
+   "images": 121,
+   "videos": 4,
+   "canvas": 1
+  },
+  "tall": 4.1
+ }
+]

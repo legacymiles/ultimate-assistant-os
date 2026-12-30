@@ -1,0 +1,8 @@
+{
+  "project": "Big Homie AI — style directions",
+  "screens": [
+    { "id": "as-asked",  "file": "directions/1-as-asked.html",  "title": "1 · As asked — conversation first, 50 apps in a dawn haze" },
+    { "id": "polished",  "file": "directions/2-polished.html",  "title": "2 · Polished — a calm stage over the prompt" },
+    { "id": "bold",      "file": "directions/3-bold.html",      "title": "3 · Bold — the site IS a desktop of 50 apps" }
+  ]
+}

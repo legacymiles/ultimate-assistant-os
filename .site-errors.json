@@ -1,0 +1,80 @@
+{
+  "entries": [
+    {
+      "id": "hub-1pqo7k6",
+      "site": "hub",
+      "kind": "http",
+      "message": "[request] no answer from GET /api/client-review/admin — Failed to fetch",
+      "stack": "Error: [request] no answer from GET /api/client-review/admin — Failed to fetch\n    at t (http://localhost:4400/_next/static/chunks/app/layout-003dd33eda898c50.js:1:15230)\n    at async http://localhost:4400/_next/static/chunks/app/apps/jarvis/page-7486232cb3383731.js:1:1937955",
+      "urls": [
+        "/apps/jarvis"
+      ],
+      "agents": [
+        "Windows Chrome"
+      ],
+      "count": 1,
+      "firstSeen": "2026-12-30T03:03:47.048Z",
+      "lastSeen": "2026-12-30T03:03:47.048Z",
+      "firstRelease": "6fa1061e",
+      "lastRelease": "6fa1061e"
+    },
+    {
+      "id": "hub-15tvhwm",
+      "site": "hub",
+      "kind": "http",
+      "message": "[request] no answer from GET /api/text-inbox — Failed to fetch",
+      "stack": "Error: [request] no answer from GET /api/text-inbox — Failed to fetch\n    at t (http://localhost:4400/_next/static/chunks/app/layout-003dd33eda898c50.js:1:15230)\n    at async a (http://localhost:4400/_next/static/chunks/94827-55a2c8490373cf11.js:1:560)\n    at async http://localhost:4400/_next/static/chunks/94827-55a2c8490373cf11.js:1:1128",
+      "urls": [
+        "/apps/jarvis"
+      ],
+      "agents": [
+        "Windows Chrome"
+      ],
+      "count": 1,
+      "firstSeen": "2026-12-30T03:03:45.488Z",
+      "lastSeen": "2026-12-30T03:03:45.488Z",
+      "firstRelease": "6fa1061e",
+      "lastRelease": "6fa1061e"
+    },
+    {
+      "id": "hub-1jcdzep",
+      "site": "hub",
+      "kind": "http",
+      "message": "[request] server-error from GET /api/jarvis-brain",
+      "stack": "Error: [request] server-error from GET /api/jarvis-brain\n    at t (http://localhost:4400/_next/static/chunks/app/layout-003dd33eda898c50.js:1:14702)\n    at async c (http://localhost:4400/_next/static/chunks/app/layout-003dd33eda898c50.js:1:217)\n    at async Promise.all (index 1)\n    at async d (http://localhost:4400/_next/static/chunks/app/layout-003dd33eda898c50.js:1:418)",
+      "urls": [
+        "/apps/jarvis"
+      ],
+      "agents": [
+        "Windows Chrome"
+      ],
+      "count": 4,
+      "firstSeen": "2026-12-30T03:01:21.668Z",
+      "lastSeen": "2026-12-30T03:03:04.514Z",
+      "firstRelease": "6fa1061e",
+      "lastRelease": "6fa1061e"
+    },
+    {
+      "id": "hub-dk8exb",
+      "site": "hub",
+      "kind": "http",
+      "message": "[request] forbidden from GET /api/jarvis/capture/inbox",
+      "stack": "Error: [request] forbidden from GET /api/jarvis/capture/inbox\n    at t (http://localhost:4400/_next/static/chunks/app/layout-003dd33eda898c50.js:1:14702)\n    at async http://localhost:4400/_next/static/chunks/app/apps/jarvis/page-7486232cb3383731.js:1:1193218",
+      "urls": [
+        "/apps/jarvis"
+      ],
+      "agents": [
+        "Windows Chrome"
+      ],
+      "count": 2,
+      "firstSeen": "2026-12-30T03:01:42.205Z",
+      "lastSeen": "2026-12-30T03:02:38.805Z",
+      "firstRelease": "6fa1061e",
+      "lastRelease": "6fa1061e"
+    }
+  ]
+}se": "6fa1061e",
+      "lastRelease": "6fa1061e"
+    }
+  ]
+}

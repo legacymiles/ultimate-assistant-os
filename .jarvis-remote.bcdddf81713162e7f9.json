@@ -1,0 +1,201 @@
+{
+  "v": 1,
+  "rev": 0,
+  "id": "bcdddf81713162e7f9",
+  "ownerUid": "local",
+  "name": "My home",
+  "tz": "America/New_York",
+  "rate": 0.17,
+  "devices": [
+    {
+      "id": "demo-lamp",
+      "name": "Floor lamp",
+      "kind": "light",
+      "brand": "Practice",
+      "model": "Colour bulb",
+      "room": "Living room",
+      "via": "demo",
+      "ref": "lamp",
+      "caps": [
+        "power",
+        "brightness",
+        "color",
+        "kelvin",
+        "blink"
+      ],
+      "state": {
+        "on": true,
+        "brightness": 64,
+        "kelvin": 2700
+      },
+      "online": true,
+      "lastSeen": "1970-01-01T00:00:00.000Z"
+    },
+    {
+      "id": "demo-tv",
+      "name": "Living room TV",
+      "kind": "tv",
+      "brand": "Practice",
+      "model": "Smart TV",
+      "room": "Living room",
+      "via": "demo",
+      "ref": "tv",
+      "caps": [
+        "power",
+        "volume",
+        "mute",
+        "nav",
+        "transport",
+        "channel",
+        "input"
+      ],
+      "state": {
+        "on": false,
+        "volume": 18
+      },
+      "online": true,
+      "lastSeen": "1970-01-01T00:00:00.000Z",
+      "inputs": [
+        "HDMI 1",
+        "HDMI 2",
+        "Apps"
+      ]
+    },
+    {
+      "id": "demo-speaker",
+      "name": "Speaker",
+      "kind": "speaker",
+      "brand": "Practice",
+      "model": "Wi-Fi speaker",
+      "room": "Living room",
+      "via": "demo",
+      "ref": "speaker",
+      "caps": [
+        "power",
+        "volume",
+        "mute",
+        "transport"
+      ],
+      "state": {
+        "on": false,
+        "volume": 30
+      },
+      "online": true,
+      "lastSeen": "1970-01-01T00:00:00.000Z"
+    },
+    {
+      "id": "demo-bed-light",
+      "name": "Bedside light",
+      "kind": "light",
+      "brand": "Practice",
+      "model": "Dimmable bulb",
+      "room": "Bedroom",
+      "via": "demo",
+      "ref": "bed-light",
+      "caps": [
+        "power",
+        "brightness",
+        "kelvin",
+        "blink"
+      ],
+      "state": {
+        "on": false,
+        "brightness": 40,
+        "kelvin": 2400
+      },
+      "online": true,
+      "lastSeen": "1970-01-01T00:00:00.000Z"
+    },
+    {
+      "id": "demo-fan",
+      "name": "Ceiling fan",
+      "kind": "fan",
+      "brand": "Practice",
+      "model": "3-speed fan",
+      "room": "Bedroom",
+      "via": "demo",
+      "ref": "fan",
+      "caps": [
+        "power",
+        "speed"
+      ],
+      "state": {
+        "on": false,
+        "speed": 2
+      },
+      "online": true,
+      "lastSeen": "1970-01-01T00:00:00.000Z",
+      "maxSpeed": 3
+    },
+    {
+      "id": "demo-thermostat",
+      "name": "Thermostat",
+      "kind": "thermostat",
+      "brand": "Practice",
+      "model": "Thermostat",
+      "room": "Hallway",
+      "via": "demo",
+      "ref": "thermostat",
+      "caps": [
+        "temp",
+        "mode"
+      ],
+      "state": {
+        "temp": 72,
+        "roomTemp": 74,
+        "mode": "cool"
+      },
+      "online": true,
+      "lastSeen": "1970-01-01T00:00:00.000Z",
+      "modes": [
+        "cool",
+        "heat",
+        "auto",
+        "off"
+      ]
+    },
+    {
+      "id": "demo-plug",
+      "name": "Coffee maker plug",
+      "kind": "plug",
+      "brand": "Practice",
+      "model": "Smart plug",
+      "room": "Hallway",
+      "via": "demo",
+      "ref": "plug",
+      "caps": [
+        "power",
+        "energy"
+      ],
+      "state": {
+        "on": false,
+        "watts": 0
+      },
+      "online": true,
+      "lastSeen": "1970-01-01T00:00:00.000Z"
+    }
+  ],
+  "rooms": [
+    "Living room",
+    "Bedroom",
+    "Hallway"
+  ],
+  "scenes": [],
+  "schedules": [],
+  "members": [
+    {
+      "uid": "local",
+      "email": "you@this-computer",
+      "name": "You",
+      "role": "owner",
+      "all": true,
+      "allow": [],
+      "joinedAt": "2026-12-30T03:03:45.007Z"
+    }
+  ],
+  "invites": [],
+  "jobs": [],
+  "samples": [],
+  "photoChoices": {},
+  "log": []
+}

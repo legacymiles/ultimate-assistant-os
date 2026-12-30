@@ -1,0 +1,221 @@
+{
+  "app": "Big Homie AI - the public landing page for bighomieai.com",
+  "request": "a public landing page for bighomieai.com - right now the domain goes straight to a sign-in box, so nobody can see what Big Homie AI actually is. It is one personal AI assistant that holds 48 of the owner's own apps and studios - building apps and websites, making videos and music, trading tools, a cookbook and games - all free, all run from one chat.",
+  "purpose": {
+    "kind": "ai-product",
+    "said": "one personal AI assistant that holds 48 of the owner's own apps and studios - building apps and websites, making videos and music, trading tools, a cookbook and games - all free, all run from one chat",
+    "not": "Not ChatGPT or Perplexity. Those answer a question inside a text box and the page is a transcript. This one OPENS AND RUNS forty-eight finished apps that already exist - a music video studio, a cookbook, trading tools, games - so the apps have to be visible on the first screen, not described in a paragraph. Mistaking it for a chatbot is exactly the failure: a stranger would think it is another wrapper.",
+    "job": "see in five seconds what this thing can actually make for you, try one line of it without signing in, then sign in",
+    "first_screen": "One wide input at the near plane with the real question in it, forty-eight lit app panels hanging in the haze behind it, the live count 48 set in mono beside the claim, and four real starting lines underneath - type one and the app that answers it comes forward and runs.",
+    "needs": {
+      "prompt": "the hero input itself, full width at the near plane, taking words and a dropped picture, with a / key that opens the command list of all 48",
+      "examples": "four real starting lines under the box - make me a music video for this song, find me a dinner I can cook tonight, build me a website for my barber, backtest this trading idea - each one wired to the app it really opens",
+      "live": "typing lights the matching app panel in the haze before you press anything, and pressing runs the real chat so the first thing happens in under two seconds",
+      "result": "the matched app flies forward and runs full width with its real screen on it; the finished result lives in that app after sign-in, and the page says so",
+      "history": "left out: a stranger arriving has no history. The forty-eight panels carry real screenshots of work already made instead, which is the same proof without a login",
+      "trust": "a plain strip under the fold: free, no card, runs on the owner's own machine, sign in only when you want to keep what you made - with the one link to sign in"
+    }
+  },
+  "level": "futuristic-cinematic",
+  "study": [
+    {
+      "url": "https://runwayml.com",
+      "feel": "a film studio that happens to be a website - one enormous video doing the talking while the type stays small and certain",
+      "took": "the hero is the product's own output at full bleed, and the logo row of real brands sits directly under it as proof rather than at the bottom of the page"
+    },
+    {
+      "url": "https://elevenlabs.io",
+      "feel": "warm, light and lab-like - round soft objects on near-white, nothing shouting",
+      "took": "the four-way product switcher directly under the headline, so a visitor picks which part of a big product they care about before scrolling at all"
+    },
+    {
+      "url": "https://www.perplexity.ai",
+      "feel": "almost nothing on screen - one box, one question, and the confidence to leave the rest empty",
+      "took": "the real working input IS the hero, centred, with the sidebar of what it can do beside it; we copy the nerve, not the emptiness"
+    },
+    {
+      "url": "https://www.framer.com",
+      "feel": "the only dark one of the five - a glowing canvas lit from inside, type big and tight",
+      "took": "the headline names the exact job in one line, then the product immediately shows itself building; we take the structure and invert the ground to light"
+    },
+    {
+      "url": "https://www.cosmos.so",
+      "feel": "a gallery hush - giant type at 72px over a near-white room, real objects in it",
+      "took": "the biggest type on the page is the thing you came to do, with the search box set right underneath it, and the brand row set in quiet grey"
+    }
+  ],
+  "personality": {
+    "for": "someone sent the link by a friend who said this guy built his own AI",
+    "feeling": [
+      "unhurried",
+      "well-stocked",
+      "homemade-in-a-good-way"
+    ],
+    "voice": "plain and a bit proud, the way you show someone round a workshop you built yourself - short sentences, no AI vocabulary, never says leverage or supercharge"
+  },
+  "lead": {
+    "skill": "interactive-web-studio",
+    "why": "the whole claim is that one chat reaches forty-eight real apps, which only lands if the page lets you type and watch an app come forward, so the proof has to be an interaction rather than a paragraph"
+  },
+  "specialists": [
+    "webgl-trail-reveal",
+    "animate",
+    "impeccable"
+  ],
+  "layout": "conversation-first",
+  "directions": [
+    {
+      "name": "As asked",
+      "layout": "conversation-first",
+      "lead": "interactive-web-studio"
+    },
+    {
+      "name": "Polished",
+      "layout": "prompt-stage",
+      "lead": "taste-skill"
+    },
+    {
+      "name": "Bold",
+      "layout": "os-desktop",
+      "lead": "awwwards"
+    }
+  ],
+  "references": [
+    {
+      "url": "https://recent.design/websites?category=ai",
+      "took": "Genius, one of the four AI sites listed there, makes a whole desktop with a dock of app icons the hero - that is exactly our forty-eight apps, so we take the dock-as-proof idea and invert it from their dark room to our light haze; from Aside on the same page we take putting a measured claim on the first screen, which for us is the real number 48"
+    },
+    {
+      "url": "https://www.reactbits.dev/backgrounds/liquid-ether",
+      "took": "its lightMode prop renders the flow as soft ink for light backgrounds and backgroundColor defaults to transparent, which is how we get a moving ground with real depth without the page going dark; colors takes slow-to-fast flow so our dawn blues sit calm and the amber only appears where the cursor moves fastest"
+    }
+  ],
+  "signature": "sweep the cursor through the fifty-app haze and the trail reveals what those apps actually made - names on the calm layer, real work underneath - so the proof of fifty apps is something you do with your hand, not a paragraph",
+  "components": [
+    {
+      "name": "Liquid Ether",
+      "registry": "react-bits",
+      "job": "background",
+      "reason": "it is the only background on the registry with a real lightMode, which is what keeps this page out of the dark-AI-site cliche while still having depth behind the apps"
+    },
+    {
+      "name": "Command menu",
+      "registry": "cmdk",
+      "job": "command",
+      "reason": "forty-eight apps is too many to scroll, so slash opens the list and search is how a visitor finds the one app they came for"
+    },
+    {
+      "name": "AI prompt box",
+      "registry": "21st",
+      "job": "input",
+      "reason": "it takes a dropped picture as well as words, which is how the real chat works and the hero has to behave the same"
+    },
+    {
+      "name": "Dock",
+      "registry": "magicui",
+      "job": "navigation",
+      "reason": "the apps stay reachable from anywhere on the page as a row that swells under the pointer, so forty-eight never feels like a list"
+    },
+    {
+      "name": "NumberFlow",
+      "registry": "number-flow",
+      "job": "text",
+      "reason": "the count of apps is the proof, so it rolls up to forty-eight on arrival instead of sitting there as a flat numeral"
+    }
+  ],
+  "media": [
+    {
+      "slot": "app-panels",
+      "type": "image",
+      "count": 12,
+      "skill": "jarvis-flow",
+      "shows": "a real screenshot of each of the twelve most-used apps, cropped to its single best moment - the music video timeline mid-edit, the cookbook open on a finished dish, the trading replay with a live equity curve - shot on the same pale ground so the twelve read as one set"
+    },
+    {
+      "slot": "category-plates",
+      "type": "image",
+      "count": 7,
+      "skill": "promo-poster",
+      "shows": "one piece of key art per category (AI, Video, Apps, Utilities, Websites, Image, Music) used on the category chips and the dock dividers - each a single object lit on the same cold dawn ground, no text in the art because the label is set in CSS"
+    },
+    {
+      "slot": "proof-row",
+      "type": "image",
+      "count": 6,
+      "skill": "jarvis-flow",
+      "shows": "six real things the apps actually made, side by side under the hero - a finished music video frame, a generated shirt print, a built website, a cooked recipe card, a game screen, a trading report - as evidence the apps are not mockups"
+    },
+    {
+      "slot": "hero-clip",
+      "type": "video",
+      "count": 1,
+      "skill": "h3-render",
+      "shows": "an eight-second silent loop of the chat answering: one sentence typed, an app panel lighting, the app coming forward and starting its work - the same motion the live hero performs, used as the poster frame before the interactive version boots"
+    },
+    {
+      "slot": "constellation",
+      "type": "3d",
+      "count": 1,
+      "skill": "3d-builds",
+      "shows": "the forty-eight app panels as a real depth field in Three.js - lit cards at four depths with parallax on the pointer, so the apps occupy space rather than sitting in a grid"
+    }
+  ],
+  "motion": [
+    {
+      "tool": "three",
+      "does": "the forty-eight app panels at four depths with pointer parallax and the Liquid Ether ground behind them - the depth is the whole idea, so it is real 3D and not a CSS fake"
+    },
+    {
+      "tool": "gsap",
+      "does": "the scroll is the tour: the haze clears section by section and each category rises into focus as its chapter arrives, pinned while its proof row passes"
+    },
+    {
+      "tool": "motion",
+      "does": "the matched app flying forward out of the haze and settling at full width, with weight and a small overshoot, then folding back when you type something else"
+    },
+    {
+      "tool": "lenis",
+      "does": "smooth scroll under the GSAP scenes so the depth does not judder on a laptop trackpad"
+    }
+  ],
+  "finish": {
+    "nav": "a thin top bar that names the thing and holds one Sign in, plus the slash hint for the command list",
+    "footer": "a designed footer in four columns - every one of the forty-eight apps by category, what it costs (nothing), who made it, and the legal pages",
+    "loading": "the haze is already there and the panels fade up at their own depths, so the first paint is the atmosphere and never a blank white page"
+  },
+  "assets": [
+    {
+      "skill": "jarvis-flow",
+      "makes": "the twelve app panel shots and the six proof images, drawn free on the owner's own machine"
+    },
+    {
+      "skill": "promo-poster",
+      "makes": "the seven category plates for the chips and dock dividers"
+    },
+    {
+      "skill": "h3-render",
+      "makes": "the eight-second hero loop used as the poster frame"
+    },
+    {
+      "skill": "3d-builds",
+      "makes": "the forty-eight-panel depth field the hero is built on"
+    }
+  ],
+  "axes": {
+    "ground": "luminous marigold haze with real depth - a warm amber atmosphere you look INTO, the app panels suspended at four distances inside it and the furthest ones softened by distance, never a flat surface and never dark",
+    "palette": "marigold and hot crimson on warm bone - yellow is the light the whole page is lit by, red is the signal that appears only on the app the chat has reached for and on the trail rim",
+    "type": "Space Grotesk wide at display scale for the claims, Inter Tight for everything read, JetBrains Mono for the count of forty-eight and every app name",
+    "layout": "a chat box at the near plane with forty-eight lit app panels receding into the haze behind it",
+    "hero": "type a real sentence and the one app that answers it lights in the haze and flies forward to run",
+    "signature": "sweep the cursor across the haze and a trail with memory wipes the app NAMES away to show what each app actually MAKES - the trail lingers a beat, then eases closed",
+    "imagery": "real screenshots of the owner's own finished work on every panel, with drawn category plates only where a category needs a face",
+    "motion": "atmospheric with weight - things arrive out of depth toward you and recede again, parallax tracking the pointer, nothing fades flatly in place"
+  },
+  "dir": "C:\\Users\\honey\\Projects\\ultimate-assistant-os\\.claude\\worktrees\\silly-cohen-35695b\\design\\bighomieai",
+  "picked": {
+    "direction": "As asked",
+    "by": "owner",
+    "date": "2026-12-30",
+    "changes": "yellow and red, plus the webgl-trail-reveal skill"
+  }
+}
