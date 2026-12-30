@@ -109,6 +109,16 @@ describe("keys", () => {
     expect(await t.call("Grep", { pattern: "super-secret" })).toBe("Nothing found.");
     expect(isKeyFile("x/.env.example")).toBe(false);
     expect(safeEnv({ PATH: "p", GH_TOKEN: "t", OPENROUTER_API_KEY: "k" })).toEqual({ PATH: "p" });
+    // The git config a managed environment injects goes as one piece: a count
+    // left without its keys makes every git command fatal.
+    expect(
+      safeEnv({
+        PATH: "p",
+        GIT_CONFIG_COUNT: "1",
+        GIT_CONFIG_KEY_0: "http.extraheader",
+        GIT_CONFIG_VALUE_0: "Authorization: basic abc",
+      }),
+    ).toEqual({ PATH: "p" });
     expect(makeScrubber({ A_KEY: "abcdefghijklmnop" })("x abcdefghijklmnop y")).toBe("x [hidden key] y");
   });
 });
