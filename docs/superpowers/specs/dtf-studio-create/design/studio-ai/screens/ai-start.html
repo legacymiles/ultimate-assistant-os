@@ -1,0 +1,42 @@
+<!doctype html><html><head><meta charset=utf-8><meta name=viewport content='width=device-width'><style>*{box-sizing:border-box}body{margin:0;font:400 15px/1.45 "Inter",system-ui,sans-serif;color:#eceef2;background:radial-gradient(90% 70% at 55% 38%,#f8f7f4,#ecebe6 62%,#dedbd4);min-height:100vh;overflow:hidden}
+.top{position:absolute;left:18px;right:18px;top:14px;height:56px;background:#101114;border-radius:20px;display:flex;align-items:center;gap:14px;padding:0 18px}
+.wm{font:italic 400 30px/1 Georgia,serif}.wm small{font:600 10px system-ui;letter-spacing:.34em;margin-left:8px}
+.pill{margin-left:auto;display:flex;gap:8px}.pill span{border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:7px 14px;font-size:13px;color:#a3a9b4}.pill span.buy{background:#5ee1ff;color:#06222b;font-weight:700;border:0}
+.stage{position:absolute;left:440px;right:18px;top:84px;bottom:150px;display:grid;place-items:center}
+.tee{width:min(420px,70%);aspect-ratio:.86;background:#151515;clip-path:polygon(28% 0,72% 0,100% 16%,90% 34%,80% 28%,80% 100%,20% 100%,20% 28%,10% 34%,0 16%);display:grid;place-items:center;filter:drop-shadow(0 30px 40px rgba(0,0,0,.35))}
+.tee img{width:46%;margin-top:-6%}
+.strip{position:absolute;left:18px;right:18px;bottom:12px;height:124px;background:#101114;border-radius:20px;opacity:.95}
+.dock{position:absolute;left:18px;top:84px;bottom:150px;width:404px;background:#101114;border-radius:22px;display:flex;overflow:hidden}
+.rail{width:64px;background:#0b0c0f;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 0}
+.rail b{width:52px;padding:9px 0;border-radius:12px;font:600 10px system-ui;color:#6c7280;text-align:center}.rail b.on{background:rgba(167,150,255,.16);color:#d9d1ff}
+.panel{flex:1;min-width:0;display:flex;flex-direction:column}
+.ph{padding:12px 14px 10px;border-bottom:1px solid rgba(255,255,255,.08)}
+.ph .t{display:flex;align-items:center;gap:8px;font-weight:650;font-size:14px}.ph .t i{width:26px;height:26px;border-radius:50%;background:rgba(167,150,255,.18);display:grid;place-items:center;color:#a796ff;font-style:normal}
+.ph .t em{margin-left:auto;font-style:normal;font-size:10.5px;color:#8a909b;border:1px solid rgba(255,255,255,.1);border-radius:999px;padding:2px 8px}
+.modes{display:flex;gap:5px;margin-top:10px;overflow:hidden}
+.modes span{flex:none;padding:7px 10px;border-radius:11px;font:600 12px system-ui;color:#a3a9b4;background:rgba(255,255,255,.04);display:flex;align-items:center;gap:6px}
+.modes span::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--c)}
+.modes span.on{background:#eceef2;color:#101114}
+.log{flex:1;overflow:hidden;padding:14px;display:flex;flex-direction:column;gap:12px}
+.ai{font-size:13.5px;color:#d7dae0}.who{display:inline-block;font:700 9.5px system-ui;letter-spacing:.14em;text-transform:uppercase;color:#a796ff;margin-bottom:4px}
+.me{align-self:flex-end;max-width:85%;background:rgba(255,255,255,.08);border-radius:14px 14px 4px 14px;padding:9px 12px;font-size:13.5px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips span{border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:7px 10px;font-size:12.5px;color:#c8ccd3}.chips span.on{border-color:#5ee1ff;color:#5ee1ff}
+.card{border:1px solid rgba(167,150,255,.3);background:rgba(167,150,255,.06);border-radius:16px;padding:12px}
+.card h3{margin:2px 0 8px;font:italic 400 22px Georgia,serif}
+.card dl{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;margin:0;font-size:12.5px}.card dt{color:#8a909b}.card dd{margin:0}
+.inks{display:flex;gap:5px;margin-top:8px}.inks i{width:18px;height:18px;border-radius:50%;border:2px solid #000}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.b{border-radius:11px;padding:9px 13px;font:600 13px system-ui;border:1px solid rgba(255,255,255,.14);color:#eceef2}.b.go{background:#5ee1ff;color:#06222b;border:0}.b.vi{background:#a796ff;color:#160f33;border:0}.b.sm{padding:6px 10px;font-size:12px}
+.art{border-radius:14px;overflow:hidden;background:repeating-conic-gradient(#2a2c31 0 25%,#1f2125 0 50%) 0 0/16px 16px;display:grid;place-items:center;padding:10px;position:relative}
+.art img{width:72%}.art .ok{position:absolute;left:8px;bottom:8px;font:600 10.5px ui-monospace,monospace;color:#5be3a4;background:rgba(0,0,0,.6);border-radius:6px;padding:3px 6px}
+.vers{display:flex;gap:6px;margin-top:8px}.vers span{width:44px;height:44px;border-radius:9px;background:#1b1d22 center/80% no-repeat;border:1px solid rgba(255,255,255,.1)}.vers span.on{border-color:#5ee1ff}
+.note{font-size:11.5px;color:#8a909b}
+.comp{border-top:1px solid rgba(255,255,255,.08);padding:10px}
+.box{background:#181a1f;border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:10px 12px}
+.box p{margin:0 0 10px;color:#6c7280;font-size:13.5px}.box .row{display:flex;gap:6px;align-items:center}.box .row span{font-size:11.5px;border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:4px 9px;color:#a3a9b4}.box .row .send{margin-left:auto;background:#a796ff;color:#160f33;border:0;font-weight:700}
+.trait{display:grid;grid-template-columns:96px 1fr;gap:8px;font-size:12px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.06)}.trait b{color:#8a909b;font-weight:500}.trait.ch{background:rgba(94,225,255,.08)}
+@media (max-width:700px){.stage{left:8px;right:8px;top:70px;bottom:auto;height:34vh}.tee{width:46%}.strip{display:none}.top{left:8px;right:8px;top:8px;height:50px}.pill span:not(.buy){display:none}
+.dock{left:8px;right:8px;width:auto;top:calc(70px + 34vh + 8px);bottom:8px}.rail{display:none}}
+</style><title>AI · start</title></head><body><div class=top><span class=wm>DTF<small>STUDIO</small></span><div class=pill><span>Explore</span><span>My designs</span><span>Bag</span><span class=buy>Add to bag $24</span></div></div><div class=stage><div class=tee></div></div><div class=strip></div><div class=dock><div class=rail><b>Garment</b><b>Upload</b><b>Text</b><b class=on>✦ AI</b><b>Layers</b><b>Check</b></div><div class=panel><div class=ph><div class=t><i>✦</i>AI artist<em>Jarvis · Brain: auto</em></div><div class=modes><span class=on style=--c:#5ee1ff>Create</span><span style=--c:#f2b33d>Portrait</span><span style=--c:#ff5a36>Meme &amp; Quote</span><span style=--c:#a796ff>Style</span><span style=--c:#5be3a4>Edit layout</span></div></div>
+<div class=log><div class=ai><span class=who>Artist</span><br>Tell me what goes on the shirt. I'll plan it, you confirm, then it's drawn real — people look photographed, with a designed backdrop, ready to print.</div><div class=chips><span>A photo of my dad and me, 90s rap-tee style</span><span>My dog as a tattoo-flash design</span><span>A graffiti skater for a black tee</span><span>My grandma, flowers and FAMILY FIRST</span></div><div class=note>Nothing is drawn until you say yes to the plan.</div></div>
+<div class=comp><div class=box><p>Describe the design, or add a photo…</p><div class=row><span>＋ Picture</span><span>Brain ▾</span><span>Style ▾</span><span class=send>Send</span></div></div></div></div></div></body></html>

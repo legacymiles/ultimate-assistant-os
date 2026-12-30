@@ -7,7 +7,9 @@ import { describePick, openRouterKey, resolvePick, routes } from "./harness-mode
 
 describe("resolvePick", () => {
   it("runs a plan pick on the PC's own login, with no extra env", () => {
-    const r = resolvePick("claude-subscription:claude-opus-5-5", { key: "" });
+    // `login` is given here so the answer does not depend on whether this
+    // particular PC happens to have a minted token sitting in out/.
+    const r = resolvePick("claude-subscription:claude-opus-5-5", { key: "", login: () => ({}) });
     expect(r).toEqual({ harness: "claude", model: "claude-opus-5-5", route: "subscription", env: {} });
   });
 
@@ -62,5 +64,19 @@ describe("describePick", () => {
   it("says which Claude and who pays", () => {
     expect(describePick("openrouter:anthropic/claude-opus-5.5")).toBe("anthropic/claude-opus-5.5 via OpenRouter");
     expect(describePick("claude-subscription:claude-opus-5")).toBe("claude-opus-5 on your Claude plan");
+  });
+});
+
+describe("resolvePick and the PC's own login", () => {
+  it("carries a minted token into the thread's env", () => {
+    const r = resolvePick("claude-subscription:claude-opus-5-5", {
+      key: "",
+      login: () => ({ CLAUDE_CODE_OAUTH_TOKEN: "sk-ant-oat01-test" }),
+    });
+    expect(r.env).toEqual({ CLAUDE_CODE_OAUTH_TOKEN: "sk-ant-oat01-test" });
+  });
+
+  it("adds nothing when there is no login to add", () => {
+    expect(resolvePick("claude-opus-5-5", { key: "", login: () => ({}) }).env).toEqual({});
   });
 });

@@ -23,9 +23,9 @@
 // Pure. No React, no fetch.
 // ---------------------------------------------------------------------------
 
-import { BACKDROP_RULE } from "./craft";
+import { BACKDROP_RULE, backdropFor } from "./craft";
 import { PLACEMENTS, PORTRAIT_STYLES, type ArtKind, type CreateMode, type DesignBrief, type Placement, type ShirtStyle } from "./types";
-import { styleBlock } from "./styles";
+import { cleanStyle, styleBlock } from "./styles";
 
 /** The three key colours, tried in order; the first far from every ink wins. */
 export const KEYS = [
@@ -105,7 +105,7 @@ export const COMPOSITION: Record<ArtKind, { rule: string; aspect: number }> = {
     aspect: 0.9,
   },
   portrait: {
-    rule: "head-and-shoulders busts as one cut-out silhouette, faces large and front-facing enough to recognise, shoulders fading or trimmed cleanly — never a photo inside a rectangle",
+    rule: "head-and-shoulders of the real people, faces large and front-facing enough to recognise, set inside a designed backdrop that belongs to them (an airbrushed shield, a wreath, a collage, tattoo flash) and stops at a designed edge; heads may break past it — never a photo inside a rectangle",
     aspect: 0.82,
   },
   streetwear: {
@@ -264,9 +264,9 @@ export function cleanBrief(input: unknown, fallbackMode: CreateMode = "design"):
       ? {
           subjects: Math.max(1, Math.min(6, Math.round(Number((o.portrait as Record<string, unknown>).subjects) || 1))),
           keep: list((o.portrait as Record<string, unknown>).keep, 8, 80),
-          treatment: clean((o.portrait as Record<string, unknown>).treatment, 160) || "bold-outline",
+          treatment: clean((o.portrait as Record<string, unknown>).treatment, 160) || "photoreal",
         }
-        : { subjects: 1, keep: [], treatment: "bold-outline" };
+        : { subjects: 1, keep: [], treatment: "photoreal" };
   return {
     mode,
     subject: clean(o.subject, 240),
@@ -316,7 +316,7 @@ export function draftBrief(mode: CreateMode, words: string, shirt?: string): Des
       shirtColor,
       placement,
       transparent: !/\b(with|on) a (background|square|rectangle|scene)\b/i.test(words),
-      portrait: kind === "portrait" ? { subjects: /\b(couple|us|both|two)\b/i.test(words) ? 2 : /\bfamily\b/i.test(words) ? 3 : 1, keep: [], treatment: "bold-outline" } : undefined,
+      portrait: kind === "portrait" ? { subjects: /\b(couple|us|both|two)\b/i.test(words) ? 2 : /\bfamily\b/i.test(words) ? 3 : 1, keep: [], treatment: "photoreal" } : undefined,
     },
     mode,
   );
@@ -403,7 +403,7 @@ export function drawPrompt(b: DesignBrief, style?: ShirtStyle | null, variant = 
     // Never name the garment as the canvas: "artwork on a black shirt" makes
     // drawers paint the SHIRT (measured 29 Dec 2026 — 2 of 5 Flux draws came
     // back as a tee mockup on the key colour). The garment only sets contrast.
-    `Standalone die-cut graphic artwork for DTF printing, made for ${garmentTone(b.shirtColor)} fabric — only the artwork itself: no T-shirt, no garment, no clothing, no mockup, no model, not a picture, not a poster, not a photograph.`,
+    `T-shirt print artwork for DTF printing, made for ${garmentTone(b.shirtColor)} fabric — only the artwork itself: no T-shirt, no garment, no clothing, no mockup, no model wearing it, not a rectangular poster.`,
   );
   if (b.kind === "portrait" && b.portrait) {
     const treatment = PORTRAIT_STYLES.find((p) => p.id === b.portrait!.treatment)?.instruction ?? b.portrait.treatment;
@@ -423,6 +423,11 @@ export function drawPrompt(b: DesignBrief, style?: ShirtStyle | null, variant = 
     );
   }
   parts.push(`Composition: ${b.composition}.`);
+  // Real first (owner, 29 Dec 2026): unless a drawn look was asked for, the
+  // people and things in it look photographed, inside a designed backdrop.
+  if (wantsRealism(b, style)) parts.push(REALISM);
+  const backdrop = b.transparent ? backdropFor(`${b.composition} ${b.direction}`, variant) : null;
+  if (backdrop) parts.push(`Behind the subject, ${backdrop}.`);
   if (variant > 0) parts.push(VARIANTS[(variant - 1) % VARIANTS.length]);
   if (b.text.length) {
     parts.push(
@@ -434,14 +439,14 @@ export function drawPrompt(b: DesignBrief, style?: ShirtStyle | null, variant = 
   // After the style, so a style built around lettering can't talk the drawer back into it.
   if (!b.text.length) parts.push("No text, no letters, no words, no title anywhere in the artwork.");
   parts.push(
-    `Inks: ${b.palette.join(", ")}${b.palette.length ? "" : "bold limited palette"} — strong contrast against ${garmentTone(b.shirtColor)} fabric, solid confident shapes, crisp clean edges, line weight thick enough to survive printing, no hairlines, no faint semi-transparent glows, rich layered detail with highlights and shadows inside the artwork.`,
+    `Colours: ${b.palette.join(", ")}${b.palette.length ? "" : "a rich palette"} — strong contrast against ${garmentTone(b.shirtColor)} fabric, rich layered detail with real highlights and shadows, no hairlines.`,
   );
   if (b.keep.length) parts.push(`Keep exactly: ${b.keep.join(", ")}.`);
   if (b.avoid.length) parts.push(`Do not include: ${b.avoid.join(", ")}.`);
   if (b.transparent) {
     parts.push(BACKDROP_RULE);
     parts.push(
-      `The artwork fills most of the canvas with a small even margin. Background: one perfectly flat solid ${key.name} (${key.hex}) colour from edge to edge — no gradient, no texture, no shadow, no floor, no frame, no border, no checkerboard. Never use ${key.name} inside the artwork.`,
+      `Everything outside the design is one perfectly flat, solid ${key.name} (${key.hex}) from edge to edge — no shadow, no texture, no gradient, no floor, no vignette, no checkerboard. Never use ${key.name} inside the artwork.`,
     );
   } else {
     parts.push("The background is part of the design, shaped deliberately — not a square photo backdrop.");
@@ -454,6 +459,20 @@ export function drawPrompt(b: DesignBrief, style?: ShirtStyle | null, variant = 
     height: size.height,
   };
 }
+
+/** Drawn looks the person can ask for; anything else is drawn real. */
+const DRAWN_LOOK = /\b(cartoon|anime|vector|flat|comic|illustrat|sketch|pencil|ink drawing|watercolou?r|pixel|chibi|kawaii|line art|doodle|3d character|pixar|clip ?art|stencil|minimal|icon|logo|emblem)\b/i;
+
+/** Real first: the photoreal block applies unless the brief, the style or the kind asks for a drawn look. */
+export function wantsRealism(b: DesignBrief, style?: ShirtStyle | null): boolean {
+  if (b.kind === "logo" || b.kind === "typography") return false;
+  if (b.kind === "portrait") return !b.portrait || b.portrait.treatment === "photoreal";
+  const said = `${b.subject} ${b.direction} ${b.composition} ${style ? `${style.name} ${style.traits?.technique ?? ""}` : ""}`;
+  return !DRAWN_LOOK.test(said);
+}
+
+const REALISM =
+  "Render it PHOTOREALISTIC — it should look like a real photograph: real skin texture and pores, individual hair strands, real catchlights in the eyes, real fabric, chrome and fur, natural key light with a crisp rim light, 85 mm lens, tack sharp. Not a painting, not a cartoon, not airbrushed plastic skin.";
 
 const VARIANTS = [
   "Variation: push the silhouette — a bolder, more dynamic pose and a tighter lockup.",
@@ -485,3 +504,45 @@ export function applyPatch(b: DesignBrief, patch: Partial<DesignBrief> | null | 
   }
   return cleanBrief(merged, b.mode);
 }
+
+/**
+ * "Save style to Explore" when the AI reader can't be reached (the free models'
+ * daily cap, 30 Dec 2026): the design's own confirmed plan already says how it
+ * was made. Only HOW — never the subject or the words — so the style can dress
+ * anything. The person can fine-tune it in Style mode.
+ */
+export function styleFromBrief(b: DesignBrief, previewAssetId?: string): ShirtStyle {
+  const real = wantsRealism(b);
+  const KIND: Record<ArtKind, string> = {
+    illustration: "Illustrated", mascot: "Mascot", logo: "Emblem", typography: "Type-led", meme: "Punchline", portrait: "Portrait", streetwear: "Streetwear", "vintage-emblem": "Vintage badge",
+  };
+  const name = `${real ? "Photoreal" : KIND[b.kind]} ${b.transparent ? "cut-out" : "panel"} look`;
+  const category = real ? "Realistic" : b.kind === "portrait" ? "Portraits" : b.kind === "typography" ? "Typography" : b.kind === "meme" ? "Funny" : b.kind === "streetwear" ? "Streetwear" : b.kind === "vintage-emblem" ? "Vintage" : b.kind === "mascot" ? "Mascots" : "Cinematic";
+  const traits = {
+    technique: real ? "photorealistic people and objects — real skin, hair, fabric and chrome — set inside a designed graphic backdrop" : `${KIND[b.kind].toLowerCase()} shirt artwork with confident, readable shapes`,
+    medium: real ? "photograph composited with airbrushed and printed graphic elements" : "digital illustration built for DTF print",
+    typography: b.text.length ? b.typography || "big display lettering locked into the art, overlapping the scene" : "no lettering — the picture carries it",
+    palette: b.palette.length ? `${b.palette.length} inks: ${b.palette.join(", ")}, chosen for a ${b.shirtColor} shirt` : "a rich palette with strong contrast against the shirt",
+    shading: real ? "natural photographic shading with real highlights and shadows" : "bold shading in a few tones",
+    texture: real ? "true photographic texture inside, clean print graphics outside" : "clean flat ink with light print grain",
+    linework: real ? "no outlines on the photograph; crisp designed edges on the backdrop" : "confident even outlines",
+    composition: COMPOSITION[b.kind].rule,
+    lighting: real ? "one cinematic key light with a crisp rim light, shared by the subject and the backdrop" : "flat graphic light",
+    depth: "the subject in front, the designed backdrop behind, heads or props breaking past its edge",
+    effects: "glow, smoke or spray kept inside the design's own edge",
+    detail: "rich in the focal point, simpler towards the edges; nothing finer than about 1.5 mm at print size",
+    aesthetic: real ? "photoreal streetwear graphic, like a premium bootleg tee" : `${KIND[b.kind].toLowerCase()} streetwear graphic`,
+    background: b.transparent ? "one contained shape with a designed edge and a wide margin; transparent outside" : "a full designed panel",
+  };
+  return cleanStyle({
+    name,
+    category,
+    description: `${traits.technique}. ${traits.composition}. ${traits.lighting}.`,
+    traits,
+    colors: b.palette,
+    origin: "read",
+    referenceAssetId: previewAssetId,
+    previewAssetId,
+  });
+}
+

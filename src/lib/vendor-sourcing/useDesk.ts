@@ -91,6 +91,9 @@ const DOING: Record<string, (what: string) => string> = {
   draft_negotiation: () => "Writing the message to send",
 };
 
+/** These look, compare or draft. They never write a row. */
+const READ_ONLY = new Set(["show", "compare", "draft_negotiation"]);
+
 const EMPTY_DESK = normalizeDoc(null);
 
 const START: Filters = { lane: "value", category: "all", market: "all", q: "" };
@@ -260,6 +263,7 @@ export function useDesk() {
       },
       tools: TOOLS.map((t) => ({
         ...t,
+        readOnly: READ_ONLY.has(t.name),
         label: (args) => DOING[t.name]?.(String(args.name ?? args.product ?? args.vendor ?? "").trim()) ?? t.name.replace(/_/g, " "),
         run: async (args, turn) => {
           try {

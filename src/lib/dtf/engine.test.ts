@@ -5,7 +5,7 @@ import { canMove, orderNumber, statusFromJobs } from "./pipeline";
 import { isPng, readPngInfo, withPhys } from "./png";
 import { LANCELOT_M1630_PRO, effectiveDpi } from "./printers";
 import { quote } from "./pricing";
-import { applyOps, layerBounds, newImageLayer, newProject, newTextLayer, switchGarment } from "./project";
+import { activeZone, applyOps, layerBounds, newImageLayer, newProject, newTextLayer, switchGarment } from "./project";
 import { analyzePixels, checkProject, fineDetailRatio } from "./readiness";
 import type { DesignProject, ImageLayer, Order } from "./types";
 
@@ -141,14 +141,33 @@ describe("reducer", () => {
     expect(applyOps(locked, [{ op: "set-opacity", layerId: id, opacity: 1 }]).project.layers[0].x).toBe(40);
   });
 
-  it("changing placement refits layers into the new zone", () => {
-    let p = newProject("tee");
+  it("every shirt, hoodie and sweatshirt has one 28 × 45 cm box front and back; the tote keeps its own", () => {
+    for (const g of GARMENTS) {
+      for (const side of ["front", "back"] as const) {
+        if (!g.sides.includes(side)) continue;
+        const z = activeZone(newProject(g.id), side)!.rect;
+        // The hoodie front stops above its kangaroo pocket; everything else is 28 × 45.
+        const want = g.id === "tote" ? [28, 28] : g.id === "hoodie" && side === "front" ? [28, 35] : [28, 45];
+        expect([g.id, side, z.w, z.h]).toEqual([g.id, side, ...want]);
+      }
+    }
+  });
+
+  it("the hoodie front stops 2 cm above its pocket, which starts 38.2 cm below the collar", () => {
+    const z = ZONES["hoodie-front"].rect;
+    const bottomBelowCollar = -z.y + z.h / 2;
+    expect(bottomBelowCollar).toBeLessThanOrEqual(36.2);
+    expect(-z.y - z.h / 2).toBeLessThanOrEqual(1.5); // starts up by the neck
+    expect(getGarment("hoodie").zones).toContain("hoodie-front");
+  });
+
+  it("an old chest placement keeps the big box instead of shrinking it", () => {
+    let p = newProject("hoodie");
     p = withImage(p, [2000, 2000]).project;
     const r = applyOps(p, [{ op: "set-placement", side: "front", zoneId: "left-chest" }]);
-    const b = layerBounds(r.project.layers[0]);
-    const z = ZONES["left-chest"].rect;
-    expect(b.maxX - b.minX).toBeLessThanOrEqual(z.w + 0.01);
-    expect(Math.abs((b.minX + b.maxX) / 2 - z.x)).toBeLessThan(0.5);
+    expect(activeZone(r.project, "front")!.rect).toMatchObject({ w: 28, h: 35 });
+    const old = { ...p, placements: { ...p.placements, front: "front-chest" as const } };
+    expect(activeZone(old, "front")!.rect).toMatchObject({ w: 28, h: 35 });
   });
 });
 

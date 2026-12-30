@@ -77,6 +77,12 @@ export function ChatVoiceButton({ busy, size = "md" }: { busy?: boolean; size?: 
 function VoiceMore({ busy }: { busy?: boolean }) {
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLSpanElement>(null);
+  // A microphone that would not start used to say so only inside this closed
+  // popover, so Talk looked dead. The error opens it.
+  const error = useHubVoice()?.voice.error;
+  useEffect(() => {
+    if (error) setOpen(true);
+  }, [error]);
   return (
     <span ref={wrap} className="jav-more" data-hub-voice="">
       <button
@@ -169,7 +175,16 @@ function VoicePopover({
           {hub.target ? <em> · {hub.target.label}</em> : null}
         </span>
       </header>
-      {(voice.heard || voice.error) && <p className={`jav-pop__heard ${voice.error ? "is-err" : ""}`}>{voice.error || voice.heard}</p>}
+      {(voice.heard || voice.error) && (
+        <p className={`jav-pop__heard ${voice.error ? "is-err" : ""}`} role={voice.error ? "alert" : undefined}>
+          {voice.error || voice.heard}
+        </p>
+      )}
+      {voice.error && voice.supported && (
+        <button type="button" className="jav-pop__again" onClick={() => void hub.tap()}>
+          Try the microphone again
+        </button>
+      )}
       <div className="jav-pop__opts">
         <Switch on={hub.handsFree} onChange={hub.setHandsFree} label="Always listen for “Jarvis”" />
         <Switch on={hub.speakReplies} onChange={hub.setSpeakReplies} label="Speak answers aloud" />

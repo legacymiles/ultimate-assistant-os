@@ -68,6 +68,7 @@ import { selfHeal, setup } from "./selfheal.mjs";
 import { spawn, execFileSync } from "node:child_process";
 import * as browser from "./browser.mjs";
 import { startDrain } from "./download-queue.mjs";
+import { startSiteMedia } from "./site-media.mjs";
 import * as videoGrab from "./video-grab.mjs";
 import * as computer from "./computer.mjs";
 import * as vault from "./vault.mjs";
@@ -345,6 +346,12 @@ const ROUTES = {
   "POST /harness/land": (b) => harness.landThread(b),
   "POST /harness/publish": (b) => harness.publishThread(b),
   "POST /harness/discard": (b) => harness.discardThread(b),
+  // Not "discard this one" but "let go of every thread that no longer exists".
+  // The 24/7 runner calls it when a run ends; the bridge calls it at start.
+  "POST /harness/reap": () => harness.reapThreads({ log: (line) => console.log(`  ${line}`) }),
+  // The same idea for build output: a `.next` nothing is building into or
+  // serving from is 3+ GB of rebuildable cache. See next-cache.mjs.
+  "POST /harness/reap-caches": () => harness.reapCaches({ log: (line) => console.log(`  ${line}`) }),
   "POST /harness/preview": (b) => harness.previewThread(b),
   "POST /harness/preview/stop": (b) => harness.previewStopThread(b),
 
@@ -750,7 +757,26 @@ server.listen(PORT, "127.0.0.1", async () => {
     }
     // "Not installed yet" is selfheal still working, not a failed build. Try
     // once more after it has had time to restart this process.
-    if (pending && attempt < 2) setTimeout(() => void resume(attempt + 1), 20_000);
+    if (pending && attempt < 2) return setTimeout(() => void resume(attempt + 1), 20_000);
+
+    // Only once nothing is left to pick back up. Every resumable job reuses the
+    // worktree it already has, so reaping before this line would delete the
+    // folder the restart was about to carry on in.
+    try {
+      const reaped = await harness.reapThreads({ log: (line) => console.log(`  ${line}`) });
+      for (const row of reaped.failed) console.error(`  ${row.name} needs removing by hand: ${row.why}`);
+    } catch (e) {
+      console.error(`  could not tidy old worktrees: ${e?.message ?? e}`);
+    }
+    // And the build caches in the app's own worktrees, which are the same leak
+    // in rebuildable form. Safe beside the resume above: a cache being built
+    // into holds a live lock, and this skips those.
+    try {
+      const caches = await harness.reapCaches({ log: (line) => console.log(`  ${line}`) });
+      for (const row of caches.failed) console.error(`  ${row.worktree}/${row.name} is in use: ${row.why}`);
+    } catch (e) {
+      console.error(`  could not tidy build caches: ${e?.message ?? e}`);
+    }
   };
   setTimeout(() => void resume(), 3_000);
 
@@ -760,4 +786,8 @@ server.listen(PORT, "127.0.0.1", async () => {
   // what makes it automatic: the bridge already re-points its own Startup
   // shortcut (selfheal.mjs), so signing in is the whole setup.
   startDrain({ profileDir: PROFILE, onLog: (...p) => console.log(`  [downloads] ${p.join(" ")}`) });
+
+  // Live sites waiting for their pictures and video: one slot at a time, free,
+  // on this machine's card, only while nothing else is using it (site-media.mjs).
+  startSiteMedia({ onLog: (...p) => console.log(`  [site media] ${p.join(" ")}`) });
 });

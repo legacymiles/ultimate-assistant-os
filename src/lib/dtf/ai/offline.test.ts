@@ -124,9 +124,10 @@ describe("offlineReply", () => {
     expect(add[0]).toMatchObject({ op: "add-text", side: "front", text: "Since 2024", color: "#FFFFFF" });
   });
 
-  it("moves a design to a placement zone, scaled to fit", () => {
+  it("moves a design to the left chest INSIDE the fixed print box, scaled to fit", () => {
     const ops = opsOf(offlineReply(fixture(), "put it on the left chest"));
-    expect(ops[0]).toEqual({ op: "set-placement", side: "front", zoneId: "left-chest" });
+    // One 28 × 45 cm box per side (owner, 2026-12-30): the box stays, the art moves.
+    expect(ops.some((o) => o.op === "set-placement")).toBe(false);
     expect(ops.some((o) => o.op === "resize")).toBe(true);
   });
 

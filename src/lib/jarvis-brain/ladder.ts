@@ -175,6 +175,10 @@ export function stepNote(from: Rung, to: Rung, why: string): string {
 export function exhaustedMessage(failures: { rung: Rung; why: string }[]): string {
   if (!failures.length) return "No brain was available to answer. Start Jarvis's PC helper, or add an OpenRouter key in Setup › Keys.";
   if (failures.length === 1) return failures[0].why;
+  // One cause, said once. Offline fails every rung the same way, and naming the
+  // same reason per brain read as several different problems.
+  const reasons = new Set(failures.map((f) => f.why.trim().replace(/\.$/, "")));
+  if (reasons.size === 1) return `I couldn't get an answer: ${[...reasons][0]}. Your question is still here, so press Again to retry.`;
   const parts = failures.map((f) => `${cap(BRAIN_LABEL[f.rung.brain])}: ${f.why.replace(/\.$/, "")}.`);
   // "Neither" only when there were two of them. Three rungs failing and being
   // told "neither" is the kind of small wrongness that makes an error message

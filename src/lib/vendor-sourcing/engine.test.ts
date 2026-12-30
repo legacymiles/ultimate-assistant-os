@@ -644,3 +644,117 @@ describe("what the chat shows after it saves", () => {
     expect(deskBrief(normalizeDoc(null))).toContain("The board is empty.");
   });
 });
+
+// ---------------------------------------------------------------------------
+// The owner pasted an Alibaba link and said "add this vendor". The chat
+// answered "ok" and saved nothing. Two separate failures, one test block each.
+// ---------------------------------------------------------------------------
+
+describe("a pasted marketplace link", () => {
+  const LINK =
+    "https://www.alibaba.com/product-detail/Soaring-Raven-Hooded-Blanket-Cape-Cotton_1601988556999.html?spm=a2706.7835515.0.0.73a55e37Nb51Y1";
+
+  it("reads the market and the product name out of the URL itself", () => {
+    const read = offlineRead(EMPTY_DOC, `add this vendor ${LINK}`);
+    expect(read).not.toBeNull();
+    expect(read!.name).toBe("save_product");
+    expect(read!.args.market).toBe("alibaba");
+    expect(read!.args.name).toBe("Soaring Raven Hooded Blanket Cape Cotton");
+    expect(read!.args.url).toContain("alibaba.com/product-detail/");
+  });
+
+  it("drops the tracking query so the saved link is the listing", () => {
+    const read = offlineRead(EMPTY_DOC, LINK);
+    expect(String(read!.args.url)).not.toContain("spm=");
+  });
+
+  it("invents no price, no MOQ and no supplier name", () => {
+    const read = offlineRead(EMPTY_DOC, `add this vendor ${LINK}`);
+    expect(read!.args.unitPrice).toBeUndefined();
+    expect(read!.args.moq).toBeUndefined();
+    expect(read!.args.gsm).toBeUndefined();
+  });
+
+  it("files it under the category the words really say", () => {
+    const read = offlineRead(EMPTY_DOC, LINK);
+    expect(read!.args.category).toBe("ponchos");
+  });
+
+  it("saves a real row, and says what is still missing", () => {
+    const read = offlineRead(EMPTY_DOC, `add this vendor ${LINK}`);
+    const out = applyTool(EMPTY_DOC, read!.name, read!.args);
+    expect(out.doc.products).toHaveLength(1);
+    expect(out.doc.products[0].name).toBe("Soaring Raven Hooded Blanket Cape Cotton");
+    expect(out.doc.products[0].url).toContain("alibaba.com");
+    expect(out.said.toLowerCase()).toMatch(/price|moq/);
+  });
+
+  it("reads 1688, AliExpress and Made-in-China links too", () => {
+    expect(offlineRead(EMPTY_DOC, "https://detail.1688.com/offer/826381.html")!.args.market).toBe("1688");
+    expect(offlineRead(EMPTY_DOC, "https://www.aliexpress.com/item/100500.html")!.args.market).toBe("aliexpress");
+    expect(offlineRead(EMPTY_DOC, "https://www.made-in-china.com/showroom/x/product-detail/Fleece-Hoodie.html")!.args.market)
+      .toBe("made-in-china");
+  });
+
+  it("leaves a sentence that is not a link alone", () => {
+    expect(offlineRead(EMPTY_DOC, "what is the cheapest hoodie")?.name).not.toBe("save_product");
+  });
+});
+
+describe("the model answered in prose and saved nothing", () => {
+  it("rescues the write the owner actually asked for", () => {
+    // What the live chat did: replied "Ok, I'll add that vendor for you." and
+    // called no tool. The sentence still contains a real supplier, so the turn
+    // must not end with nothing on the desk.
+    const rescue = offlineRead(EMPTY_DOC, "save Hangzhou Luoqi Textile on Alibaba");
+    expect(rescue).not.toBeNull();
+    expect(rescue!.name).toBe("save_vendor");
+  });
+
+  it("does not rescue a sentence that only asks a question", () => {
+    const read = offlineRead(EMPTY_DOC, "which of these is the better factory?");
+    expect(read === null || read.name === "show").toBe(true);
+  });
+});
+
+describe("adding a price to a product already on the desk", () => {
+  const LINK = "https://www.alibaba.com/product-detail/Soaring-Raven-Hooded-Blanket-Cape-Cotton_1601988556999.html";
+
+  function deskWithTheCape() {
+    const read = offlineRead(EMPTY_DOC, `add this vendor ${LINK}`)!;
+    return applyTool(EMPTY_DOC, read.name, read.args).doc;
+  }
+
+  it("updates that row instead of making a second one", () => {
+    const desk = deskWithTheCape();
+    const read = offlineRead(desk, "Soaring Raven Hooded Blanket Cape Cotton, $12.40, moq 30, 320gsm")!;
+    const out = applyTool(desk, read.name, read.args);
+    expect(out.doc.products).toHaveLength(1);
+    expect(out.doc.products[0].unitCents).toBe(1240);
+    expect(out.doc.products[0].moq).toBe(30);
+    expect(out.doc.products[0].gsm).toBe(320);
+  });
+
+  it("does not invent a supplier named after the product", () => {
+    const desk = deskWithTheCape();
+    const read = offlineRead(desk, "Soaring Raven Hooded Blanket Cape Cotton, $12.40, moq 30, 320gsm")!;
+    const out = applyTool(desk, read.name, read.args);
+    expect(out.doc.vendors).toHaveLength(1);
+    expect(out.doc.vendors[0].name).toBe("Unnamed Alibaba supplier");
+  });
+
+  it("keeps the link the row was saved with", () => {
+    const desk = deskWithTheCape();
+    const read = offlineRead(desk, "Soaring Raven Hooded Blanket Cape Cotton, $12.40, moq 30")!;
+    const out = applyTool(desk, read.name, read.args);
+    expect(out.doc.products[0].url).toContain("alibaba.com/product-detail/");
+  });
+
+  it("still opens a new row for a supplier it has never seen", () => {
+    const desk = deskWithTheCape();
+    const read = offlineRead(desk, "Nanchang Yiyang, 1688, $6.80, moq 100, 340gsm")!;
+    const out = applyTool(desk, read.name, read.args);
+    expect(out.doc.products).toHaveLength(2);
+    expect(out.doc.vendors.map((v) => v.name)).toContain("Nanchang Yiyang");
+  });
+});

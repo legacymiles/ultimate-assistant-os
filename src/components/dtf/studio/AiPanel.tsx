@@ -115,7 +115,7 @@ export default function AiPanel() {
           <span className="grid h-7 w-7 place-items-center rounded-full bg-[var(--ai-soft)] text-[var(--ai)]">
             <Sparkles className="h-3.5 w-3.5" />
           </span>
-          <div className="text-[14px] font-semibold text-white">AI Designer</div>
+          <div className="text-[14px] font-semibold text-white">Edit layout</div>
           <span className="ml-auto rounded-full border border-[var(--line)] px-2 py-0.5 text-[10.5px] text-[var(--text-3)]">{s.caps?.ai === "live" ? "Live model" : "Built-in designer"}</span>
         </div>
         <div className="mt-2 flex flex-wrap gap-1.5 text-[11px] text-[var(--text-3)]">

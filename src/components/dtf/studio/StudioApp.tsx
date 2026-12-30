@@ -33,13 +33,14 @@ import { money, quote } from "@/lib/dtf/pricing";
 import { loadDesignFonts } from "@/lib/dtf/fonts";
 import { sideLayers } from "@/lib/dtf/project";
 import { renderProductMockup } from "../mockup/photoRender";
-import AiPanel from "./AiPanel";
+import StudioAi from "./StudioAi";
 import FlatEditor from "./FlatEditor";
 import Inspector from "./Inspector";
 import { AddPanel, CheckPanel, GarmentPanel, LayersPanel } from "./panels";
 import { BagSheet, DesignsSheet, OrdersSheet, useBag } from "./sheets";
 import { Filmstrip, PreviewPage, type Shot } from "./Showroom";
 import { StudioContext, useStudio, useStudioState } from "./useStudio";
+import { useDtfBrand } from "../brand";
 
 type Tool = "garment" | "upload" | "text" | "ai" | "layers" | "check";
 
@@ -78,6 +79,7 @@ export default function StudioApp() {
 
 function Shell() {
   const s = useStudioContext();
+  const brand = useDtfBrand();
   const desktop = useMedia("(min-width: 1024px)");
   const [tool, setTool] = useState<Tool>("garment");
   const [panelOpen, setPanelOpen] = useState(true);
@@ -92,6 +94,11 @@ function Shell() {
   useEffect(() => {
     void loadDesignFonts().then(() => s.remeasureText());
     const p = new URLSearchParams(window.location.search);
+    // The AI tab, opened by a link: ?tool=ai, or an old Create link (?mode= ?style= ?design= ?edit=).
+    if (p.get("tool") === "ai" || ["mode", "style", "design", "edit"].some((k) => p.get(k))) {
+      setTool("ai");
+      setPanelOpen(true);
+    }
     const order = p.get("order");
     if (order) {
       setOrderFocus({ id: order, session: p.get("session_id") });
@@ -265,9 +272,9 @@ function Shell() {
 
       {/* ----- Top bar ----- */}
       <header className="absolute left-3 right-3 top-2 z-40 flex h-[48px] items-center gap-2 lg:left-[22px] lg:right-[22px] lg:top-4 lg:h-[52px] lg:gap-3">
-        <a href="/apps/dtf-studio" className="flex items-baseline gap-1.5 pr-1 text-[#101114]" aria-label="DTF Studio home">
-          <span className="serif text-[25px] italic leading-none">DTF</span>
-          <span className="hidden text-[10.5px] font-bold uppercase tracking-[0.22em] text-[#4a4f59] sm:inline">Studio</span>
+        <a href="/apps/dtf-studio" className="flex shrink-0 items-baseline gap-1.5 pr-1 text-[#101114]" aria-label={`${brand.name} home`}>
+          <span className={`serif italic leading-none whitespace-nowrap ${brand.shop ? "text-[20px] sm:text-[25px]" : "text-[25px]"}`}>{brand.mark}</span>
+          <span className="hidden text-[10.5px] font-bold uppercase tracking-[0.22em] text-[#4a4f59] sm:inline">{brand.sub}</span>
         </a>
         <input
           className="hidden h-9 min-w-0 max-w-[220px] flex-1 rounded-[10px] bg-transparent px-2 text-[13.5px] font-semibold text-[#2b2f36] outline-none hover:bg-black/[0.04] focus:bg-white lg:block"
@@ -283,9 +290,6 @@ function Shell() {
           <button className="dtf-pill" onClick={s.redo} disabled={!s.canRedo} aria-label="Redo" title="Redo (Ctrl+Shift+Z)">
             <Redo2 className="h-4 w-4" />
           </button>
-          <a className="dtf-pill" href="/apps/dtf-studio/create" data-standout="create-link" aria-label="Create artwork with the AI artist">
-            <Sparkles className="h-4 w-4" /> <span className="hidden sm:inline">Create</span>
-          </a>
           <a className="dtf-pill hidden xl:inline-flex" href="/apps/dtf-studio/explore">
             <Palette className="h-4 w-4" /> Explore
           </a>
@@ -341,7 +345,12 @@ function Shell() {
           </nav>
           {showPanel && (
             <div className={`min-w-0 flex-1 ${tool === "ai" && !s.selected ? "overflow-hidden" : "dtf-scroll overflow-y-auto"}`}>
-              {s.selected ? <Inspector layer={s.selected} onClose={() => s.setSelectedId(null)} /> : <ToolBody tool={tool} />}
+              {s.selected ? <Inspector layer={s.selected} onClose={() => s.setSelectedId(null)} /> : tool !== "ai" && <ToolBody tool={tool} />}
+              {/* The AI tab stays mounted behind other tools and the layer editor, so the
+                  conversation and the drawing survive "Put it on shirt" selecting the new layer. */}
+              <div className="h-full" hidden={Boolean(s.selected) || tool !== "ai"}>
+                <StudioAi />
+              </div>
             </div>
           )}
         </aside>
@@ -375,7 +384,10 @@ function Shell() {
             })}
           </div>
           <div className="dtf-dock dtf-scroll mx-2 mb-2 mt-2 min-h-0 flex-1 overflow-y-auto rounded-[14px]">
-            {s.selected ? <Inspector layer={s.selected} onClose={() => s.setSelectedId(null)} /> : <div className={tool === "ai" ? "h-full" : ""}><ToolBody tool={tool} /></div>}
+            {s.selected ? <Inspector layer={s.selected} onClose={() => s.setSelectedId(null)} /> : tool !== "ai" && <ToolBody tool={tool} />}
+            <div className="h-full" hidden={Boolean(s.selected) || tool !== "ai"}>
+              <StudioAi />
+            </div>
             <div className="flex gap-2 border-t border-[var(--line)] p-3">
               <button className="dtf-btn sm flex-1" onClick={() => setPreview({ open: true, start: null })}>
                 <Eye className="h-3.5 w-3.5" /> Preview
@@ -418,7 +430,7 @@ function ToolBody({ tool }: { tool: Tool }) {
     case "text":
       return <AddPanel show="text" />;
     case "ai":
-      return <AiPanel />;
+      return null; // mounted once, outside the switch, so it keeps its conversation
     case "layers":
       return <LayersPanel />;
     case "check":

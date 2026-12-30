@@ -112,3 +112,6 @@
   .jav-chat__ring, .jav-pop { animation: none !important; }
   .jav-switch__knob, .jav-chat__talk { transition: none; }
 }
+
+.jav-pop__heard.is-err { font-size: 15px; }
+.jav-pop__again { min-height: 44px; padding: 0 16px; border-radius: 12px; background: #47e8ff; font-size: 15px; font-weight: 600; color: #05080f; }

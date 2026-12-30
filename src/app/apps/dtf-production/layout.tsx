@@ -1,5 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { dtfMono, dtfSans, dtfSerif } from "@/lib/fonts";
+import { headers } from "next/headers";
+import { brandFor } from "@/lib/shop/site";
+import { DtfBrandProvider } from "@/components/dtf/brand";
 import "@/components/dtf/dtf.css";
 
 export const metadata: Metadata = {
@@ -11,6 +14,11 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { themeColor: "#08090b" };
 
 /** Owner-only: the hub's middleware keeps this route behind the owner gate, and every API it calls checks again. */
-export default function ProductionLayout({ children }: { children: React.ReactNode }) {
-  return <div className={`${dtfSans.variable} ${dtfMono.variable} ${dtfSerif.variable}`}>{children}</div>;
+export default async function ProductionLayout({ children }: { children: React.ReactNode }) {
+  const brand = brandFor((await headers()).get("host"));
+  return (
+    <div className={`${dtfSans.variable} ${dtfMono.variable} ${dtfSerif.variable}`}>
+      <DtfBrandProvider brand={brand}>{children}</DtfBrandProvider>
+    </div>
+  );
 }

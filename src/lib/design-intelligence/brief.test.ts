@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { designIntelligenceBlock, designIntelligenceLine, BANNED, FEATURES_LAW, HOUSE_LOOK, HOUSE_MATERIAL, HOUSE_SCALE, HUB_PACKAGES } from "./brief";
+import { designIntelligenceBlock, designIntelligenceLine, BANNED, FEATURES_LAW, HOUSE_LOOK, HOUSE_MATERIAL, HOUSE_SCALE, HUB_PACKAGES, LEVELS } from "./brief";
 import { REGISTRIES, SOURCES, registriesJson } from "./sources";
 
 describe("designIntelligenceBlock", () => {
@@ -20,6 +20,13 @@ describe("designIntelligenceBlock", () => {
     expect(b).toContain("holds EVERY page it opens");
     expect(b).toContain("@magicui");
     expect(b).toContain("21st.dev/r/");
+  });
+
+  it("asks what the site is for before how it looks, and refuses props on a work tool", () => {
+    const b = designIntelligenceBlock({ mode: "build" });
+    expect(b.indexOf("what this is FOR")).toBeLessThan(b.indexOf("Choose a direction"));
+    expect(b).toContain(LEVELS);
+    expect(b).toContain("never a blank coloured box");
   });
 
   // Unchanged in spirit, narrowed in letter: since the owner locked the house standard

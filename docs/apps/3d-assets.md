@@ -8,6 +8,8 @@ Record reviewed: 2026-12-30
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
 > is rewritten from the code by `npm run apps:records`, and `npm run check:records` (part of
 > `npm run verify`) fails when it is stale. Edit prompt: `npm run change-it -- 3d-assets "what to change"`.
+> **How a machine is actually built — the goal, the six steps, every prompt, the checks and the
+> model lock — is `tools/3d-builds/RUNBOOK.md`.** Read it before changing any build step.
 
 ## What it does
 

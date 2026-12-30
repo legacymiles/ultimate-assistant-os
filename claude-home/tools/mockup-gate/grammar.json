@@ -67,7 +67,27 @@
     "split-flap-board": "information as a mechanical flipping departure board",
     "brutalist-document": "default-looking HTML on purpose, harsh type, visible structure",
     "chaptered-slides": "each viewport one composed scene, paged (manayerbamate.com SOTY 2023)",
-    "object-configurator": "one product you rotate, explode or customise (opal tadpole, delorean.evilrabbit.com)"
+    "object-configurator": "one product you rotate, explode or customise (opal tadpole, delorean.evilrabbit.com)",
+    "feed-explore": "a living feed with a rail of people and an explore tab: pictures and clips carry it",
+    "masonry-explore": "an endless masonry of real pictures and playing clips, search on top",
+    "profile-cover": "a cover film, a face, counts and media tabs; everything editable in place",
+    "vertical-video": "one full-height clip at a time with actions down the side",
+    "stories-rail": "a rail of faces that open into full-screen stories over the feed",
+    "three-pane-workspace": "places, list, open item: resizable, keyboard-fast, nothing covers anything",
+    "command-first": "one big box that finds and does things; the rest answers it",
+    "split-inbox": "the list split by what needs you, tabs by purpose, detail beside it",
+    "triage-stream": "one thing at a time with its reason and its answer, the queue shrinking beside it",
+    "timeline-agenda": "the day or plan as one line you move along",
+    "data-canvas": "one large chart or table is the page; controls float at its edges",
+    "record-detail": "one person, deal or item in full, its history and next step beside it",
+    "prompt-stage": "the prompt under a large stage where the result appears",
+    "split-build": "conversation on one side, the thing being built live on the other",
+    "stage-and-timeline": "the picture large, its timeline under it, tools beside it",
+    "filmstrip-library": "work as playing strips you scrub, opening to full size",
+    "full-bleed-feature": "one moving picture fills the screen with its title and one action",
+    "poster-rows": "rows of key art at real poster size, the focused one growing and playing",
+    "now-playing-stage": "the cover and its colour fill the room, player always present",
+    "storefront-lookbook": "full-page photographs you can buy from, product details on the picture"
   },
   "banned_layouts": [
     "card-grid",
@@ -105,7 +125,11 @@
     "drawer",
     "tooltip",
     "gallery",
-    "dialog"
+    "dialog",
+    "hero",
+    "footer",
+    "3d",
+    "video"
   ],
   "control_jobs": [
     "navigation",
@@ -148,7 +172,22 @@
     "custom",
     "coss",
     "coss-origin",
-    "kokonutui"
+    "kokonutui",
+    "uiverse",
+    "rive",
+    "spline",
+    "three",
+    "gsap",
+    "motion",
+    "unsection",
+    "aceternity-ui",
+    "magic-ui",
+    "react bits",
+    "cult ui",
+    "kokonut ui",
+    "magic ui",
+    "motion primitives",
+    "number flow"
   ],
   "bland_feelings": [
     "modern",
@@ -233,7 +272,11 @@
     "darkmodedesign.com",
     "bestwebsite.gallery",
     "cssdesignawards.com",
-    "fwa.com"
+    "fwa.com",
+    "godly.design",
+    "refero.design",
+    "unsection.com",
+    "footer.design"
   ],
   "reference_registries": [
     "21st.dev",
@@ -249,7 +292,9 @@
     "originui.com",
     "animate-ui.com",
     "ui.shadcn.com",
-    "shadcn"
+    "shadcn",
+    "uiverse.io",
+    "kokonutui.com/docs"
   ],
   "asset_skills": [
     "3d-builds",
@@ -271,6 +316,34 @@
     "hyperframes",
     "remotion-best-practices",
     "preview-icon",
+    "scroll-world",
+    "h3-render"
+  ],
+  "motion_tools": {
+    "gsap": "timelines, pinned and scrubbed scroll scenes, text splits (free, all plugins)",
+    "motion": "React springs, layout morphs, drag, exit animation",
+    "three": "3D objects, particles, shaders (react-three-fiber, drei)",
+    "spline": "embedded interactive 3D scene; needs a scene URL, lazy-load it",
+    "rive": "state-machine characters, logos and icons that react; needs a .riv file",
+    "lenis": "smooth scroll under GSAP scenes",
+    "css": "scroll-driven and view transitions with no library"
+  },
+  "moving_skills": [
+    "h3-scroll-world",
+    "scroll-craft",
+    "blender-to-web",
+    "blender-studio",
+    "3d-builds",
+    "exploded-showcase",
+    "anymachine",
+    "blueprint",
+    "oil-motion",
+    "webgl-trail-reveal",
+    "real-estate-reveal",
+    "threejs-film-story",
+    "hyperframes",
+    "remotion-best-practices",
+    "h3-render",
     "scroll-world"
   ]
 }

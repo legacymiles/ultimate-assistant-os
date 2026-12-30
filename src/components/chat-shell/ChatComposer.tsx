@@ -156,6 +156,12 @@ export interface ChatComposerProps {
   mic?: boolean;
   /** Words on the send button, for a page where "send" is not the verb ("Draw it"). */
   sendLabel?: string;
+  /**
+   * Marks Send as THIS page's one primary action (data-primary). Set it on a
+   * page whose main job is the chat; leave it off where the page's primary is
+   * something else, so a screen never carries two.
+   */
+  sendIsPrimary?: boolean;
   /** One line under the dock: what this will cost, why it is disabled, what went wrong. */
   footnote?: ReactNode;
   /**
@@ -223,6 +229,7 @@ export function ChatComposer({
   trailing,
   mic = true,
   sendLabel = "Send",
+  sendIsPrimary = false,
   footnote,
   above,
   overlay,
@@ -481,7 +488,17 @@ export function ChatComposer({
               </svg>
             </button>
           ) : (
-            <button type="button" onClick={send} disabled={!canSend} title={sendLabel} className="chat-send jv-btn jv-go">
+            <button
+              type="button"
+              // Not `disabled`: that leaves the tab order, so Send could not be
+              // reached by keyboard. It says it is unavailable instead, and a
+              // press with nothing typed puts the cursor where the words go.
+              onClick={() => (canSend ? send() : box.current?.focus())}
+              aria-disabled={canSend ? undefined : true}
+              data-primary={sendIsPrimary ? "" : undefined}
+              title={sendLabel}
+              className="chat-send jv-btn jv-go"
+            >
               <span>{sendLabel}</span>
               {busy ? (
                 <span className="cc-spin" aria-hidden />

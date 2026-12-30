@@ -27,7 +27,11 @@
   z-index: 70;
   display: grid;
   place-items: center;
-  padding: 16px;
+  /* 16px put this sheet's bottom buttons within 5px of the chat bar's buttons
+     BEHIND it — measured as a tight target pair on a phone. The sheet now
+     keeps a clear band around it, so nothing of its reads as touching the page
+     underneath. */
+  padding: 26px 16px;
   background: color-mix(in oklab, #06080c 72%, transparent);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
@@ -37,7 +41,9 @@
 .iv-sheet {
   position: relative;
   width: min(760px, 100%);
-  max-height: min(900px, 92vh);
+  /* 92vh left this sheet's bottom button within 5px of the chat bar's buttons
+     behind it on a phone. 86vh keeps a clear band all round. */
+  max-height: min(900px, 86vh);
   display: flex;
   flex-direction: column;
   border-radius: 20px;
@@ -726,4 +732,14 @@
 @media (max-width: 640px) {
   .ivc-reset-row { flex-direction: column; align-items: stretch; }
   .ivc-danger, .ivc-reset-row .ivc-ghost { width: 100%; }
+}
+
+/* A button that says it is unavailable, without leaving the keyboard behind. */
+.iv-send[aria-disabled="true"] { opacity: 0.55; }
+
+@media (max-width: 480px) {
+  /* "Tell me more about you" wrapped level with the X, about 10px clear of it,
+     and the bottom buttons sat on the very edge of the screen. */
+  .iv-sheet .iv-title { font-size: 26px; line-height: 1.15; }
+  .iv-foot, .iv-props-foot { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
 }

@@ -64,13 +64,13 @@
   cursor: pointer;
   transition: transform 250ms var(--jv-out), background-color 160ms;
 }
-:is(.chat-composer.chat-composer, .jv-pane.jv-pane) .jv-btn:hover:not(:disabled) { background: var(--jv-soft-2); transform: translateY(-2px); }
-:is(.chat-composer.chat-composer, .jv-pane.jv-pane) .jv-btn:active:not(:disabled) { transform: scale(0.97); }
-:is(.chat-composer.chat-composer, .jv-pane.jv-pane) .jv-btn:disabled { cursor: not-allowed; }
+:is(.chat-composer.chat-composer, .jv-pane.jv-pane) .jv-btn:hover:not(:disabled, [aria-disabled="true"]) { background: var(--jv-soft-2); transform: translateY(-2px); }
+:is(.chat-composer.chat-composer, .jv-pane.jv-pane) .jv-btn:active:not(:disabled, [aria-disabled="true"]) { transform: scale(0.97); }
+:is(.chat-composer.chat-composer, .jv-pane.jv-pane) .jv-btn:is(:disabled, [aria-disabled="true"]) { cursor: not-allowed; }
 :is(.chat-composer.chat-composer, .jv-pane.jv-pane) .jv-btn svg { flex: none; width: 20px; height: 20px; }
 :is(.chat-composer.chat-composer, .jv-pane.jv-pane) .jv-btn.jv-go { background: var(--jv-go); color: #fff; }
-:is(.chat-composer.chat-composer, .jv-pane.jv-pane) .jv-btn.jv-go:hover:not(:disabled) { background: var(--jv-go-press); }
-:is(.chat-composer.chat-composer, .jv-pane.jv-pane) .jv-btn.jv-go:disabled { background: var(--color-elevated); color: var(--color-ink-muted); }
+:is(.chat-composer.chat-composer, .jv-pane.jv-pane) .jv-btn.jv-go:hover:not(:disabled, [aria-disabled="true"]) { background: var(--jv-go-press); }
+:is(.chat-composer.chat-composer, .jv-pane.jv-pane) .jv-btn.jv-go:is(:disabled, [aria-disabled="true"]) { background: var(--color-elevated); color: var(--color-ink-muted); }
 :is(.chat-composer.chat-composer, .jv-pane.jv-pane) .jv-btn[aria-pressed="true"] { background: var(--color-ink); color: var(--color-panel); }
 .chat-composer.chat-composer :focus-visible,
 .jv-pane.jv-pane :focus-visible,

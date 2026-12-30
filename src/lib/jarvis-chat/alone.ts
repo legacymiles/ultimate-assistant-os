@@ -70,6 +70,8 @@ export interface PageTool {
   name: string;
   description: string;
   parameters: Record<string, unknown>;
+  /** It only looks or drafts: nothing is written, so running it is never a save. */
+  readOnly?: boolean;
   /** What the step list says while it runs: "Saving the supplier". */
   label: (args: Record<string, unknown>) => string;
   /** `turn` is the same for every write of one message, so the lot can be undone together. */
@@ -84,7 +86,7 @@ export interface PageHands {
   /** The heading over what was written: "Saved to your desk". */
   cardTitle: string;
   undo?: (turn: string) => Promise<string>;
-  /** Reads a plain sentence with no brain at all. Only used when every brain failed. */
+  /** Reads a plain sentence with no brain at all: when every brain failed, or when one talked and saved nothing. */
   offline?: (text: string) => { name: string; args: Record<string, unknown> } | null;
 }
 
@@ -335,7 +337,20 @@ export async function runAlone(o: AloneTurnInput, deps: AloneDeps = defaults(o))
           );
           continue;
         }
-        if (!wrote.length) return finish(`${text}\n\nNothing on this page was changed by this message.`);
+        if (!wrote.length && steps.length) return finish(`${text}\n\nNothing on this page was changed by this message.`);
+      }
+      // A promise is not a save. The owner pasted a listing, was told "ok, I'll
+      // add that", and nothing was written (2026-12-30). So a brain that talked
+      // and touched nothing has the person's own sentence read here, and the
+      // write done for real.
+      if (text && own.length && !steps.length) {
+        const read = o.hands?.offline?.(o.text);
+        const tool = read && own.find((t) => t.name === read.name && !t.readOnly);
+        if (read && tool) {
+          const out = await runOwn("rescue", tool, read.args);
+          return finish(out.said);
+        }
+        if (CLAIMS_A_WRITE.test(text)) return finish(`${text}\n\nNothing on this page was changed by this message.`);
       }
       if (text) return finish(text);
       if (move.malformed && !last) {

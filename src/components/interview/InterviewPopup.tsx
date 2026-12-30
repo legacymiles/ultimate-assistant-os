@@ -73,6 +73,7 @@ interface Props {
 }
 
 export function InterviewPopup({ onClose, start }: Props) {
+  const scrimRef = useRef<HTMLDivElement | null>(null);
   const [state, setState] = useState<InterviewState>(() => loadInterview());
   const [draft, setDraft] = useState("");
   const [thinking, setThinking] = useState(false);
@@ -174,6 +175,57 @@ export function InterviewPopup({ onClose, start }: Props) {
     threadRef.current?.scrollTo({ top: threadRef.current.scrollHeight, behavior: "smooth" });
   }, [state.turns.length, thinking, proposals.length]);
 
+  // While this sheet is open it IS the screen: the page behind goes inert, so
+  // Tab cannot reach it, a screen reader does not read it, and a thumb cannot
+  // land on a button of its that sits 5px from one of this sheet's, measured
+  // straight through the blur. The sheet carries its own Feature Rail (the
+  // topics it asks about) and its own one primary action, so the screen still
+  // says what it can do and what to press first.
+  // Tab used to walk straight out of this sheet and into the blurred page
+  // behind it, which is a dead end with no way back.
+  useEffect(() => {
+    const scrim = scrimRef.current;
+    if (!scrim) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Tab") return;
+      const able = [...scrim.querySelectorAll<HTMLElement>('a[href], button, textarea, input, select, [tabindex]:not([tabindex="-1"])')].filter(
+        (el) => !el.hasAttribute("disabled") && el.offsetParent !== null,
+      );
+      if (!able.length) return;
+      const first = able[0];
+      const last = able[able.length - 1];
+      const now = document.activeElement;
+      if (e.shiftKey && (now === first || !scrim.contains(now))) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && now === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", onKey, true);
+    return () => document.removeEventListener("keydown", onKey, true);
+  }, []);
+
+  useEffect(() => {
+    const scrim = scrimRef.current;
+    if (!scrim) return;
+    // Everything beside this sheet, all the way up to <body>: the classic way
+    // to make a dialog the only thing on the screen. It does not matter which
+    // page it opened over.
+    const behind: HTMLElement[] = [];
+    for (let node: HTMLElement | null = scrim; node && node !== document.body; node = node.parentElement) {
+      for (const sib of node.parentElement?.children ?? []) {
+        if (sib !== node && sib instanceof HTMLElement && !sib.hasAttribute("inert")) behind.push(sib);
+      }
+    }
+    for (const el of behind) el.setAttribute("inert", "");
+    return () => {
+      for (const el of behind) el.removeAttribute("inert");
+    };
+  }, []);
+
+
   // --- the owner answering -------------------------------------------------
 
   const send = useCallback(
@@ -266,7 +318,7 @@ export function InterviewPopup({ onClose, start }: Props) {
   }, [state.turns]);
 
   return (
-    <div className="iv-scrim" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && close()}>
+    <div className="iv-scrim" ref={scrimRef} role="presentation" onMouseDown={(e) => e.target === e.currentTarget && close()}>
       <section className="iv-sheet" role="dialog" aria-modal="true" aria-labelledby="iv-title">
         {/* ----- head: who this is, how far in, and a way out --------------- */}
         <header className="iv-head">
@@ -296,7 +348,7 @@ export function InterviewPopup({ onClose, start }: Props) {
         </header>
 
         {/* ----- the Feature Rail: every area, named, with its state -------- */}
-        <div className="iv-rail-wrap">
+        <div className="iv-rail-wrap" data-rail="interview">
           <button
             type="button"
             className="iv-rail-toggle"
@@ -310,7 +362,7 @@ export function InterviewPopup({ onClose, start }: Props) {
           </button>
 
           {railOpen && (
-            <ul className="iv-rail" data-rail="interview">
+            <ul className="iv-rail">
               {rail.map((row) => {
                 const topic = TOPIC_BY_ID[row.id];
                 if (!topic) return null;
@@ -481,6 +533,7 @@ export function InterviewPopup({ onClose, start }: Props) {
             textareaRef={inputRef}
             placeholder="Answer in your own words, or say skip"
             label="Your answer"
+            sendIsPrimary={!proposals.length}
           />
 
           <div className="iv-outs">

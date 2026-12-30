@@ -171,4 +171,18 @@ describe("a page that brings its own tools", () => {
   it("says what broke when there is nothing it can read either", async () => {
     await expect(runAlone({ ...base, hands: hands({ offline: () => null }) }, deps([new Error("no brain")]))).rejects.toThrow("no brain");
   });
+
+  it("does the write itself when the brain promises and saves nothing", async () => {
+    const d = deps([say("Ok, I'll add that vendor for you.")]);
+    const out = await runAlone({ ...base, hands: hands({ offline: () => ({ name: "save_thing", args: { name: "Luoqi" } }) }) }, d);
+    expect(out.card?.rows).toHaveLength(1);
+    expect(out.text).not.toContain("I'll add");
+  });
+
+  it("leaves a plain answer alone when there is nothing to save", async () => {
+    const d = deps([say("The first one is better.")]);
+    const out = await runAlone({ ...base, hands: hands({ offline: () => null }) }, d);
+    expect(out.text).toBe("The first one is better.");
+    expect(out.card).toBeUndefined();
+  });
 });

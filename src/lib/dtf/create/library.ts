@@ -136,6 +136,7 @@ export function cleanDesign(input: unknown, now = new Date().toISOString()): Des
       note: clip(v.note, 120) || "drawn",
       drawnBy: clip(v.drawnBy, 60) || undefined,
       transparentShare: Math.max(0, Math.min(1, Number(v.transparentShare) || 0)),
+      rawAssetId: /^[A-Za-z0-9_-]{4,80}$/.test(String(v.rawAssetId ?? "")) ? String(v.rawAssetId) : undefined,
       createdAt: clip(v.createdAt, 40) || now,
     }));
   if (!versions.length) return null;

@@ -1,0 +1,178 @@
+{
+  "app": "Email Desk",
+  "request": "i need my emails organized. i need them to have purpose i have like 15 emails and they all have a ton of spam. i need a app to show my emails and there purpose: spam email, businesss email, personal, banking emails, stoarge email, trading email, food channel email, etc. so my claude and agents md knows what the email is used for and who it belongs to and what should be going there. with an ai jarvis chat harness so users can talk to the agent about there emails, add new emails etc.",
+  "purpose": {
+    "kind": "email-productivity",
+    "job": "know what each of my addresses is for, who it belongs to and what should never go there",
+    "first_screen": "every address grouped by purpose, with the picked one open: its job, its owner, send here, never here",
+    "needs": {
+      "triage": "addresses full of junk are marked in rust, with one press to clean them",
+      "list": "every address by purpose with its picture or mark and how much junk it gets",
+      "detail": "the address opens beside the list: job, owner, send here, never here, what it signs in to",
+      "organise": "nine labelled purposes with counts, Change its job on every address",
+      "command": "find by address, login or person; Ctrl K to type an instruction",
+      "ai": "one box: add an address, move one, or ask where something should go, with Undo"
+    },
+    "said": "i need a app to show my emails and there purpose",
+    "not": "an inbox for reading mail; this organises fifteen ADDRESSES and says what each is for"
+  },
+  "level": "professional-saas",
+  "_levels": {
+    "professional-saas": "software people work in: the real product UI is the hero, calm neutrals, one accent, perfect type and spacing, fast small motion",
+    "luxury-editorial": "premium brands and portfolios: large photography, a serif or a refined grotesk with room around it, slow reveals, few words",
+    "futuristic-cinematic": "AI, technology, launches: light and depth, a 3D or video hero, scroll-driven scenes, precise type",
+    "experimental-artistic": "sites that must stand out: one invented mechanic, kinetic type or WebGL, rules broken on purpose"
+  },
+  "study": [
+    {
+      "url": "https://superhuman.com",
+      "feel": "fast, exact, product first",
+      "took": "the product itself is the hero, one thing to do next"
+    },
+    {
+      "url": "https://www.shortwave.com",
+      "feel": "calm and bright",
+      "took": "the AI sits beside the mail, in plain words"
+    },
+    {
+      "url": "https://www.hey.com",
+      "feel": "opinionated and friendly",
+      "took": "mail is sorted by what it is for, not by date"
+    },
+    {
+      "url": "https://www.notion.com/product/mail",
+      "feel": "quiet, familiar, nothing shouting",
+      "took": "labels with counts beside a plain list, no decoration"
+    },
+    {
+      "url": "https://missiveapp.com",
+      "feel": "dense but readable",
+      "took": "three panes that never lose your place"
+    }
+  ],
+  "personality": {
+    "for": "one person holding fifteen email addresses for home, business, money and channels",
+    "feeling": [
+      "on top of it",
+      "unhurried",
+      "trusted"
+    ],
+    "voice": "a good assistant: says what it is, why it matters, what to press"
+  },
+  "lead": {
+    "skill": "taste-skill",
+    "why": "software people work in all day: product screen first, plain copy, one system"
+  },
+  "specialists": [
+    "animate"
+  ],
+  "layout": "three-pane-workspace",
+  "directions": [
+    {
+      "name": "As asked",
+      "layout": "three-pane-workspace",
+      "lead": "taste-skill"
+    },
+    {
+      "name": "Polished",
+      "layout": "command-first",
+      "lead": "minimalist-skill"
+    },
+    {
+      "name": "Bold",
+      "layout": "split-inbox",
+      "lead": "design-md-library"
+    }
+  ],
+  "references": [
+    {
+      "url": "https://refero.design",
+      "took": "how real inbox screens set row height and reading width"
+    },
+    {
+      "url": "https://www.cult-ui.com",
+      "took": "tabs that slide toward the one you picked"
+    }
+  ],
+  "_wrong": "envelopes, paper, stamps, wallets, islands: the owner turned these down as childish",
+  "media": [
+    {
+      "slot": "channel",
+      "type": "image",
+      "count": 5,
+      "skill": "jarvis-flow",
+      "shows": "a cover for each channel address: a bowl of ramen, a dancer in the rain, a skater, a potter, a lake"
+    },
+    {
+      "slot": "cover-loop",
+      "type": "video",
+      "count": 1,
+      "skill": "h3-render",
+      "shows": "steam rising off the bowl of ramen, chopsticks still, camera locked, five seconds, loops"
+    }
+  ],
+  "motion": [
+    {
+      "tool": "motion",
+      "does": "an address slides to its new group when its job changes"
+    }
+  ],
+  "finish": {
+    "nav": "labelled categories with counts on the left, a swipe row of the same on a phone",
+    "footer": "no footer inside the app; the sign-in page carries privacy, terms and help",
+    "loading": "rows keep their height while they load; an empty purpose says how to add one"
+  },
+  "assets": [
+    {
+      "skill": "jarvis-flow",
+      "makes": "the channel covers and portraits"
+    }
+  ],
+  "signature": "ask where a supplier invoice should go and the right address opens",
+  "components": [
+    {
+      "name": "Command menu",
+      "registry": "shadcn",
+      "job": "command"
+    },
+    {
+      "name": "Direction Aware Tabs",
+      "registry": "cult-ui",
+      "job": "tabs"
+    },
+    {
+      "name": "Popover Form",
+      "registry": "cult-ui",
+      "job": "menu"
+    },
+    {
+      "name": "Animated List",
+      "registry": "magicui",
+      "job": "list"
+    },
+    {
+      "name": "Sonner undo toast",
+      "registry": "sonner",
+      "job": "feedback"
+    }
+  ],
+  "_components_that_fit": [
+    "Command menu (cmdk)",
+    "Direction Aware Tabs (Cult UI)",
+    "Animated List (Magic UI)",
+    "Resizable panels (shadcn)",
+    "Popover Form (Cult UI)",
+    "Sonner undo toast"
+  ],
+  "axes": {
+    "ground": "white panes on a cool pale grey",
+    "palette": "near-black green ink with one pine accent, rust only for late",
+    "type": "one humanist grotesk, 16px and up",
+    "layout": "three panes, the reading pane widest",
+    "hero": "the picked address with its cover and its job",
+    "signature": "ask where it goes and the address opens",
+    "imagery": "real pictures for channels, plain marks for the rest",
+    "motion": "short and exact, under a quarter second"
+  },
+  "dir": "C:\\Users\\honey\\Projects\\ultimate-assistant-os\\.claude\\worktrees\\practical-moser-db50d5\\docs\\mockups\\purpose-first\\email"
+}

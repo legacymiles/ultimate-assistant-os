@@ -1,5 +1,293 @@
 [
  {
+  "id": "01eb8383:site-media",
+  "date": "2026-12-30",
+  "slug": "site-media",
+  "title": "Purpose first, real research, and a media queue for live sites",
+  "detail": "- The design brief now asks what the site is for, in the owner's exact words, names the look-alike it is not, and refuses prop worlds on work tools. - One command photographs real sites of the same kind before the first idea. - GSAP, Motion, Three.js, Spline, Rive, four design levels and the owner's",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "01eb8383:design-intelligence",
+  "date": "2026-12-30",
+  "slug": "design-intelligence",
+  "title": "Purpose first, real research, and a media queue for live sites",
+  "detail": "- The design brief now asks what the site is for, in the owner's exact words, names the look-alike it is not, and refuses prop worlds on work tools. - One command photographs real sites of the same kind before the first idea. - GSAP, Motion, Three.js, Spline, Rive, four design levels and the owner's",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "01eb8383:projects-timeline",
+  "date": "2026-12-30",
+  "slug": "projects-timeline",
+  "title": "Purpose first, real research, and a media queue for live sites",
+  "detail": "- The design brief now asks what the site is for, in the owner's exact words, names the look-alike it is not, and refuses prop worlds on work tools. - One command photographs real sites of the same kind before the first idea. - GSAP, Motion, Three.js, Spline, Rive, four design levels and the owner's",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ec170a8e:dtf-studio",
+  "date": "2026-12-30",
+  "slug": "dtf-studio",
+  "title": "Legacy Miles Shop on legacymileshop.com, with no way into Jarvis",
+  "detail": "The same Worker now answers legacymileshop.com. On that host every DTF page is named Legacy Miles Shop (wordmark, titles, link preview, tab icon), / opens the studio, /login is the shop's own sign-in, and Jarvis or any other hub page redirects back to the shop. APIs are untouched, so the AI artist, ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ec170a8e:shop",
+  "date": "2026-12-30",
+  "slug": "shop",
+  "title": "Legacy Miles Shop on legacymileshop.com, with no way into Jarvis",
+  "detail": "The same Worker now answers legacymileshop.com. On that host every DTF page is named Legacy Miles Shop (wordmark, titles, link preview, tab icon), / opens the studio, /login is the shop's own sign-in, and Jarvis or any other hub page redirects back to the shop. APIs are untouched, so the AI artist, ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ec170a8e:projects-timeline",
+  "date": "2026-12-30",
+  "slug": "projects-timeline",
+  "title": "Legacy Miles Shop on legacymileshop.com, with no way into Jarvis",
+  "detail": "The same Worker now answers legacymileshop.com. On that host every DTF page is named Legacy Miles Shop (wordmark, titles, link preview, tab icon), / opens the studio, /login is the shop's own sign-in, and Jarvis or any other hub page redirects back to the shop. APIs are untouched, so the AI artist, ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "20a9c8df:projects-timeline",
+  "date": "2026-12-30",
+  "slug": "projects-timeline",
+  "title": "Regenerate the app records after the vendor-sourcing record edit",
+  "detail": "check:records went red on main: the hand-written half of docs/apps/vendor-sourcing.md was edited without regenerating its mirror in src/lib/timeline/app-records.json.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "cfe3beea:vendor-sourcing",
+  "date": "2026-12-30",
+  "slug": "vendor-sourcing",
+  "title": "A pasted link really saves, and a promise never counts as a save",
+  "detail": "The owner pasted an Alibaba link, said \"add this vendor\", and the clerk answered \"ok\" while the desk stayed empty. Two separate faults behind that one sentence, both now covered by tests.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7167dc8b:ai-live-studio",
+  "date": "2026-12-30",
+  "slug": "ai-live-studio",
+  "title": "The Router shows each job's pick order, and every voice is Phonon first",
+  "detail": "Router › Pick order (top of the page): seven jobs — voice, pictures, video, reading pictures and sound, app AI calls, Jarvis chat, music — each with its first pick, its backups, what else is installed on the PC, and what is never used unless named. The ladders live in src/lib/ai/pickOrder.ts, read f",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7167dc8b:jarvis",
+  "date": "2026-12-30",
+  "slug": "jarvis",
+  "title": "The Router shows each job's pick order, and every voice is Phonon first",
+  "detail": "Router › Pick order (top of the page): seven jobs — voice, pictures, video, reading pictures and sound, app AI calls, Jarvis chat, music — each with its first pick, its backups, what else is installed on the PC, and what is never used unless named. The ladders live in src/lib/ai/pickOrder.ts, read f",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7167dc8b:realtime-agent",
+  "date": "2026-12-30",
+  "slug": "realtime-agent",
+  "title": "The Router shows each job's pick order, and every voice is Phonon first",
+  "detail": "Router › Pick order (top of the page): seven jobs — voice, pictures, video, reading pictures and sound, app AI calls, Jarvis chat, music — each with its first pick, its backups, what else is installed on the PC, and what is never used unless named. The ladders live in src/lib/ai/pickOrder.ts, read f",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7167dc8b:projects-timeline",
+  "date": "2026-12-30",
+  "slug": "projects-timeline",
+  "title": "The Router shows each job's pick order, and every voice is Phonon first",
+  "detail": "Router › Pick order (top of the page): seven jobs — voice, pictures, video, reading pictures and sound, app AI calls, Jarvis chat, music — each with its first pick, its backups, what else is installed on the PC, and what is never used unless named. The ladders live in src/lib/ai/pickOrder.ts, read f",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7167dc8b:voice-settings",
+  "date": "2026-12-30",
+  "slug": "voice-settings",
+  "title": "The Router shows each job's pick order, and every voice is Phonon first",
+  "detail": "Router › Pick order (top of the page): seven jobs — voice, pictures, video, reading pictures and sound, app AI calls, Jarvis chat, music — each with its first pick, its backups, what else is installed on the PC, and what is never used unless named. The ladders live in src/lib/ai/pickOrder.ts, read f",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "b295e929:jarvis",
+  "date": "2026-12-30",
+  "slug": "jarvis",
+  "title": "Phonon voice, a Send you can reach by keyboard, and an interview sheet that traps focus",
+  "detail": "The chat now speaks through the local Phonon server (127.0.0.1:8123) instead of the browser's robot voice, and falls back visibly when it is not running.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "b295e929:chat-shell",
+  "date": "2026-12-30",
+  "slug": "chat-shell",
+  "title": "Phonon voice, a Send you can reach by keyboard, and an interview sheet that traps focus",
+  "detail": "The chat now speaks through the local Phonon server (127.0.0.1:8123) instead of the browser's robot voice, and falls back visibly when it is not running.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "b295e929:interview",
+  "date": "2026-12-30",
+  "slug": "interview",
+  "title": "Phonon voice, a Send you can reach by keyboard, and an interview sheet that traps focus",
+  "detail": "The chat now speaks through the local Phonon server (127.0.0.1:8123) instead of the browser's robot voice, and falls back visibly when it is not running.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "b295e929:voice",
+  "date": "2026-12-30",
+  "slug": "voice",
+  "title": "Phonon voice, a Send you can reach by keyboard, and an interview sheet that traps focus",
+  "detail": "The chat now speaks through the local Phonon server (127.0.0.1:8123) instead of the browser's robot voice, and falls back visibly when it is not running.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "b295e929:jarvis-brain",
+  "date": "2026-12-30",
+  "slug": "jarvis-brain",
+  "title": "Phonon voice, a Send you can reach by keyboard, and an interview sheet that traps focus",
+  "detail": "The chat now speaks through the local Phonon server (127.0.0.1:8123) instead of the browser's robot voice, and falls back visibly when it is not running.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "b295e929:realtime-agent",
+  "date": "2026-12-30",
+  "slug": "realtime-agent",
+  "title": "Phonon voice, a Send you can reach by keyboard, and an interview sheet that traps focus",
+  "detail": "The chat now speaks through the local Phonon server (127.0.0.1:8123) instead of the browser's robot voice, and falls back visibly when it is not running.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "b295e929:voice-settings",
+  "date": "2026-12-30",
+  "slug": "voice-settings",
+  "title": "Phonon voice, a Send you can reach by keyboard, and an interview sheet that traps focus",
+  "detail": "The chat now speaks through the local Phonon server (127.0.0.1:8123) instead of the browser's robot voice, and falls back visibly when it is not running.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "a2450257:dtf-studio",
+  "date": "2026-12-30",
+  "slug": "dtf-studio",
+  "title": "Hoodie front box is 28 x 35 cm, up by the neck, still above the pocket",
+  "detail": "28 x 28 was too small. The box now starts 1 cm below the collar and ends 36 cm down, 2 cm above the kangaroo pocket seam (38.2 cm), so it is 7 cm taller.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "a2450257:projects-timeline",
+  "date": "2026-12-30",
+  "slug": "projects-timeline",
+  "title": "Hoodie front box is 28 x 35 cm, up by the neck, still above the pocket",
+  "detail": "28 x 28 was too small. The box now starts 1 cm below the collar and ends 36 cm down, 2 cm above the kangaroo pocket seam (38.2 cm), so it is 7 cm taller.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "95a290c4:dtf-studio",
+  "date": "2026-12-30",
+  "slug": "dtf-studio",
+  "title": "The hoodie's print box stops above its kangaroo pocket",
+  "detail": "Every other garment keeps the full 28 x 45 cm box. The hoodie's pocket starts 38.2 cm below the collar (measured on its own photo), so its front box is 28 x 28 cm, ending 2 cm above the seam, instead of running across it.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "95a290c4:projects-timeline",
+  "date": "2026-12-30",
+  "slug": "projects-timeline",
+  "title": "The hoodie's print box stops above its kangaroo pocket",
+  "detail": "Every other garment keeps the full 28 x 45 cm box. The hoodie's pocket starts 38.2 cm below the collar (measured on its own photo), so its front box is 28 x 28 cm, ending 2 cm above the seam, instead of running across it.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "1987b41b:projects-timeline",
+  "date": "2026-12-30",
+  "slug": "projects-timeline",
+  "title": "A runbook so any session or model can build a machine end to end",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "38adeea8:dtf-studio",
+  "date": "2026-12-30",
+  "slug": "dtf-studio",
+  "title": "One fixed 28 × 45 cm print box on every shirt and hoodie, front and back",
+  "detail": "The blue print box changed size under a design: hoodies and sweatshirts started on a 25 × 16 cm front-chest box, the placement picker offered chest, left-chest and upper-back boxes, and the AI could switch between them. Now every garment but the canvas tote has one box per side, 28 × 45 cm (full fro",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "38adeea8:projects-timeline",
+  "date": "2026-12-30",
+  "slug": "projects-timeline",
+  "title": "One fixed 28 × 45 cm print box on every shirt and hoodie, front and back",
+  "detail": "The blue print box changed size under a design: hoodies and sweatshirts started on a 25 × 16 cm front-chest box, the placement picker offered chest, left-chest and upper-back boxes, and the AI could switch between them. Now every garment but the canvas tote has one box per side, 28 × 45 cm (full fro",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "96981e36:dtf-studio",
+  "date": "2026-12-30",
+  "slug": "dtf-studio",
+  "title": "The AI tab keeps its chat after Put it on shirt, and Save style to Explore always saves",
+  "detail": "Found testing live on bighomieai.com: - Put it on shirt selected the new layer, the layer editor replaced the AI tab and the conversation was lost. The AI tab now stays mounted behind the editor. - The buttons were locked while the after-draw proof-read ran; it now runs in the background with its ow",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "96981e36:projects-timeline",
+  "date": "2026-12-30",
+  "slug": "projects-timeline",
+  "title": "The AI tab keeps its chat after Put it on shirt, and Save style to Explore always saves",
+  "detail": "Found testing live on bighomieai.com: - Put it on shirt selected the new layer, the layer editor replaced the AI tab and the conversation was lost. The AI tab now stays mounted behind the editor. - The buttons were locked while the after-draw proof-read ran; it now runs in the background with its ow",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "5d785c00:dtf-studio",
+  "date": "2026-12-30",
+  "slug": "dtf-studio",
+  "title": "Create moves into the Studio's AI tab, with Put it on shirt and Save style to Explore",
+  "detail": "- The Create page is gone; its chat, modes (AI Design, Portrait, Meme & Quote, Style) and tools live in the Studio's left AI tab. The old layout assistant is the fifth mode, Edit layout. Old /create links redirect with their mode, style or design. - Every result shows two big buttons: Put it on shir",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "5d785c00:projects-timeline",
+  "date": "2026-12-30",
+  "slug": "projects-timeline",
+  "title": "Create moves into the Studio's AI tab, with Put it on shirt and Save style to Explore",
+  "detail": "- The Create page is gone; its chat, modes (AI Design, Portrait, Meme & Quote, Style) and tools live in the Studio's left AI tab. The old layout assistant is the fifth mode, Edit layout. Old /create links redirect with their mode, style or design. - Every result shows two big buttons: Put it on shir",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "b93df273:projects-timeline",
+  "date": "2026-12-30",
+  "slug": "projects-timeline",
+  "title": "A runbook so any session or model can build a machine end to end",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "6fe6c865:dtf-studio",
   "date": "2026-12-29",
   "slug": "dtf-studio",
@@ -81,6 +369,15 @@
   "source": "git"
  },
  {
+  "id": "f5bf0337:jarvis",
+  "date": "2026-12-29",
+  "slug": "jarvis",
+  "title": "Forget apps that no longer exist, so Recent never offers a dead button",
+  "detail": "Removing six apps left two of them sitting in the Deck's \"Recent\" strip, and that strip is worse than a stale label: it renders a real link only while the slug is still in the catalog, and otherwise falls back to go(id) — the Jarvis TAB switcher. A removed app's slug is not a tab, so pressing the bu",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "ddb018ad:iphone-notes",
   "date": "2026-12-29",
   "slug": "iphone-notes",
@@ -113,15 +410,6 @@
   "slug": "projects-timeline",
   "title": "Builds wait for your Ship it on the note, and the PC puts them live",
   "detail": "The brief asked the builder to commit and merge, which its sandbox cannot do, and the card vanished as soon as Build it was pressed. The builder now stops on READY, the PC checks it, and the note stays in Waiting with Look at it first and Ship it until the change is live.",
-  "group": "supporting",
-  "source": "git"
- },
- {
-  "id": "f5bf0337:jarvis",
-  "date": "2026-12-29",
-  "slug": "jarvis",
-  "title": "Forget apps that no longer exist, so Recent never offers a dead button",
-  "detail": "Removing six apps left two of them sitting in the Deck's \"Recent\" strip, and that strip is worse than a stale label: it renders a real link only while the slug is still in the catalog, and otherwise falls back to go(id) — the Jarvis TAB switcher. A removed app's slug is not a tab, so pressing the bu",
   "group": "supporting",
   "source": "git"
  },
@@ -621,51 +909,6 @@
   "source": "git"
  },
  {
-  "id": "f7868f4b:jarvis",
-  "date": "2026-12-29",
-  "slug": "jarvis",
-  "title": "The line-up — say it in any chat and the cast stands up",
-  "detail": "Say \"use Brandy my persona and this video, make a video of her as the lady dancing\" in the main chat, the Video Studio chat, Content Creator Studio or the app itself, and the casting sheet comes up over it with Brandy already in a chair. One pure rule reads the sentence (casting.ts → intent.ts), so ",
-  "group": "supporting",
-  "source": "git"
- },
- {
-  "id": "f7868f4b:personas-studio",
-  "date": "2026-12-29",
-  "slug": "personas-studio",
-  "title": "The line-up — say it in any chat and the cast stands up",
-  "detail": "Say \"use Brandy my persona and this video, make a video of her as the lady dancing\" in the main chat, the Video Studio chat, Content Creator Studio or the app itself, and the casting sheet comes up over it with Brandy already in a chair. One pure rule reads the sentence (casting.ts → intent.ts), so ",
-  "group": "supporting",
-  "source": "git"
- },
- {
-  "id": "f7868f4b:video-hub",
-  "date": "2026-12-29",
-  "slug": "video-hub",
-  "title": "The line-up — say it in any chat and the cast stands up",
-  "detail": "Say \"use Brandy my persona and this video, make a video of her as the lady dancing\" in the main chat, the Video Studio chat, Content Creator Studio or the app itself, and the casting sheet comes up over it with Brandy already in a chair. One pure rule reads the sentence (casting.ts → intent.ts), so ",
-  "group": "supporting",
-  "source": "git"
- },
- {
-  "id": "f7868f4b:jarvis-chat",
-  "date": "2026-12-29",
-  "slug": "jarvis-chat",
-  "title": "The line-up — say it in any chat and the cast stands up",
-  "detail": "Say \"use Brandy my persona and this video, make a video of her as the lady dancing\" in the main chat, the Video Studio chat, Content Creator Studio or the app itself, and the casting sheet comes up over it with Brandy already in a chair. One pure rule reads the sentence (casting.ts → intent.ts), so ",
-  "group": "supporting",
-  "source": "git"
- },
- {
-  "id": "f7868f4b:projects-timeline",
-  "date": "2026-12-29",
-  "slug": "projects-timeline",
-  "title": "The line-up — say it in any chat and the cast stands up",
-  "detail": "Say \"use Brandy my persona and this video, make a video of her as the lady dancing\" in the main chat, the Video Studio chat, Content Creator Studio or the app itself, and the casting sheet comes up over it with Brandy already in a chair. One pure rule reads the sentence (casting.ts → intent.ts), so ",
-  "group": "supporting",
-  "source": "git"
- },
- {
   "id": "cdd03fea:jarvis",
   "date": "2026-12-28",
   "slug": "jarvis",
@@ -959,15 +1202,6 @@
   "slug": "projects-timeline",
   "title": "Put it back exactly as it was; the rename reader moves into Forms",
   "detail": "The owner asked for the Forms chat and I changed the Profiles app instead. src/components/profiles and src/lib/profiles are now byte-identical to before that work, and the reader the Forms chat needs lives in the Forms folder.",
-  "group": "supporting",
-  "source": "git"
- },
- {
-  "id": "d8e46d7c:money-deals",
-  "date": "2026-12-28",
-  "slug": "money-deals",
-  "title": "Deal Scout's zip scan keeps only real deal sources and asks them one site at a time when the search comes back thin",
-  "detail": "On the live site the search engine ignored grouped site: filters and answered 44105 with zip-code maps and city guides. Rows from sites not on the source list are now dropped, and a thin first pass is followed by single-site queries to the national and state sources first.",
   "group": "supporting",
   "source": "git"
  },

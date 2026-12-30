@@ -9,6 +9,7 @@ import type { DesignProject, SideId, ZoneId } from "./types";
 /** Per print location, by zone size. Small marks cost less than a full back. */
 export const LOCATION_CENTS: Record<ZoneId, number> = {
   "full-front": 900,
+  "hoodie-front": 900,
   "front-chest": 800,
   "left-chest": 500,
   "right-chest": 500,

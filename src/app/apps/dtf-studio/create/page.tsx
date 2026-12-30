@@ -1,11 +1,14 @@
-import type { Metadata } from "next";
-import CreateApp from "@/components/dtf/create/CreateApp";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = {
-  title: "Create",
-  description: "Talk a shirt design through with the shop artist — AI designs, portraits, memes and quotes, or a style read from a design you love. Confirmed before it's drawn, transparent and print-ready.",
-};
-
-export default function Page() {
-  return <CreateApp />;
+// Create moved into the Studio's AI tab (owner, 29 Dec 2026: "remove the create
+// tab page and put those features here in the studio page instead"). Old links —
+// ?mode=, ?style=, ?design=, ?edit= — land on the same thing there.
+export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const sp = await searchParams;
+  const q = new URLSearchParams({ tool: "ai" });
+  for (const k of ["mode", "style", "design", "edit"]) {
+    const v = sp[k];
+    if (typeof v === "string" && /^[\w-]{1,80}$/.test(v)) q.set(k, v);
+  }
+  redirect(`/apps/dtf-studio?${q}`);
 }

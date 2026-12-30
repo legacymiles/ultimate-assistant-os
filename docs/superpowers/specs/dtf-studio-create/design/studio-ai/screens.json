@@ -1,0 +1,8 @@
+{ "project": "DTF Studio — the AI tab (Create moved into the Studio). Edit any card by its id",
+  "screens": [
+    { "id": "ai-start", "file": "screens/ai-start.html", "title": "AI tab · start", "note": "Create is gone as a page — the Studio's left AI tab is the Jarvis chat. Five modes: Create · Portrait · Meme & Quote · Style · Edit layout (the old AI Designer, kept)." },
+    { "id": "ai-plan", "file": "screens/ai-plan.html", "title": "AI tab · the plan", "note": "The artist confirms every idea before drawing: Like this? → Draw it / Change something." },
+    { "id": "ai-result", "file": "screens/ai-result.html", "title": "AI tab · the result", "note": "Two big buttons: Put it on shirt (lands as a layer right there on the garment) and Save style to Explore (reads the look into a reusable style). Restore background if the cut wasn't wanted." },
+    { "id": "ai-portrait", "file": "screens/ai-portrait.html", "title": "AI tab · Portrait", "note": "Add a photo; 16 looks with Photoreal first and default." },
+    { "id": "ai-style", "file": "screens/ai-style.html", "title": "AI tab · Style", "note": "Drop a design you love; the 14 traits, refine by talking, Save to Explore." }
+  ] }

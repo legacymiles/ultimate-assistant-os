@@ -63,7 +63,7 @@ export default defineConfig({
     // ledger is wrong it burns Nano Banana 3 calls the owner does not have, and
     // the 24h-from-first-generation window is not a boundary you can check by
     // hand without waiting a day. Pure logic, tested; the browser half is not.
-    include: ["src/**/*.test.ts", "tools/jarvis-bridge/*.test.mjs", "tools/jarvis-bridge/remote/*.test.mjs", "scripts/build-lock.test.mjs", "scripts/cf-strip-manifests.test.mjs", "scripts/verify-gate-sweep.test.mjs", "tools/studio-bridge/*.test.mjs", "tools/jarvis-flow/*.test.mjs", "tools/3d-builds/*.test.mjs"],
+    include: ["src/**/*.test.ts", "tools/jarvis-bridge/*.test.mjs", "tools/jarvis-bridge/remote/*.test.mjs", "scripts/build-lock.test.mjs", "scripts/cf-strip-manifests.test.mjs", "scripts/verify-gate-sweep.test.mjs", "tools/studio-bridge/*.test.mjs", "tools/jarvis-flow/*.test.mjs", "tools/gflow-video/*.test.mjs", "tools/3d-builds/*.test.mjs"],
 
     exclude: ["**/node_modules/**", "src/lib/auteur/director/director.test.ts"],
   },
