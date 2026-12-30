@@ -111,7 +111,7 @@ export function VendorSourcingApp() {
           <h1>The cheapest factory, without the cheap garment.</h1>
           <p className="vs-lede">
             Every supplier you find on {HUNTING.slice(0, -1).join(", ")} and {HUNTING.at(-1)}, with the only figure that decides anything —
-            what one piece costs landed on your table, and what is left after you sell it. Tell the chat at the bottom what you found; it
+            what one piece costs landed on your table, and what is left after you sell it. Tell the clerk what you found; it
             saves it, prices it and ranks it.
           </p>
 

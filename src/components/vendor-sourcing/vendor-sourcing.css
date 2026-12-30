@@ -124,9 +124,14 @@
 
 /* --- Type ----------------------------------------------------------------- */
 
-.vs h1,
-.vs h2,
-.vs h3,
+/* `:not(.vs-dock *)` on every one of these, because the borrowed chat pane is
+   inside .vs and has headings of its own. Without it, the pane's own
+   `<h2 class="text-[15px]">Sourcing clerk</h2>` was drawn by THIS page at up to
+   3.25rem of Instrument Serif and truncated to "Sourcing cl…". A desk that
+   restyles the shared pane from outside is the same mistake as reaching into
+   its Tailwind classes: the pane borrows our colours, it does not borrow our
+   headings. */
+.vs :is(h1, h2, h3):not(.vs-dock *),
 .vs .vs-serif {
   font-family: var(--vs-display);
   font-weight: 400;
@@ -135,16 +140,16 @@
   margin: 0;
 }
 
-.vs h1 {
+.vs h1:not(.vs-dock *) {
   font-size: clamp(3.25rem, 7vw, 6rem);
   letter-spacing: -0.03em;
 }
 
-.vs h2 {
+.vs h2:not(.vs-dock *) {
   font-size: clamp(2rem, 4vw, 3.25rem);
 }
 
-.vs h3 {
+.vs h3:not(.vs-dock *) {
   font-size: clamp(1.5rem, 2.4vw, 2rem);
 }
 
@@ -1127,36 +1132,17 @@
   --jcp-accent: #2f5bea;
 }
 
-/* Three literal colours in the shared pane that assume a dark ground: a black
-   wash behind steps, a white wash behind the owner's own bubble, and amber for
-   an error. On linen they would read as nothing, nothing and a highlighter. */
-.vs-dock .bg-black\/20,
-.vs-dock .bg-black\/30 {
-  background: rgba(27, 36, 52, 0.045);
+/* The pane is skin-free and borrows these. Nothing here reaches into its
+   markup: the four colours it used to write as dark-ground literals are now
+   its own variables (see jarvis-chat.css), so this desk just states what
+   linen means and the pane fits itself to it. */
+.vs-dock {
+  --jcp-sunken: rgba(27, 36, 52, 0.045);
+  --jcp-sunken-2: rgba(27, 36, 52, 0.045);
+  --jcp-mine: rgba(47, 91, 234, 0.09);
+  --jcp-warn: var(--vs-warn);
 }
 
-.vs-dock .bg-white\/\[0\.06\] {
-  background: rgba(47, 91, 234, 0.09);
-}
-
-.vs-dock .text-amber-300\/90 {
-  color: var(--vs-warn);
-}
-
-/* Nothing on this desk reads below 15px - the house floor, and it applies to
-   the borrowed pane too. Its own scale drops to 13.5-14px in three places (the
-   brain label, the model name, the lane chips), which is below the floor on a
-   page of money figures. Raised here rather than forked there. */
-/* A thumb's width between the pane's lane chips, which ship 6px apart. */
-.vs-dock ul.flex-wrap {
-  gap: 10px;
-}
-
-.vs-dock [class*="text-[13"],
-.vs-dock [class*="text-[14px]"],
-.vs-dock [class*="text-[14.5px]"] {
-  font-size: 15px;
-}
 
 
 /* The desk is the page; the clerk is its bottom edge. Open it is capped so the
@@ -1629,5 +1615,131 @@
 
   .vs-weave svg {
     animation: vs-cloth 9s ease-in-out infinite;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   The clerk as a COLUMN, on a desk wide enough to hold one.
+ 
+   The owner, 2026-12-30: "i like 3 bold but the chat is still taking up half
+   the page ... just show the side chat smaller". A bar across the foot of the
+   page is the right shape on a phone and the wrong one on a laptop: it is as
+   wide as the board, so it competes with it, and it can only be shallow enough
+   not to - which is why reading an answer meant scrolling a 232px window.
+ 
+   Stood on its end it costs 340px of 1440 - under a quarter - and gains the
+   whole height of the screen to read and reply in. The board keeps the rest.
+ 
+   Nothing about the pane itself changes here: it is the same JarvisChatPane in
+   the same lane, borrowing the same colours. Only the box it sits in moved.
+   --------------------------------------------------------------------------- */
+@media (min-width: 1180px) {
+  .vs {
+    --vs-aside: 340px;
+    padding-right: var(--vs-aside);
+    /* The dock is full height now, so the bottom padding it used to earn is
+       gone. The inline --vs-dock the ResizeObserver writes would otherwise
+       hold a screen's worth of empty page under the last section. */
+    padding-bottom: 56px;
+  }
+
+  .vs-dock {
+    inset: 0 0 0 auto;
+    width: var(--vs-aside);
+    border-top: 0;
+    border-left: 1px solid var(--vs-rule);
+    background: linear-gradient(100deg, rgba(252, 251, 248, 0.92) 0%, rgba(252, 251, 248, 0.99) 42%);
+    box-shadow: -24px 0 48px -36px rgba(27, 36, 52, 0.55);
+    transition: width 180ms ease;
+  }
+
+  .vs-dock-inner {
+    max-width: none;
+    height: 100%;
+    padding: 16px 18px max(16px, env(safe-area-inset-bottom));
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  /* The point of standing it up: the thread gets the screen, not 23vh of it. */
+  .vs-dock-body {
+    max-height: none;
+    min-height: 0;
+  }
+
+  /* Closed, it is a rail at the edge rather than a bar across the bottom - the
+     board gets all 1440 and the way back in is still a labelled 44px button. */
+  .vs-dock[data-open="false"] {
+    width: 60px;
+  }
+  .vs-dock[data-open="false"] .vs-dock-inner {
+    padding: 16px 6px;
+    grid-template-rows: minmax(0, 1fr);
+  }
+  /* Closed, the rail carries ONE thing: the labelled control that opens it.
+     The title was clipped at the top and the button pushed to the floor by the
+     flex:1 the open layout wants, and two vertical labels in a 60px rail is one
+     too many. The button's own words say what it opens. */
+  .vs-dock[data-open="false"] .vs-dock-head {
+    writing-mode: vertical-rl;
+    justify-content: center;
+    align-items: center;
+  }
+  .vs-dock[data-open="false"] .vs-dock-title {
+    display: none;
+  }
+  .vs-dock[data-open="false"] .vs-dock-toggle {
+    padding-block: 18px;
+  }
+  .vs-dock[data-open="false"] .vs-dock-body {
+    display: none;
+  }
+
+  .vs [class*="scroll-margin"],
+  .vs-rail-item,
+  .vs-lane,
+  .vs-btn {
+    scroll-margin-bottom: 32px;
+  }
+
+  /* A head built for a bar 1440px wide does not fit a column 340px wide: the
+     title wrapped mid-word and the Hide button took a row of its own. Stacked,
+     it reads top to bottom like everything else in the column. */
+  .vs-dock-head {
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .vs-dock-title {
+    flex: 1;
+    min-width: 0;
+    flex-wrap: wrap;
+    row-gap: 2px;
+    line-height: 1.25;
+  }
+  .vs-dock-title > em {
+    white-space: nowrap;
+  }
+  .vs-dock-title > span:last-child {
+    flex-basis: 100%;
+    padding-left: 20px;
+  }
+  .vs-dock-toggle {
+    flex: none;
+    padding-inline: 12px;
+  }
+  .vs-dock[data-open="false"] .vs-dock-title > span:last-child {
+    display: none;
+  }
+
+  /* Open as a column, the pane draws its OWN header - name, which brain is
+     answering, the model picker. Ours said "Sourcing clerk" directly above it.
+     One of the two had to go, and it is not the pane's: that header is the
+     standard one every Jarvis chat wears. Closed, ours is the only label left,
+     so it comes back. */
+  .vs-dock[data-open="true"] .vs-dock-title {
+    display: none;
+  }
+  .vs-dock[data-open="true"] .vs-dock-head {
+    justify-content: flex-end;
   }
 }

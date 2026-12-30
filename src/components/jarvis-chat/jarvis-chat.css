@@ -68,3 +68,44 @@
     transition: none;
   }
 }
+
+/* The pane is skin-free by design: it borrows the host studio's surface and
+   line colours. Five colours used to be written into its markup as literals
+   that only work on a dark ground - a black wash behind the steps and the
+   model card, a white wash behind the owner's own bubble, and amber for an
+   error. On a light host (the sourcing desk's bleached linen) those read as
+   nothing, nothing and a highlighter, so that app reached into the pane's
+   Tailwind classes and restyled them from outside. That is a second skin:
+   brittle, invisible to anyone reading the pane, and it has to be written
+   again by every light-ground app that follows.
+
+   So they are variables now, defaulting to exactly what they were. Every dark
+   host is unchanged; a light host sets these four and the pane simply fits. */
+:root {
+  --jcp-sunken: rgb(0 0 0 / 0.2);
+  --jcp-sunken-2: rgb(0 0 0 / 0.3);
+  --jcp-mine: rgb(255 255 255 / 0.06);
+  --jcp-warn: rgb(253 230 138 / 0.9);
+}
+
+/* The pane's header is a row: badge, name + brain, model picker. The picker
+   keeps its natural width by design and the name gives way - which is right on
+   a wide pane and wrong on a narrow one, where "Sourcing clerk" became "So…".
+   A container query, so it answers the PANE's width and not the window's: any
+   host can stand this pane on its end and it simply stacks. */
+.jcp-head {
+  container-type: inline-size;
+  flex-wrap: wrap;
+}
+
+/* The wrap itself is `flex-wrap` above and needs no query: the picker drops to
+   its own line only when it genuinely does not fit, and the TITLE stays whole
+   instead of truncating. Measured: the sourcing desk's header is 301px, 3D
+   Assets' is 358px, and the picker wraps in both - so both get the indent that
+   lines it up under the title rather than against the badge. */
+@container (max-width: 400px) {
+  .jcp-head > *:last-child {
+    flex-basis: 100%;
+    margin-left: 42px;
+  }
+}

@@ -43,6 +43,12 @@ import { useChatModel } from "@/lib/new-jarvis/useChatModel";
 import { useWake } from "@/lib/jarvis-chat/useWake";
 import { wakeLine } from "@/lib/jarvis-chat/wake";
 import type { Block } from "@/lib/new-jarvis/types";
+// This sheet used to be imported by the DOCK alone, so a host that mounts the
+// pane directly (the sourcing desk, 3D Assets, Website Studio) never loaded
+// it: the four ground colours below resolved to nothing and the header could
+// not stack. Imported here it travels with the component that needs it,
+// however that component is mounted.
+import "./jarvis-chat.css";
 
 /** A picture as a data URL, or "" when the browser could not read it. */
 function asDataUrl(file: File): Promise<string> {
@@ -360,7 +366,13 @@ export function JarvisChatPane({
         data-component="magicui/magic-card"
       >
       <header
-        className={`flex items-center gap-2.5 px-3 py-2.5 ${shell ? "border-b border-line" : "rounded-xl border border-line"}`}
+        // jcp-head lets the model picker drop to its own line when the pane is
+        // narrow. Mounted as a side column (the sourcing desk, 340px) the name
+        // truncated to "So…" and the brain line to "your Cla…", because the
+        // picker keeps its natural width and the title gives way. That reads as
+        // broken rather than as abbreviated, and every host that stands this
+        // pane on its end would have hit it.
+        className={`jcp-head flex items-center gap-2.5 px-3 py-2.5 ${shell ? "border-b border-line" : "rounded-xl border border-line"}`}
       >
         <span
           aria-hidden
@@ -380,7 +392,7 @@ export function JarvisChatPane({
           {/* Under the name: which brain is answering, so that fact keeps a
               place of its own. It shimmers only while the wake is still
               asking, and settles the moment it answers. */}
-          <span className="block truncate text-[13.5px] text-ink-muted" title="Which brain answers here">
+          <span className="block truncate text-[15px] text-ink-muted" title="Which brain answers here">
             {wake.probed ? (
               wake.plan ? "your Claude" : wake.cloud ? "cloud model" : "no brain"
             ) : (
@@ -401,7 +413,7 @@ export function JarvisChatPane({
           // also why no ceiling is needed: the picker keeps its natural width
           // and the TITLE truncates, which is the one thing on this panel you
           // already know.
-          className="inline-flex min-h-11 items-center gap-1.5 truncate rounded-xl border border-line bg-panel px-2.5 py-2 text-[13.5px] font-semibold text-ink transition hover:border-line-soft hover:bg-elevated"
+          className="inline-flex min-h-11 items-center gap-1.5 truncate rounded-xl border border-line bg-panel px-2.5 py-2 text-[15px] font-semibold text-ink transition hover:border-line-soft hover:bg-elevated"
         />
       </header>
       </MagicCard>
@@ -417,7 +429,7 @@ export function JarvisChatPane({
         </p>
       )}
       {asleep && (
-        <p className="rounded-md border border-line-soft bg-black/20 px-2.5 py-2 text-[15px] leading-snug text-ink-muted">
+        <p className="rounded-md border border-line-soft bg-[color:var(--jcp-sunken)] px-2.5 py-2 text-[15px] leading-snug text-ink-muted">
           {asleep}{" "}
           <button type="button" className="underline" onClick={wake.refresh}>
             Check again
@@ -434,7 +446,7 @@ export function JarvisChatPane({
             return (
               <div
                 key={s.id}
-                className="flex items-baseline gap-2 rounded-md border border-line-soft bg-black/20 px-2.5 py-1.5 text-[15px]"
+                className="flex items-baseline gap-2 rounded-md border border-line-soft bg-[color:var(--jcp-sunken)] px-2.5 py-1.5 text-[15px]"
               >
                 <span className="shrink-0 tabular-nums text-ink-muted">{s.n}</span>
                 <span className="shrink-0 font-medium" style={{ color: "var(--jcp-accent)" }}>
@@ -461,7 +473,7 @@ export function JarvisChatPane({
           filed in In Queue and never reaches a gate; the Bills sheet is the
           first pane that runs inside the Jarvis shell. */}
       {latest?.gate && chat ? (
-        <div className="rounded-md border border-line-soft bg-black/30 p-2.5 text-[15px]">
+        <div className="rounded-md border border-line-soft bg-[color:var(--jcp-sunken-2)] p-2.5 text-[15px]">
           <p className="font-medium">{latest.gate.summary}</p>
           {latest.gate.why && <p className="mt-0.5 text-ink-muted">{latest.gate.why}</p>}
           <div className="mt-2 flex gap-1.5">
@@ -504,7 +516,7 @@ export function JarvisChatPane({
           {turns.map((turn) => (
             <article key={turn.id} className="flex flex-col gap-1.5">
               {turn.you && (
-                <p className="self-end max-w-[85%] rounded-lg rounded-br-sm border border-line-soft bg-white/[0.06] px-2.5 py-1.5 text-[15px] leading-relaxed whitespace-pre-wrap">
+                <p className="self-end max-w-[85%] rounded-lg rounded-br-sm border border-line-soft bg-[color:var(--jcp-mine)] px-2.5 py-1.5 text-[15px] leading-relaxed whitespace-pre-wrap">
                   {turn.you}
                 </p>
               )}
@@ -512,7 +524,7 @@ export function JarvisChatPane({
               {turn.answer && (
                 <p className="text-[15px] leading-relaxed whitespace-pre-wrap">{turn.answer}</p>
               )}
-              {turn.error && <p className="text-[15px] leading-snug text-amber-300/90">{turn.error}</p>}
+              {turn.error && <p className="text-[15px] leading-snug text-[color:var(--jcp-warn)]">{turn.error}</p>}
               {turn.status === "running" && !turn.answer && (
                 <p className="text-[15px] text-ink-muted">
                   <AnimatedShinyText shimmerWidth={70}>thinking…</AnimatedShinyText>
@@ -554,7 +566,7 @@ export function JarvisChatPane({
                   setText(chip);
                   boxRef.current?.focus();
                 }}
-                className="inline-flex min-h-11 items-center rounded-full border border-line bg-panel-2 px-3.5 text-[14px] text-ink-muted transition hover:border-[color:var(--jcp-accent)] hover:text-ink"
+                className="inline-flex min-h-11 items-center rounded-full border border-line bg-panel-2 px-3.5 text-[15px] text-ink-muted transition hover:border-[color:var(--jcp-accent)] hover:text-ink"
               >
                 {chip}
               </button>
