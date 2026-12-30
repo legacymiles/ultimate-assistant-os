@@ -24,6 +24,7 @@ export async function GET() {
     ...phone,
     entries: entries.map((e) => ({
       id: e.id,
+      deviceId: e.deviceId,
       name: e.name,
       bytes: e.bytes,
       takenAt: e.takenAt,

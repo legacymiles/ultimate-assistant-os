@@ -5069,3 +5069,718 @@ alter table public.persona_samples enable row level security;
 insert into storage.buckets (id, name, public)
 values ('persona-voice', 'persona-voice', false)
 on conflict (id) do nothing;
+
+
+-- ####################################################################
+-- MIGRATION: 20261230100000_images_videos_core.sql
+-- ####################################################################
+
+-- ---------------------------------------------------------------------------
+-- Images & Videos ("Shoebox"), part 1 of 4: the account and everything it keeps.
+--
+-- Full-size originals live in the person's own Google Drives. These tables hold
+-- the words, the albums, small-preview pointers and a ledger of where every
+-- original is. Types: src/lib/images-videos/types.ts. Safe to run twice.
+--
+-- `user_id` is always the account that OWNS the row. Every child carries it and
+-- points at its parent with (user_id, parent_id), so a row cannot reach into
+-- another account whatever a caller sends.
+--
+-- An account row is what makes someone a "holder" of a shoebox. The app is
+-- invite only, so signed-in sessions may read and change their own row but not
+-- create one: only the server does that, after deciding who may come in.
+-- ---------------------------------------------------------------------------
+
+create table if not exists public.media_accounts (
+  user_id             uuid primary key references auth.users(id) on delete cascade,
+  created_at          timestamptz not null default now(),
+  face_grouping_at    timestamptz,
+  face_notice_version int,
+  minors_attested_at  timestamptz,
+  caretaker_on        boolean not null default true,
+  reserve_bytes       bigint not null default 1073741824 check (reserve_bytes >= 0),
+  migrated_at         timestamptz,
+  migration_report    jsonb
+);
+
+create table if not exists public.media_files (
+  id              uuid primary key default gen_random_uuid(),
+  user_id         uuid not null references auth.users(id) on delete cascade,
+  created_at      timestamptz not null default now(),
+  kind            text not null check (kind in ('photo','video')),
+  name            text not null,
+  mime            text not null,
+  bytes           bigint not null check (bytes >= 0),
+  sha256          text,
+  width           int,
+  height          int,
+  duration_ms     int,
+  taken_at        timestamptz,
+  taken_at_source text not null default 'file' check (taken_at_source in ('exif','phone','file','typed')),
+  place           text,
+  source          text not null check (source in ('phone','upload','room','legacy')),
+  room_id         uuid,
+  uploaded_by     uuid,
+  approved_at     timestamptz,
+  device_ref      text,
+  phone_state     text not null default 'unknown' check (phone_state in ('unknown','on_phone','safe','asked','gone')),
+  phash           text,
+  sharpness       real,
+  duplicate_of    uuid,
+  extra_decision  text check (extra_decision in ('keep','remove')),
+  legacy_item_id  text,
+  trashed_at      timestamptz,
+  unique (user_id, id),
+  unique (user_id, legacy_item_id),
+  unique (user_id, device_ref),
+  -- Lets a version prove its video is in the same room (part 2).
+  unique (room_id, id),
+  foreign key (user_id, duplicate_of) references public.media_files (user_id, id) on delete set null (duplicate_of)
+);
+create index if not exists media_files_taken_idx on public.media_files (user_id, taken_at desc);
+create index if not exists media_files_phone_idx on public.media_files (user_id, phone_state);
+create index if not exists media_files_phash_idx on public.media_files (user_id, phash);
+create index if not exists media_files_sha_idx on public.media_files (user_id, sha256);
+create index if not exists media_files_double_idx on public.media_files (user_id, duplicate_of) where duplicate_of is not null;
+create index if not exists media_files_bin_idx on public.media_files (user_id, trashed_at) where trashed_at is not null;
+
+create table if not exists public.media_previews (
+  media_id   uuid not null,
+  variant    text not null check (variant in ('thumb','poster','strip')),
+  user_id    uuid not null references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  bucket     text not null default 'media-previews',
+  object_key text not null,
+  mime       text not null,
+  bytes      int not null check (bytes >= 0),
+  width      int,
+  height     int,
+  primary key (media_id, variant),
+  foreign key (user_id, media_id) references public.media_files (user_id, id) on delete cascade
+);
+create index if not exists media_previews_user_idx on public.media_previews (user_id);
+
+create table if not exists public.media_drives (
+  id                   uuid primary key default gen_random_uuid(),
+  user_id              uuid not null references auth.users(id) on delete cascade,
+  created_at           timestamptz not null default now(),
+  position             int not null,
+  google_sub           text not null,
+  email                text not null,
+  label                text,
+  refresh_token_sealed text,
+  scopes               text not null,
+  root_folder_id       text,
+  limit_bytes          bigint,
+  used_bytes           bigint,
+  trash_bytes          bigint,
+  measured_at          timestamptz,
+  state                text not null default 'ready' check (state in ('ready','full','needs_signin','paused','disconnected')),
+  last_error           text,
+  unique (user_id, id),
+  unique (user_id, google_sub),
+  unique (user_id, position) deferrable initially immediate
+);
+
+create table if not exists public.media_locations (
+  id              uuid primary key default gen_random_uuid(),
+  user_id         uuid not null references auth.users(id) on delete cascade,
+  created_at      timestamptz not null default now(),
+  media_id        uuid not null,
+  drive_id        uuid not null,
+  role            text not null default 'original' check (role in ('original','review')),
+  drive_file_id   text not null,
+  folder_id       text not null,
+  folder_path     text not null,
+  bytes           bigint not null,
+  sha256          text,
+  md5             text,
+  state           text not null default 'uploaded' check (state in ('uploaded','verified','mismatch','missing','unreachable','superseded')),
+  verified_at     timestamptz,
+  last_checked_at timestamptz,
+  last_error      text,
+  unique (drive_id, drive_file_id),
+  foreign key (user_id, media_id) references public.media_files (user_id, id) on delete cascade,
+  -- A Drive with files in the ledger is disconnected, never deleted.
+  foreign key (user_id, drive_id) references public.media_drives (user_id, id)
+);
+create unique index if not exists media_locations_current_idx on public.media_locations (media_id, role) where state <> 'superseded';
+create index if not exists media_locations_check_idx on public.media_locations (user_id, last_checked_at nulls first);
+
+create table if not exists public.media_albums (
+  id                 uuid primary key default gen_random_uuid(),
+  user_id            uuid not null references auth.users(id) on delete cascade,
+  created_at         timestamptz not null default now(),
+  name               text not null,
+  kind               text not null default 'other' check (kind in ('person','event','meme','cooking','place','screenshot','other')),
+  identity_id        text,
+  cover_media_id     uuid,
+  legacy_category_id text,
+  position           int not null default 0,
+  unique (user_id, id),
+  unique (user_id, legacy_category_id),
+  foreign key (user_id, cover_media_id) references public.media_files (user_id, id) on delete set null (cover_media_id)
+);
+create unique index if not exists media_albums_name_idx on public.media_albums (user_id, lower(name));
+
+create table if not exists public.media_piles (
+  id                 uuid primary key default gen_random_uuid(),
+  user_id            uuid not null references auth.users(id) on delete cascade,
+  created_at         timestamptz not null default now(),
+  kind               text not null check (kind in ('person','event','meme','cooking','place','screenshot','other')),
+  label              text not null,
+  identity_id        text,
+  suggested_album_id uuid,
+  state              text not null default 'open' check (state in ('open','approved','dismissed')),
+  count              int not null default 0,
+  unique (user_id, id),
+  foreign key (user_id, suggested_album_id) references public.media_albums (user_id, id) on delete set null (suggested_album_id)
+);
+create index if not exists media_piles_state_idx on public.media_piles (user_id, state, created_at desc);
+
+create table if not exists public.media_pile_items (
+  pile_id    uuid not null,
+  media_id   uuid not null,
+  user_id    uuid not null references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  confidence real,
+  removed_at timestamptz,
+  primary key (pile_id, media_id),
+  foreign key (user_id, pile_id) references public.media_piles (user_id, id) on delete cascade,
+  foreign key (user_id, media_id) references public.media_files (user_id, id) on delete cascade
+);
+-- A photo sits in one pile at a time.
+create unique index if not exists media_pile_items_one_idx on public.media_pile_items (media_id) where removed_at is null;
+
+create table if not exists public.media_approvals (
+  id         uuid primary key default gen_random_uuid(),
+  user_id    uuid not null references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  pile_id    uuid,
+  album_id   uuid,
+  media_ids  uuid[] not null,
+  action     text not null check (action in ('approve','undo')),
+  by_user_id uuid not null,
+  unique (user_id, id),
+  foreign key (user_id, pile_id) references public.media_piles (user_id, id) on delete set null (pile_id),
+  foreign key (user_id, album_id) references public.media_albums (user_id, id) on delete set null (album_id)
+);
+
+create table if not exists public.media_album_items (
+  album_id    uuid not null,
+  media_id    uuid not null,
+  user_id     uuid not null references auth.users(id) on delete cascade,
+  created_at  timestamptz not null default now(),
+  -- Nothing is in an album without somebody's yes.
+  approval_id uuid not null,
+  primary key (album_id, media_id),
+  foreign key (user_id, album_id) references public.media_albums (user_id, id) on delete cascade,
+  foreign key (user_id, media_id) references public.media_files (user_id, id) on delete cascade,
+  foreign key (user_id, approval_id) references public.media_approvals (user_id, id)
+);
+create index if not exists media_album_items_media_idx on public.media_album_items (media_id);
+
+create table if not exists public.media_face_signatures (
+  id               uuid primary key default gen_random_uuid(),
+  user_id          uuid not null references auth.users(id) on delete cascade,
+  created_at       timestamptz not null default now(),
+  -- The Profiles person id. A face with no name has no row here at all.
+  identity_id      text not null,
+  media_id         uuid,
+  model            text not null,
+  signature_sealed text not null,
+  source           text not null check (source in ('profile_ref','named_pile','confirmed')),
+  foreign key (user_id, media_id) references public.media_files (user_id, id) on delete cascade
+);
+create index if not exists media_face_signatures_person_idx on public.media_face_signatures (user_id, identity_id);
+create index if not exists media_face_signatures_media_idx on public.media_face_signatures (media_id);
+
+create table if not exists public.media_words (
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid not null references auth.users(id) on delete cascade,
+  created_at  timestamptz not null default now(),
+  media_id    uuid not null,
+  word        text not null,
+  label       text not null,
+  kind        text not null check (kind in ('person','event','holiday','place','thing')),
+  source      text not null check (source in ('typed','spoken','suggested')),
+  state       text not null default 'kept' check (state in ('suggested','kept','removed')),
+  identity_id text,
+  confidence  real,
+  unique (media_id, kind, word),
+  foreign key (user_id, media_id) references public.media_files (user_id, id) on delete cascade
+);
+create index if not exists media_words_word_idx on public.media_words (user_id, word) where state <> 'removed';
+
+create table if not exists public.media_notes (
+  id         uuid primary key default gen_random_uuid(),
+  user_id    uuid not null references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  media_id   uuid not null,
+  body       text not null,
+  source     text not null check (source in ('typed','spoken')),
+  audio_key  text,
+  foreign key (user_id, media_id) references public.media_files (user_id, id) on delete cascade
+);
+create index if not exists media_notes_media_idx on public.media_notes (media_id);
+create index if not exists media_notes_text_idx on public.media_notes using gin (to_tsvector('english', body));
+
+create table if not exists public.media_transcripts (
+  id         uuid primary key default gen_random_uuid(),
+  user_id    uuid not null references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  media_id   uuid not null,
+  start_ms   int not null check (start_ms >= 0),
+  end_ms     int not null check (end_ms >= start_ms),
+  body       text not null,
+  lang       text,
+  engine     text not null,
+  edited_at  timestamptz,
+  foreign key (user_id, media_id) references public.media_files (user_id, id) on delete cascade
+);
+create index if not exists media_transcripts_time_idx on public.media_transcripts (media_id, start_ms);
+create index if not exists media_transcripts_text_idx on public.media_transcripts using gin (to_tsvector('english', body));
+
+-- ----- who may touch what -----------------------------------------------------
+
+do $$
+declare t text;
+begin
+  -- The owner's own rows, read and written through their signed-in session.
+  foreach t in array array['media_files','media_previews','media_piles','media_pile_items','media_albums','media_album_items','media_words','media_notes'] loop
+    execute format('alter table public.%I enable row level security', t);
+    execute format('revoke all on public.%I from public, anon, authenticated', t);
+    execute format('grant select, insert, update, delete on public.%I to authenticated', t);
+    execute format('drop policy if exists "owner" on public.%I', t);
+    execute format('create policy "owner" on public.%I for all to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id)', t);
+  end loop;
+
+  -- The owner may read; only the server writes.
+  foreach t in array array['media_locations','media_transcripts'] loop
+    execute format('alter table public.%I enable row level security', t);
+    execute format('revoke all on public.%I from public, anon, authenticated', t);
+    execute format('grant select on public.%I to authenticated', t);
+    execute format('drop policy if exists "owner reads" on public.%I', t);
+    execute format('create policy "owner reads" on public.%I for select to authenticated using ((select auth.uid()) = user_id)', t);
+  end loop;
+
+  -- Sealed values: no policy and no grant. The server only.
+  foreach t in array array['media_drives','media_face_signatures'] loop
+    execute format('alter table public.%I enable row level security', t);
+    execute format('revoke all on public.%I from public, anon, authenticated', t);
+  end loop;
+
+  foreach t in array array['media_accounts','media_files','media_previews','media_drives','media_locations','media_piles','media_pile_items','media_approvals',
+    'media_albums','media_album_items','media_face_signatures','media_words','media_notes','media_transcripts'] loop
+    execute format('grant all on public.%I to service_role', t);
+  end loop;
+end $$;
+
+-- Read and change your own settings; never create or delete the row (see the top).
+alter table public.media_accounts enable row level security;
+revoke all on public.media_accounts from public, anon, authenticated;
+grant select, update on public.media_accounts to authenticated;
+drop policy if exists "owner reads" on public.media_accounts;
+create policy "owner reads" on public.media_accounts for select to authenticated using ((select auth.uid()) = user_id);
+drop policy if exists "owner changes" on public.media_accounts;
+create policy "owner changes" on public.media_accounts for update to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+
+-- Every yes is written once and never edited.
+alter table public.media_approvals enable row level security;
+revoke all on public.media_approvals from public, anon, authenticated;
+grant select, insert on public.media_approvals to authenticated;
+drop policy if exists "owner reads" on public.media_approvals;
+create policy "owner reads" on public.media_approvals for select to authenticated using ((select auth.uid()) = user_id);
+drop policy if exists "owner adds" on public.media_approvals;
+create policy "owner adds" on public.media_approvals for insert to authenticated with check ((select auth.uid()) = user_id and (select auth.uid()) = by_user_id);
+
+
+-- ####################################################################
+-- MIGRATION: 20261230100100_images_videos_rooms.sql
+-- ####################################################################
+
+-- ---------------------------------------------------------------------------
+-- Images & Videos, part 2 of 4: client rooms. Safe to run twice.
+--
+-- `user_id` on every table here is the ROOM'S OWNER. A client is a row in
+-- media_room_members and nothing more: they have no policy on files, words,
+-- places or Drives, so what they see of a video comes only from the server's
+-- guest route.
+-- ---------------------------------------------------------------------------
+
+create table if not exists public.media_rooms (
+  id             uuid primary key default gen_random_uuid(),
+  user_id        uuid not null references auth.users(id) on delete cascade,
+  created_at     timestamptz not null default now(),
+  name           text not null,
+  client_ref     text,
+  state          text not null default 'open' check (state in ('open','archived')),
+  allow_upload   boolean not null default true,
+  allow_download boolean not null default true,
+  unique (user_id, id)
+);
+
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'media_files_room_fk') then
+    alter table public.media_files add constraint media_files_room_fk foreign key (user_id, room_id) references public.media_rooms (user_id, id);
+  end if;
+end $$;
+
+create table if not exists public.media_room_members (
+  id                         uuid primary key default gen_random_uuid(),
+  user_id                    uuid not null references auth.users(id) on delete cascade,
+  created_at                 timestamptz not null default now(),
+  room_id                    uuid not null,
+  member_user_id             uuid not null references auth.users(id) on delete cascade,
+  email                      text not null,
+  role                       text not null default 'reviewer' check (role in ('viewer','reviewer')),
+  recognition_agreed_at      timestamptz,
+  recognition_notice_version int,
+  revoked_at                 timestamptz,
+  unique (room_id, member_user_id),
+  foreign key (user_id, room_id) references public.media_rooms (user_id, id) on delete cascade
+);
+create index if not exists media_room_members_who_idx on public.media_room_members (member_user_id) where revoked_at is null;
+
+create table if not exists public.media_room_invites (
+  id         uuid primary key default gen_random_uuid(),
+  user_id    uuid not null references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  room_id    uuid not null,
+  email      text not null,
+  -- SHA-256 of the link's token. The link itself is never stored.
+  token_hash text not null unique,
+  expires_at timestamptz not null,
+  claimed_by uuid,
+  claimed_at timestamptz,
+  revoked_at timestamptz,
+  foreign key (user_id, room_id) references public.media_rooms (user_id, id) on delete cascade
+);
+create index if not exists media_room_invites_room_idx on public.media_room_invites (room_id);
+
+create table if not exists public.media_room_versions (
+  id         uuid primary key default gen_random_uuid(),
+  user_id    uuid not null references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  room_id    uuid not null,
+  cut_name   text not null default 'Main',
+  number     int not null check (number > 0),
+  media_id   uuid not null,
+  note       text,
+  state      text not null default 'draft' check (state in ('draft','shared','approved','changes')),
+  unique (room_id, cut_name, number),
+  unique (room_id, id),
+  foreign key (user_id, room_id) references public.media_rooms (user_id, id) on delete cascade,
+  -- Only footage that is IN this room can be shown in it. A family photo cannot.
+  foreign key (room_id, media_id) references public.media_files (room_id, id) on delete cascade
+);
+create index if not exists media_room_versions_media_idx on public.media_room_versions (media_id);
+
+create table if not exists public.media_room_comments (
+  id             uuid primary key default gen_random_uuid(),
+  user_id        uuid not null references auth.users(id) on delete cascade,
+  created_at     timestamptz not null default now(),
+  room_id        uuid not null,
+  version_id     uuid not null,
+  -- Not a foreign key: a note outlives the account that wrote it.
+  author_user_id uuid not null,
+  author_name    text not null,
+  at_ms          int not null check (at_ms >= 0),
+  body           text not null check (length(body) between 1 and 4000),
+  parent_id      uuid,
+  resolved_at    timestamptz,
+  unique (version_id, id),
+  foreign key (user_id, room_id) references public.media_rooms (user_id, id) on delete cascade,
+  foreign key (room_id, version_id) references public.media_room_versions (room_id, id) on delete cascade,
+  foreign key (version_id, parent_id) references public.media_room_comments (version_id, id) on delete cascade
+);
+create index if not exists media_room_comments_time_idx on public.media_room_comments (version_id, at_ms);
+create index if not exists media_room_comments_room_idx on public.media_room_comments (room_id);
+
+create table if not exists public.media_room_approvals (
+  id         uuid primary key default gen_random_uuid(),
+  user_id    uuid not null references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  room_id    uuid not null,
+  version_id uuid not null,
+  by_user_id uuid not null,
+  decision   text not null check (decision in ('approved','changes')),
+  note       text,
+  foreign key (user_id, room_id) references public.media_rooms (user_id, id) on delete cascade,
+  foreign key (room_id, version_id) references public.media_room_versions (room_id, id) on delete cascade
+);
+create index if not exists media_room_approvals_version_idx on public.media_room_approvals (version_id, created_at desc);
+
+-- ----- who is in the room -------------------------------------------------------
+
+-- Security definer so a policy on the members table need not call itself.
+create or replace function public.media_is_room_member(p_room uuid) returns boolean
+language sql stable security definer set search_path = public, pg_temp as $$
+  select exists (select 1 from public.media_room_members m where m.room_id = p_room and m.member_user_id = auth.uid() and m.revoked_at is null);
+$$;
+-- May also write: a reviewer, while the room is open.
+create or replace function public.media_is_room_reviewer(p_room uuid) returns boolean
+language sql stable security definer set search_path = public, pg_temp as $$
+  select exists (
+    select 1 from public.media_room_members m join public.media_rooms r on r.id = m.room_id
+     where m.room_id = p_room and m.member_user_id = auth.uid() and m.revoked_at is null and m.role = 'reviewer' and r.state = 'open');
+$$;
+revoke all on function public.media_is_room_member(uuid), public.media_is_room_reviewer(uuid) from public, anon;
+grant execute on function public.media_is_room_member(uuid), public.media_is_room_reviewer(uuid) to authenticated, service_role;
+
+do $$
+declare t text;
+begin
+  foreach t in array array['media_rooms','media_room_members','media_room_invites','media_room_versions','media_room_comments','media_room_approvals'] loop
+    execute format('alter table public.%I enable row level security', t);
+    execute format('revoke all on public.%I from public, anon, authenticated', t);
+    execute format('grant all on public.%I to service_role', t);
+  end loop;
+end $$;
+-- media_room_invites: no policy and no grant. The server only.
+
+grant select, insert, update, delete on public.media_rooms, public.media_room_versions to authenticated;
+grant select on public.media_room_members to authenticated;
+grant select, insert, delete on public.media_room_comments to authenticated;
+-- A note can be reworded or ticked off, never moved to another room or author.
+grant update (body, resolved_at) on public.media_room_comments to authenticated;
+grant select, insert on public.media_room_approvals to authenticated;
+
+drop policy if exists "owner" on public.media_rooms;
+create policy "owner" on public.media_rooms for all to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+drop policy if exists "member reads" on public.media_rooms;
+create policy "member reads" on public.media_rooms for select to authenticated using (public.media_is_room_member(id));
+
+drop policy if exists "owner or self reads" on public.media_room_members;
+create policy "owner or self reads" on public.media_room_members for select to authenticated using ((select auth.uid()) in (user_id, member_user_id));
+
+drop policy if exists "owner" on public.media_room_versions;
+create policy "owner" on public.media_room_versions for all to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+drop policy if exists "member reads" on public.media_room_versions;
+create policy "member reads" on public.media_room_versions for select to authenticated using (state <> 'draft' and public.media_is_room_member(room_id));
+
+-- `exists (… versions …)` runs under the reader's own policies, so notes on a draft stay hidden with the draft.
+drop policy if exists "owner or member reads" on public.media_room_comments;
+create policy "owner or member reads" on public.media_room_comments for select to authenticated using (
+  (select auth.uid()) = user_id
+  or (public.media_is_room_member(room_id) and exists (select 1 from public.media_room_versions v where v.id = version_id)));
+drop policy if exists "author adds" on public.media_room_comments;
+create policy "author adds" on public.media_room_comments for insert to authenticated with check (
+  (select auth.uid()) = author_user_id
+  and ((select auth.uid()) = user_id
+    or (public.media_is_room_reviewer(room_id) and exists (select 1 from public.media_room_versions v where v.id = version_id))));
+drop policy if exists "owner or author changes" on public.media_room_comments;
+create policy "owner or author changes" on public.media_room_comments for update to authenticated
+  using ((select auth.uid()) = user_id or ((select auth.uid()) = author_user_id and public.media_is_room_reviewer(room_id)))
+  with check ((select auth.uid()) = user_id or ((select auth.uid()) = author_user_id and public.media_is_room_reviewer(room_id)));
+drop policy if exists "owner removes" on public.media_room_comments;
+create policy "owner removes" on public.media_room_comments for delete to authenticated using ((select auth.uid()) = user_id);
+
+drop policy if exists "owner or member reads" on public.media_room_approvals;
+create policy "owner or member reads" on public.media_room_approvals for select to authenticated using (
+  (select auth.uid()) = user_id
+  or (public.media_is_room_member(room_id) and exists (select 1 from public.media_room_versions v where v.id = version_id)));
+drop policy if exists "reviewer decides" on public.media_room_approvals;
+create policy "reviewer decides" on public.media_room_approvals for insert to authenticated with check (
+  (select auth.uid()) = by_user_id and public.media_is_room_reviewer(room_id)
+  and exists (select 1 from public.media_room_versions v where v.id = version_id));
+
+
+-- ####################################################################
+-- MIGRATION: 20261230100200_images_videos_work.sql
+-- ####################################################################
+
+-- ---------------------------------------------------------------------------
+-- Images & Videos, part 3 of 4: uploads, jobs, the night shift, and the rules
+-- the database itself keeps. Safe to run twice.
+-- ---------------------------------------------------------------------------
+
+create table if not exists public.media_upload_sessions (
+  id                 uuid primary key default gen_random_uuid(),
+  user_id            uuid not null references auth.users(id) on delete cascade,
+  created_at         timestamptz not null default now(),
+  uploaded_by        uuid not null,
+  media_id           uuid not null,
+  drive_id           uuid not null,
+  session_uri_sealed text not null,
+  origin             text not null,
+  bytes_total        bigint not null check (bytes_total >= 0),
+  bytes_confirmed    bigint not null default 0,
+  fingerprint        text not null,
+  state              text not null default 'open' check (state in ('open','paused','finishing','done','expired','failed')),
+  expires_at         timestamptz not null,
+  last_error         text,
+  foreign key (user_id, media_id) references public.media_files (user_id, id) on delete cascade,
+  foreign key (user_id, drive_id) references public.media_drives (user_id, id)
+);
+create index if not exists media_upload_sessions_state_idx on public.media_upload_sessions (user_id, state);
+create index if not exists media_upload_sessions_media_idx on public.media_upload_sessions (media_id);
+
+create table if not exists public.media_jobs (
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid not null references auth.users(id) on delete cascade,
+  created_at  timestamptz not null default now(),
+  media_id    uuid not null,
+  kind        text not null check (kind in ('transcribe','review_copy','transit_to_drive')),
+  runner      text not null check (runner in ('pc','worker')),
+  state       text not null default 'queued' check (state in ('queued','leased','done','failed')),
+  lease_until timestamptz,
+  attempts    int not null default 0,
+  last_error  text,
+  foreign key (user_id, media_id) references public.media_files (user_id, id) on delete cascade
+);
+create unique index if not exists media_jobs_live_idx on public.media_jobs (media_id, kind) where state in ('queued','leased');
+create index if not exists media_jobs_next_idx on public.media_jobs (runner, state, created_at);
+
+create table if not exists public.media_caretaker_runs (
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid not null references auth.users(id) on delete cascade,
+  created_at  timestamptz not null default now(),
+  started_at  timestamptz not null default now(),
+  finished_at timestamptz,
+  state       text not null default 'running' check (state in ('running','ok','attention','failed')),
+  cursor      jsonb,
+  checked     int not null default 0,
+  verified    int not null default 0,
+  repaired    int not null default 0,
+  problems    int not null default 0,
+  summary     text,
+  unique (user_id, id)
+);
+create unique index if not exists media_caretaker_runs_one_idx on public.media_caretaker_runs (user_id) where state = 'running';
+create index if not exists media_caretaker_runs_newest_idx on public.media_caretaker_runs (user_id, started_at desc);
+
+create table if not exists public.media_caretaker_actions (
+  id         uuid primary key default gen_random_uuid(),
+  user_id    uuid not null references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  run_id     uuid not null,
+  media_id   uuid,
+  drive_id   uuid,
+  action     text not null,
+  result     text not null check (result in ('ok','fixed','problem')),
+  detail     text,
+  foreign key (user_id, run_id) references public.media_caretaker_runs (user_id, id) on delete cascade,
+  foreign key (user_id, media_id) references public.media_files (user_id, id) on delete set null (media_id),
+  foreign key (user_id, drive_id) references public.media_drives (user_id, id) on delete set null (drive_id)
+);
+create index if not exists media_caretaker_actions_run_idx on public.media_caretaker_actions (run_id, created_at desc);
+
+-- Space promised to an upload between "which Drive?" and its session row being
+-- written. Without it two uploads asking in the same second get the same space.
+-- Internal to media_reserve_drive(); a hold is ignored after ten minutes.
+create table if not exists public.media_drive_holds (
+  media_id   uuid primary key,
+  user_id    uuid not null references auth.users(id) on delete cascade,
+  drive_id   uuid not null,
+  bytes      bigint not null,
+  created_at timestamptz not null default now(),
+  foreign key (user_id, media_id) references public.media_files (user_id, id) on delete cascade,
+  foreign key (user_id, drive_id) references public.media_drives (user_id, id) on delete cascade
+);
+
+do $$
+declare t text;
+begin
+  foreach t in array array['media_upload_sessions','media_jobs','media_caretaker_runs','media_caretaker_actions','media_drive_holds'] loop
+    execute format('alter table public.%I enable row level security', t);
+    execute format('revoke all on public.%I from public, anon, authenticated', t);
+    execute format('grant all on public.%I to service_role', t);
+  end loop;
+  foreach t in array array['media_caretaker_runs','media_caretaker_actions'] loop
+    execute format('grant select on public.%I to authenticated', t);
+    execute format('drop policy if exists "owner reads" on public.%I', t);
+    execute format('create policy "owner reads" on public.%I for select to authenticated using ((select auth.uid()) = user_id)', t);
+  end loop;
+end $$;
+
+-- ----- rule 1: which Drive takes this file ----------------------------------------
+-- The same rule as pickDrive() in src/lib/images-videos/server/repo.ts. Null = no
+-- Drive has room.
+create or replace function public.media_reserve_drive(p_user uuid, p_media uuid, p_bytes bigint) returns uuid
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  keep   bigint;
+  picked uuid;
+  d      record;
+  taken  bigint;
+begin
+  if p_bytes is null or p_bytes < 0 then raise exception 'media_reserve_drive: bad size'; end if;
+  if not exists (select 1 from public.media_files f where f.id = p_media and f.user_id = p_user and f.approved_at is not null) then
+    raise exception 'media_reserve_drive: not approved';
+  end if;
+  select a.reserve_bytes into keep from public.media_accounts a where a.user_id = p_user;
+  keep := coalesce(keep, 1073741824);
+
+  -- Everyone asking for this account waits here, so the sums below are true.
+  perform 1 from public.media_drives x where x.user_id = p_user order by x.id for update;
+  delete from public.media_drive_holds h where h.user_id = p_user and (h.media_id = p_media or h.created_at < now() - interval '10 minutes');
+
+  for d in select * from public.media_drives x where x.user_id = p_user and x.state = 'ready' order by x.position loop
+    if d.limit_bytes is not null then
+      select coalesce(sum(greatest(0, u.bytes_total - u.bytes_confirmed)), 0) into taken
+        from public.media_upload_sessions u where u.drive_id = d.id and u.state in ('open','paused','finishing');
+      taken := taken + coalesce((
+        select sum(h.bytes) from public.media_drive_holds h where h.drive_id = d.id
+           and not exists (select 1 from public.media_upload_sessions u where u.media_id = h.media_id and u.created_at >= h.created_at)), 0);
+      if d.limit_bytes - coalesce(d.used_bytes, 0) - taken - keep < p_bytes then continue; end if;
+    end if;
+    picked := d.id;
+    exit;
+  end loop;
+
+  if picked is not null then
+    insert into public.media_drive_holds (media_id, user_id, drive_id, bytes) values (p_media, p_user, picked, p_bytes);
+  end if;
+  return picked;
+end;
+$$;
+revoke all on function public.media_reserve_drive(uuid, uuid, bigint) from public, anon, authenticated;
+grant execute on function public.media_reserve_drive(uuid, uuid, bigint) to service_role;
+
+-- ----- rule 2: no original in Drive without a yes -----------------------------------
+create or replace function public.media_original_needs_yes() returns trigger
+language plpgsql set search_path = public, pg_temp as $$
+begin
+  if new.role = 'original' and new.state <> 'superseded'
+     and not exists (select 1 from public.media_files f where f.id = new.media_id and f.user_id = new.user_id and f.approved_at is not null) then
+    raise exception 'media_locations: this file has not been approved' using errcode = 'check_violation';
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists media_original_needs_yes on public.media_locations;
+create trigger media_original_needs_yes before insert or update of role, media_id, user_id on public.media_locations
+  for each row execute function public.media_original_needs_yes();
+
+-- ----- rule 4: what may be deleted from the phone ------------------------------------
+-- The same answer as safeToDelete() in src/lib/images-videos/server/care.ts; both are
+-- held to tools/images-videos-db/safe-cases.json. security_invoker: the reader's own
+-- policies still apply.
+create or replace view public.media_safe_to_delete with (security_invoker = true) as
+  select f.user_id, f.id as media_id, f.device_ref, f.bytes, l.drive_id, l.last_checked_at
+    from public.media_files f
+    join public.media_locations l on l.media_id = f.id and l.user_id = f.user_id and l.role = 'original' and l.state = 'verified'
+   where f.device_ref is not null
+     and f.phone_state in ('on_phone','safe','asked')
+     and f.trashed_at is null
+     and l.bytes = f.bytes
+     and l.last_checked_at >= now() - interval '7 days';
+revoke all on public.media_safe_to_delete from public, anon, authenticated;
+grant select on public.media_safe_to_delete to authenticated, service_role;
+
+
+-- ####################################################################
+-- MIGRATION: 20261230100300_images_videos_bucket.sql
+-- ####################################################################
+
+-- ---------------------------------------------------------------------------
+-- Images & Videos, part 4 of 4: where small previews and voice notes live.
+-- Private, with no storage policies: only the server reads or writes it, after
+-- checking who is asking. Safe to run twice.
+-- ---------------------------------------------------------------------------
+
+insert into storage.buckets (id, name, public)
+values ('media-previews', 'media-previews', false)
+on conflict (id) do update set public = false;

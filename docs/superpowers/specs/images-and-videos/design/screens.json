@@ -1,0 +1,107 @@
+{
+ "project": "Images & Videos: The Kitchen Table",
+ "screens": [
+  {
+   "id": "welcome",
+   "file": "app/welcome.html",
+   "title": "Welcome",
+   "page": "welcome"
+  },
+  {
+   "id": "table",
+   "file": "app/table.html",
+   "title": "The table",
+   "page": "table"
+  },
+  {
+   "id": "pile",
+   "file": "app/pile.html",
+   "title": "One pile",
+   "page": "pile"
+  },
+  {
+   "id": "who",
+   "file": "app/who.html",
+   "title": "Who is this?",
+   "page": "who"
+  },
+  {
+   "id": "drawer",
+   "file": "app/drawer.html",
+   "title": "The drawer",
+   "page": "drawer"
+  },
+  {
+   "id": "album",
+   "file": "app/album.html",
+   "title": "One album",
+   "page": "album"
+  },
+  {
+   "id": "photo",
+   "file": "app/photo.html",
+   "title": "One photo or video",
+   "page": "photo"
+  },
+  {
+   "id": "find",
+   "file": "app/find.html",
+   "title": "Find",
+   "page": "find"
+  },
+  {
+   "id": "add",
+   "file": "app/add.html",
+   "title": "Add photos",
+   "page": "add"
+  },
+  {
+   "id": "clients",
+   "file": "app/clients.html",
+   "title": "Clients",
+   "page": "clients"
+  },
+  {
+   "id": "room",
+   "file": "app/room.html",
+   "title": "A client's room",
+   "page": "room"
+  },
+  {
+   "id": "guest",
+   "file": "app/guest.html",
+   "title": "What your client sees",
+   "page": "guest"
+  },
+  {
+   "id": "upload",
+   "file": "app/upload.html",
+   "title": "Add videos",
+   "page": "upload"
+  },
+  {
+   "id": "storage",
+   "file": "app/storage.html",
+   "title": "Storage",
+   "page": "storage"
+  },
+  {
+   "id": "cleanup",
+   "file": "app/cleanup.html",
+   "title": "Clean up",
+   "page": "cleanup"
+  },
+  {
+   "id": "phone",
+   "file": "app/phone.html",
+   "title": "Free up my phone",
+   "page": "phone"
+  },
+  {
+   "id": "settings",
+   "file": "app/settings.html",
+   "title": "Settings",
+   "page": "settings"
+  }
+ ]
+}

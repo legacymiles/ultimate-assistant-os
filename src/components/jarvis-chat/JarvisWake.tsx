@@ -9,6 +9,8 @@ import { wakeNow } from "@/lib/jarvis-chat/useWake";
 
 export function JarvisWake() {
   useEffect(() => {
+    // A client looking at their own room has no Jarvis to wake.
+    if (location.pathname.startsWith("/apps/images-videos/guest")) return;
     // After paint, so a cold bridge never delays the first screen.
     const t = setTimeout(() => void wakeNow(), 300);
     return () => clearTimeout(t);

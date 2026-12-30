@@ -434,3 +434,23 @@ export const vsText = localFont({
   variable: "--font-vs-text",
   fallback: ["system-ui", "-apple-system", "Segoe UI", "Helvetica Neue", "Arial", "sans-serif"],
 });
+
+// --- Images & Videos (/apps/images-videos) ----------------------------------
+// The owner picked "The Kitchen Table" on 2026-12-30. Chango is for names and
+// headlines only; Figtree does everything else.
+
+export const ivDisplay = localFont({
+  src: "../../../public/fonts/chango-400.woff2",
+  weight: "400",
+  display: "swap",
+  variable: "--font-iv-display",
+  fallback: ["Cooper Black", "Georgia", "serif"],
+});
+
+export const ivText = localFont({
+  src: "../../../public/fonts/figtree-variable.woff2",
+  weight: "300 900",
+  display: "swap",
+  variable: "--font-iv-text",
+  fallback: ["system-ui", "-apple-system", "Segoe UI", "Helvetica Neue", "Arial", "sans-serif"],
+});

@@ -1,0 +1,20 @@
+{
+  "about": "Which phone photos are safe to delete. The SQL view media_safe_to_delete (check.mjs) and safeToDelete() in src/lib/images-videos/server/care.ts (care.test.ts) must both give exactly these answers. 'checkedDaysAgo' null = never checked; 'state' null = no copy in Drive.",
+  "cases": [
+    { "name": "verified, checked yesterday", "deviceRef": true, "phone": "on_phone", "trashed": false, "state": "verified", "role": "original", "checkedDaysAgo": 1, "sameSize": true, "safe": true },
+    { "name": "asked, still on the phone", "deviceRef": true, "phone": "asked", "trashed": false, "state": "verified", "role": "original", "checkedDaysAgo": 1, "sameSize": true, "safe": true },
+    { "name": "already gone from the phone", "deviceRef": true, "phone": "gone", "trashed": false, "state": "verified", "role": "original", "checkedDaysAgo": 1, "sameSize": true, "safe": false },
+    { "name": "phone never said it has it", "deviceRef": true, "phone": "unknown", "trashed": false, "state": "verified", "role": "original", "checkedDaysAgo": 1, "sameSize": true, "safe": false },
+    { "name": "checked eight days ago", "deviceRef": true, "phone": "on_phone", "trashed": false, "state": "verified", "role": "original", "checkedDaysAgo": 8, "sameSize": true, "safe": false },
+    { "name": "never checked", "deviceRef": true, "phone": "on_phone", "trashed": false, "state": "verified", "role": "original", "checkedDaysAgo": null, "sameSize": true, "safe": false },
+    { "name": "uploaded, not compared yet", "deviceRef": true, "phone": "on_phone", "trashed": false, "state": "uploaded", "role": "original", "checkedDaysAgo": 1, "sameSize": true, "safe": false },
+    { "name": "missing from Drive", "deviceRef": true, "phone": "on_phone", "trashed": false, "state": "missing", "role": "original", "checkedDaysAgo": 0, "sameSize": true, "safe": false },
+    { "name": "Drive could not be asked", "deviceRef": true, "phone": "on_phone", "trashed": false, "state": "unreachable", "role": "original", "checkedDaysAgo": 0, "sameSize": true, "safe": false },
+    { "name": "an old home only", "deviceRef": true, "phone": "on_phone", "trashed": false, "state": "superseded", "role": "original", "checkedDaysAgo": 1, "sameSize": true, "safe": false },
+    { "name": "only the small playing copy is there", "deviceRef": true, "phone": "on_phone", "trashed": false, "state": "verified", "role": "review", "checkedDaysAgo": 1, "sameSize": true, "safe": false },
+    { "name": "size differs from the original", "deviceRef": true, "phone": "on_phone", "trashed": false, "state": "verified", "role": "original", "checkedDaysAgo": 1, "sameSize": false, "safe": false },
+    { "name": "in the bin here", "deviceRef": true, "phone": "on_phone", "trashed": true, "state": "verified", "role": "original", "checkedDaysAgo": 1, "sameSize": true, "safe": false },
+    { "name": "no phone id", "deviceRef": false, "phone": "on_phone", "trashed": false, "state": "verified", "role": "original", "checkedDaysAgo": 1, "sameSize": true, "safe": false },
+    { "name": "no copy in Drive at all", "deviceRef": true, "phone": "on_phone", "trashed": false, "state": null, "role": "original", "checkedDaysAgo": null, "sameSize": true, "safe": false }
+  ]
+}
