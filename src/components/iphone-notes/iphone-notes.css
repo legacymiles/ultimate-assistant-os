@@ -1449,7 +1449,7 @@ textarea.ipn-input {
 /* The build button is the loudest thing in the card; a steady pulse while a
    thread is actually running says "this is live" without a spinner. */
 @media (prefers-reduced-motion: no-preference) {
-  .ipn-built[data-where="pc"] .ipn-built-line svg {
+  .ipn-built:is([data-phase="starting"], [data-phase="working"], [data-phase="shipping"]) .ipn-built-line svg {
     animation: ipn-live 2.4s var(--ipn-ease) infinite;
   }
 }
@@ -1500,7 +1500,8 @@ textarea.ipn-input {
   border-color: var(--ipn-low);
   background: color-mix(in oklab, var(--ipn-low) 10%, var(--ipn-panel));
 }
-.ipn-built[data-phase="lost"] {
+.ipn-built[data-phase="lost"],
+.ipn-built[data-phase="stopped"] {
   border-color: var(--ipn-bad);
   background: color-mix(in oklab, var(--ipn-bad) 10%, var(--ipn-panel));
 }

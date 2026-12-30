@@ -1,120 +1,121 @@
 // ---------------------------------------------------------------------------
-// What the card says while a build runs.
+// What the card says, and offers, while a note's build runs.
 //
-// The two that matter most are the two honest ones: a thread the PC has
-// forgotten must say so rather than look like one still thinking, and a thread
-// that ended without links must say THAT rather than claim it shipped. Both
-// states left a card reading "building" for days before they were named.
+// The ones that matter are where the build waits on the owner. A builder that
+// stopped on READY used to read as "Working" for ever, because the card only
+// looked for links it no longer prints, so finished work never went live.
 // ---------------------------------------------------------------------------
 
+import { renderToStaticMarkup } from "react-dom/server";
+import { createElement } from "react";
 import { describe, expect, it, vi } from "vitest";
-import type { WorkDigest } from "@/lib/new-jarvis/workbench";
+import { emptyThread } from "@/lib/new-jarvis/harness/model";
+import type { PublishSummary, ThreadSummary, ThreadView, ToolRow } from "@/lib/new-jarvis/harness/types";
+import type { NoteBuildView } from "./useBuild";
 
-vi.mock("@/lib/new-jarvis/bridge", () => ({
-  BridgeError: class extends Error {},
-  call: vi.fn(),
-  knownFolder: () => "",
-  probe: vi.fn(),
-}));
+const shown = vi.hoisted(() => ({ view: null as unknown }));
+vi.mock("@/lib/iphone-notes/useBuild", () => ({ useNoteBuild: () => shown.view }));
 
-const { readProgress, stillRunning } = await import("./progress");
+import { BuiltPanel } from "@/components/iphone-notes/BuiltPanel";
+import { buildOpen, draftFor, type DraftBuild } from "./draft";
+import type { ItemView, NoteView } from "./engine";
+import { isOver, readProgress, type BuildProgress } from "./progress";
 
-const digest = (over: Partial<WorkDigest> = {}): WorkDigest => ({
-  status: "thinking",
-  busy: true,
-  cursor: 0,
-  usd: 0,
-  said: "",
-  steps: [],
-  gate: null,
-  error: "",
-  notes: [],
-  dropped: false,
-  ...over,
+const tool = (name: string, status = "ok") => ({ name, status, title: `${name} something` }) as unknown as ToolRow;
+const view = (text = "", tools: ToolRow[] = [], more: Partial<ThreadView> = {}): ThreadView => ({
+  ...emptyThread(),
+  turns: [{ id: "t", text, tools, status: "done" } as unknown as ThreadView["turns"][number]],
+  ...more,
 });
+const ship = (state: PublishSummary["state"], more: Partial<PublishSummary> = {}) =>
+  ({ publish: { state, step: "Sending it to GitHub", why: "", pr: "", url: "https://site.app/apps/x", ...more } }) as ThreadSummary;
 
-const step = (tool: string, status = "ok") => ({ tool, status, title: `${tool} something` });
+const READY = view("Done.\nREADY: the buttons are bigger");
 
 describe("readProgress", () => {
-  it("says it is starting before anything has happened", () => {
-    expect(readProgress(null)).toMatchObject({ phase: "starting", line: "Starting on your PC…" });
+  it("counts the steps, and shows only the last few", () => {
+    const p = readProgress("working", view("", ["a", "b", "c", "d", "e"].map((t) => tool(t))), null);
+    expect(p).toMatchObject({ phase: "working", line: "Working · 5 steps so far" });
+    expect(p.steps.map((s) => s.tool)).toEqual(["b", "c", "d", "e"]);
+    expect(readProgress("working", view("", [tool("a")]), null).line).toBe("Working · 1 step so far");
   });
 
-  it("counts the steps so there is something to watch", () => {
-    const p = readProgress(digest({ steps: [step("Read"), step("Edit")] }));
-    expect(p.phase).toBe("working");
-    expect(p.line).toBe("Working · 2 steps so far");
+  it("waits for the owner when the builder stops on READY", () => {
+    expect(readProgress("done", READY, null)).toMatchObject({ phase: "ready", what: "the buttons are bigger", failing: false, tried: false, error: "" });
   });
 
-  it("says one step, not 1 steps", () => {
-    expect(readProgress(digest({ steps: [step("Read")] })).line).toBe("Working · 1 step so far");
+  it("is not ready while the PC is still checking it", () => {
+    expect(readProgress("checking", READY, null).phase).toBe("working");
   });
 
-  it("shows only the last few steps, so a card never becomes a log", () => {
-    const many = ["a", "b", "c", "d", "e", "f"].map((t) => step(t));
-    const p = readProgress(digest({ steps: many }));
-    expect(p.steps).toHaveLength(4);
-    expect(p.steps.at(-1)?.tool).toBe("f");
+  it("still offers a build whose checks fail, and says they do", () => {
+    const p = readProgress("unverified", READY, null);
+    expect(p).toMatchObject({ phase: "ready", failing: true });
+    expect(p.error).toMatch(/checks still fail/);
   });
 
-  it("names a thread the PC has forgotten instead of leaving it on building", () => {
-    const p = readProgress(digest({ status: "missing" }));
-    expect(p.phase).toBe("lost");
-    expect(p.line).toMatch(/no longer has this build/i);
-    expect(stillRunning(p)).toBe(false);
+  it("follows Ship it to live, and comes back with the reason when it stops", () => {
+    expect(readProgress("done", READY, ship("working"))).toMatchObject({ phase: "shipping", line: "Sending it to GitHub…" });
+    expect(readProgress("done", READY, ship("live", { pr: "https://g/pull/1" }))).toMatchObject({ phase: "ended", pr: "https://g/pull/1", preview: "https://site.app/apps/x" });
+    expect(readProgress("done", READY, ship("held", { why: "It clashes." }))).toMatchObject({ phase: "ready", held: true, error: "It clashes." });
+    expect(readProgress("done", READY, ship("failed", { why: "GitHub said no." }))).toMatchObject({ phase: "ready", held: false, tried: true, error: "GitHub said no." });
   });
 
-  it("puts a permission gate above everything else", () => {
-    const p = readProgress(
-      digest({ gate: { gateId: "g1", name: "push", title: "Push the branch", why: "", risk: "" }, steps: [step("Read")] }),
-    );
-    expect(p.phase).toBe("asking");
-    expect(p.gate).toBe("Push the branch");
+  it("puts a permission gate above everything but shipping", () => {
+    const p = readProgress("asking", view("", [tool("Read")], { liveGate: { gateId: "g", name: "x", title: "Read a folder" } as ThreadView["liveGate"] }), null);
+    expect(p).toMatchObject({ phase: "asking", gate: "Read a folder" });
   });
 
-  it("reads the two links it was told to finish on", () => {
-    const p = readProgress(
-      digest({
-        status: "ended",
-        busy: false,
-        said: "All done.\nPR: https://github.com/o/r/pull/9\nPreview: https://site.app/apps/x",
-      }),
-    );
-    expect(p.phase).toBe("ended");
-    expect(p.pr).toBe("https://github.com/o/r/pull/9");
-    expect(p.preview).toBe("https://site.app/apps/x");
-    expect(p.line).toMatch(/done/i);
-    expect(stillRunning(p)).toBe(false);
+  it("never claims a build that stopped without finishing went live", () => {
+    const p = readProgress("done", view("I tried.\nPreview: none\nThe typecheck fails in page.tsx."), null);
+    expect(p).toMatchObject({ phase: "stopped", preview: "", error: "The typecheck fails in page.tsx." });
   });
 
-  it("does not claim it shipped when it ended with no link", () => {
-    const p = readProgress(digest({ status: "ended", busy: false, said: "I couldn't get the typecheck passing." }));
-    expect(p.phase).toBe("ended");
-    expect(p.pr).toBe("");
-    expect(p.preview).toBe("");
-    expect(p.line).toMatch(/without leaving a link/i);
-  });
-
-  it("treats `Preview: none` as no preview", () => {
-    const p = readProgress(digest({ status: "ended", busy: false, said: "PR: https://x/1\nPreview: none — it is behind a login" }));
-    expect(p.pr).toBe("https://x/1");
-    expect(p.preview).toBe("");
-  });
-
-  it("carries an error through for the card to show", () => {
-    expect(readProgress(digest({ error: "the helper stopped answering" })).error).toBe("the helper stopped answering");
-  });
-
-  it("keeps a failed step marked, so it is not read as progress", () => {
-    const p = readProgress(digest({ steps: [step("Bash", "failed")] }));
-    expect(p.steps[0].status).toBe("failed");
+  it("stops following only what cannot change again", () => {
+    const over = (p: BuildProgress) => isOver(p);
+    expect(over(readProgress("lost", view(), null))).toBe(true);
+    expect(over(readProgress("done", READY, ship("live")))).toBe(true);
+    // The owner can still say more to these in the thread.
+    expect(over(readProgress("done", READY, null))).toBe(false);
+    expect(over(readProgress("failed", view(), null))).toBe(false);
   });
 });
 
-describe("stillRunning", () => {
-  it("keeps watching anything that can still change", () => {
-    for (const phase of ["starting", "working", "asking"] as const) {
-      expect(stillRunning({ phase, line: "", steps: [], gate: "", pr: "", preview: "", error: "" })).toBe(true);
-    }
+describe("the panel", () => {
+  const built: DraftBuild = { threadId: "t1", startedAt: new Date().toISOString(), where: "pc" };
+  const buttons = (progress: BuildProgress, more: Partial<NoteBuildView> = {}) => {
+    shown.view = { progress, busy: "", error: "", lookUrl: "", ship: async () => {}, look: async () => {}, ...more };
+    const html = renderToStaticMarkup(
+      createElement(BuiltPanel, { note: { id: "n", title: "N" } as NoteView, item: { id: "i" } as ItemView, draft: draftFor({ text: "Bigger" }), built, act: async () => ({}) as never }),
+    );
+    return [...html.matchAll(/<(?:button|a)\b[^>]*>(.*?)<\/(?:button|a)>/g)].map((m) => m[1].replace(/<svg.*?<\/svg>/g, "").trim());
+  };
+
+  it("has a way forward in every state that waits on the owner", () => {
+    expect(buttons(readProgress("done", READY, null))).toEqual(["Look at it first", "Ship it", "Change something"]);
+    expect(buttons(readProgress("unverified", READY, null))).toContain("Ship it anyway");
+    expect(buttons(readProgress("done", READY, ship("held")))).toContain("Ship it anyway");
+    expect(buttons(readProgress("done", READY, ship("failed")))).toContain("Try again");
+    expect(buttons(readProgress("lost", view(), null))).toEqual(["Build it again"]);
+    expect(buttons(readProgress("failed", view(), null))).toEqual(["Build it again", "Watch it work"]);
+    expect(buttons(readProgress("done", READY, ship("live")))).toEqual(["Open it"]);
+  });
+
+  it("offers no Ship it while it is already shipping", () => {
+    expect(buttons(readProgress("done", READY, ship("working")))).toEqual(["Watch it work"]);
+  });
+});
+
+describe("buildOpen", () => {
+  const now = Date.parse("2026-12-29T12:00:00Z");
+  const note = (build: Partial<DraftBuild>, state = "done") => ({
+    items: [{ state, draft: { ...draftFor({ text: "x" }), build: { threadId: "t", startedAt: "2026-12-29T10:00:00Z", where: "pc" as const, ...build } } }],
+  });
+  it("keeps a note in Waiting until its build is live", () => {
+    expect(buildOpen(note({}), now)).toBe(true);
+    expect(buildOpen(note({ preview: "https://x" }), now)).toBe(false);
+    expect(buildOpen(note({ where: "queue" }), now)).toBe(false);
+    expect(buildOpen(note({ startedAt: "2026-12-20T10:00:00Z" }), now)).toBe(false);
+    expect(buildOpen(note({}, "declined"), now)).toBe(false);
   });
 });

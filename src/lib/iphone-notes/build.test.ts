@@ -56,10 +56,10 @@ describe("noteBrief", () => {
     expect(noteBrief(TARGET, draft())).toContain("never run `npm install` in this folder");
   });
 
-  it("asks for the app's record to be read and updated in the same commit", () => {
+  it("asks for the app's record to be read and updated with the change", () => {
     const out = noteBrief(TARGET, draft());
     expect(out).toContain("docs/apps/baby-no-scroll.md");
-    expect(out).toMatch(/record.*same commit/i);
+    expect(out).toContain("npm run apps:records");
   });
 
   it("holds the build to the owner's standard, not a generic one", () => {
@@ -72,12 +72,18 @@ describe("noteBrief", () => {
   it("tells it to say everything in its last message, because nobody reads anywhere else", () => {
     const out = noteBrief(TARGET, draft());
     expect(out).toContain("no Jarvis connector and no queue");
-    expect(out).toContain("PR: <the pull request url>");
-    expect(out).toContain("Never invent a URL.");
   });
 
-  it("names the app's own page for the preview to be checked on", () => {
-    expect(noteBrief(TARGET, draft())).toContain("/apps/baby-no-scroll>");
+  it("never asks the builder to publish, which its sandbox cannot do", () => {
+    const out = noteBrief(TARGET, draft());
+    expect(out).toContain("NEVER commit, push");
+    expect(out).toContain("READY: <what changed");
+    expect(out).toContain("<checks_failed>");
+    expect(out).not.toMatch(/gh pr|git push|--squash|same commit|push the branch|PR: </i);
+  });
+
+  it("names the app's own page to check", () => {
+    expect(noteBrief(TARGET, draft())).toContain("on /apps/baby-no-scroll.");
   });
 
   it("works with no app named, without writing a broken record path", () => {

@@ -11,7 +11,8 @@
 //   1. The request, in a box they can type in.
 //   2. Reword & clarify · Prompt enhancer · Undo — the rail, always visible.
 //   3. Features Jarvis proposes, each one In or No.
-//   4. Build it — a real Claude Code thread on the PC, or In Queue if it can't.
+//   4. Build it — a real builder thread on the PC, or In Queue if it can't —
+//      then look at it and Ship it, from the same card.
 //
 // Obvious Features Law: every control is a labelled button at full size, the
 // rail never collapses behind a menu, and the two passes say in words what
@@ -20,6 +21,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "../icons";
+import { BuiltPanel } from "./BuiltPanel";
 import {
   canUndo,
   draftFor,
@@ -32,8 +34,6 @@ import {
 } from "@/lib/iphone-notes/draft";
 import { buildFromNote, buildTargetFor, enhanceRequest, type NotesView } from "@/lib/iphone-notes/client";
 import { copyWhole, type CopyResult } from "@/lib/iphone-notes/copy";
-import { harnessHref } from "@/lib/new-jarvis/harness/link";
-import { useNoteBuild } from "@/lib/iphone-notes/useBuild";
 import type { ItemView, NoteView } from "@/lib/iphone-notes/engine";
 
 type Job = "reword" | "enhance" | "features" | "build" | "save" | "revise" | null;
@@ -103,15 +103,6 @@ export function DraftStudio({
   const dirty = typed !== null && typed.trim() !== draft.text.trim() && typed.trim().length > 0;
   const ready = readyToBuild(draft);
   const built = draft.build;
-  /**
-   * The thread, followed live. The links it ends on are written back onto the
-   * note so a reload still has them — the card is where the owner looks, and
-   * "building" that never becomes "done" is the thing they would stop trusting.
-   */
-  const progress = useNoteBuild(built, (links) => {
-    void act({ action: "draft.build", ...ids, build: { ...built, ...links } }).catch(() => {});
-  });
-
   /** One job at a time, with whatever went wrong kept in the owner's words. */
   const run = async (which: Job, work: () => Promise<string>) => {
     if (job || disabled) return;
@@ -384,55 +375,7 @@ export function DraftStudio({
 
       {/* 4 — build --------------------------------------------------------- */}
       {built ? (
-        <div className="ipn-built" data-where={built.where} data-phase={progress?.phase}>
-          <p className="ipn-built-line">
-            <Icon.Check width={13} height={13} aria-hidden />
-            {built.where === "pc"
-              ? progress?.line ?? "Building on your PC…"
-              : "Waiting in In Queue for Claude Code"}
-          </p>
-
-          {built.where === "pc" && (built.model || built.base) && (
-            <p className="ipn-faint ipn-mono ipn-built-sub">
-              {[built.model, built.base && `from main at ${built.base}`].filter(Boolean).join(" · ")}
-            </p>
-          )}
-
-          {/* The last few things it actually did — the difference between
-              "it's running" and watching it run. */}
-          {progress && progress.steps.length > 0 && progress.phase !== "ended" && (
-            <ul className="ipn-steps-live">
-              {progress.steps.map((st, n) => (
-                <li key={`${n}-${st.tool}`} data-status={st.status}>
-                  <span className="ipn-step-tool">{st.tool}</span>
-                  <span className="ipn-step-title">{st.title}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-
-          {progress?.gate && <p className="ipn-draft-said is-bad">It needs your yes: {progress.gate}</p>}
-          {progress?.error && <p className="ipn-draft-said is-bad">{progress.error}</p>}
-
-          <div className="ipn-built-actions">
-            {built.where === "pc" && built.threadId && (
-              <a className="ipn-btn ipn-btn--big" href={harnessHref(built.threadId)}>
-                <Icon.Launch width={13} height={13} aria-hidden />
-                {progress?.phase === "asking" ? "Answer it" : "Watch it work"}
-              </a>
-            )}
-            {(built.pr || progress?.pr) && (
-              <a className="ipn-btn" href={built.pr || progress?.pr} target="_blank" rel="noreferrer">
-                <Icon.Link width={12} height={12} aria-hidden /> Pull request
-              </a>
-            )}
-            {(built.preview || progress?.preview) && (
-              <a className="ipn-btn ipn-btn--go ipn-btn--big" href={built.preview || progress?.preview} target="_blank" rel="noreferrer">
-                <Icon.Globe width={13} height={13} aria-hidden /> Open it
-              </a>
-            )}
-          </div>
-        </div>
+        <BuiltPanel note={note} item={item} draft={draft} built={built} act={act} />
       ) : (
         <div className="ipn-build-row">
           <button
@@ -447,7 +390,7 @@ export function DraftStudio({
           </button>
           <span className="ipn-faint ipn-mono">
             {target.app
-              ? `Claude Code, in a worktree of this repo. ${tally.in ? `${tally.in} feature${tally.in === 1 ? "" : "s"} included.` : ""}`
+              ? `Built on your PC. You look at it before anything goes live. ${tally.in ? `${tally.in} feature${tally.in === 1 ? "" : "s"} included.` : ""}`
               : "No app named yet — it goes to In Queue's Inbox."}
           </span>
         </div>

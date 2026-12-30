@@ -25,6 +25,7 @@ import { bestHarness } from "@/lib/new-jarvis/harness/choice";
 import { standOnMain } from "@/lib/new-jarvis/harness/worktreeBase";
 import { readTrust } from "@/lib/new-jarvis/trust";
 import { readChatModel } from "@/lib/new-jarvis/useChatModel";
+import { WHERE_YOU_ARE } from "@/lib/client-review/autoBuild";
 import { buildModelFor, buildsWithPick } from "@/lib/client-review/models";
 import { briefText, readyToBuild, type Draft, type DraftBuild } from "./draft";
 
@@ -63,27 +64,20 @@ export function noteBrief(target: NoteBuildTarget, draft: Draft): string {
       "Follow the patterns already in the repository rather than inventing new ones. Pure logic goes in src/lib with tests beside it; the page stays a page.",
       "</standard>",
     ].join("\n"),
-    [
-      "<where_you_are>",
-      "You are in a git worktree of this repository, on its own branch, cut for this job and ALREADY reset to `origin/main`: HEAD is the shipped site plus nothing. The owner's own checkout is untouched. Work only inside this folder, and push the branch you are on.",
-      "Do not rebase, reset, merge or fetch anything before you start. The base is already correct, and moving it is how a build ends up carrying someone else's branch onto main.",
-      "`node_modules` here is a link to another checkout of this same repository, so it may be older than this branch. Use it for `npx tsc` and `npx vitest`. If a package is genuinely missing, say so in your final message, and never run `npm install` in this folder: it writes into that other checkout's packages.",
-      "</where_you_are>",
-    ].join("\n"),
+    WHERE_YOU_ARE,
     [
       "<how_to_finish_here>",
-      "This session has no Jarvis connector and no queue: nobody will read anything you post anywhere else, so everything you have to say goes in your final message. You have full access for every step below — do not stop for permission.",
-      "1. Make the change. Run `npx tsc --noEmit` and the tests that cover what you touched.",
+      "This session has no Jarvis connector and no queue: nobody reads anything you post anywhere else, so everything you have to say goes in your messages. Never stop to ask. The owner looks at your work BEFORE it is committed, and Jarvis on this PC does the committing:",
+      `1. Make the change and check it: \`npx tsc -p tsconfig.json --noEmit\` and the tests beside every file you changed${path ? `, on ${path}` : ""}.`,
       target.app
-        ? `2. Update docs/apps/${target.app.slug}.md — its Features, its "Must keep working", and \`Record reviewed:\` — in the same commit, then run \`npm run apps:records\`.`
-        : "2. If you changed an app, update its record in docs/apps/ in the same commit.",
-      '3. Commit with the subject "<App>: <what changed, in plain words>" and push your branch.',
-      "4. Open a pull request into main and merge it yourself with `gh pr merge <number> --squash --delete-branch` once its checks pass. If it conflicts, fetch origin/main, merge it, resolve, push, and merge.",
-      "5. End your final message with exactly two lines, each on its own line and nothing after them:",
-      "PR: <the pull request url>",
-      `Preview: <the live url${path ? ` + ${path}` : ""}>`,
-      "If a link does not exist, write `Preview: none` and one sentence saying why. Never invent a URL.",
-      "If a check fails and you cannot fix it, do not commit: say exactly what failed.",
+        ? `2. Update docs/apps/${target.app.slug}.md along with the change: its Features, its "Must keep working", and \`Record reviewed:\`. Then run \`npm run apps:records\`.`
+        : "2. If you changed an app, update its record in docs/apps/ along with the change.",
+      "3. NEVER commit, push, open a pull request or merge, now or later. When the owner presses Ship it, Jarvis does all of that from this folder.",
+      "4. End your message with exactly one line, nothing after it:",
+      "READY: <what changed, in plain words, one line>",
+      "After that the PC checks the work itself (typecheck, the related tests, and the app opened in a browser) and sends back anything that fails. A message that starts <checks_failed> is that, not a new request: fix it and end with a new `READY:` line.",
+      "Any other message is the owner asking for more: change it, check it, and end with a new `READY:` line.",
+      "If a check fails and you cannot fix it, end with `Preview: none` instead of a `READY:` line, and say exactly what failed on the line after it.",
       "</how_to_finish_here>",
     ].join("\n"),
   ].join("\n\n");
@@ -149,6 +143,9 @@ export async function startNoteBuild(target: NoteBuildTarget, draft: Draft): Pro
       // bridge writes the brief down now and resumes after a restart, so
       // closing this sheet cannot lose the instructions.
       durable: true,
+      // The PC checks the work the moment it stops on READY, so what the owner
+      // is asked to ship has already passed.
+      checkReady: true,
       brief,
       ...(target.app?.path ? { verifyPaths: [target.app.path] } : {}),
     });

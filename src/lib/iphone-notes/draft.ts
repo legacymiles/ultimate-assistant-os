@@ -405,7 +405,7 @@ export function briefText(parts: BriefParts): string {
     blocks.push(
       "",
       "<app>",
-      `${app.title} — ${app.path} in this repository. Read docs/apps/${app.slug}.md before you change anything, and update it in the same commit.`,
+      `${app.title} — ${app.path} in this repository. Read docs/apps/${app.slug}.md before you change anything, and update it along with the change.`,
       "</app>",
     );
   }
@@ -450,6 +450,22 @@ export function readyToBuild(draft: Draft): { ok: boolean; why: string } {
     return { ok: false, why: "This one is already building." };
   }
   return { ok: true, why: "" };
+}
+
+/** After this long an unshipped build stops holding its note in Waiting. */
+const OPEN_BUILD_DAYS = 3;
+
+/**
+ * Is one of this note's builds on the PC and not live yet? Such a note stays in
+ * Waiting: the build stops for the owner's Ship it, and a note filed under
+ * Decided is one nobody looks at again.
+ */
+export function buildOpen(note: { items: { state: string; draft?: Draft }[] }, now = Date.now()): boolean {
+  return note.items.some(({ state, draft }) => {
+    const b = draft?.build;
+    if (state !== "done" || b?.where !== "pc" || b.pr || b.preview) return false;
+    return now - Date.parse(b.startedAt) < OPEN_BUILD_DAYS * 86_400_000;
+  });
 }
 
 // ---------------------------------------------------------------------------

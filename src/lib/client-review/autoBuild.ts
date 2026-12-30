@@ -151,7 +151,7 @@ export function harnessBrief(p: BuilderProject, lane: Lane = "full"): string {
 }
 
 /** Where the worktree stands — the same facts both lanes need. */
-const WHERE_YOU_ARE = [
+export const WHERE_YOU_ARE = [
   "<where_you_are>",
   "You are in a git worktree of the repository, on its own branch, cut for this job and ALREADY reset to `origin/main`: HEAD is the shipped site plus nothing. The owner's own checkout is untouched. Work only inside this folder.",
   "Do not rebase, reset, merge or fetch anything before you start.",

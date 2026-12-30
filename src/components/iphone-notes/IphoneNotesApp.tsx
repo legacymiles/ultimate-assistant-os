@@ -28,9 +28,10 @@ import { Icon } from "../icons";
 import { ACTION_LABEL, splitList, type NoteAction, type NoteItem, type NoteView, type ItemView } from "@/lib/iphone-notes/engine";
 import { sortByConfidence, type ConfidenceSort } from "@/lib/confidence/calibrate";
 import { actionLine, decideItem, editTarget, runItem, useIphoneNotes } from "@/lib/iphone-notes/client";
-import { isBuildable } from "@/lib/iphone-notes/draft";
+import { buildOpen, isBuildable } from "@/lib/iphone-notes/draft";
 import { copyWhole, type CopyResult } from "@/lib/iphone-notes/copy";
 import type { NotesView } from "@/lib/iphone-notes/client";
+import { BuiltPanel } from "./BuiltPanel";
 import { DraftStudio } from "./DraftStudio";
 import { IphoneNotesSetup } from "./IphoneNotesSetup";
 import { NotesChat } from "./NotesChat";
@@ -112,9 +113,9 @@ export function IphoneNotesApp({ embedded = false, inJarvis = false }: { embedde
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
-    let list = notes.filter((x) => (tab === "waiting" ? x.waiting > 0 || x.status === "reading" : tab === "done" ? x.waiting === 0 && x.status !== "reading" : true));
+    let list = notes.filter((x) => (tab === "waiting" ? x.waiting > 0 || x.status === "reading" || buildOpen(x) : tab === "done" ? x.waiting === 0 && x.status !== "reading" && !buildOpen(x) : true));
     if (q) list = list.filter((x) => `${x.title} ${x.body} ${x.items.map((i) => i.label).join(" ")}`.toLowerCase().includes(q));
-    if (tab === "waiting" && min > 0) list = list.filter((x) => x.status === "reading" || (x.top ?? 0) >= min);
+    if (tab === "waiting" && min > 0) list = list.filter((x) => x.status === "reading" || buildOpen(x) || (x.top ?? 0) >= min);
     return sortByConfidence(list, tab === "waiting" ? sort : "newest", (x) => x.top, (x) => Date.parse(x.receivedAt) || 0);
   }, [notes, tab, query, min, sort]);
 
@@ -715,6 +716,12 @@ function ItemRow({
         */}
         {waiting && !asking && buildable && (
           <DraftStudio note={note} item={merged} act={act} onBuilt={() => onApproved(note, item)} disabled={busy} />
+        )}
+
+        {/* Build it was the yes, so the draft is gone. The build is not over: it
+            stops for the owner before anything goes live. */}
+        {item.state === "done" && item.draft?.build && (
+          <BuiltPanel note={note} item={item} draft={item.draft} built={item.draft.build} act={act} />
         )}
 
         {waiting && !asking && (
