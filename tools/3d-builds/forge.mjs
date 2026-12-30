@@ -245,7 +245,12 @@ export async function draw(prompt, dir, name, refs = []) {
 function drawCli(prompt, dir, name, refs = []) {
   const tmp = path.join(dir, `.draw-${name}`);
   fs.rmSync(tmp, { recursive: true, force: true });
-  const args = [FLOW, "draw", prompt, "--count", "1", "--out", tmp, ...refs.flatMap((r) => ["--ref", r])];
+  // --flux-ok on purpose. Since 2026-12-29 a signed-out `flow.mjs draw` STOPS
+  // rather than quietly substituting Flux 2, because a Claude Code session has a
+  // person to tell. This is not that: it is the 3D forge drawing batch concept
+  // art with nobody watching, where Flux is a perfectly good answer -- and the
+  // owner is still told about the sign-out by flow-notify, on its own channels.
+  const args = [FLOW, "draw", prompt, "--count", "1", "--out", tmp, "--flux-ok", ...refs.flatMap((r) => ["--ref", r])];
   const res = spawnSync(process.execPath, args, { encoding: "utf8", timeout: 8 * 60e3 });
   const files = fs.existsSync(tmp) ? fs.readdirSync(tmp).filter((f) => /\.(png|jpe?g|webp)$/i.test(f)) : [];
   if (!files.length) {

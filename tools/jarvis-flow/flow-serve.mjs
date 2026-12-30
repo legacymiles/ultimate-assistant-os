@@ -30,6 +30,7 @@ import { poolFromName, summary } from "./flow-quota.mjs";
 import { drawSet } from "./flow-run.mjs";
 import { close, knownSession, running, shot, showSignin, signedIn, verifySignedIn } from "./flow-profile.mjs";
 import { clearSignin, loadLedger, needSignin, plan, signinNeeded, uploadsAllowed } from "./flow-store.mjs";
+import { notifySignedOut } from "./flow-notify.mjs";
 import { DRAWER, probe } from "./flow-wangp.mjs";
 
 const PORT = Number(process.env.JARVIS_FLOW_PORT || 3392);
@@ -58,7 +59,11 @@ let warmTimer = null;
  * Chrome is closed again afterwards unless it was already open. ~400 MB is not
  * worth holding for a check.
  */
-const WARM_MS = Number(process.env.JARVIS_FLOW_WARM_MS || 4 * 60 * 60 * 1000);
+// 90 minutes, not four hours. This is the ONLY detector that runs when nobody
+// is drawing, so the gap between Google dropping the session and the owner being
+// told is this number. Four hours of silence was measured on 2026-12-29 as eight
+// hours of silence, because a visit that found it dead only wrote a file.
+const WARM_MS = Number(process.env.JARVIS_FLOW_WARM_MS || 90 * 60 * 1000);
 
 async function keepWarm() {
   if (busy || signingIn) return;
@@ -70,7 +75,13 @@ async function keepWarm() {
       console.log("[jarvis-flow] session checked — still signed in");
     } else {
       needSignin("Google has signed the Flow profile out. Nano Banana needs you to sign in again; until then pictures come from your own card.");
-      console.log("[jarvis-flow] session checked — SIGNED OUT, a sign-in is waiting in Jarvis");
+      console.log("[jarvis-flow] session checked — SIGNED OUT, telling the owner");
+      // The whole point of checking while nothing is waiting: the owner can be
+      // told at their leisure instead of mid-job. Telling them is this call --
+      // before it existed, "a sign-in is waiting in Jarvis" meant a JSON file
+      // nobody was looking at.
+      const told = await notifySignedOut({ source: "the background session check", onLine: (l) => console.log(`[jarvis-flow] ${l}`) });
+      if (!told.told) console.log(`[jarvis-flow] could not reach the owner: toast ${told.toastWhy ?? "-"} / queue ${told.queueWhy ?? "-"}`);
     }
   } catch (e) {
     console.log(`[jarvis-flow] session check could not run: ${e?.message ?? e}`);
@@ -220,6 +231,7 @@ const server = http.createServer(async (req, res) => {
         // This is what turns an error the owner could do nothing about into a
         // button they can press.
         signinWanted: Boolean(run.signinWanted),
+        signedOut: Boolean(run.signedOut),
         log,
         // A set can come back partly drawn; say so rather than implying all is well.
         error: images.length ? null : run.fatal?.why || "Nothing was drawn.",
@@ -287,6 +299,45 @@ const server = http.createServer(async (req, res) => {
     });
   }
 
+  // ----- the Windows notification's "Sign in now" button -------------------
+  //
+  // A toast action can only open a URL, so it opens this one. GET on purpose:
+  // a notification click is a browser navigation and cannot POST. Safe to make
+  // a GET -- it is loopback-only, it spends nothing, and all it does is bring a
+  // window the owner just asked for onto the screen. The page it answers with
+  // is deliberately plain; the owner's business is in the Chrome window this
+  // opens, not in this tab.
+  if (url.pathname === "/signin/open") {
+    let said = "";
+    if (busy) {
+      said = "A set is drawing right now, so the window would fight it for the browser. Try again in a moment.";
+    } else {
+      try {
+        signingIn = true;
+        await showSignin();
+        said = "Google's sign-in window is open on your screen. Sign in with the separate Gmail — this page notices by itself.";
+      } catch (err) {
+        signingIn = false;
+        said = `Could not open the sign-in window: ${err?.message ?? err}`;
+      }
+    }
+    const page = `<!doctype html><meta charset="utf-8"><title>Nano Banana sign-in</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b0b0f;color:#f4f4f6;
+font:16px/1.6 ui-sans-serif,system-ui,sans-serif}main{max-width:34rem;padding:2rem;text-align:center}
+h1{font-size:1.4rem;font-weight:600;margin:0 0 .75rem}p{margin:0 0 1rem;color:#b9b9c6}
+b{color:#8ef5c0;font-weight:600}</style>
+<main><h1>Nano Banana sign-in</h1><p>${said.replace(/[<>&]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" })[c])}</p>
+<p id="s">Checking…</p></main>
+<script>
+const s=document.getElementById("s");
+setInterval(async()=>{try{const r=await fetch("/signin/status",{cache:"no-store"});const j=await r.json();
+s.innerHTML=j.signedIn?"<b>Signed in. Nano Banana is back — you can close this.</b>":"Waiting for the sign-in to finish…";
+}catch{s.textContent="The jarvis-flow helper is not answering.";}},3000);
+</script>`;
+    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Content-Length": Buffer.byteLength(page) });
+    return res.end(page);
+  }
+
   // Done with the window: park it off-screen again.
   if (url.pathname === "/signin/close" && req.method === "POST") {
     signingIn = false;
@@ -294,7 +345,7 @@ const server = http.createServer(async (req, res) => {
     return send(res, 200, { ok: true });
   }
 
-  send(res, 404, { ok: false, error: "No such endpoint. Try /health, /quota, POST /draw, or POST /signin." });
+  send(res, 404, { ok: false, error: "No such endpoint. Try /health, /quota, POST /draw, POST /signin, or GET /signin/open." });
 });
 
 // A second start (the Startup shortcut plus a hand-run, say) must not crash with
@@ -308,7 +359,7 @@ server.on("error", (e) => {
 });
 
 server.listen(PORT, "127.0.0.1", () => {
-  console.log(`[jarvis-flow] drawing on http://127.0.0.1:${PORT}  (GET /health, GET /quota, POST /draw, POST /signin)`);
+  console.log(`[jarvis-flow] drawing on http://127.0.0.1:${PORT}  (GET /health, GET /quota, POST /draw, POST /signin, GET /signin/open)`);
   touchIdle();
   scheduleWarm();
   // One check a minute after start, so a session that died while the PC was off

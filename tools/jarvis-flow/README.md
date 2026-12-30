@@ -80,6 +80,9 @@ Failed and safety-blocked generations do not count.
 | | |
 |---|---|
 | `flow.mjs signin` | Once. Opens a visible window; sign in by hand. |
+| `flow.mjs draw … --signin` | Signed out? Put Google's window up, wait, then draw for real. |
+| `flow.mjs draw … --flux-ok` | Say yes to Flux 2 when Nano Banana is signed out. Without it, a signed-out draw **stops** and exits 3. |
+| `flow-notify.mjs test` | Prove the signed-out notification reaches the owner (toast + In Queue). |
 | `flow.mjs status` | Signed in? Which plan? Is the browser healthy? |
 | `flow.mjs quota` | What is left in each pool, and when it resets. Offline, instant. |
 | `flow.mjs draw "<prompt>"` | `--count N` · `--out DIR` · `--model nb3\|2.1` · `--size 1k\|2k` |
