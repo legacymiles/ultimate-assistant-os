@@ -1,267 +1,27 @@
 {
-  "generatedAt": "2026-09-26T15:48:25.439Z",
+  "generatedAt": "2026-12-29T23:42:45.902Z",
   "tools": [
-    {
-      "id": "OpenRouter",
-      "kind": "service",
-      "sites": [
-        {
-          "file": "scripts/sync-memory.mjs",
-          "line": 164,
-          "scope": "other",
-          "app": null,
-          "label": "scripts"
-        },
-        {
-          "file": "scripts/sync-memory.mjs",
-          "line": 271,
-          "scope": "other",
-          "app": null,
-          "label": "scripts"
-        },
-        {
-          "file": "src/app/api/cookbook/import-from-link/route.ts",
-          "line": 131,
-          "scope": "route",
-          "app": "cookbook-genie",
-          "label": "/api/cookbook"
-        },
-        {
-          "file": "src/app/api/game-creator/games/route.ts",
-          "line": 39,
-          "scope": "route",
-          "app": "game-creator",
-          "label": "/api/game-creator"
-        },
-        {
-          "file": "src/app/api/music-classified/blueprint/route.ts",
-          "line": 25,
-          "scope": "route",
-          "app": "jarvis-audio-studio",
-          "label": "/api/music-classified"
-        },
-        {
-          "file": "src/app/api/music-classified/describe/route.ts",
-          "line": 24,
-          "scope": "route",
-          "app": "jarvis-audio-studio",
-          "label": "/api/music-classified"
-        },
-        {
-          "file": "src/app/api/music-classified/listen/route.ts",
-          "line": 96,
-          "scope": "route",
-          "app": "jarvis-audio-studio",
-          "label": "/api/music-classified"
-        },
-        {
-          "file": "src/app/api/seedance/transcribe/route.ts",
-          "line": 11,
-          "scope": "route",
-          "app": "seedance-studio",
-          "label": "/api/seedance"
-        },
-        {
-          "file": "src/app/api/smart-shot/revise/route.ts",
-          "line": 45,
-          "scope": "route",
-          "app": "smart-shot-videos",
-          "label": "/api/smart-shot"
-        },
-        {
-          "file": "src/app/api/social-personas/chat/route.ts",
-          "line": 18,
-          "scope": "route",
-          "app": "social-personas",
-          "label": "/api/social-personas"
-        },
-        {
-          "file": "src/components/dances/DanceOfTheDay.tsx",
-          "line": 48,
-          "scope": "app",
-          "app": "tiktok-dances",
-          "label": "tiktok-dances"
-        },
-        {
-          "file": "src/components/hub/AiPanel.tsx",
-          "line": 287,
-          "scope": "lib",
-          "app": null,
-          "label": "hub"
-        },
-        {
-          "file": "src/components/image-studio/ImageStudio.tsx",
-          "line": 213,
-          "scope": "app",
-          "app": "image-studio",
-          "label": "image-studio"
-        },
-        {
-          "file": "src/lib/ai/models.ts",
-          "line": 36,
-          "scope": "global",
-          "app": null,
-          "label": "Hub-wide"
-        },
-        {
-          "file": "src/lib/ai/provider.ts",
-          "line": 54,
-          "scope": "global",
-          "app": null,
-          "label": "Hub-wide"
-        },
-        {
-          "file": "src/lib/ai/provider.ts",
-          "line": 55,
-          "scope": "global",
-          "app": null,
-          "label": "Hub-wide"
-        },
-        {
-          "file": "src/lib/dances/daily.ts",
-          "line": 6,
-          "scope": "app",
-          "app": "tiktok-dances",
-          "label": "tiktok-dances"
-        },
-        {
-          "file": "src/lib/dances/daily.ts",
-          "line": 101,
-          "scope": "app",
-          "app": "tiktok-dances",
-          "label": "tiktok-dances"
-        },
-        {
-          "file": "src/lib/game-creator/types.ts",
-          "line": 101,
-          "scope": "app",
-          "app": "game-creator",
-          "label": "game-creator"
-        },
-        {
-          "file": "src/lib/gods-eye/agent.ts",
-          "line": 340,
-          "scope": "app",
-          "app": "gods-eye-view",
-          "label": "gods-eye-view"
-        },
-        {
-          "file": "src/lib/jarvis/server/agent.ts",
-          "line": 168,
-          "scope": "app",
-          "app": "jarvis",
-          "label": "jarvis"
-        },
-        {
-          "file": "src/lib/jarvis/server/embed.ts",
-          "line": 23,
-          "scope": "app",
-          "app": "jarvis",
-          "label": "jarvis"
-        },
-        {
-          "file": "src/lib/jarvis/server/embed.ts",
-          "line": 25,
-          "scope": "app",
-          "app": "jarvis",
-          "label": "jarvis"
-        },
-        {
-          "file": "src/lib/recall/agent.ts",
-          "line": 60,
-          "scope": "app",
-          "app": "dashboard",
-          "label": "dashboard"
-        },
-        {
-          "file": "src/lib/studio3d/director/heuristic.ts",
-          "line": 308,
-          "scope": "app",
-          "app": "3d-studio",
-          "label": "3d-studio"
-        },
-        {
-          "file": "src/lib/video-studio/methods/h3/server.ts",
-          "line": 51,
-          "scope": "app",
-          "app": "video-studio-arena",
-          "label": "video-studio-arena"
-        },
-        {
-          "file": "src/lib/video-studio/plan.ts",
-          "line": 166,
-          "scope": "app",
-          "app": "video-studio-arena",
-          "label": "video-studio-arena"
-        },
-        {
-          "file": "src/lib/video-studio/server/plan.ts",
-          "line": 297,
-          "scope": "app",
-          "app": "video-studio-arena",
-          "label": "video-studio-arena"
-        },
-        {
-          "file": "tools/unreal-builder/builder.mjs",
-          "line": 58,
-          "scope": "tool",
-          "app": null,
-          "label": "unreal-builder"
-        },
-        {
-          "file": "tools/unreal-builder/lib/claude.mjs",
-          "line": 7,
-          "scope": "tool",
-          "app": null,
-          "label": "unreal-builder"
-        },
-        {
-          "file": "tools/unreal-builder/lib/env.mjs",
-          "line": 43,
-          "scope": "tool",
-          "app": null,
-          "label": "unreal-builder"
-        },
-        {
-          "file": "tools/video-studio-runner/lib/claude.mjs",
-          "line": 112,
-          "scope": "tool",
-          "app": null,
-          "label": "video-studio-runner"
-        },
-        {
-          "file": "tools/video-studio-runner/lib/env.mjs",
-          "line": 45,
-          "scope": "tool",
-          "app": null,
-          "label": "video-studio-runner"
-        }
-      ],
-      "url": "https://openrouter.ai",
-      "reach": "global",
-      "apps": [
-        "3d-studio",
-        "cookbook-genie",
-        "dashboard",
-        "game-creator",
-        "gods-eye-view",
-        "image-studio",
-        "jarvis",
-        "jarvis-audio-studio",
-        "seedance-studio",
-        "smart-shot-videos",
-        "social-personas",
-        "tiktok-dances",
-        "video-studio-arena"
-      ]
-    },
     {
       "id": "Supabase",
       "kind": "service",
       "sites": [
         {
           "file": "scripts/dev-preview.mjs",
-          "line": 43,
+          "line": 47,
+          "scope": "other",
+          "app": null,
+          "label": "scripts"
+        },
+        {
+          "file": "scripts/sync-folder-rag.mjs",
+          "line": 340,
+          "scope": "other",
+          "app": null,
+          "label": "scripts"
+        },
+        {
+          "file": "scripts/sync-folder-rag.mjs",
+          "line": 351,
           "scope": "other",
           "app": null,
           "label": "scripts"
@@ -281,17 +41,45 @@
           "label": "scripts"
         },
         {
+          "file": "src/app/api/cook-connect/account/route.ts",
+          "line": 27,
+          "scope": "route",
+          "app": "cook-connect",
+          "label": "/api/cook-connect"
+        },
+        {
+          "file": "src/app/api/cook-connect/account/route.ts",
+          "line": 28,
+          "scope": "route",
+          "app": "cook-connect",
+          "label": "/api/cook-connect"
+        },
+        {
+          "file": "src/app/api/cook-connect/grocery/route.ts",
+          "line": 35,
+          "scope": "route",
+          "app": "cook-connect",
+          "label": "/api/cook-connect"
+        },
+        {
+          "file": "src/app/api/cook-connect/grocery/route.ts",
+          "line": 36,
+          "scope": "route",
+          "app": "cook-connect",
+          "label": "/api/cook-connect"
+        },
+        {
           "file": "src/app/api/dance-studio/generations/route.ts",
           "line": 37,
           "scope": "route",
-          "app": "tiktok-dances",
+          "app": "viral-studio-content",
           "label": "/api/dance-studio"
         },
         {
           "file": "src/app/api/dance-studio/route.ts",
           "line": 29,
           "scope": "route",
-          "app": "tiktok-dances",
+          "app": "viral-studio-content",
           "label": "/api/dance-studio"
         },
         {
@@ -302,18 +90,179 @@
           "label": "/api/dashboard"
         },
         {
+          "file": "src/app/api/h3-lab/lab/route.ts",
+          "line": 111,
+          "scope": "route",
+          "app": null,
+          "label": "/api/h3-lab"
+        },
+        {
+          "file": "src/app/api/jarvis/sync-status/route.ts",
+          "line": 15,
+          "scope": "route",
+          "app": "jarvis",
+          "label": "/api/jarvis"
+        },
+        {
+          "file": "src/app/api/jarvis/sync-status/route.ts",
+          "line": 16,
+          "scope": "route",
+          "app": "jarvis",
+          "label": "/api/jarvis"
+        },
+        {
+          "file": "src/app/api/search/providers/route.ts",
+          "line": 41,
+          "scope": "route",
+          "app": null,
+          "label": "/api/search"
+        },
+        {
+          "file": "src/app/api/search/providers/route.ts",
+          "line": 44,
+          "scope": "route",
+          "app": null,
+          "label": "/api/search"
+        },
+        {
+          "file": "src/app/api/social-import/cookies/route.ts",
+          "line": 29,
+          "scope": "route",
+          "app": null,
+          "label": "/api/social-import"
+        },
+        {
           "file": "src/app/api/social-personas/oauth/[platform]/callback/route.ts",
-          "line": 40,
+          "line": 82,
           "scope": "route",
           "app": "social-personas",
           "label": "/api/social-personas"
         },
         {
+          "file": "src/app/api/social-personas/schedule/route.ts",
+          "line": 69,
+          "scope": "route",
+          "app": "social-personas",
+          "label": "/api/social-personas"
+        },
+        {
+          "file": "src/app/api/social-personas/setup/route.ts",
+          "line": 56,
+          "scope": "route",
+          "app": "social-personas",
+          "label": "/api/social-personas"
+        },
+        {
+          "file": "src/app/api/vendor-sourcing/route.ts",
+          "line": 113,
+          "scope": "route",
+          "app": "vendor-sourcing",
+          "label": "/api/vendor-sourcing"
+        },
+        {
+          "file": "src/components/jarvis/MemorySyncCard.tsx",
+          "line": 27,
+          "scope": "app",
+          "app": "jarvis",
+          "label": "jarvis"
+        },
+        {
+          "file": "src/components/jarvis/MemorySyncCard.tsx",
+          "line": 28,
+          "scope": "app",
+          "app": "jarvis",
+          "label": "jarvis"
+        },
+        {
           "file": "src/components/recall/photos/IphoneSources.tsx",
-          "line": 297,
+          "line": 294,
           "scope": "app",
           "app": "dashboard",
           "label": "dashboard"
+        },
+        {
+          "file": "src/components/search-infra/KeysPanel.tsx",
+          "line": 115,
+          "scope": "lib",
+          "app": null,
+          "label": "search-infra"
+        },
+        {
+          "file": "src/components/social-personas/DraftEditor.tsx",
+          "line": 297,
+          "scope": "app",
+          "app": "social-personas",
+          "label": "social-personas"
+        },
+        {
+          "file": "src/components/video-hub/DraftSheet.tsx",
+          "line": 392,
+          "scope": "lib",
+          "app": null,
+          "label": "video-hub"
+        },
+        {
+          "file": "src/lib/armory/catalog.ts",
+          "line": 116,
+          "scope": "lib",
+          "app": null,
+          "label": "armory"
+        },
+        {
+          "file": "src/lib/armory/catalog.ts",
+          "line": 125,
+          "scope": "lib",
+          "app": null,
+          "label": "armory"
+        },
+        {
+          "file": "src/lib/buildflip-2/flags.ts",
+          "line": 31,
+          "scope": "app",
+          "app": "buildflip-2",
+          "label": "buildflip-2"
+        },
+        {
+          "file": "src/lib/buildflip-2/flags.ts",
+          "line": 120,
+          "scope": "app",
+          "app": "buildflip-2",
+          "label": "buildflip-2"
+        },
+        {
+          "file": "src/lib/client-projects/server/store.ts",
+          "line": 355,
+          "scope": "lib",
+          "app": null,
+          "label": "client-projects"
+        },
+        {
+          "file": "src/lib/client-review/store.ts",
+          "line": 56,
+          "scope": "app",
+          "app": "client-review",
+          "label": "client-review"
+        },
+        {
+          "file": "src/lib/dtf/server/store.ts",
+          "line": 5,
+          "scope": "lib",
+          "app": null,
+          "label": "dtf"
+        },
+        {
+          "file": "src/lib/dtf/server/store.ts",
+          "line": 34,
+          "scope": "lib",
+          "app": null,
+          "label": "dtf"
+        },
+        {
+          "file": "src/lib/find-my-life/server/store.ts",
+          "line": 21,
+          "scope": "app",
+          "app": "find-my-life",
+          "label": "find-my-life"
         },
         {
           "file": "src/lib/friends-night-out/catalog/store.ts",
@@ -337,6 +286,160 @@
           "label": "game-creator"
         },
         {
+          "file": "src/lib/game-studio/server/store.ts",
+          "line": 51,
+          "scope": "app",
+          "app": "game-studio",
+          "label": "game-studio"
+        },
+        {
+          "file": "src/lib/gods-army/server/store.ts",
+          "line": 12,
+          "scope": "app",
+          "app": "gods-army",
+          "label": "gods-army"
+        },
+        {
+          "file": "src/lib/gods-army/server/store.ts",
+          "line": 59,
+          "scope": "app",
+          "app": "gods-army",
+          "label": "gods-army"
+        },
+        {
+          "file": "src/lib/image-studio/inspire/server/store.ts",
+          "line": 4,
+          "scope": "app",
+          "app": "image-studio",
+          "label": "image-studio"
+        },
+        {
+          "file": "src/lib/image-studio/inspire/server/store.ts",
+          "line": 27,
+          "scope": "app",
+          "app": "image-studio",
+          "label": "image-studio"
+        },
+        {
+          "file": "src/lib/image-studio/styleprint/server/store.ts",
+          "line": 4,
+          "scope": "app",
+          "app": "image-studio",
+          "label": "image-studio"
+        },
+        {
+          "file": "src/lib/image-studio/styleprint/server/store.ts",
+          "line": 32,
+          "scope": "app",
+          "app": "image-studio",
+          "label": "image-studio"
+        },
+        {
+          "file": "src/lib/iphone-notes/server/store.ts",
+          "line": 19,
+          "scope": "app",
+          "app": "iphone-notes",
+          "label": "iphone-notes"
+        },
+        {
+          "file": "src/lib/jarvis-remote/server/auth.ts",
+          "line": 22,
+          "scope": "app",
+          "app": "jarvis-remote",
+          "label": "jarvis-remote"
+        },
+        {
+          "file": "src/lib/jarvis-remote/server/store.ts",
+          "line": 30,
+          "scope": "app",
+          "app": "jarvis-remote",
+          "label": "jarvis-remote"
+        },
+        {
+          "file": "src/lib/jarvis-remote/server/store.ts",
+          "line": 37,
+          "scope": "app",
+          "app": "jarvis-remote",
+          "label": "jarvis-remote"
+        },
+        {
+          "file": "src/lib/jarvis/record/http.ts",
+          "line": 31,
+          "scope": "app",
+          "app": "jarvis",
+          "label": "jarvis"
+        },
+        {
+          "file": "src/lib/jarvis/server/mcpAuth.ts",
+          "line": 44,
+          "scope": "app",
+          "app": "jarvis",
+          "label": "jarvis"
+        },
+        {
+          "file": "src/lib/jarvis/server/mcpAuth.ts",
+          "line": 111,
+          "scope": "app",
+          "app": "jarvis",
+          "label": "jarvis"
+        },
+        {
+          "file": "src/lib/memory-rules/server/store.ts",
+          "line": 36,
+          "scope": "lib",
+          "app": null,
+          "label": "memory-rules"
+        },
+        {
+          "file": "src/lib/new-jarvis/keySetup.ts",
+          "line": 128,
+          "scope": "app",
+          "app": "new-jarvis",
+          "label": "new-jarvis"
+        },
+        {
+          "file": "src/lib/new-jarvis/keySetup.ts",
+          "line": 139,
+          "scope": "app",
+          "app": "new-jarvis",
+          "label": "new-jarvis"
+        },
+        {
+          "file": "src/lib/new-jarvis/server/agentsStore.ts",
+          "line": 46,
+          "scope": "app",
+          "app": "new-jarvis",
+          "label": "new-jarvis"
+        },
+        {
+          "file": "src/lib/new-jarvis/server/inventoryStore.ts",
+          "line": 27,
+          "scope": "app",
+          "app": "new-jarvis",
+          "label": "new-jarvis"
+        },
+        {
+          "file": "src/lib/new-jarvis/server/requestsAuth.ts",
+          "line": 17,
+          "scope": "app",
+          "app": "new-jarvis",
+          "label": "new-jarvis"
+        },
+        {
+          "file": "src/lib/new-jarvis/server/requestsStore.ts",
+          "line": 40,
+          "scope": "app",
+          "app": "new-jarvis",
+          "label": "new-jarvis"
+        },
+        {
+          "file": "src/lib/queue247/server/db.ts",
+          "line": 15,
+          "scope": "lib",
+          "app": null,
+          "label": "queue247"
+        },
+        {
           "file": "src/lib/recall/gateStore.ts",
           "line": 18,
           "scope": "app",
@@ -349,6 +452,41 @@
           "scope": "app",
           "app": "dashboard",
           "label": "dashboard"
+        },
+        {
+          "file": "src/lib/search/auth.ts",
+          "line": 89,
+          "scope": "lib",
+          "app": null,
+          "label": "search"
+        },
+        {
+          "file": "src/lib/search/config.ts",
+          "line": 335,
+          "scope": "lib",
+          "app": null,
+          "label": "search"
+        },
+        {
+          "file": "src/lib/search/store.ts",
+          "line": 46,
+          "scope": "lib",
+          "app": null,
+          "label": "search"
+        },
+        {
+          "file": "src/lib/search/store.ts",
+          "line": 47,
+          "scope": "lib",
+          "app": null,
+          "label": "search"
+        },
+        {
+          "file": "src/lib/self-improving/server/store.ts",
+          "line": 19,
+          "scope": "lib",
+          "app": null,
+          "label": "self-improving"
         },
         {
           "file": "src/lib/server/blobStore.ts",
@@ -379,11 +517,32 @@
           "label": "server"
         },
         {
-          "file": "src/lib/studio3d/http.ts",
-          "line": 33,
+          "file": "src/lib/skills/server/spendStore.ts",
+          "line": 41,
           "scope": "app",
-          "app": "3d-studio",
-          "label": "3d-studio"
+          "app": "skills-library",
+          "label": "skills-library"
+        },
+        {
+          "file": "src/lib/social-personas/server/publish.ts",
+          "line": 76,
+          "scope": "app",
+          "app": "social-personas",
+          "label": "social-personas"
+        },
+        {
+          "file": "src/lib/social-personas/server/tables.ts",
+          "line": 34,
+          "scope": "app",
+          "app": "social-personas",
+          "label": "social-personas"
+        },
+        {
+          "file": "src/lib/social-personas/server/tables.ts",
+          "line": 35,
+          "scope": "app",
+          "app": "social-personas",
+          "label": "social-personas"
         },
         {
           "file": "src/lib/supabase/config.ts",
@@ -393,15 +552,50 @@
           "label": "supabase"
         },
         {
-          "file": "src/lib/video-studio/server/http.ts",
-          "line": 37,
+          "file": "src/lib/text-inbox/server/store.ts",
+          "line": 20,
           "scope": "app",
-          "app": "video-studio-arena",
-          "label": "video-studio-arena"
+          "app": "text-inbox",
+          "label": "text-inbox"
+        },
+        {
+          "file": "src/lib/three-d-assets/server/auth.ts",
+          "line": 12,
+          "scope": "lib",
+          "app": null,
+          "label": "three-d-assets"
+        },
+        {
+          "file": "src/lib/three-d-assets/server/store.ts",
+          "line": 17,
+          "scope": "lib",
+          "app": null,
+          "label": "three-d-assets"
+        },
+        {
+          "file": "src/lib/vendor-sourcing/server/store.ts",
+          "line": 20,
+          "scope": "app",
+          "app": "vendor-sourcing",
+          "label": "vendor-sourcing"
+        },
+        {
+          "file": "src/lib/video-hub/server/generate.ts",
+          "line": 26,
+          "scope": "lib",
+          "app": null,
+          "label": "video-hub"
+        },
+        {
+          "file": "src/lib/video-hub/server/generate.ts",
+          "line": 27,
+          "scope": "lib",
+          "app": null,
+          "label": "video-hub"
         },
         {
           "file": "src/middleware.ts",
-          "line": 9,
+          "line": 10,
           "scope": "global",
           "app": null,
           "label": "Hub-wide"
@@ -412,18 +606,611 @@
           "scope": "tool",
           "app": null,
           "label": "mp3-download-runner"
+        },
+        {
+          "file": "tools/queue-worker/deploy.mjs",
+          "line": 27,
+          "scope": "tool",
+          "app": null,
+          "label": "queue-worker"
         }
       ],
       "url": "https://supabase.com",
       "reach": "global",
       "apps": [
-        "3d-studio",
+        "buildflip-2",
+        "client-review",
+        "cook-connect",
         "dashboard",
+        "find-my-life",
         "friends-night-out",
         "game-creator",
+        "game-studio",
+        "gods-army",
+        "image-studio",
+        "iphone-notes",
+        "jarvis",
+        "jarvis-remote",
+        "new-jarvis",
+        "skills-library",
         "social-personas",
-        "tiktok-dances",
-        "video-studio-arena"
+        "text-inbox",
+        "vendor-sourcing",
+        "viral-studio-content"
+      ]
+    },
+    {
+      "id": "OpenRouter",
+      "kind": "service",
+      "sites": [
+        {
+          "file": "scripts/check-router.mjs",
+          "line": 70,
+          "scope": "other",
+          "app": null,
+          "label": "scripts"
+        },
+        {
+          "file": "scripts/sync-folder-rag.mjs",
+          "line": 405,
+          "scope": "other",
+          "app": null,
+          "label": "scripts"
+        },
+        {
+          "file": "scripts/sync-folder-rag.mjs",
+          "line": 589,
+          "scope": "other",
+          "app": null,
+          "label": "scripts"
+        },
+        {
+          "file": "scripts/sync-memory.mjs",
+          "line": 164,
+          "scope": "other",
+          "app": null,
+          "label": "scripts"
+        },
+        {
+          "file": "scripts/sync-memory.mjs",
+          "line": 271,
+          "scope": "other",
+          "app": null,
+          "label": "scripts"
+        },
+        {
+          "file": "src/app/api/ai-rankings/llm-graph/route.ts",
+          "line": 27,
+          "scope": "route",
+          "app": "ai-rankings",
+          "label": "/api/ai-rankings"
+        },
+        {
+          "file": "src/app/api/bible/chat/route.ts",
+          "line": 69,
+          "scope": "route",
+          "app": null,
+          "label": "/api/bible"
+        },
+        {
+          "file": "src/app/api/bible/extra/route.ts",
+          "line": 39,
+          "scope": "route",
+          "app": null,
+          "label": "/api/bible"
+        },
+        {
+          "file": "src/app/api/bible/plan/route.ts",
+          "line": 30,
+          "scope": "route",
+          "app": null,
+          "label": "/api/bible"
+        },
+        {
+          "file": "src/app/api/bible/verify/route.ts",
+          "line": 93,
+          "scope": "route",
+          "app": null,
+          "label": "/api/bible"
+        },
+        {
+          "file": "src/app/api/cookbook/import-from-link/route.ts",
+          "line": 93,
+          "scope": "route",
+          "app": null,
+          "label": "/api/cookbook"
+        },
+        {
+          "file": "src/app/api/ea-replay/port/route.ts",
+          "line": 32,
+          "scope": "route",
+          "app": null,
+          "label": "/api/ea-replay"
+        },
+        {
+          "file": "src/app/api/game-creator/games/route.ts",
+          "line": 39,
+          "scope": "route",
+          "app": "game-creator",
+          "label": "/api/game-creator"
+        },
+        {
+          "file": "src/app/api/h3-lab/analyze/route.ts",
+          "line": 66,
+          "scope": "route",
+          "app": null,
+          "label": "/api/h3-lab"
+        },
+        {
+          "file": "src/app/api/image-studio/inspire/generate/route.ts",
+          "line": 90,
+          "scope": "route",
+          "app": "image-studio",
+          "label": "/api/image-studio"
+        },
+        {
+          "file": "src/app/api/jarvis/record/extract/route.ts",
+          "line": 29,
+          "scope": "route",
+          "app": "jarvis",
+          "label": "/api/jarvis"
+        },
+        {
+          "file": "src/app/api/music-classified/blueprint/route.ts",
+          "line": 25,
+          "scope": "route",
+          "app": "jarvis-audio-studio",
+          "label": "/api/music-classified"
+        },
+        {
+          "file": "src/app/api/music-classified/describe/route.ts",
+          "line": 24,
+          "scope": "route",
+          "app": "jarvis-audio-studio",
+          "label": "/api/music-classified"
+        },
+        {
+          "file": "src/app/api/music-classified/listen/route.ts",
+          "line": 93,
+          "scope": "route",
+          "app": "jarvis-audio-studio",
+          "label": "/api/music-classified"
+        },
+        {
+          "file": "src/app/api/recall/route.ts",
+          "line": 491,
+          "scope": "route",
+          "app": "dashboard",
+          "label": "/api/recall"
+        },
+        {
+          "file": "src/app/api/seedance/transcribe/route.ts",
+          "line": 11,
+          "scope": "route",
+          "app": "seedance-studio",
+          "label": "/api/seedance"
+        },
+        {
+          "file": "src/app/api/social-personas/chat/route.ts",
+          "line": 18,
+          "scope": "route",
+          "app": "social-personas",
+          "label": "/api/social-personas"
+        },
+        {
+          "file": "src/components/ai-rankings/LlmGraph.tsx",
+          "line": 636,
+          "scope": "app",
+          "app": "ai-rankings",
+          "label": "ai-rankings"
+        },
+        {
+          "file": "src/components/ai-rankings/OpenRouterMatches.tsx",
+          "line": 167,
+          "scope": "app",
+          "app": "ai-rankings",
+          "label": "ai-rankings"
+        },
+        {
+          "file": "src/components/ai-rankings/PerfLab.tsx",
+          "line": 955,
+          "scope": "app",
+          "app": "ai-rankings",
+          "label": "ai-rankings"
+        },
+        {
+          "file": "src/components/hub/AiPanel.tsx",
+          "line": 294,
+          "scope": "lib",
+          "app": null,
+          "label": "hub"
+        },
+        {
+          "file": "src/components/image-studio/ImageStudio.tsx",
+          "line": 246,
+          "scope": "app",
+          "app": "image-studio",
+          "label": "image-studio"
+        },
+        {
+          "file": "src/components/image-studio/inspire/Chat.tsx",
+          "line": 374,
+          "scope": "app",
+          "app": "image-studio",
+          "label": "image-studio"
+        },
+        {
+          "file": "src/components/image-studio/styleprint/parts.tsx",
+          "line": 160,
+          "scope": "app",
+          "app": "image-studio",
+          "label": "image-studio"
+        },
+        {
+          "file": "src/components/jarvis/router/Spend.tsx",
+          "line": 146,
+          "scope": "app",
+          "app": "jarvis",
+          "label": "jarvis"
+        },
+        {
+          "file": "src/components/new-jarvis/NewJarvis.tsx",
+          "line": 770,
+          "scope": "app",
+          "app": "new-jarvis",
+          "label": "new-jarvis"
+        },
+        {
+          "file": "src/components/new-jarvis/Onboarding.tsx",
+          "line": 401,
+          "scope": "app",
+          "app": "new-jarvis",
+          "label": "new-jarvis"
+        },
+        {
+          "file": "src/components/websites/WebsitesChat.tsx",
+          "line": 202,
+          "scope": "lib",
+          "app": null,
+          "label": "websites"
+        },
+        {
+          "file": "src/lib/ai-rankings/channelAdd.ts",
+          "line": 193,
+          "scope": "app",
+          "app": "ai-rankings",
+          "label": "ai-rankings"
+        },
+        {
+          "file": "src/lib/ai-rankings/perf.ts",
+          "line": 31,
+          "scope": "app",
+          "app": "ai-rankings",
+          "label": "ai-rankings"
+        },
+        {
+          "file": "src/lib/ai-rankings/seedModels.ts",
+          "line": 1183,
+          "scope": "app",
+          "app": "ai-rankings",
+          "label": "ai-rankings"
+        },
+        {
+          "file": "src/lib/ai/decide.ts",
+          "line": 42,
+          "scope": "lib",
+          "app": null,
+          "label": "ai"
+        },
+        {
+          "file": "src/lib/ai/decide.ts",
+          "line": 55,
+          "scope": "lib",
+          "app": null,
+          "label": "ai"
+        },
+        {
+          "file": "src/lib/ai/models.ts",
+          "line": 94,
+          "scope": "global",
+          "app": null,
+          "label": "Hub-wide"
+        },
+        {
+          "file": "src/lib/ai/provider.ts",
+          "line": 83,
+          "scope": "global",
+          "app": null,
+          "label": "Hub-wide"
+        },
+        {
+          "file": "src/lib/ai/provider.ts",
+          "line": 91,
+          "scope": "global",
+          "app": null,
+          "label": "Hub-wide"
+        },
+        {
+          "file": "src/lib/ai/spend.ts",
+          "line": 308,
+          "scope": "lib",
+          "app": null,
+          "label": "ai"
+        },
+        {
+          "file": "src/lib/ai/spend.ts",
+          "line": 311,
+          "scope": "lib",
+          "app": null,
+          "label": "ai"
+        },
+        {
+          "file": "src/lib/ai/trouble.ts",
+          "line": 123,
+          "scope": "lib",
+          "app": null,
+          "label": "ai"
+        },
+        {
+          "file": "src/lib/ai/trouble.ts",
+          "line": 125,
+          "scope": "lib",
+          "app": null,
+          "label": "ai"
+        },
+        {
+          "file": "src/lib/armory/catalog.ts",
+          "line": 96,
+          "scope": "lib",
+          "app": null,
+          "label": "armory"
+        },
+        {
+          "file": "src/lib/buildflip-2/ai/demo-catalog.ts",
+          "line": 6,
+          "scope": "app",
+          "app": "buildflip-2",
+          "label": "buildflip-2"
+        },
+        {
+          "file": "src/lib/buildflip-2/flags.ts",
+          "line": 40,
+          "scope": "app",
+          "app": "buildflip-2",
+          "label": "buildflip-2"
+        },
+        {
+          "file": "src/lib/dances/daily.ts",
+          "line": 7,
+          "scope": "lib",
+          "app": null,
+          "label": "dances"
+        },
+        {
+          "file": "src/lib/dances/daily.ts",
+          "line": 181,
+          "scope": "lib",
+          "app": null,
+          "label": "dances"
+        },
+        {
+          "file": "src/lib/game-creator/types.ts",
+          "line": 101,
+          "scope": "app",
+          "app": "game-creator",
+          "label": "game-creator"
+        },
+        {
+          "file": "src/lib/gods-eye/agent.ts",
+          "line": 340,
+          "scope": "app",
+          "app": "gods-eye-view",
+          "label": "gods-eye-view"
+        },
+        {
+          "file": "src/lib/h3-lab/server/brain.ts",
+          "line": 29,
+          "scope": "lib",
+          "app": null,
+          "label": "h3-lab"
+        },
+        {
+          "file": "src/lib/image-studio/inspire/server/ai.ts",
+          "line": 275,
+          "scope": "app",
+          "app": "image-studio",
+          "label": "image-studio"
+        },
+        {
+          "file": "src/lib/image-studio/styleprint/models.ts",
+          "line": 29,
+          "scope": "app",
+          "app": "image-studio",
+          "label": "image-studio"
+        },
+        {
+          "file": "src/lib/image-studio/styleprint/server/ai.ts",
+          "line": 294,
+          "scope": "app",
+          "app": "image-studio",
+          "label": "image-studio"
+        },
+        {
+          "file": "src/lib/jarvis/server/agent.ts",
+          "line": 182,
+          "scope": "app",
+          "app": "jarvis",
+          "label": "jarvis"
+        },
+        {
+          "file": "src/lib/jarvis/server/embed.ts",
+          "line": 23,
+          "scope": "app",
+          "app": "jarvis",
+          "label": "jarvis"
+        },
+        {
+          "file": "src/lib/jarvis/server/embed.ts",
+          "line": 25,
+          "scope": "app",
+          "app": "jarvis",
+          "label": "jarvis"
+        },
+        {
+          "file": "src/lib/llm-graph/normalize.ts",
+          "line": 177,
+          "scope": "lib",
+          "app": null,
+          "label": "llm-graph"
+        },
+        {
+          "file": "src/lib/new-jarvis/improve.ts",
+          "line": 519,
+          "scope": "app",
+          "app": "new-jarvis",
+          "label": "new-jarvis"
+        },
+        {
+          "file": "src/lib/new-jarvis/keySetup.ts",
+          "line": 62,
+          "scope": "app",
+          "app": "new-jarvis",
+          "label": "new-jarvis"
+        },
+        {
+          "file": "src/lib/new-jarvis/keySetup.ts",
+          "line": 64,
+          "scope": "app",
+          "app": "new-jarvis",
+          "label": "new-jarvis"
+        },
+        {
+          "file": "src/lib/new-jarvis/plainErrors.ts",
+          "line": 18,
+          "scope": "app",
+          "app": "new-jarvis",
+          "label": "new-jarvis"
+        },
+        {
+          "file": "src/lib/new-jarvis/useImprove.ts",
+          "line": 110,
+          "scope": "app",
+          "app": "new-jarvis",
+          "label": "new-jarvis"
+        },
+        {
+          "file": "src/lib/queue247/executors/h3Recreate.ts",
+          "line": 309,
+          "scope": "lib",
+          "app": null,
+          "label": "queue247"
+        },
+        {
+          "file": "src/lib/recall/agent.ts",
+          "line": 86,
+          "scope": "app",
+          "app": "dashboard",
+          "label": "dashboard"
+        },
+        {
+          "file": "src/lib/video-knowledge/server/recreation.ts",
+          "line": 255,
+          "scope": "lib",
+          "app": null,
+          "label": "video-knowledge"
+        },
+        {
+          "file": "src/lib/video-knowledge/server/runStudy.ts",
+          "line": 48,
+          "scope": "lib",
+          "app": null,
+          "label": "video-knowledge"
+        },
+        {
+          "file": "tools/jarvis-bridge/harness-jarvis.mjs",
+          "line": 38,
+          "scope": "tool",
+          "app": null,
+          "label": "jarvis-bridge"
+        },
+        {
+          "file": "tools/jarvis-bridge/harness-jarvis.mjs",
+          "line": 478,
+          "scope": "tool",
+          "app": null,
+          "label": "jarvis-bridge"
+        },
+        {
+          "file": "tools/jarvis-bridge/harness-models.mjs",
+          "line": 19,
+          "scope": "tool",
+          "app": null,
+          "label": "jarvis-bridge"
+        },
+        {
+          "file": "tools/jarvis-bridge/harness-models.mjs",
+          "line": 49,
+          "scope": "tool",
+          "app": null,
+          "label": "jarvis-bridge"
+        },
+        {
+          "file": "tools/jarvis-bridge/router-door.mjs",
+          "line": 30,
+          "scope": "tool",
+          "app": null,
+          "label": "jarvis-bridge"
+        },
+        {
+          "file": "tools/jarvis-bridge/router-door.mjs",
+          "line": 114,
+          "scope": "tool",
+          "app": null,
+          "label": "jarvis-bridge"
+        },
+        {
+          "file": "tools/queue-worker/deploy.mjs",
+          "line": 28,
+          "scope": "tool",
+          "app": null,
+          "label": "queue-worker"
+        },
+        {
+          "file": "tools/unreal-builder/builder.mjs",
+          "line": 58,
+          "scope": "tool",
+          "app": null,
+          "label": "unreal-builder"
+        },
+        {
+          "file": "tools/unreal-builder/lib/claude.mjs",
+          "line": 7,
+          "scope": "tool",
+          "app": null,
+          "label": "unreal-builder"
+        },
+        {
+          "file": "tools/unreal-builder/lib/env.mjs",
+          "line": 43,
+          "scope": "tool",
+          "app": null,
+          "label": "unreal-builder"
+        }
+      ],
+      "url": "https://openrouter.ai",
+      "reach": "global",
+      "apps": [
+        "ai-rankings",
+        "buildflip-2",
+        "dashboard",
+        "game-creator",
+        "gods-eye-view",
+        "image-studio",
+        "jarvis",
+        "jarvis-audio-studio",
+        "new-jarvis",
+        "seedance-studio",
+        "social-personas"
       ]
     },
     {
@@ -448,8 +1235,15 @@
           "file": "src/app/api/dance-studio/generations/route.ts",
           "line": 35,
           "scope": "route",
-          "app": "tiktok-dances",
+          "app": "viral-studio-content",
           "label": "/api/dance-studio"
+        },
+        {
+          "file": "src/app/api/ea-replay/port/route.ts",
+          "line": 32,
+          "scope": "route",
+          "app": null,
+          "label": "/api/ea-replay"
         },
         {
           "file": "src/app/api/fno/extract/route.ts",
@@ -466,6 +1260,20 @@
           "label": "/api/ingest"
         },
         {
+          "file": "src/app/api/recall/route.ts",
+          "line": 491,
+          "scope": "route",
+          "app": "dashboard",
+          "label": "/api/recall"
+        },
+        {
+          "file": "src/app/api/regenerate/route.ts",
+          "line": 29,
+          "scope": "route",
+          "app": null,
+          "label": "/api/regenerate"
+        },
+        {
           "file": "src/app/api/seedance/route.ts",
           "line": 24,
           "scope": "route",
@@ -473,25 +1281,11 @@
           "label": "/api/seedance"
         },
         {
-          "file": "src/app/api/std-safe/parse/route.ts",
-          "line": 67,
-          "scope": "route",
-          "app": "std-safe",
-          "label": "/api/std-safe"
-        },
-        {
-          "file": "src/components/ai-rankings/DetailPanel.tsx",
-          "line": 238,
+          "file": "src/components/new-jarvis/Onboarding.tsx",
+          "line": 401,
           "scope": "app",
-          "app": "ai-rankings",
-          "label": "ai-rankings"
-        },
-        {
-          "file": "src/components/smart-shot/VideoStage.tsx",
-          "line": 47,
-          "scope": "app",
-          "app": "smart-shot-videos",
-          "label": "smart-shot-videos"
+          "app": "new-jarvis",
+          "label": "new-jarvis"
         },
         {
           "file": "src/lib/ai-rankings/classify.ts",
@@ -501,29 +1295,57 @@
           "label": "ai-rankings"
         },
         {
-          "file": "src/lib/ai/provider.ts",
+          "file": "src/lib/ai/liveBrain.ts",
+          "line": 17,
+          "scope": "lib",
+          "app": null,
+          "label": "ai"
+        },
+        {
+          "file": "src/lib/ai/liveBrain.ts",
           "line": 49,
+          "scope": "lib",
+          "app": null,
+          "label": "ai"
+        },
+        {
+          "file": "src/lib/ai/provider.ts",
+          "line": 68,
           "scope": "global",
           "app": null,
           "label": "Hub-wide"
         },
         {
           "file": "src/lib/ai/provider.ts",
-          "line": 59,
+          "line": 83,
           "scope": "global",
           "app": null,
           "label": "Hub-wide"
+        },
+        {
+          "file": "src/lib/armory/catalog.ts",
+          "line": 96,
+          "scope": "lib",
+          "app": null,
+          "label": "armory"
         },
         {
           "file": "src/lib/auteur/server/video/index.ts",
           "line": 29,
-          "scope": "app",
-          "app": "auteur",
+          "scope": "lib",
+          "app": null,
           "label": "auteur"
         },
         {
+          "file": "src/lib/buildflip-2/flags.ts",
+          "line": 40,
+          "scope": "app",
+          "app": "buildflip-2",
+          "label": "buildflip-2"
+        },
+        {
           "file": "src/lib/catalog.ts",
-          "line": 334,
+          "line": 311,
           "scope": "other",
           "app": null,
           "label": "src/lib"
@@ -532,22 +1354,22 @@
           "file": "src/lib/dance-studio/server/providers/gateway.ts",
           "line": 39,
           "scope": "app",
-          "app": "tiktok-dances",
-          "label": "tiktok-dances"
+          "app": "viral-studio-content",
+          "label": "viral-studio-content"
         },
         {
           "file": "src/lib/dance-studio/server/providers/gateway.ts",
           "line": 42,
           "scope": "app",
-          "app": "tiktok-dances",
-          "label": "tiktok-dances"
+          "app": "viral-studio-content",
+          "label": "viral-studio-content"
         },
         {
           "file": "src/lib/dance-studio/server/providers/index.ts",
           "line": 22,
           "scope": "app",
-          "app": "tiktok-dances",
-          "label": "tiktok-dances"
+          "app": "viral-studio-content",
+          "label": "viral-studio-content"
         },
         {
           "file": "src/lib/friends-night-out/sources/aiSweep.ts",
@@ -557,8 +1379,29 @@
           "label": "friends-night-out"
         },
         {
+          "file": "src/lib/h3-lab/server/brain.ts",
+          "line": 29,
+          "scope": "lib",
+          "app": null,
+          "label": "h3-lab"
+        },
+        {
+          "file": "src/lib/new-jarvis/keySetup.ts",
+          "line": 118,
+          "scope": "app",
+          "app": "new-jarvis",
+          "label": "new-jarvis"
+        },
+        {
+          "file": "src/lib/queue247/executors/h3Recreate.ts",
+          "line": 309,
+          "scope": "lib",
+          "app": null,
+          "label": "queue247"
+        },
+        {
           "file": "src/lib/recall/agent.ts",
-          "line": 60,
+          "line": 86,
           "scope": "app",
           "app": "dashboard",
           "label": "dashboard"
@@ -571,117 +1414,151 @@
           "label": "seed-content"
         },
         {
-          "file": "src/lib/video-studio/methods/h3/server.ts",
-          "line": 25,
-          "scope": "app",
-          "app": "video-studio-arena",
-          "label": "video-studio-arena"
+          "file": "tools/queue-worker/deploy.mjs",
+          "line": 28,
+          "scope": "tool",
+          "app": null,
+          "label": "queue-worker"
         }
       ],
       "url": "https://vercel.com/docs/ai-gateway",
       "reach": "global",
       "apps": [
         "ai-rankings",
-        "auteur",
+        "buildflip-2",
         "dashboard",
         "friends-night-out",
+        "new-jarvis",
         "prompt-architect",
         "seedance-studio",
-        "smart-shot-videos",
-        "std-safe",
-        "tiktok-dances",
-        "video-studio-arena"
+        "viral-studio-content"
       ]
     },
     {
-      "id": "RunPod",
+      "id": "fish.audio",
       "kind": "service",
       "sites": [
         {
-          "file": "src/app/api/music-creator/[...path]/route.ts",
-          "line": 59,
+          "file": "src/app/api/music-creator/voice/adlibs/route.ts",
+          "line": 26,
           "scope": "route",
           "app": "jarvis-audio-studio",
           "label": "/api/music-creator"
         },
         {
-          "file": "src/components/smart-shot/VideoStage.tsx",
-          "line": 47,
-          "scope": "app",
-          "app": "smart-shot-videos",
-          "label": "smart-shot-videos"
+          "file": "src/app/api/tts/route.ts",
+          "line": 137,
+          "scope": "route",
+          "app": null,
+          "label": "/api/tts"
         },
         {
-          "file": "src/lib/auteur/server/video/index.ts",
-          "line": 26,
+          "file": "src/components/ai-live-studio/PersonalityPanel.tsx",
+          "line": 333,
           "scope": "app",
-          "app": "auteur",
-          "label": "auteur"
+          "app": "ai-live-studio",
+          "label": "ai-live-studio"
         },
         {
-          "file": "src/lib/auteur/server/video/index.ts",
-          "line": 27,
-          "scope": "app",
-          "app": "auteur",
-          "label": "auteur"
-        },
-        {
-          "file": "src/lib/auteur/server/video/runpod.ts",
-          "line": 26,
-          "scope": "app",
-          "app": "auteur",
-          "label": "auteur"
-        },
-        {
-          "file": "src/lib/music-creator/pod.ts",
-          "line": 6,
+          "file": "src/components/music-creator/persona/PersonaLab.tsx",
+          "line": 421,
           "scope": "app",
           "app": "jarvis-audio-studio",
           "label": "jarvis-audio-studio"
         },
         {
-          "file": "src/lib/video-studio/methods/h3/server.ts",
-          "line": 22,
+          "file": "src/lib/armory/catalog.ts",
+          "line": 214,
+          "scope": "lib",
+          "app": null,
+          "label": "armory"
+        },
+        {
+          "file": "src/lib/jarvis/useVoice.ts",
+          "line": 8,
           "scope": "app",
-          "app": "video-studio-arena",
-          "label": "video-studio-arena"
+          "app": "jarvis",
+          "label": "jarvis"
         },
         {
-          "file": "tools/h3-render/render.mjs",
-          "line": 137,
-          "scope": "tool",
-          "app": null,
-          "label": "h3-render"
+          "file": "src/lib/music-creator/fish.ts",
+          "line": 15,
+          "scope": "app",
+          "app": "jarvis-audio-studio",
+          "label": "jarvis-audio-studio"
         },
         {
-          "file": "tools/h3-render/render.mjs",
-          "line": 138,
-          "scope": "tool",
-          "app": null,
-          "label": "h3-render"
+          "file": "src/lib/music-creator/fish.ts",
+          "line": 18,
+          "scope": "app",
+          "app": "jarvis-audio-studio",
+          "label": "jarvis-audio-studio"
         },
         {
-          "file": "tools/h3-render/render.mjs",
-          "line": 140,
-          "scope": "tool",
-          "app": null,
-          "label": "h3-render"
+          "file": "src/lib/music-creator/voiceTraining.ts",
+          "line": 91,
+          "scope": "app",
+          "app": "jarvis-audio-studio",
+          "label": "jarvis-audio-studio"
         },
         {
-          "file": "tools/music-creator/runpod/setup.mjs",
-          "line": 76,
-          "scope": "tool",
+          "file": "src/lib/new-dashboard/known.ts",
+          "line": 27,
+          "scope": "app",
+          "app": "new-dashboard",
+          "label": "new-dashboard"
+        },
+        {
+          "file": "src/lib/new-jarvis/keySetup.ts",
+          "line": 144,
+          "scope": "app",
+          "app": "new-jarvis",
+          "label": "new-jarvis"
+        },
+        {
+          "file": "src/lib/new-jarvis/keySetup.ts",
+          "line": 146,
+          "scope": "app",
+          "app": "new-jarvis",
+          "label": "new-jarvis"
+        },
+        {
+          "file": "src/lib/voice-studio/backend.ts",
+          "line": 34,
+          "scope": "lib",
           "app": null,
-          "label": "music-creator"
+          "label": "voice-studio"
+        },
+        {
+          "file": "src/lib/voice-studio/backend.ts",
+          "line": 46,
+          "scope": "lib",
+          "app": null,
+          "label": "voice-studio"
+        },
+        {
+          "file": "src/lib/voice-studio/msgpack.ts",
+          "line": 4,
+          "scope": "lib",
+          "app": null,
+          "label": "voice-studio"
+        },
+        {
+          "file": "src/lib/voice-studio/types.ts",
+          "line": 63,
+          "scope": "lib",
+          "app": null,
+          "label": "voice-studio"
         }
       ],
-      "url": "https://runpod.io",
+      "url": "https://fish.audio",
       "reach": "shared",
       "apps": [
-        "auteur",
+        "ai-live-studio",
+        "jarvis",
         "jarvis-audio-studio",
-        "smart-shot-videos",
-        "video-studio-arena"
+        "new-dashboard",
+        "new-jarvis"
       ]
     },
     {
@@ -697,24 +1574,38 @@
         },
         {
           "file": "src/components/recall/DriveBackupCard.tsx",
-          "line": 113,
+          "line": 188,
           "scope": "app",
           "app": "dashboard",
           "label": "dashboard"
         },
         {
           "file": "src/components/recall/photos/PhotosBoard.tsx",
-          "line": 949,
+          "line": 1347,
           "scope": "app",
           "app": "dashboard",
           "label": "dashboard"
         },
         {
           "file": "src/components/recall/photos/PhotosBoard.tsx",
-          "line": 981,
+          "line": 1379,
           "scope": "app",
           "app": "dashboard",
           "label": "dashboard"
+        },
+        {
+          "file": "src/lib/armory/catalog.ts",
+          "line": 433,
+          "scope": "lib",
+          "app": null,
+          "label": "armory"
+        },
+        {
+          "file": "src/lib/armory/catalog.ts",
+          "line": 441,
+          "scope": "lib",
+          "app": null,
+          "label": "armory"
         },
         {
           "file": "src/lib/auth/google.ts",
@@ -722,6 +1613,13 @@
           "scope": "lib",
           "app": null,
           "label": "auth"
+        },
+        {
+          "file": "src/lib/new-jarvis/keySetup.ts",
+          "line": 283,
+          "scope": "app",
+          "app": "new-jarvis",
+          "label": "new-jarvis"
         },
         {
           "file": "src/lib/recall/drive.ts",
@@ -746,9 +1644,167 @@
         }
       ],
       "url": null,
+      "reach": "shared",
+      "apps": [
+        "dashboard",
+        "new-jarvis"
+      ]
+    },
+    {
+      "id": "RunPod",
+      "kind": "service",
+      "sites": [
+        {
+          "file": "src/app/api/music-creator/[...path]/route.ts",
+          "line": 59,
+          "scope": "route",
+          "app": "jarvis-audio-studio",
+          "label": "/api/music-creator"
+        },
+        {
+          "file": "src/lib/armory/catalog.ts",
+          "line": 250,
+          "scope": "lib",
+          "app": null,
+          "label": "armory"
+        },
+        {
+          "file": "src/lib/auteur/server/video/index.ts",
+          "line": 26,
+          "scope": "lib",
+          "app": null,
+          "label": "auteur"
+        },
+        {
+          "file": "src/lib/auteur/server/video/index.ts",
+          "line": 27,
+          "scope": "lib",
+          "app": null,
+          "label": "auteur"
+        },
+        {
+          "file": "src/lib/auteur/server/video/runpod.ts",
+          "line": 26,
+          "scope": "lib",
+          "app": null,
+          "label": "auteur"
+        },
+        {
+          "file": "src/lib/music-creator/pod.ts",
+          "line": 6,
+          "scope": "app",
+          "app": "jarvis-audio-studio",
+          "label": "jarvis-audio-studio"
+        },
+        {
+          "file": "tools/h3-render/render.mjs",
+          "line": 162,
+          "scope": "tool",
+          "app": null,
+          "label": "h3-render"
+        },
+        {
+          "file": "tools/h3-render/render.mjs",
+          "line": 163,
+          "scope": "tool",
+          "app": null,
+          "label": "h3-render"
+        },
+        {
+          "file": "tools/h3-render/render.mjs",
+          "line": 165,
+          "scope": "tool",
+          "app": null,
+          "label": "h3-render"
+        },
+        {
+          "file": "tools/music-creator/runpod/setup.mjs",
+          "line": 76,
+          "scope": "tool",
+          "app": null,
+          "label": "music-creator"
+        }
+      ],
+      "url": "https://runpod.io",
       "reach": "single",
       "apps": [
-        "dashboard"
+        "jarvis-audio-studio"
+      ]
+    },
+    {
+      "id": "anthropic/claude-opus-5",
+      "kind": "model",
+      "sites": [
+        {
+          "file": "src/components/h3-lab/lab/sections/Settings.tsx",
+          "line": 16,
+          "scope": "lib",
+          "app": null,
+          "label": "h3-lab"
+        },
+        {
+          "file": "src/lib/ai/provider.ts",
+          "line": 5,
+          "scope": "global",
+          "app": null,
+          "label": "Hub-wide"
+        },
+        {
+          "file": "src/lib/ai/provider.ts",
+          "line": 54,
+          "scope": "global",
+          "app": null,
+          "label": "Hub-wide"
+        },
+        {
+          "file": "src/lib/ai/provider.ts",
+          "line": 106,
+          "scope": "global",
+          "app": null,
+          "label": "Hub-wide"
+        },
+        {
+          "file": "src/lib/client-review/models.ts",
+          "line": 80,
+          "scope": "app",
+          "app": "client-review",
+          "label": "client-review"
+        },
+        {
+          "file": "src/lib/client-review/models.ts",
+          "line": 184,
+          "scope": "app",
+          "app": "client-review",
+          "label": "client-review"
+        },
+        {
+          "file": "src/lib/jarvis/updates.ts",
+          "line": 547,
+          "scope": "app",
+          "app": "jarvis",
+          "label": "jarvis"
+        },
+        {
+          "file": "src/lib/new-jarvis/harness/models.ts",
+          "line": 64,
+          "scope": "app",
+          "app": "new-jarvis",
+          "label": "new-jarvis"
+        },
+        {
+          "file": "src/lib/trading-agent/prompt.ts",
+          "line": 33,
+          "scope": "lib",
+          "app": null,
+          "label": "trading-agent"
+        }
+      ],
+      "url": "https://openrouter.ai/anthropic/claude-opus-5",
+      "reach": "global",
+      "apps": [
+        "client-review",
+        "jarvis",
+        "new-jarvis"
       ]
     },
     {
@@ -759,43 +1815,57 @@
           "file": "src/app/api/dance-studio/generations/route.ts",
           "line": 35,
           "scope": "route",
-          "app": "tiktok-dances",
+          "app": "viral-studio-content",
           "label": "/api/dance-studio"
         },
         {
-          "file": "src/components/smart-shot/VideoStage.tsx",
-          "line": 47,
-          "scope": "app",
-          "app": "smart-shot-videos",
-          "label": "smart-shot-videos"
+          "file": "src/lib/armory/catalog.ts",
+          "line": 250,
+          "scope": "lib",
+          "app": null,
+          "label": "armory"
+        },
+        {
+          "file": "src/lib/armory/catalog.ts",
+          "line": 251,
+          "scope": "lib",
+          "app": null,
+          "label": "armory"
         },
         {
           "file": "src/lib/auteur/server/video/index.ts",
           "line": 28,
-          "scope": "app",
-          "app": "auteur",
+          "scope": "lib",
+          "app": null,
           "label": "auteur"
         },
         {
           "file": "src/lib/auteur/server/video/minimax.ts",
           "line": 13,
-          "scope": "app",
-          "app": "auteur",
+          "scope": "lib",
+          "app": null,
           "label": "auteur"
         },
         {
           "file": "src/lib/dance-studio/server/providers/index.ts",
           "line": 21,
           "scope": "app",
-          "app": "tiktok-dances",
-          "label": "tiktok-dances"
+          "app": "viral-studio-content",
+          "label": "viral-studio-content"
         },
         {
           "file": "src/lib/dance-studio/server/providers/minimax.ts",
           "line": 2,
           "scope": "app",
-          "app": "tiktok-dances",
-          "label": "tiktok-dances"
+          "app": "viral-studio-content",
+          "label": "viral-studio-content"
+        },
+        {
+          "file": "src/lib/new-jarvis/keySetup.ts",
+          "line": 149,
+          "scope": "app",
+          "app": "new-jarvis",
+          "label": "new-jarvis"
         },
         {
           "file": "src/lib/skills/design-guide.ts",
@@ -803,23 +1873,222 @@
           "scope": "app",
           "app": "skills-library",
           "label": "skills-library"
-        },
-        {
-          "file": "src/lib/video-studio/methods/h3/server.ts",
-          "line": 25,
-          "scope": "app",
-          "app": "video-studio-arena",
-          "label": "video-studio-arena"
         }
       ],
       "url": "https://minimax.io",
       "reach": "shared",
       "apps": [
-        "auteur",
+        "new-jarvis",
         "skills-library",
-        "smart-shot-videos",
-        "tiktok-dances",
-        "video-studio-arena"
+        "viral-studio-content"
+      ]
+    },
+    {
+      "id": "anthropic/claude-opus-5.5",
+      "kind": "model",
+      "sites": [
+        {
+          "file": "src/components/queue247/JarvisComposer.tsx",
+          "line": 30,
+          "scope": "lib",
+          "app": null,
+          "label": "queue247"
+        },
+        {
+          "file": "src/lib/ai-rankings/perf.ts",
+          "line": 475,
+          "scope": "app",
+          "app": "ai-rankings",
+          "label": "ai-rankings"
+        },
+        {
+          "file": "src/lib/ai-rankings/perfSeed.ts",
+          "line": 90,
+          "scope": "app",
+          "app": "ai-rankings",
+          "label": "ai-rankings"
+        },
+        {
+          "file": "src/lib/client-review/models.ts",
+          "line": 79,
+          "scope": "app",
+          "app": "client-review",
+          "label": "client-review"
+        },
+        {
+          "file": "src/lib/client-review/models.ts",
+          "line": 170,
+          "scope": "app",
+          "app": "client-review",
+          "label": "client-review"
+        },
+        {
+          "file": "src/lib/client-review/models.ts",
+          "line": 183,
+          "scope": "app",
+          "app": "client-review",
+          "label": "client-review"
+        },
+        {
+          "file": "src/lib/new-jarvis/harness/models.ts",
+          "line": 63,
+          "scope": "app",
+          "app": "new-jarvis",
+          "label": "new-jarvis"
+        },
+        {
+          "file": "src/lib/skills/server/priceTokens.ts",
+          "line": 29,
+          "scope": "app",
+          "app": "skills-library",
+          "label": "skills-library"
+        }
+      ],
+      "url": "https://openrouter.ai/anthropic/claude-opus-5.5",
+      "reach": "shared",
+      "apps": [
+        "ai-rankings",
+        "client-review",
+        "new-jarvis",
+        "skills-library"
+      ]
+    },
+    {
+      "id": "anthropic/claude-sonnet-5",
+      "kind": "model",
+      "sites": [
+        {
+          "file": "src/components/h3-lab/lab/sections/Settings.tsx",
+          "line": 16,
+          "scope": "lib",
+          "app": null,
+          "label": "h3-lab"
+        },
+        {
+          "file": "src/lib/client-review/models.ts",
+          "line": 78,
+          "scope": "app",
+          "app": "client-review",
+          "label": "client-review"
+        },
+        {
+          "file": "src/lib/client-review/models.ts",
+          "line": 186,
+          "scope": "app",
+          "app": "client-review",
+          "label": "client-review"
+        },
+        {
+          "file": "src/lib/client-review/routing.ts",
+          "line": 20,
+          "scope": "app",
+          "app": "client-review",
+          "label": "client-review"
+        },
+        {
+          "file": "src/lib/gods-eye/agent.ts",
+          "line": 18,
+          "scope": "app",
+          "app": "gods-eye-view",
+          "label": "gods-eye-view"
+        },
+        {
+          "file": "src/lib/h3-lab/state.ts",
+          "line": 50,
+          "scope": "lib",
+          "app": null,
+          "label": "h3-lab"
+        },
+        {
+          "file": "src/lib/image-studio/agents.ts",
+          "line": 36,
+          "scope": "app",
+          "app": "image-studio",
+          "label": "image-studio"
+        },
+        {
+          "file": "src/lib/new-jarvis/harness/models.ts",
+          "line": 66,
+          "scope": "app",
+          "app": "new-jarvis",
+          "label": "new-jarvis"
+        }
+      ],
+      "url": "https://openrouter.ai/anthropic/claude-sonnet-5",
+      "reach": "shared",
+      "apps": [
+        "client-review",
+        "gods-eye-view",
+        "image-studio",
+        "new-jarvis"
+      ]
+    },
+    {
+      "id": "deepseek/deepseek-v4.1-flash",
+      "kind": "model",
+      "sites": [
+        {
+          "file": "src/components/new-jarvis/Onboarding.tsx",
+          "line": 1166,
+          "scope": "app",
+          "app": "new-jarvis",
+          "label": "new-jarvis"
+        },
+        {
+          "file": "src/components/queue247/JarvisComposer.tsx",
+          "line": 31,
+          "scope": "lib",
+          "app": null,
+          "label": "queue247"
+        },
+        {
+          "file": "src/lib/ai/router.ts",
+          "line": 178,
+          "scope": "lib",
+          "app": null,
+          "label": "ai"
+        },
+        {
+          "file": "src/lib/client-review/models.ts",
+          "line": 76,
+          "scope": "app",
+          "app": "client-review",
+          "label": "client-review"
+        },
+        {
+          "file": "src/lib/new-jarvis/chatModels.ts",
+          "line": 244,
+          "scope": "app",
+          "app": "new-jarvis",
+          "label": "new-jarvis"
+        },
+        {
+          "file": "src/lib/new-jarvis/fastTyping.ts",
+          "line": 38,
+          "scope": "app",
+          "app": "new-jarvis",
+          "label": "new-jarvis"
+        },
+        {
+          "file": "src/lib/studio/models.ts",
+          "line": 84,
+          "scope": "lib",
+          "app": null,
+          "label": "studio"
+        },
+        {
+          "file": "src/lib/studio/models.ts",
+          "line": 154,
+          "scope": "lib",
+          "app": null,
+          "label": "studio"
+        }
+      ],
+      "url": "https://openrouter.ai/deepseek/deepseek-v4.1-flash",
+      "reach": "shared",
+      "apps": [
+        "client-review",
+        "new-jarvis"
       ]
     },
     {
@@ -842,14 +2111,14 @@
         },
         {
           "file": "src/components/music-creator/parts.tsx",
-          "line": 156,
+          "line": 169,
           "scope": "app",
           "app": "jarvis-audio-studio",
           "label": "jarvis-audio-studio"
         },
         {
           "file": "src/lib/music-creator/library.ts",
-          "line": 59,
+          "line": 113,
           "scope": "app",
           "app": "jarvis-audio-studio",
           "label": "jarvis-audio-studio"
@@ -877,7 +2146,7 @@
         },
         {
           "file": "tools/music-creator/runpod/setup.mjs",
-          "line": 654,
+          "line": 675,
           "scope": "tool",
           "app": null,
           "label": "music-creator"
@@ -890,71 +2159,79 @@
       ]
     },
     {
-      "id": "fish.audio",
-      "kind": "service",
+      "id": "z-ai/glm-5.3:free",
+      "kind": "model",
       "sites": [
         {
-          "file": "src/app/api/tts/route.ts",
-          "line": 8,
-          "scope": "route",
+          "file": "src/components/queue247/JarvisComposer.tsx",
+          "line": 32,
+          "scope": "lib",
           "app": null,
-          "label": "/api/tts"
+          "label": "queue247"
         },
         {
-          "file": "src/app/api/tts/route.ts",
-          "line": 18,
-          "scope": "route",
+          "file": "src/lib/client-review/models.ts",
+          "line": 74,
+          "scope": "app",
+          "app": "client-review",
+          "label": "client-review"
+        },
+        {
+          "file": "src/lib/game-creator/types.ts",
+          "line": 219,
+          "scope": "app",
+          "app": "game-creator",
+          "label": "game-creator"
+        },
+        {
+          "file": "src/lib/new-jarvis/chatModels.ts",
+          "line": 125,
+          "scope": "app",
+          "app": "new-jarvis",
+          "label": "new-jarvis"
+        },
+        {
+          "file": "src/lib/new-jarvis/harness/models.ts",
+          "line": 69,
+          "scope": "app",
+          "app": "new-jarvis",
+          "label": "new-jarvis"
+        },
+        {
+          "file": "src/lib/studio/models.ts",
+          "line": 75,
+          "scope": "lib",
           "app": null,
-          "label": "/api/tts"
+          "label": "studio"
         },
         {
-          "file": "src/lib/jarvis/useVoice.ts",
-          "line": 8,
+          "file": "src/lib/video-director/reverse.ts",
+          "line": 354,
           "scope": "app",
-          "app": "jarvis",
-          "label": "jarvis"
+          "app": "video-director",
+          "label": "video-director"
         },
         {
-          "file": "src/lib/new-dashboard/known.ts",
-          "line": 27,
-          "scope": "app",
-          "app": "new-dashboard",
-          "label": "new-dashboard"
-        },
-        {
-          "file": "src/lib/voice-studio/msgpack.ts",
-          "line": 4,
-          "scope": "app",
-          "app": "voice-studio",
-          "label": "voice-studio"
-        },
-        {
-          "file": "src/lib/voice-studio/types.ts",
-          "line": 60,
-          "scope": "app",
-          "app": "voice-studio",
-          "label": "voice-studio"
+          "file": "tools/jarvis-bridge/harness-jarvis.mjs",
+          "line": 47,
+          "scope": "tool",
+          "app": null,
+          "label": "jarvis-bridge"
         }
       ],
-      "url": "https://fish.audio",
+      "url": "https://openrouter.ai/z-ai/glm-5.3:free",
       "reach": "shared",
       "apps": [
-        "jarvis",
-        "new-dashboard",
-        "voice-studio"
+        "client-review",
+        "game-creator",
+        "new-jarvis",
+        "video-director"
       ]
     },
     {
       "id": "google/gemini-3.8-flash",
       "kind": "model",
       "sites": [
-        {
-          "file": "src/app/api/music-classified/listen/route.ts",
-          "line": 20,
-          "scope": "route",
-          "app": "jarvis-audio-studio",
-          "label": "/api/music-classified"
-        },
         {
           "file": "src/app/api/seedance/transcribe/route.ts",
           "line": 29,
@@ -963,25 +2240,443 @@
           "label": "/api/seedance"
         },
         {
-          "file": "src/lib/ai/models.ts",
-          "line": 26,
-          "scope": "global",
+          "file": "src/components/h3-lab/lab/sections/Settings.tsx",
+          "line": 16,
+          "scope": "lib",
           "app": null,
-          "label": "Hub-wide"
+          "label": "h3-lab"
+        },
+        {
+          "file": "src/lib/ai/assigned.ts",
+          "line": 68,
+          "scope": "lib",
+          "app": null,
+          "label": "ai"
+        },
+        {
+          "file": "src/lib/client-review/models.ts",
+          "line": 84,
+          "scope": "app",
+          "app": "client-review",
+          "label": "client-review"
+        },
+        {
+          "file": "src/lib/music-classified/ai.ts",
+          "line": 11,
+          "scope": "app",
+          "app": "jarvis-audio-studio",
+          "label": "jarvis-audio-studio"
+        },
+        {
+          "file": "src/lib/new-jarvis/chatModels.ts",
+          "line": 246,
+          "scope": "app",
+          "app": "new-jarvis",
+          "label": "new-jarvis"
         },
         {
           "file": "src/lib/social-import/understand.ts",
-          "line": 28,
+          "line": 48,
           "scope": "lib",
           "app": null,
           "label": "social-import"
         }
       ],
       "url": "https://openrouter.ai/google/gemini-3.8-flash",
+      "reach": "shared",
+      "apps": [
+        "client-review",
+        "jarvis-audio-studio",
+        "new-jarvis",
+        "seedance-studio"
+      ]
+    },
+    {
+      "id": "anthropic/claude-fable-5.2",
+      "kind": "model",
+      "sites": [
+        {
+          "file": "src/lib/ai-rankings/perfSeed.ts",
+          "line": 22,
+          "scope": "app",
+          "app": "ai-rankings",
+          "label": "ai-rankings"
+        },
+        {
+          "file": "src/lib/client-review/models.ts",
+          "line": 82,
+          "scope": "app",
+          "app": "client-review",
+          "label": "client-review"
+        },
+        {
+          "file": "src/lib/client-review/models.ts",
+          "line": 188,
+          "scope": "app",
+          "app": "client-review",
+          "label": "client-review"
+        },
+        {
+          "file": "src/lib/llm-graph/types.ts",
+          "line": 38,
+          "scope": "lib",
+          "app": null,
+          "label": "llm-graph"
+        },
+        {
+          "file": "src/lib/llm-graph/types.ts",
+          "line": 58,
+          "scope": "lib",
+          "app": null,
+          "label": "llm-graph"
+        }
+      ],
+      "url": "https://openrouter.ai/anthropic/claude-fable-5.2",
+      "reach": "shared",
+      "apps": [
+        "ai-rankings",
+        "client-review"
+      ]
+    },
+    {
+      "id": "anthropic/claude-haiku-5.5",
+      "kind": "model",
+      "sites": [
+        {
+          "file": "src/lib/ai-rankings/perfSeed.ts",
+          "line": 329,
+          "scope": "app",
+          "app": "ai-rankings",
+          "label": "ai-rankings"
+        },
+        {
+          "file": "src/lib/client-review/models.ts",
+          "line": 81,
+          "scope": "app",
+          "app": "client-review",
+          "label": "client-review"
+        },
+        {
+          "file": "src/lib/client-review/models.ts",
+          "line": 187,
+          "scope": "app",
+          "app": "client-review",
+          "label": "client-review"
+        },
+        {
+          "file": "tools/jarvis-bridge/harness-models.mjs",
+          "line": 136,
+          "scope": "tool",
+          "app": null,
+          "label": "jarvis-bridge"
+        },
+        {
+          "file": "tools/jarvis-bridge/harness-models.mjs",
+          "line": 137,
+          "scope": "tool",
+          "app": null,
+          "label": "jarvis-bridge"
+        }
+      ],
+      "url": "https://openrouter.ai/anthropic/claude-haiku-5.5",
+      "reach": "shared",
+      "apps": [
+        "ai-rankings",
+        "client-review"
+      ]
+    },
+    {
+      "id": "google/gemma-4-31b-it:free",
+      "kind": "model",
+      "sites": [
+        {
+          "file": "src/lib/ai/assigned.ts",
+          "line": 93,
+          "scope": "lib",
+          "app": null,
+          "label": "ai"
+        },
+        {
+          "file": "src/lib/ai/models.ts",
+          "line": 177,
+          "scope": "global",
+          "app": null,
+          "label": "Hub-wide"
+        },
+        {
+          "file": "src/lib/video-director/reverse.ts",
+          "line": 350,
+          "scope": "app",
+          "app": "video-director",
+          "label": "video-director"
+        },
+        {
+          "file": "src/lib/video-director/reverse.ts",
+          "line": 352,
+          "scope": "app",
+          "app": "video-director",
+          "label": "video-director"
+        },
+        {
+          "file": "src/lib/video-director/reverse.ts",
+          "line": 354,
+          "scope": "app",
+          "app": "video-director",
+          "label": "video-director"
+        }
+      ],
+      "url": "https://openrouter.ai/google/gemma-4-31b-it:free",
       "reach": "global",
       "apps": [
-        "jarvis-audio-studio",
-        "seedance-studio"
+        "video-director"
+      ]
+    },
+    {
+      "id": "openai/gpt-6-luna-pro",
+      "kind": "model",
+      "sites": [
+        {
+          "file": "src/lib/ai/router.ts",
+          "line": 200,
+          "scope": "lib",
+          "app": null,
+          "label": "ai"
+        },
+        {
+          "file": "src/lib/client-review/models.ts",
+          "line": 83,
+          "scope": "app",
+          "app": "client-review",
+          "label": "client-review"
+        },
+        {
+          "file": "src/lib/new-jarvis/chatModels.ts",
+          "line": 247,
+          "scope": "app",
+          "app": "new-jarvis",
+          "label": "new-jarvis"
+        },
+        {
+          "file": "src/lib/studio/models.ts",
+          "line": 93,
+          "scope": "lib",
+          "app": null,
+          "label": "studio"
+        },
+        {
+          "file": "src/lib/studio/models.ts",
+          "line": 155,
+          "scope": "lib",
+          "app": null,
+          "label": "studio"
+        }
+      ],
+      "url": "https://openrouter.ai/openai/gpt-6-luna-pro",
+      "reach": "shared",
+      "apps": [
+        "client-review",
+        "new-jarvis"
+      ]
+    },
+    {
+      "id": "Ticketmaster",
+      "kind": "service",
+      "sites": [
+        {
+          "file": "src/components/friends-night-out/SourcesPanel.tsx",
+          "line": 11,
+          "scope": "app",
+          "app": "friends-night-out",
+          "label": "friends-night-out"
+        },
+        {
+          "file": "src/lib/armory/catalog.ts",
+          "line": 425,
+          "scope": "lib",
+          "app": null,
+          "label": "armory"
+        },
+        {
+          "file": "src/lib/friends-night-out/sources/ticketmaster.ts",
+          "line": 20,
+          "scope": "app",
+          "app": "friends-night-out",
+          "label": "friends-night-out"
+        },
+        {
+          "file": "src/lib/friends-night-out/types.ts",
+          "line": 69,
+          "scope": "app",
+          "app": "friends-night-out",
+          "label": "friends-night-out"
+        },
+        {
+          "file": "src/lib/new-jarvis/keySetup.ts",
+          "line": 185,
+          "scope": "app",
+          "app": "new-jarvis",
+          "label": "new-jarvis"
+        }
+      ],
+      "url": null,
+      "reach": "shared",
+      "apps": [
+        "friends-night-out",
+        "new-jarvis"
+      ]
+    },
+    {
+      "id": "anthropic/claude-sonnet-5.5",
+      "kind": "model",
+      "sites": [
+        {
+          "file": "src/lib/ai-rankings/perfSeed.ts",
+          "line": 124,
+          "scope": "app",
+          "app": "ai-rankings",
+          "label": "ai-rankings"
+        },
+        {
+          "file": "src/lib/client-review/models.ts",
+          "line": 77,
+          "scope": "app",
+          "app": "client-review",
+          "label": "client-review"
+        },
+        {
+          "file": "src/lib/client-review/models.ts",
+          "line": 185,
+          "scope": "app",
+          "app": "client-review",
+          "label": "client-review"
+        },
+        {
+          "file": "src/lib/new-jarvis/harness/models.ts",
+          "line": 65,
+          "scope": "app",
+          "app": "new-jarvis",
+          "label": "new-jarvis"
+        }
+      ],
+      "url": "https://openrouter.ai/anthropic/claude-sonnet-5.5",
+      "reach": "shared",
+      "apps": [
+        "ai-rankings",
+        "client-review",
+        "new-jarvis"
+      ]
+    },
+    {
+      "id": "deepseek/deepseek-v4-pro-0813",
+      "kind": "model",
+      "sites": [
+        {
+          "file": "src/lib/ai-rankings/perfSeed.ts",
+          "line": 567,
+          "scope": "app",
+          "app": "ai-rankings",
+          "label": "ai-rankings"
+        },
+        {
+          "file": "src/lib/client-review/models.ts",
+          "line": 85,
+          "scope": "app",
+          "app": "client-review",
+          "label": "client-review"
+        },
+        {
+          "file": "src/lib/client-review/routing.ts",
+          "line": 27,
+          "scope": "app",
+          "app": "client-review",
+          "label": "client-review"
+        },
+        {
+          "file": "src/lib/game-creator/types.ts",
+          "line": 221,
+          "scope": "app",
+          "app": "game-creator",
+          "label": "game-creator"
+        }
+      ],
+      "url": "https://openrouter.ai/deepseek/deepseek-v4-pro-0813",
+      "reach": "shared",
+      "apps": [
+        "ai-rankings",
+        "client-review",
+        "game-creator"
+      ]
+    },
+    {
+      "id": "google/gemini-3.1-flash-image",
+      "kind": "model",
+      "sites": [
+        {
+          "file": "src/lib/ai/images.ts",
+          "line": 26,
+          "scope": "lib",
+          "app": null,
+          "label": "ai"
+        },
+        {
+          "file": "src/lib/image-studio/agents.ts",
+          "line": 33,
+          "scope": "app",
+          "app": "image-studio",
+          "label": "image-studio"
+        },
+        {
+          "file": "src/lib/image-studio/styleprint/models.ts",
+          "line": 95,
+          "scope": "app",
+          "app": "image-studio",
+          "label": "image-studio"
+        },
+        {
+          "file": "tools/styleprint-gallery/out.mjs",
+          "line": 27,
+          "scope": "tool",
+          "app": null,
+          "label": "styleprint-gallery"
+        }
+      ],
+      "url": "https://openrouter.ai/google/gemini-3.1-flash-image",
+      "reach": "single",
+      "apps": [
+        "image-studio"
+      ]
+    },
+    {
+      "id": "anthropic/claude-haiku-4.5",
+      "kind": "model",
+      "sites": [
+        {
+          "file": "src/app/api/ai-live-studio/direct/route.ts",
+          "line": 20,
+          "scope": "route",
+          "app": "ai-live-studio",
+          "label": "/api/ai-live-studio"
+        },
+        {
+          "file": "src/app/api/ai-live-studio/reply/route.ts",
+          "line": 22,
+          "scope": "route",
+          "app": "ai-live-studio",
+          "label": "/api/ai-live-studio"
+        },
+        {
+          "file": "src/lib/gods-eye/agent.ts",
+          "line": 19,
+          "scope": "app",
+          "app": "gods-eye-view",
+          "label": "gods-eye-view"
+        }
+      ],
+      "url": "https://openrouter.ai/anthropic/claude-haiku-4.5",
+      "reach": "shared",
+      "apps": [
+        "ai-live-studio",
+        "gods-eye-view"
       ]
     },
     {
@@ -1021,11 +2716,11 @@
       "kind": "model",
       "sites": [
         {
-          "file": "src/lib/ai/models.ts",
-          "line": 26,
-          "scope": "global",
+          "file": "src/lib/ai/assigned.ts",
+          "line": 68,
+          "scope": "lib",
           "app": null,
-          "label": "Hub-wide"
+          "label": "ai"
         },
         {
           "file": "src/lib/game-creator/types.ts",
@@ -1043,148 +2738,22 @@
         }
       ],
       "url": "https://openrouter.ai/openai/gpt-5.6-sol",
-      "reach": "global",
-      "apps": [
-        "game-creator"
-      ]
-    },
-    {
-      "id": "Ticketmaster",
-      "kind": "service",
-      "sites": [
-        {
-          "file": "src/components/friends-night-out/SourcesPanel.tsx",
-          "line": 11,
-          "scope": "app",
-          "app": "friends-night-out",
-          "label": "friends-night-out"
-        },
-        {
-          "file": "src/lib/friends-night-out/sources/ticketmaster.ts",
-          "line": 20,
-          "scope": "app",
-          "app": "friends-night-out",
-          "label": "friends-night-out"
-        },
-        {
-          "file": "src/lib/friends-night-out/types.ts",
-          "line": 69,
-          "scope": "app",
-          "app": "friends-night-out",
-          "label": "friends-night-out"
-        }
-      ],
-      "url": null,
       "reach": "single",
       "apps": [
-        "friends-night-out"
-      ]
-    },
-    {
-      "id": "anthropic/claude-opus-5",
-      "kind": "model",
-      "sites": [
-        {
-          "file": "src/lib/ai/provider.ts",
-          "line": 5,
-          "scope": "global",
-          "app": null,
-          "label": "Hub-wide"
-        },
-        {
-          "file": "src/lib/ai/provider.ts",
-          "line": 35,
-          "scope": "global",
-          "app": null,
-          "label": "Hub-wide"
-        }
-      ],
-      "url": "https://openrouter.ai/anthropic/claude-opus-5",
-      "reach": "global",
-      "apps": []
-    },
-    {
-      "id": "anthropic/claude-sonnet-5",
-      "kind": "model",
-      "sites": [
-        {
-          "file": "src/lib/gods-eye/agent.ts",
-          "line": 18,
-          "scope": "app",
-          "app": "gods-eye-view",
-          "label": "gods-eye-view"
-        },
-        {
-          "file": "src/lib/image-studio/agents.ts",
-          "line": 36,
-          "scope": "app",
-          "app": "image-studio",
-          "label": "image-studio"
-        }
-      ],
-      "url": "https://openrouter.ai/anthropic/claude-sonnet-5",
-      "reach": "shared",
-      "apps": [
-        "gods-eye-view",
-        "image-studio"
-      ]
-    },
-    {
-      "id": "google/gemini-3.1-flash-image",
-      "kind": "model",
-      "sites": [
-        {
-          "file": "src/app/api/smart-shot/panel/route.ts",
-          "line": 39,
-          "scope": "route",
-          "app": "smart-shot-videos",
-          "label": "/api/smart-shot"
-        },
-        {
-          "file": "src/lib/image-studio/agents.ts",
-          "line": 33,
-          "scope": "app",
-          "app": "image-studio",
-          "label": "image-studio"
-        }
-      ],
-      "url": "https://openrouter.ai/google/gemini-3.1-flash-image",
-      "reach": "shared",
-      "apps": [
-        "image-studio",
-        "smart-shot-videos"
-      ]
-    },
-    {
-      "id": "minimax/minimax-h3",
-      "kind": "model",
-      "sites": [
-        {
-          "file": "src/lib/auteur/server/video/gateway.ts",
-          "line": 22,
-          "scope": "app",
-          "app": "auteur",
-          "label": "auteur"
-        },
-        {
-          "file": "src/lib/dance-studio/server/providers/gateway.ts",
-          "line": 64,
-          "scope": "app",
-          "app": "tiktok-dances",
-          "label": "tiktok-dances"
-        }
-      ],
-      "url": "https://openrouter.ai/minimax/minimax-h3",
-      "reach": "shared",
-      "apps": [
-        "auteur",
-        "tiktok-dances"
+        "game-creator"
       ]
     },
     {
       "id": "openai/text-embedding-3-small",
       "kind": "model",
       "sites": [
+        {
+          "file": "scripts/sync-folder-rag.mjs",
+          "line": 397,
+          "scope": "other",
+          "app": null,
+          "label": "scripts"
+        },
         {
           "file": "scripts/sync-memory.mjs",
           "line": 157,
@@ -1205,6 +2774,193 @@
       "apps": [
         "jarvis"
       ]
+    },
+    {
+      "id": "qwen/qwen3.8-27b:free",
+      "kind": "model",
+      "sites": [
+        {
+          "file": "src/lib/ai/trouble.ts",
+          "line": 59,
+          "scope": "lib",
+          "app": null,
+          "label": "ai"
+        },
+        {
+          "file": "src/lib/studio/models.ts",
+          "line": 66,
+          "scope": "lib",
+          "app": null,
+          "label": "studio"
+        },
+        {
+          "file": "src/lib/studio/models.ts",
+          "line": 153,
+          "scope": "lib",
+          "app": null,
+          "label": "studio"
+        }
+      ],
+      "url": "https://openrouter.ai/qwen/qwen3.8-27b:free",
+      "reach": "single",
+      "apps": []
+    },
+    {
+      "id": "x-ai/grok-4.6",
+      "kind": "model",
+      "sites": [
+        {
+          "file": "src/lib/client-review/models.ts",
+          "line": 86,
+          "scope": "app",
+          "app": "client-review",
+          "label": "client-review"
+        },
+        {
+          "file": "src/lib/client-review/routing.ts",
+          "line": 27,
+          "scope": "app",
+          "app": "client-review",
+          "label": "client-review"
+        },
+        {
+          "file": "src/lib/game-creator/types.ts",
+          "line": 217,
+          "scope": "app",
+          "app": "game-creator",
+          "label": "game-creator"
+        }
+      ],
+      "url": "https://openrouter.ai/x-ai/grok-4.6",
+      "reach": "shared",
+      "apps": [
+        "client-review",
+        "game-creator"
+      ]
+    },
+    {
+      "id": "deepseek/deepseek-v4.1-flash-1017",
+      "kind": "model",
+      "sites": [
+        {
+          "file": "src/lib/ai-rankings/perfSeed.ts",
+          "line": 380,
+          "scope": "app",
+          "app": "ai-rankings",
+          "label": "ai-rankings"
+        },
+        {
+          "file": "src/lib/client-review/models.ts",
+          "line": 75,
+          "scope": "app",
+          "app": "client-review",
+          "label": "client-review"
+        }
+      ],
+      "url": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
+      "reach": "shared",
+      "apps": [
+        "ai-rankings",
+        "client-review"
+      ]
+    },
+    {
+      "id": "google/gemini-2.5-flash-lite",
+      "kind": "model",
+      "sites": [
+        {
+          "file": "src/app/api/realtime-agent/photo/check/route.ts",
+          "line": 43,
+          "scope": "route",
+          "app": "realtime-agent",
+          "label": "/api/realtime-agent"
+        },
+        {
+          "file": "src/lib/ai/liveBrain.ts",
+          "line": 20,
+          "scope": "lib",
+          "app": null,
+          "label": "ai"
+        }
+      ],
+      "url": "https://openrouter.ai/google/gemini-2.5-flash-lite",
+      "reach": "single",
+      "apps": [
+        "realtime-agent"
+      ]
+    },
+    {
+      "id": "google/gemma-4-26b-a4b-it:free",
+      "kind": "model",
+      "sites": [
+        {
+          "file": "src/lib/video-director/reverse.ts",
+          "line": 350,
+          "scope": "app",
+          "app": "video-director",
+          "label": "video-director"
+        },
+        {
+          "file": "src/lib/video-director/reverse.ts",
+          "line": 352,
+          "scope": "app",
+          "app": "video-director",
+          "label": "video-director"
+        }
+      ],
+      "url": "https://openrouter.ai/google/gemma-4-26b-a4b-it:free",
+      "reach": "single",
+      "apps": [
+        "video-director"
+      ]
+    },
+    {
+      "id": "minimax/minimax-h3",
+      "kind": "model",
+      "sites": [
+        {
+          "file": "src/lib/auteur/server/video/gateway.ts",
+          "line": 22,
+          "scope": "lib",
+          "app": null,
+          "label": "auteur"
+        },
+        {
+          "file": "src/lib/dance-studio/server/providers/gateway.ts",
+          "line": 64,
+          "scope": "app",
+          "app": "viral-studio-content",
+          "label": "viral-studio-content"
+        }
+      ],
+      "url": "https://openrouter.ai/minimax/minimax-h3",
+      "reach": "single",
+      "apps": [
+        "viral-studio-content"
+      ]
+    },
+    {
+      "id": "qwen/qwen3.8-omni-flash",
+      "kind": "model",
+      "sites": [
+        {
+          "file": "src/lib/studio/models.ts",
+          "line": 102,
+          "scope": "lib",
+          "app": null,
+          "label": "studio"
+        },
+        {
+          "file": "src/lib/studio/models.ts",
+          "line": 156,
+          "scope": "lib",
+          "app": null,
+          "label": "studio"
+        }
+      ],
+      "url": "https://openrouter.ai/qwen/qwen3.8-omni-flash",
+      "reach": "single",
+      "apps": []
     },
     {
       "id": "AISStream",
@@ -1241,21 +2997,55 @@
       "apps": []
     },
     {
-      "id": "anthropic/claude-haiku-4.5",
+      "id": "anthropic/claude-fable-5.2:batch",
       "kind": "model",
       "sites": [
         {
-          "file": "src/lib/gods-eye/agent.ts",
-          "line": 19,
-          "scope": "app",
-          "app": "gods-eye-view",
-          "label": "gods-eye-view"
+          "file": "src/lib/llm-graph/types.ts",
+          "line": 39,
+          "scope": "lib",
+          "app": null,
+          "label": "llm-graph"
         }
       ],
-      "url": "https://openrouter.ai/anthropic/claude-haiku-4.5",
+      "url": "https://openrouter.ai/anthropic/claude-fable-5.2:batch",
+      "reach": "single",
+      "apps": []
+    },
+    {
+      "id": "anthropic/claude-fable-5.2:free",
+      "kind": "model",
+      "sites": [
+        {
+          "file": "src/lib/ai-rankings/perf.ts",
+          "line": 218,
+          "scope": "app",
+          "app": "ai-rankings",
+          "label": "ai-rankings"
+        }
+      ],
+      "url": "https://openrouter.ai/anthropic/claude-fable-5.2:free",
       "reach": "single",
       "apps": [
-        "gods-eye-view"
+        "ai-rankings"
+      ]
+    },
+    {
+      "id": "anthropic/claude-opus-5.6",
+      "kind": "model",
+      "sites": [
+        {
+          "file": "src/lib/ai-rankings/openrouter.ts",
+          "line": 37,
+          "scope": "app",
+          "app": "ai-rankings",
+          "label": "ai-rankings"
+        }
+      ],
+      "url": "https://openrouter.ai/anthropic/claude-opus-5.6",
+      "reach": "single",
+      "apps": [
+        "ai-rankings"
       ]
     },
     {
@@ -1277,38 +3067,22 @@
       ]
     },
     {
-      "id": "deepseek/deepseek-v4-pro-0813",
+      "id": "deepseek/deepseek-v4-pro",
       "kind": "model",
       "sites": [
         {
-          "file": "src/lib/game-creator/types.ts",
-          "line": 220,
+          "file": "src/lib/client-review/models.ts",
+          "line": 156,
           "scope": "app",
-          "app": "game-creator",
-          "label": "game-creator"
+          "app": "client-review",
+          "label": "client-review"
         }
       ],
-      "url": "https://openrouter.ai/deepseek/deepseek-v4-pro-0813",
+      "url": "https://openrouter.ai/deepseek/deepseek-v4-pro",
       "reach": "single",
       "apps": [
-        "game-creator"
+        "client-review"
       ]
-    },
-    {
-      "id": "deepseek/deepseek-v4.1-flash",
-      "kind": "model",
-      "sites": [
-        {
-          "file": "src/lib/ai/provider.ts",
-          "line": 46,
-          "scope": "global",
-          "app": null,
-          "label": "Hub-wide"
-        }
-      ],
-      "url": "https://openrouter.ai/deepseek/deepseek-v4.1-flash",
-      "reach": "global",
-      "apps": []
     },
     {
       "id": "google/gemini-3.1-pro-preview-customtools",
@@ -1326,6 +3100,202 @@
       "reach": "single",
       "apps": [
         "game-creator"
+      ]
+    },
+    {
+      "id": "google/gemini-3.5-flash-lite",
+      "kind": "model",
+      "sites": [
+        {
+          "file": "src/lib/ai-rankings/perfSeed.ts",
+          "line": 620,
+          "scope": "app",
+          "app": "ai-rankings",
+          "label": "ai-rankings"
+        }
+      ],
+      "url": "https://openrouter.ai/google/gemini-3.5-flash-lite",
+      "reach": "single",
+      "apps": [
+        "ai-rankings"
+      ]
+    },
+    {
+      "id": "google/gemini-4-argon",
+      "kind": "model",
+      "sites": [
+        {
+          "file": "src/lib/ai-rankings/perfSeed.ts",
+          "line": 175,
+          "scope": "app",
+          "app": "ai-rankings",
+          "label": "ai-rankings"
+        }
+      ],
+      "url": "https://openrouter.ai/google/gemini-4-argon",
+      "reach": "single",
+      "apps": [
+        "ai-rankings"
+      ]
+    },
+    {
+      "id": "google/gemini-4-carbon",
+      "kind": "model",
+      "sites": [
+        {
+          "file": "src/lib/ai-rankings/perfSeed.ts",
+          "line": 73,
+          "scope": "app",
+          "app": "ai-rankings",
+          "label": "ai-rankings"
+        }
+      ],
+      "url": "https://openrouter.ai/google/gemini-4-carbon",
+      "reach": "single",
+      "apps": [
+        "ai-rankings"
+      ]
+    },
+    {
+      "id": "google/gemini-4-hydrogen",
+      "kind": "model",
+      "sites": [
+        {
+          "file": "src/lib/ai-rankings/perfSeed.ts",
+          "line": 141,
+          "scope": "app",
+          "app": "ai-rankings",
+          "label": "ai-rankings"
+        }
+      ],
+      "url": "https://openrouter.ai/google/gemini-4-hydrogen",
+      "reach": "single",
+      "apps": [
+        "ai-rankings"
+      ]
+    },
+    {
+      "id": "google/gemini-4-neon",
+      "kind": "model",
+      "sites": [
+        {
+          "file": "src/lib/ai-rankings/perfSeed.ts",
+          "line": 56,
+          "scope": "app",
+          "app": "ai-rankings",
+          "label": "ai-rankings"
+        }
+      ],
+      "url": "https://openrouter.ai/google/gemini-4-neon",
+      "reach": "single",
+      "apps": [
+        "ai-rankings"
+      ]
+    },
+    {
+      "id": "google/gemma-4-31b-it",
+      "kind": "model",
+      "sites": [
+        {
+          "file": "src/lib/ai-rankings/perfSeed.ts",
+          "line": 654,
+          "scope": "app",
+          "app": "ai-rankings",
+          "label": "ai-rankings"
+        }
+      ],
+      "url": "https://openrouter.ai/google/gemma-4-31b-it",
+      "reach": "single",
+      "apps": [
+        "ai-rankings"
+      ]
+    },
+    {
+      "id": "google/lyria-3-pro-preview",
+      "kind": "model",
+      "sites": [
+        {
+          "file": "src/lib/llm-graph/normalize.ts",
+          "line": 89,
+          "scope": "lib",
+          "app": null,
+          "label": "llm-graph"
+        }
+      ],
+      "url": "https://openrouter.ai/google/lyria-3-pro-preview",
+      "reach": "single",
+      "apps": []
+    },
+    {
+      "id": "minimax/minimax-m3.1-flash",
+      "kind": "model",
+      "sites": [
+        {
+          "file": "src/lib/ai-rankings/perfSeed.ts",
+          "line": 414,
+          "scope": "app",
+          "app": "ai-rankings",
+          "label": "ai-rankings"
+        }
+      ],
+      "url": "https://openrouter.ai/minimax/minimax-m3.1-flash",
+      "reach": "single",
+      "apps": [
+        "ai-rankings"
+      ]
+    },
+    {
+      "id": "minimax/minimax-m4",
+      "kind": "model",
+      "sites": [
+        {
+          "file": "src/lib/ai-rankings/perfSeed.ts",
+          "line": 192,
+          "scope": "app",
+          "app": "ai-rankings",
+          "label": "ai-rankings"
+        }
+      ],
+      "url": "https://openrouter.ai/minimax/minimax-m4",
+      "reach": "single",
+      "apps": [
+        "ai-rankings"
+      ]
+    },
+    {
+      "id": "mistralai/mistral-large-4-0",
+      "kind": "model",
+      "sites": [
+        {
+          "file": "src/lib/ai-rankings/perfSeed.ts",
+          "line": 482,
+          "scope": "app",
+          "app": "ai-rankings",
+          "label": "ai-rankings"
+        }
+      ],
+      "url": "https://openrouter.ai/mistralai/mistral-large-4-0",
+      "reach": "single",
+      "apps": [
+        "ai-rankings"
+      ]
+    },
+    {
+      "id": "mistralai/mistral-small-2603",
+      "kind": "model",
+      "sites": [
+        {
+          "file": "src/lib/ai-rankings/perfSeed.ts",
+          "line": 637,
+          "scope": "app",
+          "app": "ai-rankings",
+          "label": "ai-rankings"
+        }
+      ],
+      "url": "https://openrouter.ai/mistralai/mistral-small-2603",
+      "reach": "single",
+      "apps": [
+        "ai-rankings"
       ]
     },
     {
@@ -1347,6 +3317,58 @@
       ]
     },
     {
+      "id": "moonshotai/kimi-k3.1-pro",
+      "kind": "model",
+      "sites": [
+        {
+          "file": "src/lib/ai-rankings/perfSeed.ts",
+          "line": 209,
+          "scope": "app",
+          "app": "ai-rankings",
+          "label": "ai-rankings"
+        }
+      ],
+      "url": "https://openrouter.ai/moonshotai/kimi-k3.1-pro",
+      "reach": "single",
+      "apps": [
+        "ai-rankings"
+      ]
+    },
+    {
+      "id": "moonshotai/Kimi-K3.1-Pro",
+      "kind": "model",
+      "sites": [
+        {
+          "file": "src/lib/ai-rankings/seedModels.ts",
+          "line": 248,
+          "scope": "app",
+          "app": "ai-rankings",
+          "label": "ai-rankings"
+        }
+      ],
+      "url": "https://openrouter.ai/moonshotai/Kimi-K3.1-Pro",
+      "reach": "single",
+      "apps": [
+        "ai-rankings"
+      ]
+    },
+    {
+      "id": "muapi.ai",
+      "kind": "service",
+      "sites": [
+        {
+          "file": "src/lib/armory/catalog.ts",
+          "line": 250,
+          "scope": "lib",
+          "app": null,
+          "label": "armory"
+        }
+      ],
+      "url": "https://muapi.ai",
+      "reach": "single",
+      "apps": []
+    },
+    {
       "id": "NASA FIRMS",
       "kind": "service",
       "sites": [
@@ -1362,6 +3384,200 @@
       "reach": "single",
       "apps": [
         "gods-eye-view"
+      ]
+    },
+    {
+      "id": "openai/gpt-4o-mini",
+      "kind": "model",
+      "sites": [
+        {
+          "file": "src/lib/ai/liveBrain.ts",
+          "line": 20,
+          "scope": "lib",
+          "app": null,
+          "label": "ai"
+        }
+      ],
+      "url": "https://openrouter.ai/openai/gpt-4o-mini",
+      "reach": "single",
+      "apps": []
+    },
+    {
+      "id": "openai/gpt-6-luna",
+      "kind": "model",
+      "sites": [
+        {
+          "file": "src/lib/ai-rankings/perfSeed.ts",
+          "line": 431,
+          "scope": "app",
+          "app": "ai-rankings",
+          "label": "ai-rankings"
+        }
+      ],
+      "url": "https://openrouter.ai/openai/gpt-6-luna",
+      "reach": "single",
+      "apps": [
+        "ai-rankings"
+      ]
+    },
+    {
+      "id": "openai/gpt-6.1-terra",
+      "kind": "model",
+      "sites": [
+        {
+          "file": "src/lib/ai-rankings/perfSeed.ts",
+          "line": 158,
+          "scope": "app",
+          "app": "ai-rankings",
+          "label": "ai-rankings"
+        }
+      ],
+      "url": "https://openrouter.ai/openai/gpt-6.1-terra",
+      "reach": "single",
+      "apps": [
+        "ai-rankings"
+      ]
+    },
+    {
+      "id": "openai/gpt-6.2-astra",
+      "kind": "model",
+      "sites": [
+        {
+          "file": "src/lib/llm-graph/filters.ts",
+          "line": 61,
+          "scope": "lib",
+          "app": null,
+          "label": "llm-graph"
+        }
+      ],
+      "url": "https://openrouter.ai/openai/gpt-6.2-astra",
+      "reach": "single",
+      "apps": []
+    },
+    {
+      "id": "openai/gpt-6.2-sol",
+      "kind": "model",
+      "sites": [
+        {
+          "file": "src/lib/ai-rankings/perfSeed.ts",
+          "line": 107,
+          "scope": "app",
+          "app": "ai-rankings",
+          "label": "ai-rankings"
+        }
+      ],
+      "url": "https://openrouter.ai/openai/gpt-6.2-sol",
+      "reach": "single",
+      "apps": [
+        "ai-rankings"
+      ]
+    },
+    {
+      "id": "openai/gpt-6.3-astra",
+      "kind": "model",
+      "sites": [
+        {
+          "file": "src/lib/ai-rankings/perfSeed.ts",
+          "line": 39,
+          "scope": "app",
+          "app": "ai-rankings",
+          "label": "ai-rankings"
+        }
+      ],
+      "url": "https://openrouter.ai/openai/gpt-6.3-astra",
+      "reach": "single",
+      "apps": [
+        "ai-rankings"
+      ]
+    },
+    {
+      "id": "openai/gpt-oss-120b",
+      "kind": "model",
+      "sites": [
+        {
+          "file": "src/lib/ai-rankings/perfSeed.ts",
+          "line": 672,
+          "scope": "app",
+          "app": "ai-rankings",
+          "label": "ai-rankings"
+        }
+      ],
+      "url": "https://openrouter.ai/openai/gpt-oss-120b",
+      "reach": "single",
+      "apps": [
+        "ai-rankings"
+      ]
+    },
+    {
+      "id": "openai/whisper-large-v3-turbo",
+      "kind": "model",
+      "sites": [
+        {
+          "file": "src/lib/ai-rankings/seedModels.ts",
+          "line": 1137,
+          "scope": "app",
+          "app": "ai-rankings",
+          "label": "ai-rankings"
+        }
+      ],
+      "url": "https://openrouter.ai/openai/whisper-large-v3-turbo",
+      "reach": "single",
+      "apps": [
+        "ai-rankings"
+      ]
+    },
+    {
+      "id": "qwen/qwen4-35b-a3b",
+      "kind": "model",
+      "sites": [
+        {
+          "file": "src/lib/ai-rankings/perfSeed.ts",
+          "line": 516,
+          "scope": "app",
+          "app": "ai-rankings",
+          "label": "ai-rankings"
+        }
+      ],
+      "url": "https://openrouter.ai/qwen/qwen4-35b-a3b",
+      "reach": "single",
+      "apps": [
+        "ai-rankings"
+      ]
+    },
+    {
+      "id": "qwen/qwen4-max",
+      "kind": "model",
+      "sites": [
+        {
+          "file": "src/lib/ai-rankings/perfSeed.ts",
+          "line": 243,
+          "scope": "app",
+          "app": "ai-rankings",
+          "label": "ai-rankings"
+        }
+      ],
+      "url": "https://openrouter.ai/qwen/qwen4-max",
+      "reach": "single",
+      "apps": [
+        "ai-rankings"
+      ]
+    },
+    {
+      "id": "upstage/solar-mini-4-5",
+      "kind": "model",
+      "sites": [
+        {
+          "file": "src/lib/ai-rankings/perfSeed.ts",
+          "line": 533,
+          "scope": "app",
+          "app": "ai-rankings",
+          "label": "ai-rankings"
+        }
+      ],
+      "url": "https://openrouter.ai/upstage/solar-mini-4-5",
+      "reach": "single",
+      "apps": [
+        "ai-rankings"
       ]
     },
     {
@@ -1383,21 +3599,39 @@
       ]
     },
     {
-      "id": "x-ai/grok-4.6",
+      "id": "x-ai/grok",
       "kind": "model",
       "sites": [
         {
-          "file": "src/lib/game-creator/types.ts",
-          "line": 217,
+          "file": "src/lib/client-review/models.ts",
+          "line": 156,
           "scope": "app",
-          "app": "game-creator",
-          "label": "game-creator"
+          "app": "client-review",
+          "label": "client-review"
         }
       ],
-      "url": "https://openrouter.ai/x-ai/grok-4.6",
+      "url": "https://openrouter.ai/x-ai/grok",
       "reach": "single",
       "apps": [
-        "game-creator"
+        "client-review"
+      ]
+    },
+    {
+      "id": "x-ai/grok-4.7",
+      "kind": "model",
+      "sites": [
+        {
+          "file": "src/lib/ai-rankings/perfSeed.ts",
+          "line": 346,
+          "scope": "app",
+          "app": "ai-rankings",
+          "label": "ai-rankings"
+        }
+      ],
+      "url": "https://openrouter.ai/x-ai/grok-4.7",
+      "reach": "single",
+      "apps": [
+        "ai-rankings"
       ]
     },
     {
@@ -1406,7 +3640,7 @@
       "sites": [
         {
           "file": "src/lib/game-creator/types.ts",
-          "line": 219,
+          "line": 220,
           "scope": "app",
           "app": "game-creator",
           "label": "game-creator"
@@ -1416,6 +3650,42 @@
       "reach": "single",
       "apps": [
         "game-creator"
+      ]
+    },
+    {
+      "id": "z-ai/glm-5.3-flash",
+      "kind": "model",
+      "sites": [
+        {
+          "file": "src/lib/ai-rankings/perfSeed.ts",
+          "line": 448,
+          "scope": "app",
+          "app": "ai-rankings",
+          "label": "ai-rankings"
+        }
+      ],
+      "url": "https://openrouter.ai/z-ai/glm-5.3-flash",
+      "reach": "single",
+      "apps": [
+        "ai-rankings"
+      ]
+    },
+    {
+      "id": "z-ai/glm-5.4",
+      "kind": "model",
+      "sites": [
+        {
+          "file": "src/lib/ai-rankings/perfSeed.ts",
+          "line": 260,
+          "scope": "app",
+          "app": "ai-rankings",
+          "label": "ai-rankings"
+        }
+      ],
+      "url": "https://openrouter.ai/z-ai/glm-5.4",
+      "reach": "single",
+      "apps": [
+        "ai-rankings"
       ]
     }
   ]

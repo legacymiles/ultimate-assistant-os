@@ -23,25 +23,22 @@ import type { BriefFeature, Target, TargetFacts } from "./brief";
  *
  * Straight out of the repo's own CLAUDE.md table. A lane told to rebuild
  * "dashboard" and left to find its own way spends its first several minutes
- * grepping, and sometimes edits the wrong app — `std-safe` is called Tap Safe
- * on screen and `stdsafe` on disk, and nothing in the slug says so.
+ * grepping, and sometimes edits the wrong app — `prompt-architect` is called
+ * Prompt Architect on screen and `blueprint` on disk, and nothing in the slug
+ * says so.
  */
 const FOLDER_OVERRIDES: Record<string, string[]> = {
   dashboard: ["src/components/recall", "src/lib/dashboard"],
   "prompt-architect": ["src/components/blueprint", "src/lib/blueprint"],
   "viral-studio-content": ["src/components/viral-studio", "src/lib/viral-studio", "src/components/dance-studio"],
   "fire-reveal": ["src/components/reveal", "src/lib/reveal"],
-  "3d-studio": ["src/components/studio3d", "src/lib/studio3d"],
   "cookbook-genie": ["src/components/cookbook", "src/lib/cookbook"],
   "gods-eye-view": ["src/components/gods-eye", "src/lib/gods-eye"],
   "kart-showcase": ["src/components/kart", "src/lib/kart"],
   "multi-order-calculator": ["src/components/calculator", "src/lib/calculator"],
-  "std-safe": ["src/components/stdsafe", "src/lib/stdsafe"],
   "ea-feature-list": ["src/components/ea", "src/lib/ea-features"],
   "website-redesigner": ["src/components/redesigner", "src/lib/redesigner"],
   "seedance-studio": ["src/components/seedance", "src/lib/seedance"],
-  "smart-shot-videos": ["src/components/smart-shot", "src/lib/smart-shot"],
-  "video-studio-arena": ["src/components/video-studio", "src/lib/video-studio"],
   "skills-library": ["src/components/skills", "src/lib/skills"],
   "slippery-escape": ["src/components/slippery", "src/lib/slippery"],
   "projects-timeline": ["src/components/AppShell.tsx", "src/lib/repo"],

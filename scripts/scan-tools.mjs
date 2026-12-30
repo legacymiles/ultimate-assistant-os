@@ -60,12 +60,11 @@ const SERVICES = [
 // don't; the table is the same one CLAUDE.md documents.
 const FOLDER_TO_SLUG = {
   recall: "dashboard", blueprint: "prompt-architect", "viral-studio": "viral-studio-content",
-  "dance-studio": "viral-studio-content", reveal: "fire-reveal", studio3d: "3d-studio",
+  "dance-studio": "viral-studio-content", reveal: "fire-reveal",
   cookbook: "cookbook-genie", "gods-eye": "gods-eye-view", kart: "kart-showcase",
-  calculator: "multi-order-calculator", stdsafe: "std-safe", ea: "ea-feature-list",
+  calculator: "multi-order-calculator", ea: "ea-feature-list",
   "ea-features": "ea-feature-list", redesigner: "website-redesigner",
-  seedance: "seedance-studio", "smart-shot": "smart-shot-videos",
-  "video-studio": "video-studio-arena", skills: "skills-library",
+  seedance: "seedance-studio", skills: "skills-library",
   slippery: "slippery-escape", repo: "projects-timeline",
   // The three studios merged into Jarvis Audio Studio keep their own folders;
   // their tools belong to the app they are now part of.

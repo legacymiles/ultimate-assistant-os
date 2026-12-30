@@ -7,8 +7,9 @@
 // format and it is the right one: a call sheet reads top-down — who is in it,
 // where it happens, the cuts in a row, then how the whole thing is lit and
 // graded — and every panel is editable in place rather than behind a dialog.
-// It shares `smart-shot.css` outright rather than copying the look, so the two
-// sheets cannot drift into two different house styles.
+// The sheet's paper, sections, cut cards and editable fields live in
+// `ss-sheet.css`, which came across from Smart Shot Videos when that app was
+// removed (2026-12-29) and is now this sheet's own.
 //
 // Two things are different here, and both come from the song:
 //
@@ -24,7 +25,7 @@
 
 import { useCallback, useMemo, useRef, useState } from "react";
 import { Icon } from "../icons";
-import "../smart-shot/smart-shot.css";
+import "./ss-sheet.css";
 import "./score-sheet.css";
 import { SINGS, timecode } from "@/lib/seedance/constants";
 import {

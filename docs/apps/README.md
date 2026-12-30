@@ -2,9 +2,9 @@
 
 **Generated — do not edit.** `node scripts/apps-index.mjs` rewrites this from [`src/lib/catalog.ts`](../../src/lib/catalog.ts), which is the single source of truth for the hub. `node scripts/apps-index.mjs --check` fails when the two disagree.
 
-56 projects — 56 live, 0 coming soon. Every live one is a real route under this one Next.js app; none of them is a separate project, repo or deployment. A rebuild that is missing routes from this table is not this site.
+50 projects — 50 live, 0 coming soon. Every live one is a real route under this one Next.js app; none of them is a separate project, repo or deployment. A rebuild that is missing routes from this table is not this site.
 
-## AI (15)
+## AI (14)
 
 | App | Route | What it is |
 |---|---|---|
@@ -20,7 +20,6 @@
 | **iPhone Notes** | `/apps/iphone-notes` | An iPhone Shortcut sends the notes you wrote or changed lately, and Jarvis reads each one into what it would do: shopping onto the family To-Buy list, a to-do, a calendar event,… |
 | **Text Inbox** | `/apps/text-inbox` | An iPhone Shortcut automation sends each text from the people you pick, and Jarvis drafts a reply in your voice — your own words about how you text, plus every reply you rewrite… |
 | **Find My Life** | `/apps/find-my-life` | Your phone, laptop, Meta glasses, car, keys and wallet in one place, on a live radar with you in the middle. |
-| **Contradicting** | `/apps/contradicting` | A clip-on recorder (the Omi pendant, or the Omi app on your phone) streams what was said, and Contradicting keeps each person's words with the exact time. |
 | **Content Creator Studio** | `/apps/personas-studio` | A content studio for people who run several creator personas at once — a rap channel, an explainer page, a baby-growth diary. |
 | **24/7 Queue** | `/apps/queue-247` | The central nervous system of the hub: tell Jarvis what you want in plain words and it becomes real background work on your own server, still running with the laptop off and the… |
 
@@ -32,22 +31,19 @@
 | **Image Studio** | `/apps/image-studio` | A studio of specialist image agents, each an expert in one look. |
 | **3D Assets** | `/apps/3d-assets` | Every 3D build in one place. |
 
-## Video (13)
+## Video (10)
 
 | App | Route | What it is |
 |---|---|---|
 | **Viral Studio Content** | `/apps/viral-studio-content` | Four boards for the clips worth saving — Viral audio (sounds and songs), Fights, Dances and Motion (surfing, hoops, rap performances and anything else that moves). |
 | **Music Video Studio** | `/apps/seedance-studio` | An audio-driven video engine: drop a song and the film is cut TO it, not laid over it. |
 | **H3 Prompt Lab** | `/apps/h3-experiments` | One Master Prompt Guide for MiniMax H3 that gets better on its own. |
-| **Smart Shot Videos** | `/apps/smart-shot-videos` | One prompt and your own photos become a full production sheet before a single frame of video is rendered. |
-| **Video Studio Arena** | `/apps/video-studio-arena` | The studio every other video idea plugs into, so there is one place to make a video instead of eight apps. |
 | **Money Agent Studio** | `/apps/money-agent-studio` | Standing agents whose only job is income from video. |
 | **AI Live Studio** | `/apps/ai-live-studio` | Run a photoreal AI host on a TikTok LIVE stream and keep your hand on the room. |
 | **Workflow Maker** | `/apps/workflow-maker` | The owner's "rea to workflow". |
 | **Custom Video Swap** | `/apps/custom-video-swap` | Recast any clip. |
 | **Motion Lab** | `/apps/motion-lab` | Upload any song and Motion Lab builds a 3D film that lands on every note. |
 | **Video Director Chat** | `/apps/video-director` | Pick a workflow and a director made for that kind of video plans it with you in chat. |
-| **3D Studio Video Creator** | `/apps/3d-studio` | An AI animation director that turns a simple prompt into a complete animated video. |
 | **Realtime Lucy** | `/apps/realtime-lucy` | A live video-to-video stream driven by LingBot-World 2.0's causal-fast world model, running on your own GPU. |
 
 ## Music (1)
@@ -64,16 +60,14 @@
 | **APEX/01 Kart Teardown** | `/apps/kart-showcase` | A cinematic, interactive 3D racing-kart teardown. |
 | **Website Studio** | `/apps/website-studio` | One place for every website: describe what you want and it is built, paste an address and it is redesigned without losing a single thing the site does, or open one you have alre… |
 
-## Apps (14)
+## Apps (12)
 
 | App | Route | What it is |
 |---|---|---|
-| **Tap Safe** | `/apps/std-safe` | A tracker for the STD lab reports you already receive, and a way to show someone what you were tested for, what came back, and how long ago the sample was taken. |
 | **Friends Night Out** | `/apps/friends-night-out` | An event finder built around the events you never hear about. |
 | **Cook Connect** | `/apps/cook-connect` | A cookbook and a card table in one social app. |
 | **God's Eye View** | `/apps/gods-eye-view` | A spy-satellite simulator in the browser, where the data turns out to be real. |
 | **Wholesale Vendor Sourcing** | `/apps/vendor-sourcing` | The buyer's desk for a clothing resale business. |
-| **Onboarding** | `/apps/onboarding` | The chat that gets your record right, and keeps it right. |
 | **Game Creator** | `/apps/game-creator` | Type an idea for a video game and Unreal Engine 5.8 on your own PC builds it. |
 | **Reverse Engineer Anything Studio** | `/apps/reverse-engineer-studio` | Drop in screenshots, a screen recording, a web address or a source ZIP, say what you want, and six agents rebuild it as a working app on your own PC. |
 | **DTF Studio** | `/apps/dtf-studio` | A customer-facing apparel studio wired to the shop's real Lancelot M1630 Pro DTF printer. |

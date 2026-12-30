@@ -10,7 +10,7 @@
 // it, so the gallery survives a reload and can be re-opened, re-downloaded or
 // sent back into a new prompt.
 //
-// Same shape as the other media stores in this repo (smart-shot, auteur): the
+// Same shape as the other media stores in this repo (auteur): the
 // blob store is best-effort, and with storage blocked the in-memory map keeps
 // the app working for the life of the tab.
 // ---------------------------------------------------------------------------

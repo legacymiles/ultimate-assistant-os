@@ -1,7 +1,7 @@
 /* ---------------------------------------------------------------------------
-   The few things the score sheet needs that the Smart Shot sheet has no use
-   for. Everything else — the paper, the sections, the cut cards, the editable
-   fields — comes from smart-shot.css, so the two sheets stay one house style.
+   The few things the score sheet needs that the base sheet has no use for.
+   Everything else — the paper, the sections, the cut cards, the editable
+   fields — comes from ss-sheet.css, which this sheet now owns.
 
    Colour law, same as the timeline it sits under: cyan is the song, amber is
    lip sync, indigo is a cut playing under the music.
