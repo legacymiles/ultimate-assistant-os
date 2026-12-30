@@ -1,5 +1,68 @@
 [
  {
+  "id": "bf1dff90:dashboard",
+  "date": "2026-12-30",
+  "slug": "dashboard",
+  "title": "Photos sorted into piles, kept in your own Google Drives, with private client rooms",
+  "detail": "Shoebox, in the Kitchen Table style: 17 pages, their routes, the tables and the database rules behind them.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "bf1dff90:images-videos",
+  "date": "2026-12-30",
+  "slug": "images-videos",
+  "title": "Photos sorted into piles, kept in your own Google Drives, with private client rooms",
+  "detail": "Shoebox, in the Kitchen Table style: 17 pages, their routes, the tables and the database rules behind them.",
+  "group": "core",
+  "source": "git"
+ },
+ {
+  "id": "bf1dff90:fonts",
+  "date": "2026-12-30",
+  "slug": "fonts",
+  "title": "Photos sorted into piles, kept in your own Google Drives, with private client rooms",
+  "detail": "Shoebox, in the Kitchen Table style: 17 pages, their routes, the tables and the database rules behind them.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "bf1dff90:identity",
+  "date": "2026-12-30",
+  "slug": "identity",
+  "title": "Photos sorted into piles, kept in your own Google Drives, with private client rooms",
+  "detail": "Shoebox, in the Kitchen Table style: 17 pages, their routes, the tables and the database rules behind them.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "bf1dff90:jarvis-chat",
+  "date": "2026-12-30",
+  "slug": "jarvis-chat",
+  "title": "Photos sorted into piles, kept in your own Google Drives, with private client rooms",
+  "detail": "Shoebox, in the Kitchen Table style: 17 pages, their routes, the tables and the database rules behind them.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "bf1dff90:jarvis",
+  "date": "2026-12-30",
+  "slug": "jarvis",
+  "title": "Photos sorted into piles, kept in your own Google Drives, with private client rooms",
+  "detail": "Shoebox, in the Kitchen Table style: 17 pages, their routes, the tables and the database rules behind them.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "bf1dff90:projects-timeline",
+  "date": "2026-12-30",
+  "slug": "projects-timeline",
+  "title": "Photos sorted into piles, kept in your own Google Drives, with private client rooms",
+  "detail": "Shoebox, in the Kitchen Table style: 17 pages, their routes, the tables and the database rules behind them.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "01eb8383:site-media",
   "date": "2026-12-30",
   "slug": "site-media",
