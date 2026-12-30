@@ -1,5 +1,59 @@
 [
  {
+  "id": "f22c5bc6:magicui",
+  "date": "2026-12-29",
+  "slug": "magicui",
+  "title": "A red pulse while it watches your screen, and a pop-up chat you talk or type to",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "f22c5bc6:jarvis",
+  "date": "2026-12-29",
+  "slug": "jarvis",
+  "title": "A red pulse while it watches your screen, and a pop-up chat you talk or type to",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "f22c5bc6:voice",
+  "date": "2026-12-29",
+  "slug": "voice",
+  "title": "A red pulse while it watches your screen, and a pop-up chat you talk or type to",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "f22c5bc6:projects-timeline",
+  "date": "2026-12-29",
+  "slug": "projects-timeline",
+  "title": "A red pulse while it watches your screen, and a pop-up chat you talk or type to",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "5b9830b0:jarvis",
+  "date": "2026-12-29",
+  "slug": "jarvis",
+  "title": "Keep watching a shared screen until it is turned off, and three looks for the button",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "5b9830b0:projects-timeline",
+  "date": "2026-12-29",
+  "slug": "projects-timeline",
+  "title": "Keep watching a shared screen until it is turned off, and three looks for the button",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "ddb018ad:iphone-notes",
   "date": "2026-12-29",
   "slug": "iphone-notes",
