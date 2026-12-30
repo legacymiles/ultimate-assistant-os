@@ -1,5 +1,23 @@
 [
  {
+  "id": "a2450257:dtf-studio",
+  "date": "2026-12-30",
+  "slug": "dtf-studio",
+  "title": "Hoodie front box is 28 x 35 cm, up by the neck, still above the pocket",
+  "detail": "28 x 28 was too small. The box now starts 1 cm below the collar and ends 36 cm down, 2 cm above the kangaroo pocket seam (38.2 cm), so it is 7 cm taller.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "a2450257:projects-timeline",
+  "date": "2026-12-30",
+  "slug": "projects-timeline",
+  "title": "Hoodie front box is 28 x 35 cm, up by the neck, still above the pocket",
+  "detail": "28 x 28 was too small. The box now starts 1 cm below the collar and ends 36 cm down, 2 cm above the kangaroo pocket seam (38.2 cm), so it is 7 cm taller.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "95a290c4:dtf-studio",
   "date": "2026-12-30",
   "slug": "dtf-studio",
