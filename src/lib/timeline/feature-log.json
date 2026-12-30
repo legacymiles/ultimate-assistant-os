@@ -1,5 +1,23 @@
 [
  {
+  "id": "5d785c00:dtf-studio",
+  "date": "2026-12-30",
+  "slug": "dtf-studio",
+  "title": "Create moves into the Studio's AI tab, with Put it on shirt and Save style to Explore",
+  "detail": "- The Create page is gone; its chat, modes (AI Design, Portrait, Meme & Quote, Style) and tools live in the Studio's left AI tab. The old layout assistant is the fifth mode, Edit layout. Old /create links redirect with their mode, style or design. - Every result shows two big buttons: Put it on shir",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "5d785c00:projects-timeline",
+  "date": "2026-12-30",
+  "slug": "projects-timeline",
+  "title": "Create moves into the Studio's AI tab, with Put it on shirt and Save style to Explore",
+  "detail": "- The Create page is gone; its chat, modes (AI Design, Portrait, Meme & Quote, Style) and tools live in the Studio's left AI tab. The old layout assistant is the fifth mode, Edit layout. Old /create links redirect with their mode, style or design. - Every result shows two big buttons: Put it on shir",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "6fe6c865:dtf-studio",
   "date": "2026-12-29",
   "slug": "dtf-studio",
