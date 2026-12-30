@@ -29,6 +29,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "../icons";
+import { ChatComposer } from "../chat-shell/ChatComposer";
 import { Markdown } from "../jarvis/Markdown";
 import { ReferenceTile } from "../jarvis/ReferenceTile";
 import { StudioFormCard, type FormSubmission } from "../jarvis/StudioFormCard";
@@ -675,142 +676,118 @@ export function SeedanceChat({
 
       {/* ----- composer ----- */}
       <div>
-        {!!attachments.length && (
-          <div className="mb-1.5 flex flex-wrap gap-1">
-            {attachments.map((a) => {
-              const ref = references.find((r) => r.id === a.id);
-              return (
-                <ReferenceTile
-                  key={a.id}
-                  attachment={a}
-                  badge={ref ? (ref.kind === "audio" ? `A${ref.n}` : String(ref.n)) : undefined}
-                  title={ref ? `${ref.label}: ${a.name}` : a.name}
-                  onName={
-                    ref
-                      ? () => setDraft((d) => `${d}${d && !d.endsWith(" ") ? " " : ""}@${ref.token} `)
-                      : undefined
-                  }
-                  onRemove={() => setAttachments((l) => l.filter((x) => x.id !== a.id))}
-                />
-              );
-            })}
-          </div>
-        )}
-
-        {problem && <p className="mb-1 text-[10px] text-[#ffb4a0]">{problem}</p>}
-
-        <div className="relative">
-          {menu?.kind === "at" && (
-            <MentionMenu
-              rows={atRows}
-              index={menuIndex}
-              onIndex={setMenuIndex}
-              onChoose={chooseAtRow}
-            />
-          )}
-          {menu?.kind === "hash" && moveOptions.length > 0 && (
-            <ul
-              role="listbox"
-              aria-label="Camera moves"
-              className="absolute bottom-full left-0 z-30 mb-1 max-h-60 w-full overflow-y-auto rounded-xl border border-line bg-panel-2 py-1 shadow-lg shadow-black/50"
-            >
-              {moveOptions.map((m, i) => (
-                <li key={m.id}>
-                  <button
-                    role="option"
-                    aria-selected={i === menuIndex}
-                    onMouseEnter={() => setMenuIndex(i)}
-                    onMouseDown={(e) => {
-                      e.preventDefault();
-                      choose(`#${m.id}`);
-                    }}
-                    className={`block w-full px-2.5 py-1.5 text-left transition ${
-                      i === menuIndex ? "bg-panel text-ink" : "text-ink-muted hover:text-ink"
-                    }`}
-                  >
-                    <span className="block truncate text-[11px] font-medium">{m.name}</span>
-                    <span className="block truncate text-[10px] text-ink-faint">{m.note}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              onClick={() => fileRef.current?.click()}
-              title="Attach a song, a clip or a picture"
-              aria-label="Attach a file"
-              className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-lg border border-line px-3.5 text-[15px] text-ink-muted transition hover:border-accent hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            >
-              <Icon.Upload width={16} height={16} />
-              Attach
-            </button>
-            <input
-              ref={fileRef}
-              type="file"
-              accept={ACCEPT_REFERENCES}
-              multiple
-              hidden
-              onChange={(e) => {
-                void attach(Array.from(e.target.files ?? []));
-                e.target.value = "";
-              }}
-            />
-            <textarea
-              ref={boxRef}
-              value={draft}
-              onChange={(e) => {
-                setDraft(e.target.value);
-                readMenu(e.target);
-              }}
-              onClick={(e) => readMenu(e.currentTarget)}
-              onKeyDown={(e) => {
-                if (menu && menuCount) {
-                  if (e.key === "ArrowDown") {
-                    e.preventDefault();
-                    setMenuIndex((i) => (i + 1) % menuCount);
-                    return;
-                  }
-                  if (e.key === "ArrowUp") {
-                    e.preventDefault();
-                    setMenuIndex((i) => (i - 1 + menuCount) % menuCount);
-                    return;
-                  }
-                  if (e.key === "Enter" || e.key === "Tab") {
-                    e.preventDefault();
-                    chooseAt(menuIndex);
-                    return;
-                  }
-                  if (e.key === "Escape") {
-                    setMenu(null);
-                    return;
-                  }
-                }
-                if (e.key === "Enter" && !e.shiftKey) {
-                  e.preventDefault();
-                  void send(draft);
-                }
-              }}
-              rows={3}
-              placeholder={
-                timeline
-                  ? "What should the film be? @skill, @person, @Subject1, #camera-move…"
-                  : "A shy girl sings when nobody is home, then finds out how big her voice is…"
-              }
-              className="order-first min-h-[72px] basis-full resize-y rounded-xl border border-line bg-panel-2 px-2.5 py-1.5 text-[12px] text-ink placeholder:text-ink-faint focus:border-accent focus:outline-none"
-            />
-            <button
-              onClick={() => void send(draft)}
-              disabled={busy || (!draft.trim() && !attachments.length)}
-              className="ml-auto inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-lg bg-accent px-4 text-[15px] font-semibold text-[#06121a] transition hover:bg-accent-2 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-              aria-label="Send"
-            >
-              <Icon.Send width={16} height={16} />
-              Send
-            </button>
-          </div>
-        </div>
+        <input
+          ref={fileRef}
+          type="file"
+          accept={ACCEPT_REFERENCES}
+          multiple
+          hidden
+          aria-label="Attach a song, a clip or a picture"
+          onChange={(e) => {
+            void attach(Array.from(e.target.files ?? []));
+            e.target.value = "";
+          }}
+        />
+        <ChatComposer
+          value={draft}
+          onChange={(text) => {
+            setDraft(text);
+            // Dictated words arrive without a caret in the box; only typing opens a menu.
+            if (boxRef.current?.value === text) readMenu(boxRef.current);
+          }}
+          onSend={() => void send(draft)}
+          canSend={Boolean(draft.trim() || attachments.length)}
+          busy={busy}
+          textareaRef={boxRef}
+          onClick={(e) => readMenu(e.currentTarget)}
+          onKeyDown={(e) => {
+            if (!menu || !menuCount) return;
+            if (e.key === "ArrowDown") {
+              e.preventDefault();
+              setMenuIndex((i) => (i + 1) % menuCount);
+            } else if (e.key === "ArrowUp") {
+              e.preventDefault();
+              setMenuIndex((i) => (i - 1 + menuCount) % menuCount);
+            } else if (e.key === "Enter" || e.key === "Tab") {
+              e.preventDefault();
+              chooseAt(menuIndex);
+            } else if (e.key === "Escape") {
+              setMenu(null);
+            }
+          }}
+          onPaste={(e) => {
+            const files = referenceFiles(e.clipboardData);
+            if (!files.length) return;
+            e.preventDefault();
+            void attach(files);
+          }}
+          // The press comes back here and a drop is caught by the whole panel, so
+          // songs, clips and pictures are all sorted by the one `attach` above.
+          onAttachClick={() => fileRef.current?.click()}
+          accept={ACCEPT_REFERENCES}
+          attachLabel="Attach a song, a clip or a picture"
+          placeholder={
+            timeline
+              ? "What should the film be? @skill, @person, @Subject1, #camera-move…"
+              : "A shy girl sings when nobody is home, then finds out how big her voice is…"
+          }
+          label="What should the film be?"
+          footnote={problem ? <span role="alert" style={{ color: "#8a3a12" }}>{problem}</span> : undefined}
+          above={
+            <>
+              {menu?.kind === "at" && (
+                <MentionMenu rows={atRows} index={menuIndex} onIndex={setMenuIndex} onChoose={chooseAtRow} />
+              )}
+              {menu?.kind === "hash" && moveOptions.length > 0 && (
+                <ul
+                  role="listbox"
+                  aria-label="Camera moves"
+                  className="absolute bottom-full left-0 z-30 mb-2 max-h-60 w-full overflow-y-auto rounded-2xl border border-line bg-panel p-1 shadow-xl"
+                >
+                  {moveOptions.map((m, i) => (
+                    <li key={m.id}>
+                      <button
+                        type="button"
+                        role="option"
+                        aria-selected={i === menuIndex}
+                        onMouseEnter={() => setMenuIndex(i)}
+                        onMouseDown={(e) => {
+                          e.preventDefault();
+                          choose(`#${m.id}`);
+                        }}
+                        className={`block min-h-[48px] w-full rounded-xl px-3 py-1.5 text-left text-ink ${i === menuIndex ? "bg-elevated" : ""}`}
+                      >
+                        <span className="block truncate text-[16px] font-medium">{m.name}</span>
+                        <span className="block truncate text-[15px] text-ink-muted">{m.note}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {!!attachments.length && (
+                <ul className="mb-2.5 flex flex-wrap gap-2" aria-label="Attached to this message">
+                  {attachments.map((a) => {
+                    const ref = references.find((r) => r.id === a.id);
+                    return (
+                      <ReferenceTile
+                        key={a.id}
+                        attachment={a}
+                        badge={ref ? (ref.kind === "audio" ? `A${ref.n}` : String(ref.n)) : undefined}
+                        title={ref ? `${ref.label}: ${a.name}` : a.name}
+                        onName={
+                          ref
+                            ? () => setDraft((d) => `${d}${d && !d.endsWith(" ") ? " " : ""}@${ref.token} `)
+                            : undefined
+                        }
+                        onRemove={() => setAttachments((l) => l.filter((x) => x.id !== a.id))}
+                      />
+                    );
+                  })}
+                </ul>
+              )}
+            </>
+          }
+        />
 
         {/* The one-click take. It sends exactly what the arrow sends — one path,
             so the big button can never do something the small one would not. */}

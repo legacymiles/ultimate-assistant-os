@@ -2,7 +2,7 @@
 
 Route: `/apps/profiles` · Category: AI · Live
 
-Record reviewed: 2026-12-25 — **a removed detail stays removed**, and a row can be held back
+Record reviewed: 2026-12-30 — **a removed detail stays removed**, and a row can be held back
 from the AI. The first half was measured live: the owner asked the chat twice to take an
 address off his profile, the card came up, the row went — and it was back on the next
 page load, because `syncLifeRecord` re-imports the Life record into My Profile every time
@@ -31,6 +31,7 @@ tab bars.
 
 ## Features
 
+- **One chat look, First Light (Dec 30 2026)** — the owner: *"lock in First Light and build it in every app"*. The Ask Jarvis bar and full chat use the shared box.
 - **A row can be held back from the AI, and the board says when one should be (Dec 25 2026)** —
   found in passing while photographing the Forms profile wall: My Son carried a row labelled
   `ssn` as an ORDINARY row. Nothing was leaking, and nothing was stopping it either — until now

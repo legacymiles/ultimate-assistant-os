@@ -7,9 +7,12 @@
 // Renders never start from here — a render request becomes a card with a yes.
 
 import { useEffect, useRef, useState } from "react";
-import { Check, Clapperboard, Cpu, Loader2, RotateCcw, Send, X } from "lucide-react";
+import { Check, Clapperboard, Cpu, RotateCcw, X } from "lucide-react";
+import { ChatComposer } from "@/components/chat-shell/ChatComposer";
+import { isLocal } from "@/lib/new-jarvis/chatModels";
+import { readChatModel, useChatModel } from "@/lib/new-jarvis/useChatModel";
 import { reportCaught } from "@/lib/site-errors/client";
-import { askBrain, cloudBrain, FREE_BRAIN_MODEL, planBrain, type WireMessage } from "@/lib/jarvis-brain";
+import { askBrain, cloudBrain, FREE_BRAIN_MODEL, localBrain, planBrain, type WireMessage } from "@/lib/jarvis-brain";
 import { DIRECTOR_DOCTRINE, productionContext, skillText, unclearRefs } from "@/lib/video-director/director";
 import { applyRefRoles, applyStoryboard, gpuMinutes, parseReply, REPLY_FORMAT, shotByLabel } from "@/lib/video-director/protocol";
 import { newId } from "@/lib/video-director/client";
@@ -41,6 +44,8 @@ export function DirectorChat({
 }) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
+  // The one model pick every Jarvis chat shares. Empty = the plan, then free.
+  const { model, setModel } = useChatModel();
   const [note, setNote] = useState("");
   /** The last message that got no answer — one press sends it again. */
   const [failed, setFailed] = useState<{ say: string; images: string[] } | null>(null);
@@ -67,14 +72,20 @@ export function DirectorChat({
     });
     try {
       // Your Claude plan on the PC first; when it can't, a FREE model — never the
-      // paid cloud default (owner's rule: no OpenRouter spend without asking).
+      // paid cloud default (owner's rule: no OpenRouter spend without asking). A
+      // model picked in the router goes first; read from the store, because the
+      // opening brief is sent before the hook has loaded the pick.
+      const pick = readChatModel();
       const answer = await askBrain({
-        model: FREE_BRAIN_MODEL,
-        prefer: "plan",
+        model: pick || FREE_BRAIN_MODEL,
+        prefer: pick ? undefined : "plan",
         planReachable,
+        // The small models on the PC read words only, so frames skip them.
+        localReachable: isLocal(pick) && !images.length,
+        local: localBrain({ system, messages: history, maxTokens: 9000 }),
         onNote: setNote,
         plan: planBrain({ system, messages: history, raw: true, timeoutMs: 240_000, maxTokens: 9000 }),
-        cloud: cloudBrain({ body: { system, raw: true, maxTokens: 9000 }, messages: history, timeoutMs: 180_000 }),
+        cloud: cloudBrain({ body: { system, raw: true, maxTokens: 9000, model: FREE_BRAIN_MODEL }, messages: history, timeoutMs: 180_000 }),
       });
       const reply = parseReply(String(answer.text ?? ""));
       if (reply.malformed) reportCaught(`the director answered in broken JSON (${String(answer.text ?? "").length} chars)`, "video-director/chat");
@@ -206,35 +217,19 @@ export function DirectorChat({
           {unclear.length} reference{unclear.length === 1 ? " has" : "s have"} no role yet — I won&apos;t guess. Set it on the References tab, or tell me what {unclear.length === 1 ? "it is" : "they are"}.
         </p>
       )}
-      <form
-        className="vd-chat-box"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void send(text);
-        }}
-      >
-        <label htmlFor="vd-chat-in" className="sr-only">
-          Message the director
-        </label>
-        <textarea
-          id="vd-chat-in"
+      <div className="vd-chat-box">
+        <ChatComposer
           value={text}
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey) {
-              e.preventDefault();
-              void send(text);
-            }
-          }}
+          onChange={setText}
+          onSend={() => void send(text)}
+          busy={busy}
           placeholder="Plan it, change shot 1.2, make it moodier, swap Maya for…"
-          rows={1}
+          label="Message the director"
+          model={{ value: model, onChange: setModel }}
         />
-        <button type="submit" className="vd-cta" data-primary disabled={busy || !text.trim()}>
-          {busy ? <Loader2 size={18} className="vd-spin" aria-hidden /> : <Send size={18} aria-hidden />} Send
-        </button>
-      </form>
+      </div>
       <p className="vd-status" style={{ margin: "0 18px 14px" }}>
-        <Cpu size={15} aria-hidden /> Thinks on {planReachable ? "your Claude plan (PC), free model as backup" : "a free model (your PC's Claude isn't reachable)"} · renders on {gpuReady ? "your GPU" : gpuReady === false ? "your GPU (offline)" : "your GPU"}
+        <Cpu size={15} aria-hidden /> Thinks on {model ? "the model you picked, free model as backup" : planReachable ? "your Claude plan (PC), free model as backup" : "a free model (your PC's Claude isn't reachable)"} · renders on {gpuReady ? "your GPU" : gpuReady === false ? "your GPU (offline)" : "your GPU"}
       </p>
     </section>
   );

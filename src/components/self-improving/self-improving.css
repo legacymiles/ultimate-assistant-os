@@ -469,28 +469,6 @@
   color: var(--sia-muted);
 }
 
-.sia-input {
-  width: 100%;
-  min-height: 68px;
-  max-height: 220px;
-  padding: 18px 20px;
-  border-radius: 18px;
-  border: 1px solid var(--sia-line-2);
-  background: rgba(255, 255, 255, 0.045);
-  color: var(--sia-ink);
-  font-size: 16px;
-  line-height: 1.5;
-  resize: none;
-}
-.sia-input::placeholder {
-  color: var(--sia-faint);
-}
-.sia-input:focus {
-  outline: none;
-  border-color: rgba(125, 211, 252, 0.5);
-  background: rgba(255, 255, 255, 0.06);
-}
-
 /* Three dots while a model is reading. */
 .sia-think > i {
   display: inline-block;

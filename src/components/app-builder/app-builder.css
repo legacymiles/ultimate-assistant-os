@@ -139,55 +139,10 @@
 @keyframes ab-rise { from { opacity: 0; transform: translateY(14px); filter: blur(6px); } }
 .ab-examples { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 16px; }
 
-/* --- the composer (chat bar with attachments) ------------------------------ */
-.ab-composer {
-  position: relative; width: 100%;
-  background: rgba(18, 20, 28, 0.85); border: 1px solid var(--ab-line); border-radius: 14px;
-  padding: 8px; text-align: left;
-  transition: border-color 0.2s, box-shadow 0.3s var(--ab-ease);
-}
-.ab-composer:focus-within { border-color: rgba(99, 102, 241, 0.55); box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.08); }
-.ab-composer.is-hero { padding: 12px; border-radius: 18px; box-shadow: 0 30px 80px -30px rgba(79, 70, 229, 0.55); }
-.ab-composer.is-over { border-color: var(--ab-yes); }
-.ab-composer-row { display: flex; align-items: flex-end; gap: 8px; }
-.ab-composer textarea:focus-visible { outline: none; }
-.ab-composer textarea {
-  flex: 1; min-width: 0; resize: none; background: transparent; border: 0; outline: none;
-  color: var(--ab-ink); font: inherit; font-size: 13.5px; padding: 6px 4px;
-}
-.ab-composer.is-hero textarea { font-size: 16px; }
-.ab-composer.is-hero .ab-composer-row { flex-wrap: wrap; }
-.ab-composer.is-hero .ab-primary { margin-left: auto; }
-.ab-clip {
-  flex: none; width: 34px; height: 34px; display: grid; place-items: center;
-  background: var(--ab-panel-2); border: 1px solid var(--ab-line); border-radius: 10px; color: var(--ab-muted);
-}
-.ab-clip:hover { color: var(--ab-ink); border-color: rgba(99, 102, 241, 0.5); }
-.ab-send {
-  flex: none; width: 34px; height: 34px; border-radius: 10px; border: 0;
-  background: var(--ab-brand); font-weight: 700;
-}
-.ab-attach { list-style: none; margin: 0 0 8px; padding: 0; display: flex; gap: 6px; flex-wrap: wrap; }
-.ab-att {
-  position: relative; width: 112px; height: 70px; border-radius: 10px; overflow: hidden;
-  border: 1px solid var(--ab-line); background: var(--ab-panel-2);
-}
-.ab-att img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.ab-att-video { border-color: rgba(99, 102, 241, 0.45); }
-.ab-att-meta {
-  position: absolute; left: 0; right: 0; bottom: 0; padding: 2px 6px;
-  font-family: var(--ab-mono); font-size: 9.5px; background: linear-gradient(transparent, rgba(0, 0, 0, 0.8));
-}
-.ab-att button {
-  position: absolute; top: 3px; right: 3px; width: 20px; height: 20px; border-radius: 50%;
-  border: 0; background: rgba(0, 0, 0, 0.65); font-size: 10px;
-}
-.ab-att.is-reading { display: grid; place-items: center; }
-.ab-composer-note { margin: 6px 4px 0; font-size: 11.5px; color: var(--ab-open); }
-.ab-drop {
-  position: absolute; inset: 0; display: grid; place-items: center; border-radius: inherit;
-  background: rgba(7, 8, 12, 0.88); border: 1.5px dashed var(--ab-yes); color: var(--ab-ink); font-weight: 600; pointer-events: none;
-}
+/* --- around the shared message box (chat-shell/ChatComposer) --------------- */
+.ab-say { width: 100%; text-align: left; }
+.ab-chat .ab-say { flex: none; padding: 10px; }
+.ab-say-note { margin: 8px 4px 0; font-size: 15px; color: var(--ab-open); }
 .ab-pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--ab-brand); display: inline-block; animation: ab-pulse 1.2s ease-in-out infinite; }
 @keyframes ab-pulse { 50% { transform: scale(1.8); opacity: 0.3; } }
 
@@ -383,7 +338,6 @@
 .ab-changes { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px; }
 .ab-changes li { font-family: var(--ab-mono); font-size: 10px; padding: 2px 6px; border-radius: 5px; background: rgba(34, 197, 94, 0.12); color: #86efac; }
 .ab-chips { display: flex; gap: 4px; flex-wrap: wrap; padding: 0 10px 8px; }
-.ab-chat .ab-composer { border-radius: 0; border-width: 1px 0 0; background: rgba(10, 11, 15, 0.9); }
 
 /* --- blueprint ------------------------------------------------------------ */
 .ab-blueprint { display: flex; flex-direction: column; gap: 12px; margin-top: 10px; max-height: calc(100dvh - 140px); overflow-y: auto; }
@@ -714,7 +668,6 @@
   .ab-q-opts, .ab-q-hint { margin-left: 0; }
   .ab-q-free { margin-left: 0; width: 100%; }
   .ab-interview { padding: 16px; }
-  .ab-composer.is-hero .ab-primary { width: 100%; }
 
   /* The build panel on a phone: nothing clipped, nothing narrower than a
      thumb, and the long machine strings wrap instead of scrolling sideways. */

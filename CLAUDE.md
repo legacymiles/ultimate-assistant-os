@@ -152,6 +152,11 @@ of it is the **New Dashboard** app (`/apps/new-dashboard`).
   that is a second set of gates, a second brain fallback, and the dead end that already reached the
   owner once — *"Claude isn't signed in on this PC"*, turn over, with a working cloud brain one call
   away. The check lists every exception with its reason; add yours there if it really is one.
+- **Every chat has ONE look, First Light** (owner, 2026-12-29: *"it needs to have 1 look … lock in
+  First Light and build it in every app"*). Mount `<JarvisChatPane>`, or `<ChatComposer>` for the
+  message box alone; the look is `src/components/chat-shell/first-light.css`. A page positions the
+  chat and never restyles it. Do not draw a new look or a new message box when asked for "the
+  universal chat": this is it. `npm run check:chats` fails both.
 - Never run two dev servers on the same `.next` dir — it corrupts it. Preview servers use their own `NEXT_DIST_DIR` (`.next-preview-<port>`).
 - A self-contained Next app nested inside this repo must be added to the root `tsconfig.json` `exclude`, or `next build` breaks.
 - The Vercel AI Gateway free tier serves no Anthropic model — keep OpenRouter as the default.

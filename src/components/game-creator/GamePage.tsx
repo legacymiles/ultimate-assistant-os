@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ChatComposer } from "@/components/chat-shell/ChatComposer";
 import { Icon } from "../icons";
 import { Markdown } from "../Markdown";
 import { ACTIVE_STATUSES, MAX_MESSAGE_CHARS, modelLabel, type Game } from "@/lib/game-creator/types";
@@ -60,7 +61,8 @@ export function GamePage({ id }: { id: string }) {
     setSending(true);
     try {
       setGame(await sendMessage(id, text));
-      setDraft("");
+      // Only what was sent is cleared: words typed meanwhile stay.
+      setDraft((d) => (d.trim() === text ? "" : d));
       setError("");
     } catch (err) {
       setError((err as Error).message);
@@ -253,44 +255,30 @@ export function GamePage({ id }: { id: string }) {
                   <div ref={chatEnd} />
                 </div>
                 <div className="flex flex-col gap-2">
-                  <label htmlFor="gc-chat" className="sr-only">
-                    Message to the agent
-                  </label>
-                  <textarea
-                    id="gc-chat"
+                  <ChatComposer
                     value={draft}
+                    onChange={setDraft}
+                    onSend={() => void send()}
+                    busy={sending}
                     maxLength={MAX_MESSAGE_CHARS}
-                    onChange={(e) => setDraft(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" && !e.shiftKey) {
-                        e.preventDefault();
-                        void send();
-                      }
-                    }}
-                    rows={2}
+                    label="Message to the agent"
                     placeholder={
                       active
                         ? "Tell the agent something — it reads it between steps"
                         : "Ask for changes — e.g. make the zombies faster, add fog"
                     }
-                    className="w-full resize-y rounded-2xl border border-line bg-canvas px-3 py-2 text-sm text-ink outline-none placeholder:text-ink-faint focus:border-brand/60 focus:ring-2 focus:ring-brand/20"
-                  />
-                  <div className="flex items-center gap-3">
-                    <button
-                      type="button"
-                      onClick={() => void send()}
-                      disabled={sending || !draft.trim()}
-                      className="rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white transition hover:brightness-110 disabled:opacity-50"
-                    >
-                      {sending ? "Sending…" : active ? "Send" : "Send and rebuild"}
-                    </button>
-                    <span className="text-[11px] text-ink-faint">
-                      {active
+                    sendLabel={sending ? "Sending…" : active ? "Send" : "Send and rebuild"}
+                    footnote={
+                      active
                         ? "Enter sends · Shift+Enter for a new line"
-                        : "Your PC continues the same session on this project and updates the game."}
-                    </span>
-                  </div>
-                  {error && <p className="text-xs text-red-400">{error}</p>}
+                        : "Your PC continues the same session on this project and updates the game."
+                    }
+                  />
+                  {error && (
+                    <p className="text-[15px] text-red-400" role="alert">
+                      {error}
+                    </p>
+                  )}
                 </div>
               </div>
             )}

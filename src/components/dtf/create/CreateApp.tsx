@@ -25,7 +25,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChatComposer } from "@/components/chat-shell/ChatComposer";
 import { nudge } from "./nudge";
-import { ModelPicker } from "@/components/new-jarvis/ModelPicker";
 import { api as dtfApi } from "@/lib/dtf/client";
 import { cardLines, draftBrief, hexToRgb, lowContrastInks, placementOf, printPixels, shirtFromWords, shirtName } from "@/lib/dtf/create/brief";
 import { assetUrl, checkWords, createApi, crop, cutout, drawDesign, exportPrintPng, measure, queueBrief, recolor, uploadRef, type DrawnVersion } from "@/lib/dtf/create/client";
@@ -799,20 +798,14 @@ function CreateInner() {
               maxAttachments={3}
               accept="image/png,image/jpeg,image/webp"
               textareaRef={box}
-              controls={
-                <>
-                  <ModelPicker
-                    value={brain}
-                    onChange={(id) => {
-                      setBrain(id);
-                      window.localStorage.setItem("dtf-create:brain", id);
-                    }}
-                    up
-                    triggerLabel="Brain"
-                  />
-                  {mode !== "style" && <StylePicker styles={styles} value={styleId} onPick={setStyleId} />}
-                </>
-              }
+              model={{
+                value: brain,
+                onChange: (id) => {
+                  setBrain(id);
+                  window.localStorage.setItem("dtf-create:brain", id);
+                },
+              }}
+              controls={mode !== "style" ? <StylePicker styles={styles} value={styleId} onPick={setStyleId} /> : null}
             />
           </div>
         </div>

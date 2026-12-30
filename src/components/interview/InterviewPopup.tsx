@@ -29,6 +29,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatedCircularProgressBar } from "@/components/magicui/animated-circular-progress-bar";
+import { ChatComposer } from "@/components/chat-shell/ChatComposer";
 import { Icon } from "../icons";
 import { judgeAll } from "@/lib/capture/verdict";
 import { knownContext, knownOwnerName, liveNames, liveState, writeFacts } from "@/lib/capture/live";
@@ -472,32 +473,15 @@ export function InterviewPopup({ onClose, start }: Props) {
             </ul>
           )}
 
-          <div className="iv-compose">
-            <textarea
-              ref={inputRef}
-              className="iv-input"
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
-                  e.preventDefault();
-                  send(draft);
-                }
-              }}
-              placeholder="Answer in your own words — or say skip"
-              rows={2}
-              aria-label="Your answer"
-            />
-            <button
-              type="button"
-              className="iv-send"
-              data-primary={proposals.length ? undefined : true}
-              onClick={() => send(draft)}
-              disabled={thinking || !draft.trim()}
-            >
-              Send
-            </button>
-          </div>
+          <ChatComposer
+            value={draft}
+            onChange={setDraft}
+            onSend={() => send(draft)}
+            busy={thinking}
+            textareaRef={inputRef}
+            placeholder="Answer in your own words, or say skip"
+            label="Your answer"
+          />
 
           <div className="iv-outs">
             <button type="button" className="iv-ghost" onClick={() => send("skip")} disabled={thinking}>

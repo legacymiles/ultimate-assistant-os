@@ -101,7 +101,7 @@
   z-index: 1;
   max-width: 1180px;
   margin: 0 auto;
-  padding: 22px max(20px, env(safe-area-inset-right, 0px)) 170px max(20px, env(safe-area-inset-left, 0px));
+  padding: 22px max(20px, env(safe-area-inset-right, 0px)) 220px max(20px, env(safe-area-inset-left, 0px));
 }
 .pf-top {
   display: flex;
@@ -1164,112 +1164,34 @@
   left: 0;
   right: 0;
   bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
   pointer-events: none;
 }
 .pf-j > * {
   pointer-events: auto;
 }
-.pf-bar {
-  position: fixed;
-  left: 0;
-  right: 0;
-  margin: 0 auto;
-  bottom: calc(22px + env(safe-area-inset-bottom, 0px));
-  width: min(660px, calc(100% - 32px));
-  min-height: 60px;
-  border-radius: 30px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 0 10px 0 14px;
-  background: rgba(16, 19, 26, 0.8);
-  border: 1px solid var(--pf-line-2);
-  backdrop-filter: blur(24px) saturate(150%);
-  -webkit-backdrop-filter: blur(24px) saturate(150%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 30px 60px -20px rgba(0, 0, 0, 0.9), 0 0 60px -20px hsl(var(--pf-jarvis) 90% 55% / 0.45);
-  transition: border-color 0.3s, box-shadow 0.4s;
-}
-.pf-bar.focus {
-  border-color: hsl(var(--pf-jarvis) 80% 70% / 0.38);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 30px 60px -20px rgba(0, 0, 0, 0.9), 0 0 80px -16px hsl(var(--pf-jarvis) 90% 55% / 0.65);
-}
-.pf-bar input {
-  flex: 1;
-  min-width: 0;
-  background: none;
-  border: 0;
-  outline: none;
-  color: var(--pf-ink);
-  font: inherit;
-  font-size: 15px;
-  height: 58px;
-}
-.pf-bar input::placeholder {
-  color: var(--pf-ink-3);
-}
-.pf-kbd {
-  font-family: var(--pf-mono);
-  font-size: 11px;
-  color: var(--pf-ink-3);
-  padding: 3px 7px;
-  border-radius: 7px;
-  border: 1px solid var(--pf-line-2);
-}
-.pf-vr {
-  width: 1px;
-  height: 26px;
-  background: var(--pf-line-2);
-}
-.pf-exp {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12.5px;
-  color: var(--pf-ink-2);
-  padding: 8px 12px;
-  border-radius: 999px;
-  border: 1px solid var(--pf-line);
-  transition: color 0.2s, border-color 0.2s;
-}
-.pf-exp:hover {
-  color: var(--pf-ink);
-  border-color: var(--pf-line-2);
-}
-.pf-exp svg {
-  width: 14px;
-  height: 14px;
-}
-.pf-badge {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: hsl(var(--pf-jarvis) 90% 65%);
-  box-shadow: 0 0 8px hsl(var(--pf-jarvis) 90% 65%);
-}
-.pf-send {
-  width: 38px;
-  height: 38px;
-  border-radius: 13px;
-  display: grid;
-  place-items: center;
-  color: #041018;
-  background: linear-gradient(180deg, #bfeeff, hsl(var(--pf-jarvis) 85% 60%));
-  box-shadow: 0 8px 24px -8px hsl(var(--pf-jarvis) 90% 55%);
+/* The box and what floats over it stack up from the bottom edge, so a box that
+   grows with the text pushes the answer card up instead of covering it. */
+.pf-bar,
+.pf-float {
   flex: none;
-  transition: transform 0.2s var(--pf-ease), opacity 0.2s;
+  width: min(660px, calc(100% - 32px));
 }
-.pf-send:active {
-  transform: scale(0.94);
+.pf-bar {
+  margin-bottom: calc(22px + env(safe-area-inset-bottom, 0px));
 }
-.pf-send[disabled] {
-  opacity: 0.4;
-  cursor: default;
+.pf-float {
+  margin-bottom: 14px;
 }
-.pf-send svg {
-  width: 17px;
-  height: 17px;
+/* One row of buttons on a phone. The voice switches are in the open chat. */
+@media (max-width: 640px) {
+  .pf-bar .jav-chat__more {
+    display: none;
+  }
 }
-
 .pf-fab {
   position: fixed;
   right: max(22px, env(safe-area-inset-right, 0px));
@@ -1289,14 +1211,6 @@
   --s: 32px;
 }
 
-.pf-float {
-  position: fixed;
-  left: 0;
-  right: 0;
-  margin: 0 auto;
-  bottom: calc(96px + env(safe-area-inset-bottom, 0px));
-  width: min(660px, calc(100% - 32px));
-}
 .pf-suggest .pf-chip {
   background: rgba(16, 19, 26, 0.86);
   backdrop-filter: blur(16px);
@@ -1664,63 +1578,8 @@
   margin-left: auto;
 }
 
-/* composer */
 .pf-composer {
   margin: 8px 18px 18px;
-  border-radius: 22px;
-  padding: 12px 12px 10px 16px;
-  background: rgba(8, 10, 15, 0.7);
-  border: 1px solid var(--pf-line-2);
-  box-shadow: 0 0 0 4px hsl(var(--pf-jarvis) 80% 60% / 0.05), 0 0 60px -20px hsl(var(--pf-jarvis) 90% 55% / 0.5);
-}
-.pf-composer textarea {
-  width: 100%;
-  resize: none;
-  background: none;
-  border: 0;
-  outline: none;
-  color: var(--pf-ink);
-  font: inherit;
-  font-size: 15px;
-  line-height: 1.5;
-  min-height: 26px;
-  max-height: 160px;
-}
-.pf-composer textarea::placeholder {
-  color: var(--pf-ink-3);
-}
-.pf-c-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 8px;
-}
-.pf-hint {
-  font-size: 12px;
-  color: var(--pf-ink-3);
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-}
-.pf-hint svg {
-  width: 13px;
-  height: 13px;
-  flex: none;
-}
-.pf-attach {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-  margin-bottom: 8px;
-}
-.pf-attach .pf-ph {
-  width: 54px;
-  height: 54px;
-  border-radius: 10px;
-}
-.pf-c-row .pf-send {
-  margin-left: auto;
 }
 .pf-rec {
   color: #ff8f8f !important;
@@ -1955,9 +1814,7 @@
     --s: 40px;
   }
   .pf-card .pf-go,
-  .pf-card .pf-meta .pf-linked,
-  .pf-kbd,
-  .pf-vr {
+  .pf-card .pf-meta .pf-linked {
     display: none;
   }
   .pf-folders {
@@ -2001,9 +1858,6 @@
   .pf-lb {
     grid-template-columns: 44px minmax(0, 1fr) 44px;
   }
-  .pf-exp span {
-    display: none;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .pf *,
@@ -2032,14 +1886,6 @@
 }
 .pf.still .pf-rise {
   animation: none;
-}
-/* The bar and composer show focus with their own glow. */
-.pf-bar input:focus-visible,
-.pf-composer textarea:focus-visible {
-  outline: none;
-}
-.pf-composer:focus-within {
-  border-color: hsl(var(--pf-jarvis) 80% 70% / 0.35);
 }
 @media (max-width: 640px) {
   .pf-bento {
@@ -2083,7 +1929,7 @@
 }
 .pf.embedded .pf-wrap {
   padding-top: 16px;
-  padding-bottom: 130px;
+  padding-bottom: 200px;
 }
 /* The bar stays inside the box, pinned to its bottom edge while you scroll. */
 .pf.embedded .pf-j {
@@ -2092,16 +1938,11 @@
   height: 0;
   overflow: visible;
 }
-.pf.embedded .pf-bar,
-.pf.embedded .pf-float,
 .pf.embedded .pf-fab {
   position: absolute;
 }
 .pf.embedded .pf-bar {
-  bottom: 18px;
-}
-.pf.embedded .pf-float {
-  bottom: 92px;
+  margin-bottom: 18px;
 }
 .pf.embedded .pf-fab {
   bottom: 18px;

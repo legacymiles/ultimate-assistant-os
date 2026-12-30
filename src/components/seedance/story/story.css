@@ -13,12 +13,6 @@
 .mvc.has-story .mvc-comp { background: none; width: min(960px, calc(100% - 32px)); padding-inline: 0; }
 .mvc.has-story .mvc-comp { backdrop-filter: none; }
 .mvc.has-story .mvc-comp::before { background: linear-gradient(transparent, #7a4060 44px, #8c4a68); }
-.mvc.has-story .mvc-line { background: var(--sty-ink); border: 1px solid #fff4e033; border-radius: 22px; padding: 10px; gap: 10px; box-shadow: 0 20px 60px #0009; }
-.mvc.has-story .mvc-line textarea { min-height: 46px; padding: 11px 6px; font-size: 18px; }
-.mvc.has-story .mvc-line textarea::placeholder { color: #c9aec6; }
-.mvc.has-story .mvc-send { width: auto; height: 48px; border-radius: 14px; padding: 0 18px; background: #2a1636; color: var(--sty-cream); border: 1px solid #fff4e044; font: inherit; font-weight: 600; }
-.mvc.has-story .mvc-ic { width: auto; height: 48px; padding: 0 12px; border-radius: 14px; display: flex; align-items: center; gap: 7px; font: 600 16px/1 var(--font-isa-body), sans-serif; color: var(--sty-cream); }
-.mvc.has-story .mvc-ic:hover, .mvc.has-story .mvc-ic[aria-expanded="true"] { background: var(--sty-lift); }
 .mvc.has-story .mvc-tray, .mvc.has-story .mvc-opts, .mvc.has-story .mvc-fold, .mvc.has-story .mvy { background: #1c0d25f5; border-radius: 16px; padding: 8px 12px; margin: 0 0 8px; box-shadow: 0 12px 40px #0007; }
 .mvc.has-story .mvc-fold { padding-block: 4px; }
 
@@ -92,8 +86,7 @@ button.sty-bar:hover i { filter: brightness(1.1); } .sty-curve .is-on { outline:
   .sty-lock > div { grid-template-columns: 76px minmax(0, 1fr); gap: 12px; } .sty-lock > div > .sty-btn { grid-column: 2; justify-self: start; }
   .sty-rows > li { grid-template-columns: 96px minmax(0, 1fr); gap: 12px; } .sty-rows > li > .sty-btn, .sty-rows > li > .sty-soft { grid-column: 2; justify-self: start; }
   .sty-opts { grid-template-columns: 1fr; } .sty-opts button { min-height: 72px; } .sty-curve { height: 104px; } .sty-curve span { padding: 6px 5px; font-size: 15px; }
-  .mvc.has-story .mvc-line { flex-wrap: wrap; gap: 8px; padding: 8px; } .mvc.has-story .mvc-line textarea { order: -2; flex: 1 1 55%; font-size: 16px; } .mvc.has-story .mvc-send { order: -1; padding: 0 14px; }
-  .mvc.has-story .mvc-line .sty-btn { padding-inline: 13px; } .mvc.has-story .mvc-ic { padding: 0 6px; } .mvc.has-story .sty-go { flex: 1; min-height: 50px; font-size: 16px; white-space: nowrap; }
+  .mvc-acts .sty-go { flex: 1; min-height: 50px; }
   .mvc.has-story .mvc-fold { background: none; box-shadow: none; min-height: 34px; padding: 0; margin: 0 0 4px; } .mvc.has-story .mvc-fold b { border: 0; padding: 6px; text-decoration: underline; text-underline-offset: 4px; }
 }
 @media (prefers-reduced-motion: reduce) { .sty *, .sty-btn { animation: none !important; transition: none !important; } }
@@ -127,16 +120,13 @@ main.mvd .mvd-rail { background: #24132ee0; }
 .dst-scene .sty-sheet { background: #24132e; }
 .dst-clips { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-top: 14px; max-height: 420px; overflow-y: auto; }
 .dst-clips button { background: none; border: 0; padding: 0; color: var(--sty-soft); font: inherit; font-size: 14px; line-height: 1.3; text-align: left; cursor: pointer; } .dst-clips .sty-th { display: block; margin-bottom: 6px; } .dst-clips [aria-pressed="true"] .sty-th { outline: 3px solid var(--sty-cream); outline-offset: -3px; }
-.dst-dock { position: fixed; z-index: 45; left: 50%; bottom: 18px; transform: translateX(-50%); width: min(960px, calc(100% - 24px)); background: var(--sty-ink); color: var(--sty-cream); border: 1px solid #fff4e033; border-radius: 22px; padding: 10px; box-shadow: 0 20px 60px #0009; font-size: 17px; }
-.dst-dock form { display: flex; gap: 10px; align-items: center; } .dst-say { flex: 1 1 120px; min-width: 0; height: 48px; padding: 0 8px; background: none; border: 0; color: inherit; font: inherit; font-size: 18px; outline: none; } .dst-say::placeholder { color: #c9aec6; }
-.dst-dock form:focus-within:has(.dst-say:focus-visible) { box-shadow: inset 0 -2px var(--sty-lamp); }
-.dst-pend { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 2px 4px 10px; color: var(--sty-soft); font-size: 15px; } .dst-pend button { display: flex; align-items: center; gap: 6px; min-height: 48px; background: var(--sty-lift); border: 0; border-radius: 12px; padding: 4px 12px 4px 4px; color: var(--sty-cream); font-size: 18px; cursor: pointer; } .dst-pend img { width: 42px; height: 42px; object-fit: cover; border-radius: 9px; }
-.dst .mvc-sr, .dst-dock .mvc-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+/* Where the shared chat box stands. Its look is chat-shell/first-light.css. */
+.dst-dock { position: fixed; z-index: 45; left: 50%; bottom: 18px; transform: translateX(-50%); width: min(960px, calc(100% - 24px)); }
+.dst .mvc-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 @media (max-width: 1000px) { .dst { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 760px) {
   .dst .sty-in { padding: 18px 18px 20px; } .dst-film b { display: none; } .dst-film button { grid-template-rows: auto 22px; flex-basis: 30px; } .dst-film .sty-th { height: 58px; } .dst-film i span { display: none; }
-  .dst .sty-lock > div { grid-template-columns: 76px minmax(0, 1fr); } .mvd.has-story { padding-bottom: 170px; }
-  .dst-dock form { flex-wrap: wrap; gap: 8px; } .dst-say { order: -2; flex: 1 1 60%; font-size: 16px; } .dst-dock [type="submit"] { order: -1; } .dst-dock .sty-go { flex: 1; min-height: 50px; font-size: 16px; white-space: nowrap; }
+  .dst .sty-lock > div { grid-template-columns: 76px minmax(0, 1fr); } .mvd.has-story { padding-bottom: 270px; }
 }
 main.mvd .mvd-desk::after { background: linear-gradient(180deg, #2a1636, #1c0d25); }
 main.mvd .mvd-go { background: var(--mvd-ribbon); color: #2a0f24; font-size: 19px; } main.mvd .mvd-go small { color: #3d1733; font-size: 14.5px; } main.mvd .mvd-go:disabled { opacity: .75; }

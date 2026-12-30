@@ -1,6 +1,9 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+// next/font only exists inside a Next build.
+vi.mock("@/lib/fonts", () => ({ njChat: { variable: "font-nj-chat" } }));
+
 import { JarvisChatPane } from "./JarvisChatPane";
 import { purposeById } from "@/lib/jarvis-chat/purposes";
 
@@ -32,28 +35,31 @@ describe("JarvisChatPane", () => {
   });
 
   it("shows the lane before anyone has typed", () => {
-    const html = render("notes");
-    for (const chip of purposeById("notes").lane.slice(0, 3)) expect(html).toContain(chip);
+    const html = render("notes").toLowerCase();
+    for (const chip of purposeById("notes").lane.slice(0, 3)) expect(html).toContain(chip.toLowerCase());
   });
 
-  // The never-a-dead-end rule, at the pane level: with no agent to borrow it
-  // says where the job will go instead of pretending someone is listening.
-  it("says where a job goes when no agent is mounted", () => {
-    const html = render("main");
-    expect(html).toContain("In Queue");
-    expect(html).toContain("goes to In Queue");
+  // The owner, 2026-12-29: "it needs to have 1 look". Same box, same slot, same
+  // router and mic, whatever the page is for.
+  it("wears the same parts on every page", () => {
+    for (const p of ["main", "video", "website", "notes"] as const) {
+      const html = render(p);
+      for (const part of ["jv-pane", "chat-composer", "cc-slot", "cc-router", ">Talk<", ">Send<"]) expect(html, `${p}: ${part}`).toContain(part);
+    }
+  });
+
+  // It used to promise In Queue here and answer nothing. A page with no agent
+  // now does the work itself (src/lib/jarvis-chat/alone.ts), so it must not.
+  it("never opens by saying it cannot do the job", () => {
+    expect(render("main")).not.toMatch(/In Queue|isn't open|sign in/i);
   });
 
   it("admits it does not know yet which brain will answer", () => {
     expect(render("main")).toContain("waking…");
   });
 
-  // The design check fails a page with no real registry component on it, and
-  // every chat that adopts this pane inherits these two — so they are part of
-  // the contract, not decoration.
-  it("carries the registry components the design check looks for", () => {
-    const html = render("video");
-    expect(html).toContain('data-component="magicui/magic-card"');
-    expect(html).toContain('data-component="magicui/animated-shiny-text"');
+  // The design check looks for a real registry component on the page.
+  it("carries a registry component", () => {
+    expect(render("video")).toContain('data-component="magicui/animated-shiny-text"');
   });
 });

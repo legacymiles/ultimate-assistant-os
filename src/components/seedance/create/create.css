@@ -118,30 +118,18 @@ video.mvc-hero-media { object-fit: contain; }
 .mvc-tray { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 4px 8px; }
 .mvc-ref { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 10px; padding: 3px 4px 3px 3px; }
 .mvc-ref img { width: 38px; height: 38px; border-radius: 7px; object-fit: cover; display: block; }
-.mvc-ref button { font: inherit; font-size: 15px; background: none; border: 0; color: var(--ink); cursor: pointer; padding: 4px 6px; border-radius: 6px; }
+.mvc-ref button { min-height: 44px; min-width: 44px; font: inherit; font-size: 15px; background: none; border: 0; color: var(--ink); cursor: pointer; padding: 4px 6px; border-radius: 6px; }
 .mvc-ref button:hover { background: #1a1815; }
 .mvc-ref .mvc-x { color: var(--faint); font-size: 16px; line-height: 1; }
-.mvc-line { display: flex; align-items: center; gap: 6px; border-bottom: 1px solid #3a3731; padding: 6px 0 10px; }
-.mvc-line textarea {
-  flex: 1; resize: none; background: transparent; border: 0; color: var(--ink); font: inherit; font-size: 17px;
-  padding: 8px 4px; min-height: 40px; max-height: 140px; overflow-y: auto; scrollbar-width: none;
-}
-.mvc-line textarea::placeholder { color: var(--faint); }
-.mvc-line textarea:focus-visible { outline: none; }
-.mvc-comp:focus-within .mvc-line { border-color: var(--amber); }
-.mvc-ic { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; background: none; border: 0; color: var(--muted); cursor: pointer; transition: color .2s, background .2s; }
-.mvc-ic:hover, .mvc-ic[aria-expanded="true"] { color: var(--ink); background: #15130f; }
+.mvc-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin: 0 0 10px; }
 .mvc-pill { font: inherit; font-size: 15px; color: var(--muted); background: none; border: 1px solid var(--line); border-radius: 999px; padding: 7px 13px; cursor: pointer; white-space: nowrap; transition: color .2s, border-color .2s; }
 .mvc-pill:hover, .mvc-pill[aria-expanded="true"] { color: var(--ink); border-color: var(--muted); }
-.mvc-send { width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--amber); color: #000; display: grid; place-items: center; cursor: pointer; transition: transform .35s var(--ease), opacity .2s; }
-.mvc-send:hover:not(:disabled) { transform: translateY(-2px) scale(1.04); }
-.mvc-send:disabled { opacity: .35; cursor: default; }
 
 /* ----- popovers ---------------------------------------------------------------- */
 .mvc-pop-wrap { position: relative; }
 .mvc-pop {
-  position: absolute; bottom: calc(100% + 14px); right: 0; z-index: 30; width: 340px; max-height: 60vh; overflow: auto;
-  background: #0d0c0b; border: 1px solid var(--line); border-radius: 14px; padding: 14px; box-shadow: 0 30px 80px rgba(0,0,0,.7);
+  position: absolute; bottom: calc(100% + 14px); left: 0; z-index: 30; width: 340px; max-height: 60vh; overflow: auto;
+  background: #0d0c0b; border: 1px solid var(--line); border-radius: 14px; padding: 14px; box-shadow: 0 -12px 48px rgba(0,0,0,.6);
   animation: mvc-pop .3s var(--ease);
 }
 @keyframes mvc-pop { from { opacity: 0; transform: translateY(8px); } }
@@ -361,10 +349,7 @@ video.mvc-hero-media { object-fit: contain; }
   .mvc-v figure { aspect-ratio: 1; }
   .mvc-say { font-size: 16.5px; }
   .mvc-plan li { grid-template-columns: 1fr; gap: 2px; }
-  .mvc-line { flex-wrap: wrap; }
-  .mvc-line textarea { flex-basis: 100%; }
-  .mvc-send { margin-left: auto; }
-  .mvc-pop { position: fixed; left: 12px; right: 12px; bottom: 150px; width: auto; }
+  .mvc-pop { left: 0; right: 0; width: auto; }
   .mvc-sl { grid-template-columns: 118px 1fr 26px; }
   .mvc { padding-bottom: 190px; }
 }
@@ -517,16 +502,8 @@ video.mvc-hero-media { object-fit: contain; }
   border: 1px solid var(--line); border-radius: 999px; padding: 5px 11px; transition: color .2s, border-color .2s;
 }
 .mvc-tchips button:hover:not(:disabled) { color: var(--amber); border-color: rgba(232,163,61,.5); }
-.mvc-tform { display: flex; gap: 8px; margin-top: 10px; }
-.mvc-tform input {
-  flex: 1; font: inherit; font-size: 15px; color: var(--ink); background: rgba(255,255,255,.04);
-  border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px;
-}
-.mvc-tform input::placeholder { color: var(--faint); }
-.mvc-tform button {
-  width: 38px; flex: none; border: 0; border-radius: 10px; cursor: pointer; background: var(--ribbon); color: #1a1206; font-size: 16px;
-}
-.mvc-tform button:disabled { opacity: .45; cursor: default; }
+.mvc-tune .mvc-tlines { margin-bottom: 10px; }
+.mvc-tune .mvc-tchips { margin: 0 0 12px; }
 
 /* ----- from a video ----- */
 .mvc-fv { min-height: 260px; }

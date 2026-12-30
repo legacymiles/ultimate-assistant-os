@@ -645,9 +645,6 @@ export function Casting({ ask, files = [], personas, onClose, queueFolder = SWAP
             <JarvisChatPane
               purpose="swap"
               queueFolder={queueFolder}
-              accent="#2f6b46"
-              brainWhenAlone
-              shell={false}
               // The clip panel says "drop one in the chat below and it lands
               // here", so it has to. onSent is the harness's own door for a page
               // MIRRORING a turn: it cannot change, stop or answer the turn, so

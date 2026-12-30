@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { browserUid } from "@/lib/new-jarvis/server/requestsAuth";
-import { readDesk, updateDesk, wipeDesk } from "@/lib/vendor-sourcing/server/store";
-import { applyTool } from "@/lib/vendor-sourcing/agent";
+import { readDesk, rememberTurn, undoTurn, updateDesk, wipeDesk } from "@/lib/vendor-sourcing/server/store";
+import { applyTool, deskBrief, deskRow } from "@/lib/vendor-sourcing/agent";
 import { reportServer } from "@/lib/site-errors/store";
 import { comparison, rank, summary, type RankOptions, type SourcingDoc } from "@/lib/vendor-sourcing/engine";
 
@@ -9,7 +9,8 @@ import { comparison, rank, summary, type RankOptions, type SourcingDoc } from "@
 // The sourcing desk, for the browser.
 //
 //   GET  ?lane=&category=&market=&q=…   -> the board, scored and ranked
-//   POST { tool, args }                 -> the same board, after the change
+//   POST { tool, args, turn? }          -> the same board, after the change
+//   POST { undo: turn }                 -> the board as it was before that chat turn
 //
 // Every change goes through the SAME tools the chat harness uses
 // (src/lib/vendor-sourcing/agent.ts), so a button and a sentence can never
@@ -41,6 +42,8 @@ function view(doc: SourcingDoc, opts: RankOptions, extra: Record<string, unknown
     messages: doc.messages,
     costing: doc.costing,
     updatedAt: doc.updatedAt,
+    // What the chat is told about the desk before it thinks.
+    brief: deskBrief(doc),
     ...extra,
   });
 }
@@ -83,7 +86,7 @@ export async function POST(req: Request) {
   const raw = await req.text();
   if (raw.length > MAX_BODY) return NextResponse.json({ error: "That was too much at once. Send it in smaller pieces." }, { status: 413 });
 
-  let body: { tool?: string; args?: Record<string, unknown>; wipe?: boolean; view?: Record<string, string> };
+  let body: { tool?: string; args?: Record<string, unknown>; wipe?: boolean; turn?: string; undo?: string; view?: Record<string, string> };
   try {
     body = JSON.parse(raw || "{}");
   } catch {
@@ -100,14 +103,31 @@ export async function POST(req: Request) {
       return view(await readDesk(uid), opts, { said: "Your vendor database is empty again. That cannot be undone." });
     }
 
+    if (body.undo) {
+      const doc = await undoTurn(uid, String(body.undo).slice(0, 60));
+      if (!doc) {
+        return NextResponse.json({ error: "Your desk has changed since then, so I left it alone. Remove the row by hand if you don't want it." }, { status: 409 });
+      }
+      return view(doc, opts, { said: "Undone. Your desk is back the way it was.", changed: true });
+    }
+
     const tool = String(body.tool ?? "");
     if (!tool) return NextResponse.json({ error: "Nothing to do - no action was named." }, { status: 400 });
 
+    let before: SourcingDoc | null = null;
+    const args = body.args ?? {};
     const { doc, out } = await updateDesk(uid, (d) => {
-      const result = applyTool(d, tool, body.args ?? {});
+      before = d;
+      const result = applyTool(d, tool, args);
       return { doc: result.doc, out: result };
     });
-    return view(doc, { ...opts, ...(out.view ?? {}) }, { said: out.said, changed: !out.readOnly });
+    if (body.turn && before && !out.readOnly) await rememberTurn(uid, String(body.turn).slice(0, 60), before, doc);
+    return view(doc, { ...opts, ...(out.view ?? {}) }, {
+      said: out.said,
+      changed: !out.readOnly,
+      moved: out.view ?? null,
+      row: out.readOnly ? null : deskRow(doc, tool, args),
+    });
   } catch (err) {
     await reportServer(err, `vendor-sourcing/${body.tool ?? "action"}`);
     const message = err instanceof Error && /SUPABASE_SERVICE_ROLE_KEY|couldn't be saved/.test(err.message)

@@ -18,6 +18,10 @@
 // ---------------------------------------------------------------------------
 
 import { useEffect, useRef, useState } from "react";
+import { ChatComposer } from "../../chat-shell/ChatComposer";
+import { isModelId } from "@/lib/new-jarvis/chatModels";
+import { useChatModel } from "@/lib/new-jarvis/useChatModel";
+import { reportCaught } from "@/lib/site-errors/client";
 import { uid } from "@/lib/bible/ids";
 import { applyOps, opSummary, type Dropped, type Op } from "@/lib/bible/ops";
 import { fmtMoney, totals } from "@/lib/bible/totals";
@@ -48,6 +52,9 @@ export function Agent({
   onAccept: (plan: Plan) => void;
 }) {
   const [text, setText] = useState("");
+  const { model: picked, setModel } = useChatModel();
+  // Answered on the server: a pick only the PC can run means the router here.
+  const model = isModelId(picked) ? picked : "";
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [pending, setPending] = useState<Pending | null>(null);
@@ -81,16 +88,23 @@ export function Agent({
     setText("");
     setBusy(true);
     setError("");
+    // Nothing was answered, so the words go back in the box, ready to send again.
+    const failed = (why: string) => {
+      onIdea(idea);
+      setText((t) => t || message);
+      setError(`${why} Your message is back in the box.`);
+      reportCaught(why, "bible/plan-chat");
+    };
 
     try {
       const res = await fetch("/api/bible/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message, plan, history: idea.chat, homeBase }),
+        body: JSON.stringify({ message, plan, history: idea.chat, homeBase, model }),
       });
       const json = await res.json();
       if (!res.ok || !json?.reply) {
-        setError(json?.error ?? "No answer came back. The plan is untouched.");
+        failed(json?.error ?? "No answer came back. The plan is untouched.");
         return;
       }
 
@@ -111,7 +125,7 @@ export function Agent({
         setPending({ messageId: reply.id, ops, dropped: result.dropped, preview: result.plan });
       }
     } catch {
-      setError("The connection dropped. The plan is untouched.");
+      failed("The connection dropped. The plan is untouched.");
     } finally {
       setBusy(false);
     }
@@ -198,26 +212,21 @@ export function Agent({
             <span className="bible-working" aria-hidden="true" /> Thinking about it…
           </p>
         )}
-        {error && <p className="bible-hint" style={{ color: "#e6a39b" }}>{error}</p>}
+        {error && <p className="bible-hint" role="alert" style={{ color: "#e6a39b", fontSize: 15 }}>{error}</p>}
         <div ref={threadEnd} />
       </div>
 
       <div className="bible-dock-foot">
-        <textarea
+        <ChatComposer
           value={text}
-          onChange={(e) => setText(e.target.value)}
-          placeholder="Make it cheaper. Use oak instead. Do I need a permit to sell these?"
-          aria-label="Ask the plan agent"
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) void send();
-          }}
+          onChange={setText}
+          onSend={() => void send()}
+          busy={busy}
+          sendLabel="Ask"
+          placeholder="Make it cheaper. Use oak instead."
+          label="Ask the plan agent"
+          model={{ value: model, onChange: setModel, cloudOnly: true }}
         />
-        <div>
-          <span className="bible-hint">⌘/Ctrl + Enter</span>
-          <button type="button" className="bb" data-tone="go" disabled={busy || !text.trim()} onClick={() => void send()}>
-            {busy ? "Asking…" : "Ask"}
-          </button>
-        </div>
       </div>
     </aside>
   );

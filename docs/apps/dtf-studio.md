@@ -2,7 +2,7 @@
 
 Route: `/apps/dtf-studio` · Category: Apps · Live
 
-Record reviewed: 2026-12-29 — Create (AI Design · Portrait · Meme & Quote · Style), Explore styles and My designs added beside the Studio.
+Record reviewed: 2026-12-30 — Create (AI Design · Portrait · Meme & Quote · Style), Explore styles and My designs added beside the Studio.
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -15,6 +15,7 @@ A customer-facing apparel studio wired to the shop's real Lancelot M1630 Pro DTF
 
 ## Features
 
+- **One chat look, First Light (Dec 30 2026)** — the owner: *"lock in First Light and build it in every app"*. The Create chat uses the shared box with the router in it and a labelled Style button.
 **Customer studio — `/apps/dtf-studio` (public; sign-in to save, ask the AI, and buy)**
 - Real-photo garments, Showroom layout (owner's pick, 2026-11-23): a full-bleed light studio stage with the garment photo large in the middle; a floating dark tool dock on the left (Product, Upload, Text, AI, Layers, Check — the selected layer's inspector opens in the same dock); undo/redo, Preview, Designs, Orders and an oversized Add to bag + price pill along the top; zoom in/out/whole-garment and hide-guides buttons on the right.
 - Photos: tee (front/back), oversized tee front and hoodie (front/back) are openmerch-engine's MIT photos; crewneck, long sleeve, tank, tote, oversized back and three side/sleeve views were rendered on the owner's GPU with Flux 2 Klein by editing the real tee photo (`public/dtf/garments/`, credits in `CREDITS.md`). Each photo is calibrated (collar point + px per cm from the real garment length) in `src/lib/dtf/mockups.ts`.
