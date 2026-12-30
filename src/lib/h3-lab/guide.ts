@@ -235,7 +235,7 @@ export function skillMarkdown(v: GuideVersion, opts: { examples?: string[] } = {
     "",
     "- **H3 Prompt Lab** (`/apps/h3-experiments` in the hub) runs the experiments that change this guide. Propose a change there; never edit this file by hand.",
     "- `h3-scene-continuity` keeps `scripts/continuity.mjs` for measuring stitched films; `film-plan` decides what the shots ARE (its `references/cinematography.md`); this skill decides how they are worded.",
-    "- Reference implementation in the hub: `src/lib/h3-lab/compile.ts` (the lab compiler) and `src/lib/smart-shot/h3prompt.ts` (Smart Shot).",
+    "- Reference implementation in the hub: `src/lib/h3-lab/compile.ts` (the lab compiler).",
     "",
   ].join("\n");
 }

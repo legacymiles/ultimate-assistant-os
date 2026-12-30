@@ -2,7 +2,7 @@
 
 Route: `/apps/h3-experiments` · Category: Video · Live
 
-Record reviewed: 2026-12-11
+Record reviewed: 2026-12-29
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -14,6 +14,8 @@ Record reviewed: 2026-12-11
 The self-improving MiniMax H3 prompting lab (grown from H3 Experiments on 2026-11-24 â€” same slug, so old links work). There is ONE Master Prompt Guide and it publishes as ONE skill, `h3-prompt`. Experiments are not rival guides: each one changes a few of the compiler's techniques (knob = value: lead block, camera wording, identity handling, length, shot structure, set description, action writing, dialogue format, closing clause) on top of the guide's settings for a genre. Every test is paired â€” the same scenario rendered by the master and by the experiment with the same seed on the owner's own H3 in WanGP â€” and every clip is measured by ffmpeg on the PC (cuts, frame-to-frame SSIM, freezes, exposure, camera motion) before a vision judge scores what it sees with frame-numbered evidence. Credit goes to individual techniques (additive back-fitting, so techniques that travelled together split it), ranked by the lower bound of a 90% interval with shrinkage, so one lucky render cannot win. Techniques that clear the bar are combined per genre into a proposed guide change with its evidence; nothing changes the guide without approval (unless promotion is set to automatic), every version is kept, and rollback makes a new version.
 
 Design spec: `docs/superpowers/specs/2026-11-24-h3-prompt-lab-design.md`. PC worker: `tools/h3-lab-worker/` (README there).
+
+The open request "Smart Shot's own compiler reading the approved guide's settings" was dropped on 2026-12-29: Smart Shot Videos was removed from the hub, so there is no second compiler left to feed.
 
 ## Features
 
@@ -61,7 +63,6 @@ Design spec: `docs/superpowers/specs/2026-11-24-h3-prompt-lab-design.md`. PC wor
 - PySceneDetect / TransNetV2 shot detection on the PC for reference videos (browser histogram cuts and ffmpeg `scdet` are used now).
 - SyncNet / mediapipe lip-sync scoring for dialogue shots.
 - Retiring `h3-cinematic-prompt`, `h3-stitched-film` and `h3-long-story` (folded into the guide) so only `h3-prompt` remains â€” the owner's call.
-- Smart Shot's own compiler (`src/lib/smart-shot/h3prompt.ts`) reading the approved guide's settings.
 - Importing the ~200 past renders in WanGP's outputs folder (their settings are embedded in the mp4) as historical evidence.
 
 <!-- code:start -->

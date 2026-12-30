@@ -64,7 +64,6 @@ const NOT_A_JARVIS_CHAT = {
   "src/components/buildflip-2/Composer.tsx": "BuildFlip's own prompt box, its own route.",
   "src/components/queue247/JarvisComposer.tsx": "Files a 24/7 task; the planner thinks on the server.",
   "src/components/ai-live-studio/ChatPanel.tsx": "A live-studio transcript view.",
-  "src/components/smart-shot/DirectorChat.tsx": "Shot-plan interview against its own route.",
   "src/components/new-jarvis/ChatView.tsx": "Renders the one chat's blocks; NewJarvis owns the loop.",
   "src/components/recall/AgentChat.tsx": "Recall's own agent — see the Rule 1 note for src/lib/recall/agent.ts.",
   "src/components/jarvis/ChatTab.tsx": "The Studio chat, on /api/jarvis/chat. Carries a lane; see the Jarvis record.",

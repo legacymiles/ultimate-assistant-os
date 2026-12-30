@@ -51,9 +51,9 @@ export default defineConfig({
     // tools/jarvis-bridge holds logic that runs UNATTENDED on the owner's
     // machine -- the 24/7 agent runner's permission policy above all -- so it
     // is tested like everything else rather than trusted for living outside
-    // src. Scoped to that one folder on purpose: other tools (unreal-builder,
-    // video-studio-runner) ship tests written against `node:test`, which
-    // vitest collects and then reports as empty suites.
+    // src. Scoped to that one folder on purpose: other tools (unreal-builder)
+    // ship tests written against `node:test`, which vitest collects and then
+    // reports as empty suites.
     // scripts/build-lock keeps parallel `next build`s from corrupting one .next —
     // every session's Stop hook depends on it, so it is tested too. Named, not
     // globbed, for the same reason as above.

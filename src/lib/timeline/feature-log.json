@@ -1,28 +1,145 @@
 [
  {
-  "id": "4a934f30:iphone-notes",
+  "id": "87c33d63:contradicting",
   "date": "2026-12-29",
-  "slug": "iphone-notes",
-  "title": "Builds wait for your Ship it on the note, and the PC puts them live",
-  "detail": "The brief asked the builder to commit and merge, which its sandbox cannot do, and the card vanished as soon as Build it was pressed. The builder now stops on READY, the PC checks it, and the note stays in Waiting with Look at it first and Ship it until the change is live.",
+  "slug": "contradicting",
+  "title": "Remove Tap Safe, 3D Studio Video Creator, Smart Shot Videos, Video Studio Arena, Contradicting and Onboarding",
+  "detail": "The owner asked for these six off App plugins and off the disk. Each one's components, lib, API routes, page, app record and design spec are deleted, along with the two PC helpers that only served them (tools/studio3d-builder, tools/video-studio-runner) and scripts/std-safe-check.mjs — 187 files, 1.",
   "group": "supporting",
   "source": "git"
  },
  {
-  "id": "4a934f30:client-review",
+  "id": "87c33d63:jarvis",
   "date": "2026-12-29",
-  "slug": "client-review",
-  "title": "Builds wait for your Ship it on the note, and the PC puts them live",
-  "detail": "The brief asked the builder to commit and merge, which its sandbox cannot do, and the card vanished as soon as Build it was pressed. The builder now stops on READY, the PC checks it, and the note stays in Waiting with Look at it first and Ship it until the change is live.",
+  "slug": "jarvis",
+  "title": "Remove Tap Safe, 3D Studio Video Creator, Smart Shot Videos, Video Studio Arena, Contradicting and Onboarding",
+  "detail": "The owner asked for these six off App plugins and off the disk. Each one's components, lib, API routes, page, app record and design spec are deleted, along with the two PC helpers that only served them (tools/studio3d-builder, tools/video-studio-runner) and scripts/std-safe-check.mjs — 187 files, 1.",
   "group": "supporting",
   "source": "git"
  },
  {
-  "id": "4a934f30:projects-timeline",
+  "id": "87c33d63:smart-shot",
+  "date": "2026-12-29",
+  "slug": "smart-shot",
+  "title": "Remove Tap Safe, 3D Studio Video Creator, Smart Shot Videos, Video Studio Arena, Contradicting and Onboarding",
+  "detail": "The owner asked for these six off App plugins and off the disk. Each one's components, lib, API routes, page, app record and design spec are deleted, along with the two PC helpers that only served them (tools/studio3d-builder, tools/video-studio-runner) and scripts/std-safe-check.mjs — 187 files, 1.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "87c33d63:std-safe",
+  "date": "2026-12-29",
+  "slug": "std-safe",
+  "title": "Remove Tap Safe, 3D Studio Video Creator, Smart Shot Videos, Video Studio Arena, Contradicting and Onboarding",
+  "detail": "The owner asked for these six off App plugins and off the disk. Each one's components, lib, API routes, page, app record and design spec are deleted, along with the two PC helpers that only served them (tools/studio3d-builder, tools/video-studio-runner) and scripts/std-safe-check.mjs — 187 files, 1.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "87c33d63:studio3d",
+  "date": "2026-12-29",
+  "slug": "studio3d",
+  "title": "Remove Tap Safe, 3D Studio Video Creator, Smart Shot Videos, Video Studio Arena, Contradicting and Onboarding",
+  "detail": "The owner asked for these six off App plugins and off the disk. Each one's components, lib, API routes, page, app record and design spec are deleted, along with the two PC helpers that only served them (tools/studio3d-builder, tools/video-studio-runner) and scripts/std-safe-check.mjs — 187 files, 1.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "87c33d63:video-studio",
+  "date": "2026-12-29",
+  "slug": "video-studio",
+  "title": "Remove Tap Safe, 3D Studio Video Creator, Smart Shot Videos, Video Studio Arena, Contradicting and Onboarding",
+  "detail": "The owner asked for these six off App plugins and off the disk. Each one's components, lib, API routes, page, app record and design spec are deleted, along with the two PC helpers that only served them (tools/studio3d-builder, tools/video-studio-runner) and scripts/std-safe-check.mjs — 187 files, 1.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "87c33d63:3d-studio",
+  "date": "2026-12-29",
+  "slug": "3d-studio",
+  "title": "Remove Tap Safe, 3D Studio Video Creator, Smart Shot Videos, Video Studio Arena, Contradicting and Onboarding",
+  "detail": "The owner asked for these six off App plugins and off the disk. Each one's components, lib, API routes, page, app record and design spec are deleted, along with the two PC helpers that only served them (tools/studio3d-builder, tools/video-studio-runner) and scripts/std-safe-check.mjs — 187 files, 1.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "87c33d63:onboarding",
+  "date": "2026-12-29",
+  "slug": "onboarding",
+  "title": "Remove Tap Safe, 3D Studio Video Creator, Smart Shot Videos, Video Studio Arena, Contradicting and Onboarding",
+  "detail": "The owner asked for these six off App plugins and off the disk. Each one's components, lib, API routes, page, app record and design spec are deleted, along with the two PC helpers that only served them (tools/studio3d-builder, tools/video-studio-runner) and scripts/std-safe-check.mjs — 187 files, 1.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "87c33d63:smart-shot-videos",
+  "date": "2026-12-29",
+  "slug": "smart-shot-videos",
+  "title": "Remove Tap Safe, 3D Studio Video Creator, Smart Shot Videos, Video Studio Arena, Contradicting and Onboarding",
+  "detail": "The owner asked for these six off App plugins and off the disk. Each one's components, lib, API routes, page, app record and design spec are deleted, along with the two PC helpers that only served them (tools/studio3d-builder, tools/video-studio-runner) and scripts/std-safe-check.mjs — 187 files, 1.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "87c33d63:video-studio-arena",
+  "date": "2026-12-29",
+  "slug": "video-studio-arena",
+  "title": "Remove Tap Safe, 3D Studio Video Creator, Smart Shot Videos, Video Studio Arena, Contradicting and Onboarding",
+  "detail": "The owner asked for these six off App plugins and off the disk. Each one's components, lib, API routes, page, app record and design spec are deleted, along with the two PC helpers that only served them (tools/studio3d-builder, tools/video-studio-runner) and scripts/std-safe-check.mjs — 187 files, 1.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "87c33d63:seedance-studio",
+  "date": "2026-12-29",
+  "slug": "seedance-studio",
+  "title": "Remove Tap Safe, 3D Studio Video Creator, Smart Shot Videos, Video Studio Arena, Contradicting and Onboarding",
+  "detail": "The owner asked for these six off App plugins and off the disk. Each one's components, lib, API routes, page, app record and design spec are deleted, along with the two PC helpers that only served them (tools/studio3d-builder, tools/video-studio-runner) and scripts/std-safe-check.mjs — 187 files, 1.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "87c33d63:stdsafe",
+  "date": "2026-12-29",
+  "slug": "stdsafe",
+  "title": "Remove Tap Safe, 3D Studio Video Creator, Smart Shot Videos, Video Studio Arena, Contradicting and Onboarding",
+  "detail": "The owner asked for these six off App plugins and off the disk. Each one's components, lib, API routes, page, app record and design spec are deleted, along with the two PC helpers that only served them (tools/studio3d-builder, tools/video-studio-runner) and scripts/std-safe-check.mjs — 187 files, 1.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "87c33d63:h3-experiments",
+  "date": "2026-12-29",
+  "slug": "h3-experiments",
+  "title": "Remove Tap Safe, 3D Studio Video Creator, Smart Shot Videos, Video Studio Arena, Contradicting and Onboarding",
+  "detail": "The owner asked for these six off App plugins and off the disk. Each one's components, lib, API routes, page, app record and design spec are deleted, along with the two PC helpers that only served them (tools/studio3d-builder, tools/video-studio-runner) and scripts/std-safe-check.mjs — 187 files, 1.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "87c33d63:jarvis-chat",
+  "date": "2026-12-29",
+  "slug": "jarvis-chat",
+  "title": "Remove Tap Safe, 3D Studio Video Creator, Smart Shot Videos, Video Studio Arena, Contradicting and Onboarding",
+  "detail": "The owner asked for these six off App plugins and off the disk. Each one's components, lib, API routes, page, app record and design spec are deleted, along with the two PC helpers that only served them (tools/studio3d-builder, tools/video-studio-runner) and scripts/std-safe-check.mjs — 187 files, 1.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "87c33d63:website-redesigner",
+  "date": "2026-12-29",
+  "slug": "website-redesigner",
+  "title": "Remove Tap Safe, 3D Studio Video Creator, Smart Shot Videos, Video Studio Arena, Contradicting and Onboarding",
+  "detail": "The owner asked for these six off App plugins and off the disk. Each one's components, lib, API routes, page, app record and design spec are deleted, along with the two PC helpers that only served them (tools/studio3d-builder, tools/video-studio-runner) and scripts/std-safe-check.mjs — 187 files, 1.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "87c33d63:projects-timeline",
   "date": "2026-12-29",
   "slug": "projects-timeline",
-  "title": "Builds wait for your Ship it on the note, and the PC puts them live",
-  "detail": "The brief asked the builder to commit and merge, which its sandbox cannot do, and the card vanished as soon as Build it was pressed. The builder now stops on READY, the PC checks it, and the note stays in Waiting with Look at it first and Ship it until the change is live.",
+  "title": "Remove Tap Safe, 3D Studio Video Creator, Smart Shot Videos, Video Studio Arena, Contradicting and Onboarding",
+  "detail": "The owner asked for these six off App plugins and off the disk. Each one's components, lib, API routes, page, app record and design spec are deleted, along with the two PC helpers that only served them (tools/studio3d-builder, tools/video-studio-runner) and scripts/std-safe-check.mjs — 187 files, 1.",
   "group": "supporting",
   "source": "git"
  },
@@ -5481,6 +5598,15 @@
   "source": "git"
  },
  {
+  "id": "e9107e5c:smart-shot",
+  "date": "2026-12-09",
+  "slug": "smart-shot",
+  "title": "The runtime is Cloudflare, and say what changed with it",
+  "detail": "Fifty-odd comments still described the deployed hub as Vercel. They mislead a reader rather than the owner, but they are the first thing anyone (me included) reads before touching a route, and two of them were describing behaviour this host does not have at all.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "551f2d52:projects-timeline",
   "date": "2026-12-09",
   "slug": "projects-timeline",
@@ -8186,6 +8312,42 @@
   "slug": "projects-timeline",
   "title": "Talk to the local face, and show the avatar it is really running",
   "detail": "The app could show a face but not say anything to it. The WebRTC handshake threw away the sessionid from LiveTalking's answer, which is the only thing that lets you speak to a session - so there was no composer and no way to.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e674e84c:smart-shot",
+  "date": "2026-11-25",
+  "slug": "smart-shot",
+  "title": "App plugins is the home, back goes back, and Photos stops filling the browser up",
+  "detail": "The hub's front page is retired. `/` was \"Explore the workshop\", a gallery nobody started a day in — and it was where every app's back button threw you. It is now a redirect to /apps/jarvis?tab=plugins, and the nine apps it still held (Profiles, Smart Shot Videos, Video Studio Arena, 3D Studio, Real",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e674e84c:stdsafe",
+  "date": "2026-11-25",
+  "slug": "stdsafe",
+  "title": "App plugins is the home, back goes back, and Photos stops filling the browser up",
+  "detail": "The hub's front page is retired. `/` was \"Explore the workshop\", a gallery nobody started a day in — and it was where every app's back button threw you. It is now a redirect to /apps/jarvis?tab=plugins, and the nine apps it still held (Profiles, Smart Shot Videos, Video Studio Arena, 3D Studio, Real",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e674e84c:studio3d",
+  "date": "2026-11-25",
+  "slug": "studio3d",
+  "title": "App plugins is the home, back goes back, and Photos stops filling the browser up",
+  "detail": "The hub's front page is retired. `/` was \"Explore the workshop\", a gallery nobody started a day in — and it was where every app's back button threw you. It is now a redirect to /apps/jarvis?tab=plugins, and the nine apps it still held (Profiles, Smart Shot Videos, Video Studio Arena, 3D Studio, Real",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e674e84c:video-studio",
+  "date": "2026-11-25",
+  "slug": "video-studio",
+  "title": "App plugins is the home, back goes back, and Photos stops filling the browser up",
+  "detail": "The hub's front page is retired. `/` was \"Explore the workshop\", a gallery nobody started a day in — and it was where every app's back button threw you. It is now a redirect to /apps/jarvis?tab=plugins, and the nine apps it still held (Profiles, Smart Shot Videos, Video Studio Arena, 3D Studio, Real",
   "group": "supporting",
   "source": "git"
  },
@@ -19188,6 +19350,24 @@
   "source": "git"
  },
  {
+  "id": "52ce35a4:stdsafe",
+  "date": "2026-09-26",
+  "slug": "stdsafe",
+  "title": "The finished apps move out of the hub and into Jarvis",
+  "detail": "The hub was showing every app forever, including the ones that are done and only ever opened from the work they feed. Those nine now live in Jarvis's rail, on a page of their own above Settings, and the hub is what has not moved yet.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "15bac66a:smart-shot",
+  "date": "2026-09-26",
+  "slug": "smart-shot",
+  "title": "Say the lens in the words H3 reads, and give a cut an angle",
+  "detail": "The skill was a document the renderer never opened. plannerSystem told the model to vary \"aperture (f/1.4-f/5.6)\" and h3prompt.ts emitted \"on a 100mm lens at f/2\" — both in a notation that, measured across 72 prompts behind curated H3 clips, 4% of them use for focal length and none use for aperture,",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "e7e995fd:jarvis",
   "date": "2026-09-26",
   "slug": "jarvis",
@@ -21258,6 +21438,15 @@
   "source": "git"
  },
  {
+  "id": "dc501ffa:video-studio",
+  "date": "2026-09-20",
+  "slug": "video-studio",
+  "title": "Video Studio Arena, music-creator library and mashup, skills Design Guide",
+  "detail": "Work in progress across several apps, committed before a machine rebuild so none of it lives only on this disk.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "dc501ffa:jarvis-audio-studio",
   "date": "2026-09-20",
   "slug": "jarvis-audio-studio",
@@ -22046,6 +22235,42 @@
   "slug": "dashboard",
   "title": "Creator persona grid with TikTok/IG/FB connect, AI daily ideas and brainstorm",
   "detail": "Personas hold their accounts (platform login via official APIs when keys are set, handle + link import otherwise), a synced post table the AI watches/reads, a 'what the AI knows' memory, daily ideas and a niche-aware brainstorm chat. Works with no keys (offline ideas). social-import now records why ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "3be5adcd:smart-shot",
+  "date": "2026-09-18",
+  "slug": "smart-shot",
+  "title": "AI director chat on the storyboard, Create video CTA, play+download video page",
+  "detail": "- /api/smart-shot/revise: chat request -> whole revised plan with kept ids; only panels whose content changed are redrawn - storyboard ends with Create video / Edit with AI; docked AI director chat - video page is now player + Download MP4; H3 prompt and per-cut retakes folded under Advanced - plann",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "82d4aa0b:smart-shot",
+  "date": "2026-09-18",
+  "slug": "smart-shot",
+  "title": "Pick OpenRouter or Vercel gateway, auto-fallback, status panel",
+  "detail": "- src/lib/ai/settings.ts: server-stored choice (auto/openrouter/vercel-gateway), fallback flags, and each provider's last error/success. - aiFetch() in provider.ts: calls the chosen provider and retries on the other on 401/402/403/429/5xx or a network error; 26 call sites moved onto it. - /api/ai/st",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "82d4aa0b:stdsafe",
+  "date": "2026-09-18",
+  "slug": "stdsafe",
+  "title": "Pick OpenRouter or Vercel gateway, auto-fallback, status panel",
+  "detail": "- src/lib/ai/settings.ts: server-stored choice (auto/openrouter/vercel-gateway), fallback flags, and each provider's last error/success. - aiFetch() in provider.ts: calls the chosen provider and retries on the other on 401/402/403/429/5xx or a network error; 26 call sites moved onto it. - /api/ai/st",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "82d4aa0b:studio3d",
+  "date": "2026-09-18",
+  "slug": "studio3d",
+  "title": "Pick OpenRouter or Vercel gateway, auto-fallback, status panel",
+  "detail": "- src/lib/ai/settings.ts: server-stored choice (auto/openrouter/vercel-gateway), fallback flags, and each provider's last error/success. - aiFetch() in provider.ts: calls the chosen provider and retries on the other on 401/402/403/429/5xx or a network error; 26 call sites moved onto it. - /api/ai/st",
   "group": "supporting",
   "source": "git"
  },
@@ -22932,6 +23157,15 @@
   "source": "git"
  },
  {
+  "id": "6240a671:studio3d",
+  "date": "2026-09-14",
+  "slug": "studio3d",
+  "title": "Prompt -> AI animation director -> Blender render",
+  "detail": "An AI animation director at /apps/3d-studio. The director (AI with an offline fallback) interprets a prompt into story beats, cast, sets and a storyboard, and routes every motion to Mixamo, Cascadeur or Blender with a reason. The storyboard plays as an in-browser Three.js animatic that exports to We",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "6240a671:3d-studio",
   "date": "2026-09-14",
   "slug": "3d-studio",
@@ -22983,6 +23217,15 @@
   "title": "Prompt -> Unreal Engine game built on your PC",
   "detail": "- tools/unreal-bridge: MCP server (registered at user scope) that creates UE 5.8 Blueprint projects from engine templates (with their shared content packs), launches the editor with Epic's built-in MCP server, proxies Epic's toolsets, takes player-view screenshots, and packages a content-only Window",
   "group": "core",
+  "source": "git"
+ },
+ {
+  "id": "513b0ce6:smart-shot",
+  "date": "2026-09-13",
+  "slug": "smart-shot",
+  "title": "Prompt → editable shot plan → one MiniMax H3 film",
+  "detail": "A recreation of OpenArt's Smart Shot inside the hub, verified against the demo video. A prompt plus reference images becomes a production sheet — character or product reference sheet, set plates, top-down floor plan with camera marks, side elevation, one storyboard frame per cut with lens, aperture,",
+  "group": "supporting",
   "source": "git"
  },
  {
@@ -23324,6 +23567,15 @@
   "slug": "dashboard",
   "title": "Add Cookbook Genie and Skills Library destinations",
   "detail": "Cookbook is the destination most likely to earn its keep: a recipe photo is dead weight in a camera roll — visible, but not searchable or cookable from a phone in a kitchen. It writes through the app's own Supabase/local client rather than its storage key, resolves or creates a \"From Photos\" cookboo",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "aeace394:stdsafe",
+  "date": "2026-09-07",
+  "slug": "stdsafe",
+  "title": "Point every AI call site at the shared provider",
+  "detail": "Twelve chat call sites were hardcoding the Vercel gateway, so every AI feature in the hub — not just the assistant — was 403ing on the free tier.",
   "group": "supporting",
   "source": "git"
  },
@@ -23864,6 +24116,24 @@
   "slug": "ai-rankings",
   "title": "Filter the board by content rating and by date, and start it empty",
   "detail": "contentRating (unknown | sfw | soft | explicit) joins cost, licence and hosting as an independent axis: for an image or video model, how far its filter lets you go decides whether it is a candidate at all, and it says nothing about the other three. The All/Safe/18+ control is deliberately NOT part o",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "da91f30b:stdsafe",
+  "date": "2026-09-05",
+  "slug": "stdsafe",
+  "title": "Give the last four apps somewhere real to save",
+  "detail": "Recall, Voice Studio, STD Safe and the Recall Lists board were the apps still losing data on a deployed host. They failed for two different reasons and needed two different answers.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "cf96c3f7:stdsafe",
+  "date": "2026-09-05",
+  "slug": "stdsafe",
+  "title": "Add STD Safe, and wire the hub up for a real deployment",
+  "detail": "STD Safe verifies a lab document, tracks per-infection status, and answers another person's request for a result via an approve-a-request grant. The store enforces every rule server-side rather than trusting the UI: you may only read a grant you requested and that was approved, and nobody but the ow",
   "group": "supporting",
   "source": "git"
  },

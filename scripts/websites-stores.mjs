@@ -76,8 +76,8 @@ export const SKIPPED = {
     "styleprint_drafts", "styleprint_favorites", "styleprint_follows", "styleprint_generations",
     "styleprint_refs", "styleprint_reports", "styleprint_usage", "styleprints",
     "mv-create:v1", "mv-handoff:v1", "mv-my-styles:v1", "mv-presets:v1", "seedance-chat:v1", "seedance-studio:v3",
-    "smart-shot:v1", "music-classified:v1", "src/lib/dance-studio/server/library.ts",
-    "src/lib/studio3d/store.ts", "src/lib/video-studio/server/store.ts", "src/lib/mp3-download/server/bridge.ts",
+    "music-classified:v1", "src/lib/dance-studio/server/library.ts",
+    "src/lib/mp3-download/server/bridge.ts",
     "src/lib/studio/server/cardVersions.ts",
   ],
   "Projects Timeline: notes and files, no address field": [
@@ -122,7 +122,7 @@ export const SKIPPED = {
     "jarvis-watches:v1", "jarvis-widgets:v1", "skills", "search_api_keys", "api_failures",
     "src/app/api/jarvis/call/webhook/route.ts", "src/components/h3-lab/lab/sections/Connection.tsx",
     "src/components/h3-lab/lab/useLab.ts", "src/lib/h3-lab/api.ts", "src/lib/h3-lab/server/store.ts",
-    "src/lib/client-review/push.ts", "src/lib/contradicting/server/store.ts",
+    "src/lib/client-review/push.ts",
     "src/lib/find-my-life/server/store.ts", "src/lib/iphone-notes/server/store.ts",
     "src/lib/text-inbox/server/store.ts", "src/lib/jarvis/record/inbox.ts",
     "src/lib/new-jarvis/server/agentsStore.ts", "src/lib/new-jarvis/server/requestsStore.ts",
@@ -137,7 +137,6 @@ export const SKIPPED = {
     // how many rows it wrote. Counts and a timestamp, no addresses.
     "src/lib/social-personas/server/importBlob.ts",
     "src/lib/social-personas/server/platformKeys.ts", "src/lib/social-personas/server/queue.ts",
-    "src/lib/stdsafe/store.ts",
     // Jarvis Remote: devices, rooms, keys and pictures. It keeps no web addresses.
     "src/lib/jarvis-remote/server/store.ts", "server_docs",
     // The Router's last scan of the owner's PC, kept so their phone can see it:

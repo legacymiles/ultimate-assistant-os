@@ -92,7 +92,7 @@ describe("routeAccess", () => {
   });
 
   it("makes everything else owner-only", () => {
-    for (const p of ["/", "/apps/std-safe", "/apps/dashboard", "/api/skills/scan", "/api/ai/chat"]) {
+    for (const p of ["/", "/apps/jarvis", "/apps/dashboard", "/api/skills/scan", "/api/ai/chat"]) {
       expect(routeAccess(p, TOKEN)).toBe("owner");
     }
   });

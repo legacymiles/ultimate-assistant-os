@@ -32,7 +32,6 @@ import { onTheWall } from "@/lib/studio-home/panels";
  * studios are dropped.
  */
 export const PLUGIN_SLUGS = [
-  "onboarding",
   "website-studio",
   "3d-assets",
   "seedance-studio",
@@ -49,7 +48,6 @@ export const PLUGIN_SLUGS = [
   "dump-finder",
   "personas-studio",
   "money-agent-studio",
-  "contradicting",
   "workflow-maker",
   "custom-video-swap",
   "video-director",
@@ -65,15 +63,11 @@ export const PLUGIN_SLUGS = [
   // `jarvis` itself is deliberately NOT in this list — a card inside Jarvis
   // that opens Jarvis is a door to the room you are standing in.
   "profiles",
-  "smart-shot-videos",
-  "video-studio-arena",
-  "3d-studio",
   "realtime-lucy",
   "realtime-agent",
   // "queue-247" left this list on 2026-12-23: it is now a section of
   // Self-Improving Apps, which has the card. MERGED_INTO below is the record.
   "friends-night-out",
-  "std-safe",
   // The hub grid is gone, so an app that is not on this list has no door at
   // all - you can only reach it by typing the URL. That is exactly what
   // happened to the sourcing desk: it was in the catalog from the first
@@ -200,9 +194,6 @@ const WHY: Record<string, string> = {
   "money-agent-studio":
     "Agents that make videos that make money: clip the best moments out of long videos, run faceless channels, and work paid "
     + "clipping campaigns. Your PC makes them, you approve every one, Content Creator Studio posts them, and the money shows in Financial Bible.",
-  contradicting:
-    "Receipts for “I never said that.” A clip-on Omi recorder streams the conversation in; when someone denies a line, the "
-    + "exact words and time come back on your phone, with the lead-up one tap away. Consent-first and fair to both people.",
   "seedance-studio":
     "Studio the other way round. Every workflow here starts from a prompt and the audio arrives last; "
     + "this one starts from the track — it measures the tempo, the bar lines, the sections and the "

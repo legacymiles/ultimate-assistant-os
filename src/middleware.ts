@@ -43,7 +43,6 @@ const TOKEN_AUTH_PATHS = new Set([
   "/api/site-errors/autofile",
   // Contradicting's recorder webhook (the Omi pendant/app has no session).
   // The per-account key in the URL is checked in the route.
-  "/api/contradicting/omi",
   // Find My Life's background ping (iPhone Shortcuts has no session). The
   // per-account key in the URL is checked in the route.
   "/api/find-my-life/ping",
@@ -81,14 +80,6 @@ const TOKEN_AUTH_PATHS = new Set([
   "/api/game-creator/builder/screenshot",
   "/api/game-creator/builder/fail",
   "/api/game-creator/builder/messages",
-  "/api/studio3d/builder/claim",
-  "/api/studio3d/builder/progress",
-  "/api/studio3d/builder/media",
-  "/api/studio3d/builder/fail",
-  "/api/video-studio/runner/claim",
-  "/api/video-studio/runner/progress",
-  "/api/video-studio/runner/clip",
-  "/api/video-studio/runner/fail",
   // H3 Prompt Lab's PC worker (bearer worker token) and the scheduled tick
   // (H3LAB_TICK_TOKEN). Each route verifies its own token.
   "/api/h3-lab/worker/claim",

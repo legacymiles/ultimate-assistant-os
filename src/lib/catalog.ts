@@ -114,36 +114,6 @@ export const PROJECTS: CatalogProject[] = [
     hue: [250, 35],
   },
   {
-    slug: "std-safe",
-    title: "Tap Safe",
-    tag: "Provable results, honest about what they don't prove",
-    category: "Apps",
-    overview:
-      "A tracker for the STD lab reports you already receive, and a way to show someone what you " +
-      "were tested for, what came back, and how long ago the sample was taken. Upload the PDF from " +
-      "STDcheck, Quest, Labcorp or MyChart and it is read server-side — lab, panel, collection date " +
-      "and each of ten results — then handed to you on a review screen where nothing is saved until " +
-      "you confirm every line. A phone photo goes to a vision model instead, and when there is no " +
-      "key it says so and drops to manual entry rather than pretending. The word \"clean\" appears " +
-      "nowhere in it. Status is derived per infection rather than per record, because someone may " +
-      "have had HIV drawn two weeks ago and syphilis six months ago, and one overall date would hide " +
-      "that; every row carries its own age, fresh under 30 days and stale past 90, and the ones " +
-      "nobody tested for stay on screen in grey so a two-test panel can never look like a full " +
-      "workup. Positives are first-class and carry treatment context — treated and cleared, " +
-      "undetectable, on suppressive therapy — because an undetectable viral load is not " +
-      "transmissible and flattening that into a red dot is both wrong and cruel. Sharing is a live " +
-      "handshake: you read out a six-character code, they type it, you see a preview of exactly " +
-      "what approving would show, and a yes opens it for 24 hours. Denials are silent, since a " +
-      "refusal that announces itself is a disclosure of its own, and rotating your code cuts " +
-      "everyone off at once. The report files are never shared — they carry a legal name and a date " +
-      "of birth — and no result page is without the two things it cannot prove: that the document " +
-      "is authentic, and that anything has happened since the sample was taken.",
-    status: "live",
-    appUrl: "/apps/std-safe",
-    iconStyle: "rings",
-    hue: [158, 199],
-  },
-  {
     slug: "friends-night-out",
     title: "Friends Night Out",
     tag: "Find the night nobody posted about",
@@ -502,54 +472,6 @@ export const PROJECTS: CatalogProject[] = [
     hue: [320, 20],
   },
   {
-    slug: "smart-shot-videos",
-    title: "Smart Shot Videos",
-    tag: "Prompt → editable storyboard → H3 video",
-    category: "Video",
-    overview:
-      "One prompt and your own photos become a full production sheet before a single frame of video " +
-      "is rendered. Upload images and tag each as a character, a location, a product or a style; " +
-      "describe the film; pick how many cuts. The planner writes the shoot and draws it: a character " +
-      "reference sheet built from your photo (turnaround, portrait, wardrobe, palette), environment " +
-      "set-design plates, a top-down floor plan with every cut's camera position, a side elevation " +
-      "for the crane move, one storyboard frame per cut captioned with lens, duration, camera move and " +
-      "framing, four lighting references, mood words and cinematography notes — the OpenArt Smart " +
-      "Shot layout, on one sheet. Everything is editable in place and every panel can be redrawn. " +
-      "When the board is right, each cut gets a MiniMax H3 brief in H3's real reference format " +
-      "(subject definitions, retention analysis, a prose camera move with amplitude and speed, " +
-      "soundscape and score) with the character sheet, the set plate and the storyboard frame " +
-      "attached as references, and renders on your own H3 — RunPod, MiniMax hosted or the AI " +
-      "Gateway. Play the cuts back to back, retake any one, download each clip.",
-    status: "live",
-    appUrl: "/apps/smart-shot-videos",
-    iconStyle: "waves",
-    hue: [200, 260],
-  },
-  {
-    slug: "video-studio-arena",
-    title: "Video Studio Arena",
-    tag: "One prompt, five engines, one finished video",
-    category: "Video",
-    overview:
-      "The studio every other video idea plugs into, so there is one place to make a video instead of " +
-      "eight apps. Describe what you want — subject, length, style, audience, aspect, narration, music, " +
-      "captions — and pick HOW it gets made: Remotion for motion graphics, diagrams and data; " +
-      "HyperFrames for AI-directed programmatic scenes; Unreal Engine for 3D cinematics, characters and " +
-      "Sequencer camera work; Blender for custom 3D, simulations and product films; H3 for cinematic " +
-      "AI footage. Every engine is a plugin with its own skill, capability detection and execution " +
-      "pipeline, so adding a sixth is a folder, not a rewrite. The AI writes an engine-agnostic " +
-      "production plan you read and approve scene by scene, then rewrites every scene in the chosen " +
-      "engine's own terms — you never have to know how any of these tools work. Rendering is real and " +
-      "so is the status list: H3 runs on the server, the other four run on your PC through the studio " +
-      "runner, and a missing install, MCP or key is named on the card rather than faked. Regenerate a " +
-      "single scene, duplicate the project to try another engine and compare them side by side, and — " +
-      "in AI Director mode — let it route each scene to whichever engine suits it and assemble the lot.",
-    status: "live",
-    appUrl: "/apps/video-studio-arena",
-    iconStyle: "orbit",
-    hue: [268, 330],
-  },
-  {
     slug: "website-studio",
     title: "Website Studio",
     tag: "Build it, redesign it, edit it live — one workspace",
@@ -725,24 +647,6 @@ export const PROJECTS: CatalogProject[] = [
     hue: [150, 48],
   },
   {
-    slug: "contradicting",
-    title: "Contradicting",
-    tag: "Receipts for “I never said that”",
-    category: "AI",
-    overview:
-      "A clip-on recorder (the Omi pendant, or the Omi app on your phone) streams what was said, and Contradicting keeps each " +
-      "person's words with the exact time. When someone says “I never called you that”, it finds the line where they did and " +
-      "answers on your phone: “Actually, at 3:47 PM 10-18-26 you did say…”, with a Replay of the back-and-forth that led up to it. " +
-      "It catches the same words instantly and the same meaning in different words with Claude, flags promises and always/never " +
-      "lines as key points, keeps Omi's summary of each conversation, and searches everything ever said. Consent-first and fair: " +
-      "only people who agreed are recorded, withdrawing deletes what they said, unnamed voices are dropped after two days, and " +
-      "everyone is checked the same way — you included.",
-    status: "live",
-    appUrl: "/apps/contradicting",
-    iconStyle: "waves",
-    hue: [36, 352],
-  },
-  {
     slug: "personas-studio",
     title: "Content Creator Studio",
     tag: "Run every creator persona — ideas, auto-posting, analytics",
@@ -821,29 +725,6 @@ export const PROJECTS: CatalogProject[] = [
     appUrl: "/apps/ai-live-studio",
     iconStyle: "waves",
     hue: [26, 36],
-  },
-  {
-    slug: "onboarding",
-    title: "Onboarding",
-    tag: "Tell me about you \u2014 and see where every answer lands",
-    category: "Apps",
-    overview:
-      "The chat that gets your record right, and keeps it right. Not a one-time setup form \u2014 a page you come " +
-      "back to whenever something changes. Say anything about yourself in your own words (your work, your " +
-      "businesses, family, vehicles, addresses, websites, accounts, the way you like to be worked with) and it " +
-      "asks the follow-up question instead of moving on. Every piece it picks up appears beside the " +
-      "conversation on its own card, naming the exact profile AND the exact folder it would be written to, with " +
-      "a beam drawn from the words that produced it. One answer can land in several places at once \u2014 a " +
-      "business address belongs to the business profile and the Business folder \u2014 and you tick which. " +
-      "Nothing is written until you press Save; then an Undo bar puts those exact entries back. It can also " +
-      "correct what is already wrong, so a bad entry is replaced rather than left sitting beside the new one, " +
-      "and every field is stamped with the date and this conversation as its source. Say a password and it " +
-      "notes that the account exists and refuses the secret. Runs on the one Jarvis harness, so it uses Claude " +
-      "on your PC when it is paired and the hub's own brain when it is not. Also a card in Jarvis \u203a App plugins.",
-    status: "live",
-    appUrl: "/apps/onboarding",
-    iconStyle: "rings",
-    hue: [186, 258],
   },
   {
     slug: "workflow-maker",
@@ -1017,25 +898,6 @@ export const PROJECTS: CatalogProject[] = [
     appUrl: "/apps/item-storm-arena",
     iconStyle: "pulse",
     hue: [168, 320],
-  },
-  {
-    slug: "3d-studio",
-    title: "3D Studio Video Creator",
-    tag: "Describe a video → an AI animation director makes it",
-    category: "Video",
-    overview:
-      "An AI animation director that turns a simple prompt into a complete animated video. Pick a style, " +
-      "length and format; the director interprets the idea, writes the story beats, casts characters, " +
-      "scouts sets and storyboards every shot with a camera move, lighting and timing. For each piece of " +
-      "motion it decides the right tool — Mixamo mocap clips for everyday humanoid movement, Cascadeur " +
-      "for stunts, fights, creatures and physics-based motion, Blender for cameras, objects and effects — " +
-      "and explains why. The storyboard plays instantly as a moving 3D animatic you can export, and one " +
-      "click sends it to Blender on your own PC, where Claude Code builds, animates and renders the " +
-      "finished film for you to watch and download.",
-    status: "live",
-    appUrl: "/apps/3d-studio",
-    iconStyle: "mesh",
-    hue: [190, 285],
   },
   {
     slug: "realtime-lucy",
@@ -1380,7 +1242,6 @@ const UNPREVIEWABLE = new Set([
   "profiles",
   "iphone-notes",
   "text-inbox",
-  "contradicting",
   "youtube-videos",
   "app-builder",
   "client-review",
