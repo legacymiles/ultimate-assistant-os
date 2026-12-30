@@ -198,11 +198,45 @@ export async function runTurn(
     return { ...fallback, said: fallback.said };
   }
 
+  // The model answered in prose and called nothing.
+  //
+  // This is the failure the owner hit: they pasted a listing, the clerk said
+  // "ok", and the desk stayed empty. A promise is not a save. So when the
+  // model talks instead of acting, the sentence is read here and the write is
+  // done for real - and the owner is told what landed, not what was promised.
+  if (!changed && !steps.length) {
+    const rescue = offlineRead(doc, said);
+    if (rescue) {
+      const out = applyTool(working, rescue.name, rescue.args);
+      if (!out.readOnly) {
+        // Worth seeing in the log: a model that chats instead of calling its
+        // tools is a quality problem, even though the owner got their row.
+        await reportServer(
+          new Error(`The sourcing model answered in prose and saved nothing; the sentence was read here instead (${rescue.name}).`),
+          "vendor-sourcing/no-tool-call",
+        );
+        return {
+          doc: out.doc,
+          changed: true,
+          view: { ...view, ...out.view },
+          steps: [rescue.name],
+          said: out.said,
+        };
+      }
+    }
+  }
+
   return {
     doc: working,
     changed,
     view,
     steps,
-    said: answer || "Done.",
+    // Never report a save that did not happen. With nothing written and
+    // nothing to say, say that plainly and ask for what is missing.
+    said:
+      answer ||
+      (changed
+        ? "Saved."
+        : "I did not change anything on the desk. Tell me the supplier and the price - for example \"Hangzhou Luoqi Textile on Alibaba, hoodies $8.40, moq 50, 400gsm\" - or paste the listing link."),
   };
 }
