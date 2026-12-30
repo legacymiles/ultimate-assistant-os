@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Email desk — A · As asked</title>
+<meta name="mockup-label" content="As asked — The index">
+<meta name="mockup-reading" content="A dense typographic index of all fifteen addresses on cream label stock. One line per address with its job, its owner and its junk load; picking one pulls a detail panel out beside it instead of expanding the row. Closest to the owner's own taste for dense, database-style screens.">
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;700&family=IBM+Plex+Mono:wght@400;600&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --stock:#f4efe4; --stock-2:#ece5d6; --ink:#121a2c; --ink-2:#4a536b; --cobalt:#1b3fb8; --cobalt-soft:#dfe4fb;
+    --amber:#b7730d; --red:#b02020; --rule:rgba(18,26,44,.14);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    font-family:"Instrument Sans",system-ui,sans-serif; color:var(--ink); font-size:17px; line-height:1.6;
+    background:
+      radial-gradient(120% 80% at 8% -10%, #fffdf7 0%, rgba(255,253,247,0) 55%),
+      radial-gradient(90% 70% at 100% 0%, #e7eafb 0%, rgba(231,234,251,0) 60%),
+      linear-gradient(176deg, var(--stock) 0%, var(--stock-2) 100%);
+    background-attachment:fixed;
+  }
+  body::after{ /* label-stock grain */
+    content:""; position:fixed; inset:0; pointer-events:none; opacity:.5; mix-blend-mode:multiply;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/><feColorMatrix type='saturate' values='0'/></filter><rect width='160' height='160' filter='url(%23n)' opacity='.055'/></svg>");
+  }
+  .wrap{max-width:1360px;margin:0 auto;padding:40px 28px 120px}
+
+  /* --- the page introducing itself (Feature Rail) --- */
+  header.top{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-end;justify-content:space-between;padding-bottom:20px;border-bottom:2px solid var(--ink)}
+  h1{font-family:"Saira Condensed",sans-serif;font-weight:700;letter-spacing:-.02em;text-transform:uppercase;
+     font-size:clamp(3.25rem,7vw,6rem);line-height:.9;margin:0}
+  h1 small{display:block;font-family:"Instrument Sans";font-weight:500;text-transform:none;letter-spacing:0;font-size:19px;color:var(--ink-2);margin-top:14px;max-width:46ch;line-height:1.5}
+  .tally{display:flex;gap:28px;font-family:"IBM Plex Mono",monospace}
+  .tally b{display:block;font-size:34px;font-weight:600;letter-spacing:-.02em}
+  .tally span{font-size:15px;color:var(--ink-2)}
+  .tally .warn b{color:var(--red)}
+
+  .rail{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 8px}
+  .rail a{display:flex;gap:10px;align-items:center;min-height:52px;padding:10px 18px;border:1.5px solid var(--ink);border-radius:999px;
+    text-decoration:none;color:var(--ink);background:#fffdf7;font-weight:600;font-size:16px}
+  .rail a i{font-style:normal;font-family:"IBM Plex Mono";font-size:15px;color:var(--cobalt)}
+  .rail a u{text-decoration:none;font-weight:400;color:var(--ink-2);font-size:15px}
+  .rail a[data-primary]{background:var(--cobalt);border-color:var(--cobalt);color:#fff}
+  .rail a[data-primary] i,.rail a[data-primary] u{color:rgba(255,255,255,.8)}
+
+  /* --- the outgoing slot: the hero mechanic, plainly --- */
+  .slot{margin:34px 0 10px;border:2px solid var(--ink);background:#fffdf7;display:grid;grid-template-columns:1fr auto;gap:0}
+  .slot label{display:block;font-family:"Saira Condensed";text-transform:uppercase;letter-spacing:.08em;font-weight:700;font-size:15px;color:var(--ink-2);padding:16px 20px 0}
+  .slot input{width:100%;border:0;background:transparent;font-family:"Instrument Sans";font-size:22px;color:var(--ink);padding:6px 20px 18px;outline:none}
+  .slot button{border:0;border-left:2px solid var(--ink);background:var(--cobalt);color:#fff;font-family:"Saira Condensed";font-weight:700;
+    text-transform:uppercase;letter-spacing:.06em;font-size:19px;padding:0 34px;min-width:190px;cursor:pointer}
+  .answer{border:2px solid var(--cobalt);border-top:0;background:var(--cobalt-soft);padding:16px 20px;display:flex;gap:14px;flex-wrap:wrap;align-items:baseline}
+  .answer code{font-family:"IBM Plex Mono";font-size:19px;font-weight:600;color:var(--cobalt)}
+  .answer em{font-style:normal;color:var(--ink-2);font-size:16px}
+  .answer .no{color:var(--red);font-family:"IBM Plex Mono";font-size:15px}
+
+  /* --- the index --- */
+  .idx{display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:0;margin-top:44px;align-items:start}
+  .group{margin:0 0 6px}
+  .group h2{font-family:"Saira Condensed";text-transform:uppercase;letter-spacing:.1em;font-weight:700;font-size:15px;color:var(--ink-2);
+    margin:30px 0 6px;display:flex;gap:12px;align-items:center}
+  .group h2::after{content:"";flex:1;height:1px;background:var(--rule)}
+  .row{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) 120px 86px;gap:18px;align-items:center;
+    padding:14px 10px;border-bottom:1px solid var(--rule);cursor:pointer;background:transparent;width:100%;text-align:left;border-left:0;border-right:0;border-top:0;font:inherit;color:inherit;min-height:56px}
+  .row:hover{background:#fffdf7}
+  .row[aria-current="true"]{background:#fffdf7;box-shadow:inset 4px 0 0 var(--cobalt)}
+  .row .addr{font-family:"IBM Plex Mono";font-size:16px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .row .who{font-size:15px;color:var(--ink-2)}
+  .row .junk{font-family:"IBM Plex Mono";font-size:15px;display:flex;gap:3px;align-items:center}
+  .row .junk b{display:inline-block;width:9px;height:18px;background:var(--rule);border-radius:1px}
+  .row .junk b.on{background:var(--amber)}
+  .row .junk.bad b.on{background:var(--red)}
+  .row .tag{font-family:"Saira Condensed";text-transform:uppercase;letter-spacing:.06em;font-size:15px;font-weight:700;color:var(--cobalt);text-align:right}
+  .row .tag.alias{color:var(--ink-2)}
+
+  /* --- the pull-out (Route 66's Pull Out, not an expanding card) --- */
+  .pull{position:sticky;top:28px;border:2px solid var(--ink);background:#fffdf7;margin-left:-2px}
+  .pull .head{padding:20px;border-bottom:2px solid var(--ink)}
+  .pull .head code{font-family:"IBM Plex Mono";font-size:19px;font-weight:600;display:block;word-break:break-all}
+  .pull .head h3{font-family:"Saira Condensed";text-transform:uppercase;font-size:30px;letter-spacing:-.01em;margin:8px 0 0;line-height:1}
+  .pull dl{margin:0;padding:4px 20px 20px}
+  .pull dt{font-family:"Saira Condensed";text-transform:uppercase;letter-spacing:.1em;font-size:15px;color:var(--ink-2);margin-top:18px}
+  .pull dd{margin:4px 0 0;font-size:16px}
+  .pull dd.never{color:var(--red)}
+  .pull .acts{display:flex;gap:10px;padding:0 20px 20px;flex-wrap:wrap}
+  .pull .acts button{min-height:52px;padding:0 20px;border:1.5px solid var(--ink);background:#fff;font:600 16px "Instrument Sans";border-radius:999px;cursor:pointer}
+  .pull .acts button[data-primary]{background:var(--cobalt);border-color:var(--cobalt);color:#fff}
+  .chip{display:inline-block;font-family:"IBM Plex Mono";font-size:14px;padding:3px 9px;border:1px solid var(--rule);border-radius:999px;margin:0 6px 6px 0}
+
+  /* --- the chat, docked, always the same harness --- */
+  .chat{margin-top:52px;border:2px solid var(--ink);background:#fffdf7}
+  .chat .bar{display:flex;gap:14px;align-items:center;padding:18px 20px;border-bottom:1px solid var(--rule)}
+  .chat .bar b{font-family:"Saira Condensed";text-transform:uppercase;letter-spacing:.08em;font-size:16px}
+  .chat .bar span{color:var(--ink-2);font-size:15px}
+  .chat .said{padding:18px 20px;font-size:18px}
+  .chat .said .you{font-weight:600}
+  .chat .said .me{color:var(--ink-2);margin-top:8px}
+  .chat .card{margin:4px 20px 18px;border:1.5px dashed var(--cobalt);background:var(--cobalt-soft);padding:14px 16px}
+  .chat .card b{font-family:"Saira Condensed";text-transform:uppercase;letter-spacing:.08em;font-size:15px;color:var(--cobalt);display:block;margin-bottom:6px}
+  .chat .ask{display:flex;gap:0;border-top:1px solid var(--rule)}
+  .chat .ask input{flex:1;border:0;background:transparent;padding:18px 20px;font:400 18px "Instrument Sans";outline:none}
+  .chat .ask button{border:0;border-left:1px solid var(--rule);background:var(--cobalt);color:#fff;font:700 17px "Saira Condensed";text-transform:uppercase;letter-spacing:.06em;padding:0 28px;cursor:pointer}
+
+  @media (max-width:980px){
+    .idx{grid-template-columns:1fr}
+    .pull{position:static;margin:22px 0 0}
+    .row{grid-template-columns:1fr 92px;grid-template-areas:"addr tag" "who junk";gap:6px 14px;padding:14px 8px}
+    .row .addr{grid-area:addr}.row .who{grid-area:who}.row .junk{grid-area:junk}.row .tag{grid-area:tag}
+    .slot{grid-template-columns:1fr}
+    .slot button{border-left:0;border-top:2px solid var(--ink);padding:18px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>Email<br>desk<small>Fifteen addresses, each with a job. What goes there, what never does, and whose it is — so you and every agent you have answer “which email?” the same way.</small></h1>
+    <div class="tally">
+      <div><b>15</b><span>addresses</span></div>
+      <div><b>13</b><span>purposes</span></div>
+      <div class="warn"><b>2</b><span>need fixing</span></div>
+    </div>
+  </header>
+
+  <nav class="rail" data-rail="email-desk" aria-label="What this page does">
+    <a href="#slot" data-primary><i>→</i>Where does this go?<u>type what you’re sending</u></a>
+    <a href="#idx"><i>☰</i>All fifteen<u>grouped by job</u></a>
+    <a href="#add"><i>+</i>Add an address<u>paste one or paste all</u></a>
+    <a href="#junk"><i>!</i>Junk load<u>who’s drowning</u></a>
+    <a href="#agents"><i>{ }</i>Copy for AGENTS.md<u>the table your agents read</u></a>
+    <a href="#chat"><i>✦</i>Ask Jarvis<u>talk to it about your email</u></a>
+  </nav>
+
+  <section class="slot" id="slot">
+    <div>
+      <label for="q">Outgoing — what are you about to send or sign up for?</label>
+      <input id="q" value="a supplier invoice from the paper company" />
+    </div>
+    <button>Find it</button>
+  </section>
+  <div class="answer">
+    <code>info@northsideprints.com</code>
+    <em>because you said this one takes <strong>suppliers and quotes</strong> — Northside Prints</em>
+    <span class="no">refused: josh.banking@proton.me (never: any signup), junkdrawer25@gmail.com (never: anything you’d miss)</span>
+  </div>
+
+  <div class="idx" id="idx">
+    <div id="list"></div>
+    <aside class="pull" id="pull"></aside>
+  </div>
+
+  <section class="chat" id="chat">
+    <div class="bar"><b>Jarvis</b><span>the same chat as everywhere else — it can do anything, it just reaches for your email first here</span></div>
+    <div class="said">
+      <div class="you">add foodchannel2.tv@gmail.com, it’s for the new food channel</div>
+      <div class="me">I’ll put it on the desk as a channel address and hang it off <strong>Food channel</strong>. Two things I won’t guess: should platform mail and brand deals go there like the first one, and is it replacing <code>foodchannel.tv@gmail.com</code> or sitting beside it?</div>
+    </div>
+    <div class="card"><b>1 change, waiting for Save</b>Add foodchannel2.tv@gmail.com · Channel · belongs to Food channel · goes here: platform mail; brand deals; strikes and policy</div>
+    <div class="ask"><input placeholder="Tell it about an address, or ask where something should go…"><button>Send</button></div>
+  </section>
+</div>
+
+<script>
+// The example desk every direction is drawn with. Fifteen addresses, because the
+// owner said "i have like 15 emails" — a mockup drawn with three is a lie about
+// the problem. Purposes are his own words.
+window.DESK = [
+  { a:"joshua@gmail.com",            l:"Personal",            p:"Personal",        who:"Joshua",           junk:"heavy",    jn:3, logins:["Apple ID","Netflix"], takes:"Family and friends · doctors, school, appointments", never:"Signups · newsletters" },
+  { a:"info@northsideprints.com",     l:"Northside front door", p:"Business",        who:"Northside Prints", junk:"some",     jn:2, logins:["Square","Google Business"], takes:"Clients · suppliers and quotes · invoices", never:"Personal mail · your own signups" },
+  { a:"orders@northsideprints.com",   l:"Northside orders",     p:"Business",        who:"Northside Prints", junk:"clean",    jn:1, logins:["Shopify"], takes:"Orders and job tickets only", never:"Anything a person expects a reply to", alias:true },
+  { a:"josh.banking@proton.me",       l:"Banking",              p:"Banking",         who:"Joshua",           junk:"clean",    jn:0, logins:["Chase","Cash App"], takes:"Bank and card statements · tax letters · payouts", never:"ANY signup · shopping · newsletters", critical:true },
+  { a:"jtrades.fx@gmail.com",         l:"Trading",              p:"Trading",         who:"Joshua",           junk:"drowning", jn:4, logins:["Coinexx","MT4 licence"], takes:"Brokers · prop firms · withdrawal alerts", never:"Signal groups · newsletters · shopping", critical:true, flag:"drowning in junk on a money address" },
+  { a:"foodchannel.tv@gmail.com",     l:"Food channel",         p:"Channel",         who:"Food channel",     junk:"some",     jn:2, logins:["YouTube","CapCut"], takes:"Platform mail · brand deals · strikes and policy", never:"Personal mail · another channel's mail" },
+  { a:"gamingclips.yt@gmail.com",     l:"Gaming channel",       p:"Channel",         who:"Gaming channel",   junk:"heavy",    jn:3, logins:["YouTube","Discord"], takes:"Platform mail · sponsors · comments", never:"Personal mail · banking" },
+  { a:"storagedump01@gmail.com",      l:"Storage 1",            p:"Storage",         who:"Joshua",           junk:"clean",    jn:0, logins:["Google Drive"], takes:"Drive space · big file shares · quota warnings", never:"Anything that needs answering" },
+  { a:"storagedump02@gmail.com",      l:"Storage 2",            p:"Storage",         who:"Joshua",           junk:"clean",    jn:0, logins:["Google Drive"], takes:"Overflow Drive space", never:"Anything that needs answering", alias:true },
+  { a:"shopdeliveries@gmail.com",     l:"Shopping",             p:"Shopping",        who:"Joshua",           junk:"heavy",    jn:3, logins:["Amazon","eBay"], takes:"Orders · tracking · returns", never:"Banking · anything a person writes" },
+  { a:"signups.joshua@gmail.com",     l:"Signups",              p:"Logins",          who:"Joshua",           junk:"heavy",    jn:3, logins:["38 tools"], takes:"App and website signups · verify codes", never:"Banking · trading · real people" },
+  { a:"junkdrawer25@gmail.com",       l:"Junk drawer",          p:"Spam catcher",    who:"Joshua",           junk:"drowning", jn:4, logins:["—"], takes:"Anything you must type an address into once", never:"Anything you would miss" },
+  { a:"legal.docs@proton.me",         l:"Legal & official",     p:"Legal",           who:"Joshua",           junk:"clean",    jn:0, logins:["State licence portal"], takes:"Licences · insurance · landlord and council", never:"Signups · newsletters", critical:true },
+  { a:"dev.builds@gmail.com",         l:"Dev & builds",         p:"Dev",             who:"Joshua",           junk:"some",     jn:2, logins:["GitHub","Cloudflare","Vercel"], takes:"Deploys · API notices · error alerts", never:"Personal mail · banking" },
+  { a:"jm.social@outlook.com",        l:"Social",               p:"Social",          who:"Joshua",           junk:"heavy",    jn:3, logins:["Instagram","Snapchat"], takes:"Social accounts and their notifications", never:"Banking · business · anything a client sees" },
+];
+window.PURPOSES = ["Not sorted yet","Personal","Business","Banking","Trading","Channel","Storage","Shopping","Logins","Social","Legal","Dev","Spam catcher"];
+</script>
+<script>
+  const GROUPS = [...new Set(DESK.map(d=>d.p))];
+  const bars = {clean:1,some:2,heavy:3,drowning:4};
+  const list = document.getElementById("list");
+  list.innerHTML = GROUPS.map(g=>`
+    <div class="group">
+      <h2>${g} · ${DESK.filter(d=>d.p===g).length}</h2>
+      ${DESK.filter(d=>d.p===g).map(d=>`
+        <button class="row" data-a="${d.a}">
+          <span class="addr">${d.a}</span>
+          <span class="who">${d.who}</span>
+          <span class="junk ${bars[d.junk]>3?'bad':''}">${[1,2,3,4].map(i=>`<b class="${i<=bars[d.junk]?'on':''}"></b>`).join("")} ${d.junk}</span>
+          <span class="tag ${d.alias?'alias':''}">${d.alias?'alias':d.critical?'critical':'primary'}</span>
+        </button>`).join("")}
+    </div>`).join("");
+
+  function open(a){
+    const d = DESK.find(x=>x.a===a) || DESK[1];
+    document.querySelectorAll(".row").forEach(r=>r.setAttribute("aria-current", String(r.dataset.a===d.a)));
+    document.getElementById("pull").innerHTML = `
+      <div class="head"><code>${d.a}</code><h3>${d.l}</h3></div>
+      <dl>
+        <dt>What it’s for</dt><dd>${d.p}${d.critical?" — treat as critical: money or identity":""}</dd>
+        <dt>Belongs to</dt><dd>${d.who}</dd>
+        <dt>What goes here</dt><dd>${d.takes}</dd>
+        <dt>Never here</dt><dd class="never">${d.never}</dd>
+        <dt>Signed in with it</dt><dd>${d.logins.map(l=>`<span class="chip">${l}</span>`).join("")}</dd>
+        <dt>Junk</dt><dd>${d.junk}${d.flag?` — ${d.flag}`:""}</dd>
+      </dl>
+      <div class="acts">
+        <button data-primary>Add a rule</button><button>Change its job</button><button>Mark it checked</button>
+      </div>`;
+  }
+  list.addEventListener("click",e=>{const b=e.target.closest(".row"); if(b) open(b.dataset.a);});
+  open("info@northsideprints.com");
+</script>
+</body>
+</html>

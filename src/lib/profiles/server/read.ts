@@ -18,6 +18,7 @@ import { agentView } from "../forAgent";
 import { redactForAi } from "@/lib/profile/redact";
 import { STORE_KEY } from "@/lib/profile/model";
 import type { ProfilesData } from "../types";
+import type { DriveFacts } from "../mail/storage";
 import type { Basics, Node } from "@/lib/profile/types";
 
 const BOARD_KEY = "profiles:v1";
@@ -35,6 +36,16 @@ async function row<T>(ctx: Reader, key: string): Promise<T | null> {
   } catch {
     return null;
   }
+}
+
+/**
+ * The website's Drive backup registry (Dashboard › Drive backup): every
+ * connected Google account with Google's storage numbers, its last backup and
+ * the files the backup put there. Tokens are never in this row.
+ */
+export async function readDriveAccounts(ctx: Reader): Promise<{ accounts: DriveFacts[]; target: string | null }> {
+  const data = await row<{ accounts?: DriveFacts[]; target?: string | null }>(ctx, "drive-backup-accounts:v1");
+  return { accounts: Array.isArray(data?.accounts) ? data!.accounts! : [], target: data?.target ?? null };
 }
 
 /** The board as the browser last saved it, or null when there is no row yet. */

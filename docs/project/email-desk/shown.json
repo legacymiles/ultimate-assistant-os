@@ -1,0 +1,14 @@
+{
+ "deliveries": [
+  {
+   "at": "2026-12-30T17:00:18.142Z",
+   "how": "SendUserFile in Claude Code chat, round 2: board.html plus style-d/e/f pages, after the owner turned down A/B/C",
+   "screens": 3
+  },
+  {
+   "at": "2026-12-31T14:54:17.257Z",
+   "how": "SendUserFile: round 2 full-page previews D/E/F at 1440 and 390 (cloud session)",
+   "screens": 3
+  }
+ ]
+}

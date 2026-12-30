@@ -72,7 +72,10 @@ import { ReviewError } from "@/lib/client-review/logic";
 import { shipPreviewNow } from "@/lib/client-review/ship";
 import { addFinding, addLog, agentDeleteRefusal, agentSource, findingsBlock, findRouter, routerIndex, routerMarkdown } from "@/lib/memory-rules/rules";
 import { readRules, routersFor, updateRules } from "@/lib/memory-rules/server/store";
-import { readBoard, readRecord } from "@/lib/profiles/server/read";
+import { readBoard, readDriveAccounts, readRecord } from "@/lib/profiles/server/read";
+import { storageBlock, storageDesk } from "@/lib/profiles/mail/storage";
+import { mailBlock, mailMarkdown } from "@/lib/profiles/mail/forAgent";
+import { resolveMail, routeFor } from "@/lib/profiles/mail/mail";
 import { agentView } from "@/lib/profiles/forAgent";
 import { descendants, resolveNode } from "@/lib/profiles/tree";
 
@@ -240,6 +243,67 @@ async function runTool(
       const hit = board ? resolveNode(board, about) : null;
       if (!hit) return `Nothing on file called "${about}".\n\n${full}`;
       return agentView({ ...board!, nodes: Object.fromEntries(descendants(board!, hit.id).concat(hit).map((n) => [n.id, n])) });
+    }
+
+    case "emails": {
+      // Read only, from the same board the browser writes. Nothing here is
+      // masked because an address is not a secret \u2014 but no password ever
+      // reaches this file: a login on the desk is a SERVICE NAME (mail/types).
+      const [board, drives] = await Promise.all([readBoard(ctx), readDriveAccounts(ctx)]);
+      const boxes = board?.mail ?? [];
+      const storage = storageDesk(boxes, drives.accounts, drives.target);
+      const nameOf = (id: string) => board?.nodes[id]?.name;
+      const action = str(args.action) || "list";
+      const about = str(args.about);
+      if (action === "storage") {
+        // "Is this file already in a drive?" — asked BEFORE anything is saved to one.
+        if (about) {
+          const q = about.toLowerCase();
+          const hits = drives.accounts.flatMap((a) => (a.inventory?.files ?? []).map((f) => ({ ...f, email: a.email }))).filter((h) => h.name.toLowerCase().includes(q) || h.md5 === q).slice(0, 10);
+          return hits.length
+            ? [`"${about}" IS ALREADY STORED — do not save it to another drive:`, ...hits.map((h) => `- ${h.name} in ${h.email} (${h.path})`)].join("\n")
+            : `No backed-up file in any connected drive matches "${about}". ${storage.rows.find((r) => r.drive.state === "filling") ? `If it should be stored, it goes to the filling drive: ${storage.rows.find((r) => r.drive.state === "filling")!.box.address}.` : "No drive is marked filling — ask the owner which one takes it."}${drives.accounts.some((a) => a.inventory?.truncated) ? " (One drive's list was cut short, so this is not proof.)" : ""}`;
+        }
+        if (!storage.rows.length) return "No storage emails on the desk yet. They are kept in Profiles › Email desk › Storage (/apps/profiles#email).";
+        return [
+          storageBlock(storage),
+          ...(storage.duplicates.length
+            ? ["", "IN TWO DRIVES (keep the first, the owner decides about the rest):", ...storage.duplicates.slice(0, 15).map((d) => `- ${d.holders.map((h) => `${h.name} in ${h.email}`).join("  =  ")}`)]
+            : []),
+          ...(storage.issues.length ? ["", "TO SORT", ...storage.issues.map((i) => `- ${i.issue.text}`)] : []),
+        ].join("\n");
+      }
+      if (!boxes.length)
+        return [
+          "The owner has not filed any email addresses yet.",
+          "",
+          "They are kept in Profiles \u203a Email desk (/apps/profiles#email). If they give you an address, say what you think it is for and that Jarvis can file it \u2014 you cannot write here.",
+        ].join("\n");
+      if (action === "agents_md") return mailMarkdown(boxes, { nameOf, storage });
+      if (action === "route") {
+        if (!about) return `Say what you are about to send, and I'll say which address it belongs to.\n\n${mailBlock(boxes, { nameOf })}`;
+        const hits = routeFor(boxes, about);
+        if (!hits.length)
+          return [
+            `Nothing on the owner's desk says it takes "${about}".`,
+            "",
+            "Ask them which address should take it rather than guessing \u2014 never fall back to their personal, banking or trading address.",
+            "",
+            mailBlock(boxes, { nameOf }),
+          ].join("\n");
+        return [
+          `WHERE "${about}" GOES`,
+          ...hits.map((h, i) => `${i + 1}. ${h.box.address} \u2014 ${h.box.label}${h.why.length ? ` (because: ${h.why.join("; ")})` : ""}`),
+          "",
+          "Say the address and the reason when you use it. If the owner meant something else, ask.",
+        ].join("\n");
+      }
+      if (about) {
+        const one = resolveMail(boxes, about);
+        if (one) return mailBlock([one], { nameOf });
+        return `Nothing on the desk matches "${about}".\n\n${mailBlock(boxes, { nameOf })}`;
+      }
+      return mailBlock(boxes, { nameOf, storage });
     }
 
     case "get_router": {

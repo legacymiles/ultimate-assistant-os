@@ -2,7 +2,7 @@
 
 Route: `/apps/profiles` · Category: AI · Live
 
-Record reviewed: 2026-12-25 — **a removed detail stays removed**, and a row can be held back
+Record reviewed: 2026-12-31 — **an Email desk's logic is in** (`src/lib/profiles/mail/`; its screen waits on a style pick), and earlier: 2026-12-25 — **a removed detail stays removed**, and a row can be held back
 from the AI. The first half was measured live: the owner asked the chat twice to take an
 address off his profile, the card came up, the row went — and it was back on the next
 page load, because `syncLifeRecord` re-imports the Life record into My Profile every time
@@ -248,6 +248,17 @@ tab bars.
 - **Syncs across devices** via the hub's app_state blob sync when Supabase is configured; local
   only otherwise.
 
+- **Email desk (logic; screen not built yet).** `src/lib/profiles/mail/`: every address the owner
+  owns gets a purpose (13, from their list: spam, business, personal, banking, storage, trading,
+  food channel…), an owner, what goes there and what never does, logins and junk load. Pasting
+  addresses files them (Gmail dots and `+tags` count as one inbox); `routeFor()` answers "where
+  does this go" with a refusal list; `mailIssues()` grades 12 problems (M1–M12). Changes go through
+  the Profiles chat (propose → Save → Undo), with an offline reader. Storage drives: names,
+  categories, Full / Filling / Next up / Archive (one Filling), last-backup date with a 14-day
+  warning. Agents read it through `get_profile` and the connector tool `emails` (`route`,
+  `agents_md`). The Dashboard's Drive backup now checks every connected Google account before
+  uploading (ledger + Google MD5 fingerprints) and skips a file another drive already holds.
+
 ## Must keep working
 
 - **A removal has two halves.** A row the Life record fills is bound to it by
@@ -299,9 +310,15 @@ tab bars.
 - The harness thread never gets to act: it is started strict and every gate is refused.
 - With no PC, no keys and no network the chat still answers (offline reader).
 - Esc closes the innermost thing first: lightbox, chat, peek, then goes back a level.
+- One address is one inbox: `a.b+x@gmail.com` and `ab@gmail.com` never file twice.
+- Drive backup never uploads a file another connected drive already holds, and deletes nothing.
 
 ## Requested, not built yet
 
+- Email desk screen in Profiles — round 2 styles (D wallet, E departures, F map) in
+  `docs/project/email-desk/`, waiting on the owner's pick.
+- Duplicate check for files added to a drive by hand needs a read-only Google permission on that
+  account — the owner's call, not enabled.
 - Photos are stored as downscaled JPEG data in the synced blob; a large library will want
   Supabase Storage.
 - Searching the owner's jarvis-memory store and folders beyond Profiles' own Memory notes.
@@ -337,6 +354,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 
 - Table `app_state` (public.app_state) · RLS on — used in `src/lib/profiles/server/read.ts`
   - policy public.app_state · app_state_all — for all using (user_id = auth.uid()) with check (user_id = auth.uid())
+- Saved data `drive-backup-accounts:v1` — `src/lib/profiles/server/read.ts`
 - Saved data `profiles:v1` — `src/lib/profiles/server/read.ts`, `src/lib/profiles/useProfiles.ts`
 
 ### Keys & outside services
@@ -347,6 +365,9 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 
 - `src/lib/profiles/forAgent.test.ts`
 - `src/lib/profiles/integrations.test.ts`
+- `src/lib/profiles/mail/apply.test.ts`
+- `src/lib/profiles/mail/mail.test.ts`
+- `src/lib/profiles/mail/storage.test.ts`
 - `src/lib/profiles/profiles.test.ts`
 - `src/lib/profiles/recordLink.test.ts`
 - `src/lib/profiles/research.test.ts`

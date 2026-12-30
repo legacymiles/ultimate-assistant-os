@@ -1,0 +1,959 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Email desk · The map</title>
+<meta name="mockup-label" content="F · The map">
+<meta name="mockup-reading" content="Your emails as a sunny island map: every owner is an island, every address a pin with its junk drawn as weather, and the storage drives are warehouses on the dock.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;0,9..144,800;1,9..144,600&family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --sea1:#4fcad3; --sea2:#7ddcc8; --sea3:#b6f0d6; --foam:#fffaf0;
+  --sand:#f3dba2; --sand-dk:#dcb873; --grass1:#a9e27f; --grass2:#7cc75d; --grass3:#5daf4c;
+  --ink:#173538; --ink-2:#3f5d60; --ink-3:#5e7a7c;
+  --paper:#fffbf2; --paper-2:#fff4dc; --wood:#b27a45; --wood-dk:#7d5129;
+  --coral:#ff8a64; --sunset:#ffb68c; --red:#c92f22; --red-bg:#ffe4de;
+  --mint:#dff6ea; --teal:#159aab;
+  /* pin colour = the address's job */
+  --personal:#ef6a4a; --business:#2463c9; --banking:#11895d; --trading:#dc9a00;
+  --legal:#7a4b28; --channel:#d1407a; --storage:#159aab; --shopping:#ef8a17;
+  --logins:#5b6fd0; --social:#7fa315; --dev:#36444f; --spam:#858c95;
+  --r:20px;
+  --display:"Fraunces", Georgia, "Times New Roman", serif;
+  --sans:"Figtree", "Segoe UI", system-ui, sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font:17px/1.5 var(--sans);color:var(--ink);background:#bdeedd;overflow-x:clip;-webkit-font-smoothing:antialiased}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:200;opacity:.03;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:inherit}
+:focus-visible{outline:3px solid #1b6fd1;outline-offset:3px;border-radius:12px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ---------- buttons ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:10px 18px;border-radius:16px;
+  border:2px solid rgba(23,53,56,.18);background:var(--paper);font-weight:700;font-size:17px;text-decoration:none;
+  box-shadow:0 3px 0 rgba(23,53,56,.14);transition:transform .15s ease, box-shadow .15s ease}
+.btn:hover{transform:translateY(-1px);box-shadow:0 5px 0 rgba(23,53,56,.14)}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(23,53,56,.14)}
+.btn svg{flex:none}
+.btn-primary{min-height:56px;padding:12px 24px;background:#ff7a50;border-color:#c9512c;color:#fff;font-size:18px;box-shadow:0 4px 0 #b8461f}
+.btn-primary:hover{box-shadow:0 6px 0 #b8461f}
+.btn-mint{background:#c9f1dc;border-color:#3e9e73}
+.btn-warn{background:#fff;border-color:var(--red);color:var(--red)}
+kbd{font:700 15px/1 var(--sans);padding:5px 8px;border-radius:8px;background:#f2e6c6;border:1px solid #d9c693;color:var(--ink-2)}
+
+/* ---------- top bar ---------- */
+.topbar{position:relative;background:linear-gradient(180deg,#fff8e6,#fff1d2);padding:22px 36px 18px;z-index:5}
+.topbar::after{content:"";position:absolute;left:0;right:0;bottom:-16px;height:16px;
+  background:radial-gradient(circle at 14px 0,#fff1d2 13px,transparent 14px) repeat-x;background-size:28px 16px}
+.tb-row{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:14px;margin-right:auto}
+.brand-mark{width:56px;height:56px;flex:none}
+.crumb{font-size:15px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);display:block}
+.brand h1{margin:0;font:800 38px/1.05 var(--display);letter-spacing:-.01em}
+.counts{display:flex;gap:10px;flex-wrap:wrap}
+.count{display:flex;align-items:baseline;gap:8px;padding:8px 16px;border-radius:999px;background:#fff;border:2px solid rgba(23,53,56,.1)}
+.count .num{font:800 34px/1 var(--display)}
+.count .lab{font-size:15px;font-weight:700;color:var(--ink-2)}
+.count.storm{background:#eef1f2}
+.count.storm .num{color:#3f4d52}
+.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.rail{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:18px;list-style:none;padding:0}
+.rail a{display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 14px;border-radius:18px;text-decoration:none;
+  background:rgba(255,255,255,.7);border:2px solid rgba(23,53,56,.08);transition:background .2s,border-color .2s}
+.rail a:hover{background:#fff;border-color:rgba(23,53,56,.2)}
+.rail .ic{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;flex:none}
+.rail b{display:block;font-size:17px;line-height:1.2}
+.rail span.l{display:block;font-size:15px;color:var(--ink-3);line-height:1.3}
+
+/* ---------- page layout ---------- */
+.app{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:24px;padding:28px 24px 40px;align-items:start}
+
+/* ---------- the sea ---------- */
+.map{position:relative;border-radius:36px;overflow:hidden;padding:26px 30px 60px;
+  background:
+    radial-gradient(60% 34% at 100% 0%,rgba(255,170,128,.75),rgba(255,196,150,.3) 45%,transparent 70%),
+    radial-gradient(40% 30% at 0% 100%,rgba(255,255,255,.35),transparent 70%),
+    linear-gradient(165deg,var(--sea1) 0%,#62d3cf 30%,var(--sea2) 62%,var(--sea3) 100%);
+  box-shadow:inset 0 0 0 3px rgba(255,255,255,.4)}
+.map::before{content:"";position:absolute;inset:-10px;pointer-events:none;opacity:.55;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='90'><g fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round'><path d='M8 22 q10 -7 20 0 t20 0'/><path d='M92 62 q10 -7 20 0 t20 0'/></g></svg>");
+  animation:drift 48s linear infinite}
+@keyframes drift{to{background-position:320px 0}}
+.world{position:relative;transform-origin:top center;transition:transform .35s ease}
+.sea-label{position:absolute;font:italic 600 28px/1 var(--display);color:rgba(255,255,255,.85);letter-spacing:.04em;pointer-events:none}
+
+.map-head{position:relative;display:flex;gap:18px;align-items:flex-start;justify-content:space-between;margin-bottom:46px;flex-wrap:wrap}
+.legend{background:var(--paper);border-radius:24px;padding:16px 20px 18px;border:2px solid rgba(23,53,56,.12);box-shadow:0 8px 0 rgba(10,90,95,.15);max-width:660px;flex:1 1 520px}
+.legend h2{margin:0 0 8px;font:700 22px/1.2 var(--display);display:flex;align-items:center;gap:10px}
+.legend h3{margin:10px 0 6px;font-size:15px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-3)}
+.lg-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 14px;list-style:none;margin:0;padding:0}
+.lg-grid li{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;min-height:28px}
+.dot{width:16px;height:16px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--c);border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.15);flex:none}
+.lg-wx{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 14px;list-style:none;margin:0;padding:0}
+.lg-wx li{display:flex;align-items:center;gap:6px;font-size:15px;font-weight:600}
+.lg-wx svg{width:36px;height:32px;flex:none}
+.zoom{display:flex;flex-direction:column;gap:8px;align-items:stretch}
+.zoom .btn{justify-content:flex-start;min-width:170px;background:rgba(255,251,242,.95)}
+.zoom-state{font-size:15px;font-weight:700;color:#0d4f56;text-align:center;background:rgba(255,255,255,.55);border-radius:999px;padding:4px 10px}
+.compass{position:absolute;right:200px;top:6px;width:96px;height:96px;opacity:.9}
+
+/* ---------- islands ---------- */
+.island{position:relative;padding:80px 70px 70px;--rad:150px 200px 170px 130px / 120px 100px 140px 110px;--bw:20px}
+.island > *:not(.isle-bg):not(.deco){position:relative}
+.isle-bg{position:absolute;inset:0;pointer-events:none;filter:url(#coast);
+  background:
+    radial-gradient(30% 22% at 70% 30%,rgba(255,255,255,.16),transparent 70%),
+    radial-gradient(26% 18% at 22% 72%,rgba(255,255,255,.12),transparent 70%),
+    radial-gradient(120% 90% at 25% 10%,var(--grass1),var(--grass2) 55%,var(--grass3));
+  border:var(--bw) solid var(--sand);border-radius:var(--rad);
+  box-shadow:
+    inset 0 0 0 4px rgba(255,255,255,.35),
+    inset 0 0 0 12px rgba(214,178,108,.28),
+    inset 0 -30px 60px rgba(40,110,40,.22),
+    0 0 0 5px var(--foam),
+    0 0 0 9px rgba(255,255,255,.55),
+    0 0 0 26px rgba(255,255,255,.26),
+    0 0 0 50px rgba(255,255,255,.11),
+    0 30px 50px rgba(10,95,105,.22)}
+.isle-bg::after{content:"";position:absolute;inset:calc(var(--bw) * -1);border-radius:inherit;box-shadow:inset 0 -8px 0 rgba(190,150,80,.35)}
+.isle-head{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+.isle-name{margin:0;font:800 48px/1 var(--display);color:#12391f;letter-spacing:-.01em;text-shadow:0 2px 0 rgba(255,255,255,.45)}
+.isle-cap{font-size:17px;font-weight:700;color:#1f4d2a;background:rgba(255,255,255,.55);padding:6px 14px;border-radius:999px}
+.deco{position:absolute;pointer-events:none}
+
+.yours-grid{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);
+  grid-template-areas:"money sign" "town sign" "town work" "docks docks";gap:24px}
+.district{position:relative;border-radius:30px;padding:18px 18px 20px;background:rgba(255,250,235,.86);border:3px dashed rgba(52,92,48,.4)}
+.d-money{grid-area:money;background:linear-gradient(160deg,rgba(255,206,184,.95),rgba(255,232,212,.92));border-color:rgba(205,96,62,.55)}
+.d-town{grid-area:town;background:linear-gradient(170deg,rgba(255,243,196,.95),rgba(255,249,226,.92));border-color:rgba(190,150,40,.5)}
+.d-work{grid-area:work;background:linear-gradient(170deg,rgba(206,244,226,.95),rgba(232,250,240,.92));border-color:rgba(40,140,100,.45)}
+.d-head{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.d-head svg{flex:none}
+.d-head h3{margin:0;font:700 26px/1.1 var(--display)}
+.d-head p{margin:2px 0 0;font-size:15px;color:var(--ink-2);font-weight:600}
+
+/* ---------- pins ---------- */
+.pins{display:flex;flex-wrap:wrap;gap:12px}
+.pin{flex:1 1 230px;display:flex;align-items:center;gap:10px;min-height:76px;padding:8px 14px 8px 8px;border-radius:20px;text-align:left;
+  background:#fffdf8;border:2px solid rgba(23,53,56,.12);box-shadow:0 4px 0 rgba(23,53,56,.1);transition:transform .15s ease,box-shadow .2s,border-color .2s}
+.pin:hover{transform:translateY(-2px);box-shadow:0 6px 0 rgba(23,53,56,.12)}
+.pin[aria-pressed="true"]{border-color:var(--c);border-width:3px;box-shadow:0 0 0 5px color-mix(in srgb,var(--c) 26%,transparent),0 6px 0 rgba(23,53,56,.14)}
+.pin-art{position:relative;width:46px;height:78px;flex:none}
+.pin-art .wx{position:absolute;top:0;left:3px;width:40px;height:34px}
+.pin-art .wx-storm{height:40px;top:-4px}
+.pin-art .mk{position:absolute;left:6px;top:32px;width:34px;height:44px;animation:drop .7s cubic-bezier(.3,1.5,.5,1) both;animation-delay:calc(var(--i,0) * 70ms + .15s)}
+.mk path{fill:var(--c);stroke:#fff;stroke-width:2.5}
+.pin[aria-pressed="true"] .pin-art::after{content:"";position:absolute;left:9px;top:68px;width:28px;height:10px;border-radius:50%;border:3px solid var(--c);animation:ping 1.8s ease-out infinite}
+@keyframes drop{0%{transform:translateY(-46px);opacity:0}55%{transform:translateY(5px);opacity:1}75%{transform:translateY(-4px)}100%{transform:none}}
+@keyframes ping{0%{transform:scale(.6);opacity:.9}100%{transform:scale(2.1);opacity:0}}
+.pin-plate{display:flex;flex-direction:column;min-width:0}
+.pin-l{font-size:18px;font-weight:800;line-height:1.2;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pin-a{font-size:15px;font-weight:600;color:var(--ink-2);overflow-wrap:break-word;line-height:1.3}
+.pin-wx{font-size:15px;font-weight:700;color:var(--ink-3);line-height:1.3}
+.pin-wx.k-drowning{color:#3d4b51}
+.chip{display:inline-flex;align-items:center;font-size:15px;font-weight:700;line-height:1;padding:5px 9px;border-radius:999px;background:#eef2f2;color:var(--ink-2)}
+.chip-money{background:#fff0c7;color:#7a5200}
+
+/* weather motion */
+.wx .rays{transform-origin:20px 17px;animation:spin 24s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.wx .puff{animation:float 6s ease-in-out infinite}
+@keyframes float{50%{transform:translateX(1.5px)}}
+.wx .rain path{animation:rain 1s linear infinite}
+.wx .rain .r2{animation-delay:.33s}.wx .rain .r3{animation-delay:.66s}
+@keyframes rain{0%{transform:translate(1px,-3px);opacity:0}30%{opacity:1}100%{transform:translate(-2px,5px);opacity:0}}
+.wx .bolt{animation:flash 4.5s steps(1) infinite}
+@keyframes flash{0%,88%,100%{opacity:1}90%,94%{opacity:.15}}
+
+/* ---------- the sign (placard / bottom sheet) ---------- */
+.sheet{grid-area:sign;position:relative;align-self:start}
+.handle{display:none}
+.placard{position:relative;background:var(--paper);border:3px solid var(--wood-dk);border-radius:26px;padding:22px 22px 22px;
+  box-shadow:0 10px 0 rgba(125,81,41,.28),0 20px 40px rgba(20,60,40,.2);--c:var(--trading)}
+.placard::before{content:"";position:absolute;left:-19px;top:64px;width:0;height:0;border:16px solid transparent;border-right:19px solid var(--wood-dk);border-left:0}
+.placard::after{content:"";position:absolute;left:-14px;top:67px;border:13px solid transparent;border-right:16px solid var(--paper);border-left:0}
+.nail{position:absolute;top:12px;width:12px;height:12px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#e9e3d6,#8a8172);box-shadow:0 1px 0 rgba(0,0,0,.2)}
+.nail.l{left:12px}.nail.r{right:12px}
+.pl-top{display:flex;gap:12px;align-items:flex-start;margin-top:4px}
+.pl-mk{width:40px;height:52px;flex:none}
+.pl-mk path{fill:var(--c);stroke:#fff;stroke-width:2.5}
+.pl-title{flex:1;min-width:0}
+.pl-title h2{margin:0;font:800 32px/1.05 var(--display);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.pl-addr{font-size:16px;font-weight:700;color:var(--ink-2);overflow-wrap:break-word}
+.pl-who{font-size:15px;font-weight:700;color:var(--ink-3);display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:4px}
+.close{width:44px;height:44px;flex:none;border-radius:14px;border:2px solid rgba(23,53,56,.18);background:#fff;font-size:26px;line-height:1;display:grid;place-items:center;font-weight:700}
+.pl-wx{display:flex;align-items:center;gap:10px;margin:14px 0 4px;padding:8px 12px;border-radius:16px;background:#eef2f3;font-weight:700;font-size:16px}
+.pl-wx svg{width:40px;height:40px;flex:none}
+.pl-sec{margin-top:14px}
+.pl-sec h3{margin:0 0 6px;font-size:15px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
+.pl-list{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px}
+.pl-list li{font-size:16px;font-weight:600;padding:6px 12px;border-radius:12px;background:#e6f6ee;color:#0f5a3a}
+.pl-sec.never h3{color:var(--red)}
+.pl-sec.never .pl-list li{background:var(--red-bg);color:var(--red);font-weight:700}
+.pl-sec.never .pl-list li::before{content:"✕ ";font-weight:800}
+.logins{display:flex;flex-wrap:wrap;gap:6px}
+.logins span{font-size:16px;font-weight:700;padding:6px 12px;border-radius:12px;background:#fff;border:2px solid rgba(23,53,56,.12)}
+.vault{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:15px;font-weight:700;color:var(--ink-2)}
+.flag{margin-top:16px;border-radius:20px;padding:14px;background:linear-gradient(160deg,#fff0ea,#ffe2d8);border:2px solid #f1a58e}
+.flag-t{display:flex;gap:10px;align-items:center;font-weight:800;font-size:17px;color:#8c2416}
+.flag-t svg{width:40px;height:40px;flex:none}
+.flag p{margin:6px 0 10px;font-size:15px;color:#6b3326;font-weight:600}
+.field{margin-top:16px}
+.field label,.field .flabel{display:block;font-size:15px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);margin-bottom:6px}
+.select{position:relative}
+.select-trigger{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;padding:10px 16px;border-radius:16px;background:#fff;border:2px solid rgba(23,53,56,.25);font-weight:700;font-size:17px;text-align:left}
+.select-trigger .sv{display:flex;align-items:center;gap:10px}
+.select-list{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:30;margin:0;padding:6px;list-style:none;background:#fff;border-radius:18px;border:2px solid rgba(23,53,56,.18);box-shadow:0 18px 40px rgba(20,50,50,.25);max-height:300px;overflow:auto}
+.select-list[hidden]{display:none}
+.select-list button{width:100%;min-height:44px;border:0;background:none;text-align:left;padding:8px 12px;border-radius:12px;font-weight:600;font-size:16px;display:flex;align-items:center;gap:10px}
+.select-list button:hover,.select-list button[aria-selected="true"]{background:#eaf6f1}
+.pl-empty{display:none;text-align:center;padding:24px 10px}
+.pl-empty p{margin:8px 0 0;font-weight:600;color:var(--ink-2)}
+.sheet.closed .pl-body{display:none}
+.sheet.closed .pl-empty{display:block}
+
+/* ---------- storage docks ---------- */
+.docks{grid-area:docks;position:relative;border-radius:30px;overflow:hidden;border:3px solid var(--wood-dk);
+  background:repeating-linear-gradient(90deg,#d29a5f 0 54px,#bf874d 54px 57px);box-shadow:0 8px 0 rgba(125,81,41,.35)}
+.docks-top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:18px 20px 6px}
+.docks-top h3{margin:0;font:800 30px/1.1 var(--display);color:#3a230d}
+.docks-top .sub{font-size:16px;font-weight:700;color:#4a2e12;background:rgba(255,248,230,.75);padding:6px 12px;border-radius:999px}
+.rule{margin:10px 20px 4px;display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:16px;background:#1f5d63;color:#fff;font-weight:800;font-size:18px;box-shadow:0 4px 0 #123b3f}
+.rule small{display:block;font-size:15px;font-weight:600;opacity:.9}
+.yard{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;padding:14px 20px 18px}
+.plot{grid-column:1 / -1;display:grid!important;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:16px}
+.plot svg{grid-row:1 / span 3}
+.plot h4,.plot p{grid-column:2}
+.plot #buildBtn{grid-column:3;grid-row:1 / span 2}
+.plot .draft{grid-column:2 / -1}
+.house{background:var(--paper);border-radius:22px;border:3px solid var(--wood-dk);padding:14px;position:relative}
+.house .pin{min-height:60px;margin:-2px 0 10px;flex:none;width:100%}
+.house .pin-art{height:62px}
+.house .pin-art .wx{display:none}
+.house .pin-art .mk{top:14px}
+.house .pin[aria-pressed="true"] .pin-art::after{top:50px}
+.shed-row{display:flex;align-items:flex-end;gap:12px;justify-content:space-between}
+.shed{width:128px;flex:none}
+.roof{height:38px;background:linear-gradient(180deg,#e96a4c,#cf4f34);clip-path:polygon(50% 0,100% 100%,0 100%);position:relative}
+.roof.teal{background:linear-gradient(180deg,#36b6c2,#1e8f9c)}
+.walls{height:118px;background:#f2dcb2;border:3px solid var(--wood-dk);border-top:0;padding:8px;position:relative}
+.bay{position:absolute;inset:8px 12px 0;background:#5b3d22;border-radius:6px 6px 0 0;overflow:hidden;display:flex;align-items:flex-end}
+.crates{width:100%;height:0;animation:fill 1.6s cubic-bezier(.2,.8,.2,1) .3s both;
+  background:
+    repeating-linear-gradient(90deg,transparent 0 23px,#7a4a1c 23px 26px),
+    repeating-linear-gradient(0deg,transparent 0 21px,#7a4a1c 21px 24px),
+    linear-gradient(180deg,#e4ad62,#cf9147)}
+@keyframes fill{from{height:0}to{height:var(--h)}}
+.stamp{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%) rotate(-10deg);background:#fff;color:#b8371f;border:3px solid #b8371f;border-radius:8px;padding:2px 8px;font:800 16px/1.2 var(--sans);letter-spacing:.08em}
+.gauge{position:relative;width:112px;height:112px;flex:none}
+.gauge svg{width:112px;height:112px;transform:rotate(-90deg)}
+.gauge .bg{stroke:#eadfc6}
+.gauge .fg{stroke-linecap:round;animation:sweep 1.8s cubic-bezier(.2,.8,.2,1) .4s both}
+@keyframes sweep{from{stroke-dashoffset:251.3}}
+.gauge .gv{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.gauge .gv b{font:800 26px/1 var(--display)}
+.gauge .gv span{font-size:15px;font-weight:700;color:var(--ink-3)}
+.house h4{margin:12px 0 2px;font:800 21px/1.15 var(--display)}
+.state{display:inline-flex;font-size:15px;font-weight:800;padding:4px 10px;border-radius:999px}
+.state.full{background:#ffe0d6;color:#a3301a}
+.state.filling{background:#d4f3f5;color:#0c6773}
+.facts{margin:8px 0 0;display:grid;gap:4px}
+.facts div{display:flex;gap:8px;font-size:15px;line-height:1.35}
+.facts dt{font-weight:800;min-width:92px;color:var(--ink-3)}
+.facts dd{margin:0;font-weight:600}
+.plot{display:flex;border-radius:22px;border:3px dashed #fff7e4;background:repeating-linear-gradient(45deg,rgba(255,248,228,.25) 0 12px,rgba(255,248,228,.1) 12px 24px);padding:16px;display:flex;flex-direction:column;gap:10px;color:#2b1806}
+.plot h4{margin:0;font:800 22px/1.15 var(--display)}
+.plot p{margin:0;font-size:16px;font-weight:600;background:rgba(255,250,236,.85);padding:8px 12px;border-radius:12px}
+.plot .draft{font-size:15px;background:#dff6ea;color:#0f5a3a}
+.plot svg{align-self:center}
+.notices{display:grid;grid-template-columns:1.1fr 1fr;gap:16px;padding:0 20px 18px}
+.note{position:relative;background:#fffdf5;border-radius:6px 18px 18px 18px;padding:18px 16px 14px;box-shadow:0 6px 0 rgba(90,55,20,.3);transform:rotate(-.6deg)}
+.note+.note{transform:rotate(.7deg)}
+.note::before{content:"";position:absolute;top:-10px;left:50%;width:90px;height:22px;margin-left:-45px;background:rgba(255,138,100,.7);transform:rotate(-3deg);border-radius:3px}
+.note.ok::before{background:rgba(90,200,150,.7)}
+.note b{display:block;font-size:18px;line-height:1.3}
+.note p{margin:6px 0 10px;font-size:16px;color:var(--ink-2);font-weight:600}
+.water{position:relative;height:92px;background:linear-gradient(180deg,#56cdd2,#8fe2cf);border-top:4px solid #7d5129;overflow:hidden}
+.water::before{content:"";position:absolute;inset:0;opacity:.6;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='46'><path d='M6 24 q9 -6 18 0 t18 0' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round'/></svg>");animation:drift 30s linear infinite}
+.boat{position:absolute;left:calc(50% + 30px);top:8px;display:flex;align-items:center;gap:10px;animation:bob 3.4s ease-in-out infinite}
+.boat .tag{background:#fff;border-radius:14px;padding:6px 12px;font-weight:800;font-size:15px;box-shadow:0 3px 0 rgba(0,0,0,.12);display:flex;gap:6px;align-items:center}
+@keyframes bob{50%{transform:translateY(5px) rotate(-1.5deg)}}
+
+/* ---------- small islands ---------- */
+.archipelago{display:flex;gap:70px 44px;flex-wrap:wrap;margin-top:110px;align-items:flex-start;padding:0 14px}
+.island.small{flex:0 1 calc(50% - 22px);padding:62px 40px 50px;--bw:15px;--rad:120px 90px 130px 80px / 90px 70px 100px 80px}
+.island.small .isle-name{font-size:34px}
+.island.small .isle-cap{font-size:15px}
+.island.small .pins{flex-direction:column}
+.island.small .pin{flex:none}
+.i-north{flex-grow:1.4;--grass1:#b8e88d;--grass2:#8dd06a}
+.i-food{margin-top:56px;--grass1:#c6ec8e;--grass2:#93cf5f;--sand:#f6d7a0}
+.i-game{margin-top:0;margin-left:24%;--grass1:#9fdc8c;--grass2:#6dbf6b}
+.ghost{border-style:dashed;border-color:#2f8f6a;background:rgba(240,255,247,.85)}
+.ghost .mk path{fill:#fff;stroke:var(--c);stroke-dasharray:4 3}
+.ghost .pin-wx{color:#1b7a52}
+
+/* ---------- harbour master ---------- */
+.harbour{position:sticky;top:16px;display:flex;flex-direction:column;border-radius:30px;overflow:hidden;background:var(--paper);border:2px solid rgba(23,53,56,.14);box-shadow:0 10px 0 rgba(10,90,95,.15)}
+.hb-head{display:flex;gap:12px;align-items:center;padding:16px 18px;background:linear-gradient(180deg,#d4f3f6,#bfeaf0);border-bottom:2px solid rgba(23,53,56,.1)}
+.hb-head h2{margin:0;font:800 26px/1.1 var(--display)}
+.hb-head p{margin:2px 0 0;font-size:15px;font-weight:600;color:var(--ink-2)}
+.hb-body{flex:1;padding:16px 16px 6px;display:flex;flex-direction:column;gap:12px}
+.msg{max-width:92%;padding:12px 14px;border-radius:20px;font-size:17px}
+.msg .who{display:block;font-size:15px;font-weight:800;color:var(--ink-3);margin-bottom:2px}
+.msg.you{align-self:flex-end;background:#f8e6b8;border-bottom-right-radius:6px}
+.msg.jarvis{align-self:flex-start;background:var(--mint);border-bottom-left-radius:6px}
+.changes{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column;gap:10px}
+.changes li{display:flex;gap:12px;align-items:flex-start;padding:12px;border-radius:18px;background:#fff;border:2px solid rgba(23,53,56,.12);box-shadow:0 4px 0 rgba(23,53,56,.08);animation:arrive .6s cubic-bezier(.3,1.3,.5,1) both}
+.changes li:nth-child(2){animation-delay:.45s}
+@keyframes arrive{from{opacity:0;transform:translateY(18px) scale(.96)}to{opacity:1;transform:none}}
+.changes .kind{display:inline-block;font-size:15px;font-weight:800;padding:3px 10px;border-radius:999px;background:#d4f3f5;color:#0c6773;margin-bottom:4px}
+.changes .kind.wh{background:#ffe7c4;color:#7a4b00}
+.changes p{margin:0;font-weight:700;font-size:16px;overflow-wrap:anywhere}
+.changes .ci{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;flex:none;background:#eef7f4}
+.hb-actions{display:flex;gap:10px;flex-wrap:wrap}
+.hb-actions .btn{flex:1 1 120px}
+.suggest{display:flex;gap:8px;flex-wrap:wrap}
+.suggest button{min-height:44px;border-radius:999px;padding:8px 14px;background:#fff;border:2px solid rgba(23,53,56,.14);font-weight:700;font-size:15px}
+.composer{padding:12px 16px 16px;border-top:2px solid rgba(23,53,56,.08);background:#fff8ea}
+.composer label{display:block;font-size:15px;font-weight:800;color:var(--ink-3);margin-bottom:6px}
+.composer .row{display:flex;flex-direction:column;gap:8px}
+.composer .row .btn{align-self:flex-end;min-width:130px}
+.composer textarea{width:100%;min-height:60px;max-height:140px;resize:vertical;border-radius:16px;border:2px solid rgba(23,53,56,.2);padding:14px;font-size:17px;background:#fff}
+.composer .btn{min-height:56px}
+
+/* ---------- command palette + toast ---------- */
+dialog.palette{border:0;padding:0;border-radius:26px;width:min(620px,calc(100vw - 32px));background:var(--paper);box-shadow:0 30px 80px rgba(10,50,55,.4)}
+dialog.palette::backdrop{background:rgba(20,70,75,.35)}
+.pal-in{display:flex;gap:10px;align-items:center;padding:14px 16px;border-bottom:2px solid rgba(23,53,56,.1)}
+.pal-in input{flex:1;min-height:52px;border:0;background:transparent;font-size:19px;font-weight:600;outline:none}
+.pal-list{list-style:none;margin:0;padding:8px;max-height:min(60vh,460px);overflow:auto}
+.pal-list button{width:100%;min-height:56px;display:flex;align-items:center;gap:12px;border:0;background:none;text-align:left;border-radius:14px;padding:8px 12px}
+.pal-list button:hover,.pal-list button:focus-visible{background:#eaf6f1}
+.pal-list b{display:block;font-size:17px}
+.pal-list span.a{display:block;font-size:15px;color:var(--ink-2);overflow-wrap:anywhere}
+.pal-list .ow{margin-left:auto;font-size:15px;font-weight:700;color:var(--ink-3);text-align:right}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,30px);opacity:0;visibility:hidden;z-index:120;background:#173538;color:#fff;padding:14px 20px;border-radius:18px;font-weight:700;font-size:16px;max-width:calc(100vw - 32px);box-shadow:0 14px 30px rgba(0,0,0,.25);transition:transform .35s cubic-bezier(.3,1.3,.5,1)}
+.toast.on{transform:translate(-50%,0);opacity:1;visibility:visible}
+.toast{transition:transform .35s cubic-bezier(.3,1.3,.5,1),opacity .25s,visibility .25s}
+
+/* ---------- narrower desktop ---------- */
+@media (max-width:1240px){
+  .yours-grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"money" "sign" "town" "work" "docks"}
+  .placard::before,.placard::after{left:60px;top:-19px;border:16px solid transparent;border-bottom:19px solid var(--wood-dk);border-top:0}
+  .placard::after{left:63px;top:-14px;border:13px solid transparent;border-bottom:16px solid var(--paper);border-top:0}
+  .compass{display:none}
+}
+@media (max-width:1000px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .harbour{position:relative;top:0;max-height:none}
+  .rail{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+
+/* ---------- phone ---------- */
+@media (max-width:760px){
+  body{font-size:17px}
+  .topbar{padding:16px 16px 14px}
+  .brand h1{font-size:32px}
+  .brand-mark{width:48px;height:48px}
+  .tb-row{gap:12px}
+  .counts{width:100%}
+  .count{padding:6px 12px;flex:1 1 auto;justify-content:center}
+  .count .num{font-size:28px}
+  .actions{width:100%}
+  .actions .btn{flex:1 1 100%}
+  .actions kbd{display:none}
+  .rail{grid-template-columns:minmax(0,1fr);gap:8px}
+  .app{padding:20px 10px 30px;gap:20px}
+  .map{border-radius:26px;padding:16px 14px 40px}
+  .map-head{margin-bottom:34px}
+  .legend{flex:1 1 100%;padding:14px}
+  .lg-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .lg-wx{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .zoom{flex-direction:row;flex-wrap:wrap;width:100%}
+  .zoom .btn{min-width:0;flex:1 1 calc(33% - 8px);padding:8px 10px;font-size:16px;justify-content:center}
+  .zoom-state{flex:1 1 100%}
+  .sea-label{display:none}
+  .island,.island.small{--bw:12px;--rad:70px 90px 80px 60px / 50px 44px 60px 48px;padding:56px 22px 30px}
+  .isle-bg{filter:url(#coast-sm)}
+  .isle-name{font-size:38px}
+  .island.small .isle-name{font-size:30px}
+  .deco.hide-phone{display:none}
+  .yours-grid{gap:18px}
+  .district{padding:14px 12px 14px;border-radius:24px}
+  .pin{flex:1 1 100%}
+  .yard{grid-template-columns:minmax(0,1fr);padding:12px}
+  .plot{display:flex!important;flex-direction:column}
+  .notices{grid-template-columns:minmax(0,1fr);padding:0 12px 16px}
+  .docks-top{padding:14px 12px 4px}
+  .rule{margin:8px 12px 4px}
+  .boat{left:14px}
+  .archipelago{padding:0 6px}
+  .archipelago{flex-direction:column;gap:56px;margin-top:70px;padding:0}
+  .island.small{flex:none;width:100%;margin:0}
+  /* the sign becomes a bottom sheet */
+  .sheet{position:fixed;left:0;right:0;bottom:0;z-index:60;max-height:56vh;overflow:auto;transition:transform .4s cubic-bezier(.3,1.1,.4,1);
+    background:var(--paper);border-radius:28px 28px 0 0;box-shadow:0 -14px 40px rgba(10,50,55,.3);border-top:3px solid var(--wood-dk)}
+  .sheet.closed{transform:translateY(110%);visibility:hidden;transition:transform .4s,visibility 0s .4s}
+  .sheet.closed .pl-empty{display:none}
+  .handle{display:block;width:56px;height:6px;border-radius:6px;background:#cdbb92;margin:10px auto 0}
+  .placard{border:0;box-shadow:none;border-radius:0;padding:12px 16px 24px}
+  .placard::before,.placard::after,.nail{display:none}
+  .pl-title h2{font-size:28px}
+  .toast{bottom:16px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .crates{height:var(--h)}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="coast" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="0.009 0.011" numOctaves="3" seed="11" result="t"/><feDisplacementMap in="SourceGraphic" in2="t" scale="44" xChannelSelector="R" yChannelSelector="G"/></filter>
+  <filter id="coast-sm" x="-20%" y="-10%" width="140%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.016 0.012" numOctaves="3" seed="4" result="t"/><feDisplacementMap in="SourceGraphic" in2="t" scale="26" xChannelSelector="R" yChannelSelector="G"/></filter>
+</svg>
+
+<!-- ======================= TOP BAR ======================= -->
+<header class="topbar">
+  <div class="tb-row">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="27" fill="#5fd3d0"/><path d="M8 36c6-9 13-14 20-14s14 5 20 14c-6 7-13 10-20 10S14 43 8 36z" fill="#f3dba2"/><path d="M14 35c4-6 9-9 14-9s10 3 14 9c-4 4-9 6-14 6s-10-2-14-6z" fill="#7cc75d"/><path d="M28 12c-5 0-8 3.8-8 8 0 6 8 13 8 13s8-7 8-13c0-4.2-3-8-8-8z" fill="#ff7a50" stroke="#fff" stroke-width="2"/><circle cx="28" cy="20" r="3" fill="#fff"/></svg>
+      <div><span class="crumb">Profiles</span><h1>Email desk</h1></div>
+    </div>
+    <div class="counts" data-component="@magicui/number-ticker" aria-label="Desk totals">
+      <div class="count"><span class="num" data-to="15">15</span><span class="lab">addresses</span></div>
+      <div class="count storm"><span class="num" data-to="2">2</span><span class="lab">storms</span></div>
+      <div class="count"><span class="num" data-to="2">2</span><span class="lab">drives</span></div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-ghost-half" type="button" id="findBtn" data-component="cmdk" aria-haspopup="dialog">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
+        Find an email <kbd>Ctrl K</kbd></button>
+      <button class="btn btn-ghost-half" type="button" id="copyBtn">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2.5"/><path d="M5 16V5.5A2.5 2.5 0 0 1 7.5 3H16"/></svg>
+        Copy for AGENTS.md</button>
+      <button class="btn btn-primary" type="button" id="addBtn" data-primary>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        Add an email</button>
+    </div>
+  </div>
+  <nav aria-label="Email desk features">
+    <ul class="rail" data-rail="email-desk">
+      <li><a href="#harbour" data-go="add"><span class="ic" style="background:#ffe1d4"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#c4502c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg></span><span><b>Add emails</b><span class="l">Paste one address or fifteen</span></span></a></li>
+      <li><a href="#island-yours"><span class="ic" style="background:#fff0c7"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#9a6a00" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.5-7-11a7 7 0 0 1 14 0c0 4.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></span><span><b>Sort by job</b><span class="l">Give every address one job</span></span></a></li>
+      <li><a href="#docks"><span class="ic" style="background:#d4f3f5"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0c6773" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true"><path d="M3 10 12 4l9 6v10H3z"/><path d="M8 20v-6h8v6"/></svg></span><span><b>Storage drives</b><span class="l">One file, one drive</span></span></a></li>
+      <li><a href="#harbour"><span class="ic" style="background:#dff6ea"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1b7a52" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h8"/></svg></span><span><b>Ask Jarvis</b><span class="l">Say it, Jarvis files it</span></span></a></li>
+      <li><a href="#agents" data-go="copy"><span class="ic" style="background:#e4e8fb"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#4458b8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7 3 12l5 5M16 7l5 5-5 5"/></svg></span><span><b>Copy for agents</b><span class="l">Your rules as AGENTS.md</span></span></a></li>
+    </ul>
+  </nav>
+</header>
+
+<main class="app" id="agents">
+<!-- ======================= THE MAP ======================= -->
+<section class="map" aria-label="Map of your emails">
+  <div class="map-head">
+    <div class="legend" aria-label="Map key">
+      <h2><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="13" fill="#fff4dc" stroke="#7d5129" stroke-width="2"/><path d="M15 4l3.5 11L15 26l-3.5-11z" fill="#ff7a50"/><path d="M15 15 11.5 15 15 26z" fill="#c9512c"/></svg>Map key</h2>
+      <h3>Pin colour = the address's job</h3>
+      <ul class="lg-grid">
+        <li><i class="dot" style="--c:var(--personal)"></i>Personal</li>
+        <li><i class="dot" style="--c:var(--business)"></i>Business</li>
+        <li><i class="dot" style="--c:var(--banking)"></i>Banking</li>
+        <li><i class="dot" style="--c:var(--trading)"></i>Trading</li>
+        <li><i class="dot" style="--c:var(--legal)"></i>Legal</li>
+        <li><i class="dot" style="--c:var(--channel)"></i>Channel</li>
+        <li><i class="dot" style="--c:var(--storage)"></i>Storage</li>
+        <li><i class="dot" style="--c:var(--shopping)"></i>Shopping</li>
+        <li><i class="dot" style="--c:var(--logins)"></i>Logins</li>
+        <li><i class="dot" style="--c:var(--social)"></i>Social</li>
+        <li><i class="dot" style="--c:var(--dev)"></i>Dev</li>
+        <li><i class="dot" style="--c:var(--spam)"></i>Spam catcher</li>
+      </ul>
+      <h3>Weather = how much junk lands there</h3>
+      <ul class="lg-wx">
+        <li><svg viewBox="0 0 40 34" aria-hidden="true"><g stroke="#f0a020" stroke-width="2.6" stroke-linecap="round"><path d="M20 2.5v4.5M20 27v4.5M5.5 17H10M30 17h4.5M9.8 6.8l3.1 3.1M27.1 24.1l3.1 3.1M9.8 27.2l3.1-3.1M27.1 9.9l3.1-3.1"/></g><circle cx="20" cy="17" r="7" fill="#ffd043" stroke="#f0a020" stroke-width="2"/></svg>Sun · no junk</li>
+        <li><svg viewBox="0 0 40 34" aria-hidden="true"><circle cx="14" cy="12" r="6" fill="#ffd043" stroke="#f0a020" stroke-width="2"/><path d="M11 28h18a6 6 0 0 0 .6-12A8.5 8.5 0 0 0 13.4 15 6.6 6.6 0 0 0 11 28z" fill="#fff" stroke="#8fb0b5" stroke-width="2.2" stroke-linejoin="round"/></svg>Cloud · some</li>
+        <li><svg viewBox="0 0 40 34" aria-hidden="true"><path d="M8 29h23a7 7 0 0 0 .5-14A10 10 0 0 0 12 13.5 7.8 7.8 0 0 0 8 29z" fill="#b8c4c8" stroke="#6f8086" stroke-width="2.2" stroke-linejoin="round"/></svg>Grey · lots</li>
+        <li><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M7 24h24a7 7 0 0 0 .5-14A10 10 0 0 0 11 8.5 7.8 7.8 0 0 0 7 24z" fill="#66767c" stroke="#3f4d52" stroke-width="2.2" stroke-linejoin="round"/><path d="M21 24l-4 7h4l-3 7" fill="none" stroke="#ffc928" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/><g stroke="#2f8fd8" stroke-width="2.4" stroke-linecap="round"><path d="M11 28l-2 5"/><path d="M29 28l-2 5"/></g></svg>Storm · drowning</li>
+      </ul>
+    </div>
+    <svg class="compass" viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="48" r="44" fill="rgba(255,255,255,.35)" stroke="#fff" stroke-width="2"/><circle cx="48" cy="48" r="30" fill="none" stroke="#fff" stroke-width="1.5" stroke-dasharray="3 4"/><path d="M48 8 55 48 48 88 41 48z" fill="#fffaf0"/><path d="M48 8 55 48H41z" fill="#ff7a50"/><path d="M8 48 48 41 88 48 48 55z" fill="rgba(255,250,240,.8)"/><text x="48" y="7" text-anchor="middle" font-family="Fraunces,serif" font-weight="800" font-size="15" fill="#0d4f56" dy="-0">N</text></svg>
+    <div class="zoom" role="group" aria-label="Map zoom">
+      <button class="btn" type="button" data-zoom="in"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M11 8v6M8 11h6M16.5 16.5 21 21"/></svg>Zoom in</button>
+      <button class="btn" type="button" data-zoom="out"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M8 11h6M16.5 16.5 21 21"/></svg>Zoom out</button>
+      <button class="btn" type="button" data-zoom="all"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>Whole map</button>
+      <span class="zoom-state" id="zoomState" aria-live="polite">Zoom 100%</span>
+    </div>
+  </div>
+
+  <div class="world" id="world">
+    <!-- ================= ISLAND: YOURS ================= -->
+    <div class="island" id="island-yours">
+      <div class="isle-bg" aria-hidden="true"></div>
+      <svg class="deco hide-phone" style="right:70px;top:-6px" width="230" height="90" viewBox="0 0 230 90" aria-hidden="true">
+        <path d="M0 90C30 50 55 34 82 34s48 22 68 56z" fill="#5aa848"/><path d="M60 90c26-40 52-62 84-62s56 30 86 62z" fill="#4c9a3f"/><path d="M118 40c8-6 18-9 26-12" stroke="#d7f3b9" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <g transform="translate(176 6)"><path d="M14 80c-2-26 0-48 6-66" stroke="#8a5a2b" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M20 14c-10-8-22-6-28 2 10-2 18 0 28-2zM20 14c4-12 16-16 26-12-10 2-18 6-26 12zM20 14c12-2 22 4 24 14-8-6-14-10-24-14zM20 14c-6 6-10 14-8 24 2-10 4-16 8-24z" fill="#3f8f3a"/></g>
+      </svg>
+      <div class="isle-head">
+        <h2 class="isle-name">Yours</h2>
+        <span class="isle-cap">Joshua · 11 addresses</span>
+      </div>
+
+      <div class="yours-grid">
+        <!-- Money quarter -->
+        <section class="district d-money" aria-label="Money quarter">
+          <div class="d-head"><svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><rect x="2" y="2" width="40" height="40" rx="14" fill="#fff"/><path d="M9 18 22 10l13 8z" fill="#d65f3c"/><path d="M12 19v12M18 19v12M26 19v12M32 19v12" stroke="#7a3a22" stroke-width="2.6"/><path d="M9 33h26" stroke="#7a3a22" stroke-width="3" stroke-linecap="round"/></svg>
+            <div><h3>Money quarter</h3><p>Banking, trading, legal · keep these spotless</p></div></div>
+          <div class="pins">
+            <button class="pin" type="button" data-a="josh.banking@proton.me" style="--c:var(--banking);--i:0" aria-pressed="false">
+              <span class="pin-art" aria-hidden="true"><svg class="wx wx-sun" viewBox="0 0 40 34"><g class="rays" stroke="#f0a020" stroke-width="2.6" stroke-linecap="round" fill="none"><path d="M20 2.5v4.5M20 27v4.5M5.5 17H10M30 17h4.5M9.8 6.8l3.1 3.1M27.1 24.1l3.1 3.1M9.8 27.2l3.1-3.1M27.1 9.9l3.1-3.1"/></g><circle cx="20" cy="17" r="7" fill="#ffd043" stroke="#f0a020" stroke-width="2"/></svg><svg class="mk" viewBox="0 0 34 44"><ellipse cx="17" cy="42" rx="8" ry="2.4" fill="rgba(20,60,50,.25)"/><path d="M17 41C17 41 3 26.5 3 17a14 14 0 0 1 28 0c0 9.5-14 24-14 24z"/><circle cx="17" cy="17" r="5.5" fill="#fff"/></svg></span>
+              <span class="pin-plate"><span class="pin-l">Banking <span class="chip chip-money">Money</span></span><span class="pin-a">josh.banking<wbr>@proton.me</span><span class="pin-wx">Sun · no junk</span></span>
+            </button>
+            <button class="pin" type="button" data-a="jtrades.fx@gmail.com" style="--c:var(--trading);--i:1" aria-pressed="true">
+              <span class="pin-art" aria-hidden="true"><svg class="wx wx-storm" viewBox="0 0 40 40"><path class="puff" d="M7 24h24a7 7 0 0 0 .5-14A10 10 0 0 0 11 8.5 7.8 7.8 0 0 0 7 24z" fill="#66767c" stroke="#3f4d52" stroke-width="2.2" stroke-linejoin="round"/><path class="bolt" d="M21 24l-4 7h4l-3 7" fill="none" stroke="#ffc928" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/><g class="rain" stroke="#2f8fd8" stroke-width="2.4" stroke-linecap="round"><path class="r1" d="M11 28l-2 5"/><path class="r2" d="M28 28l-2 5"/><path class="r3" d="M34 27l-2 5"/></g></svg><svg class="mk" viewBox="0 0 34 44"><ellipse cx="17" cy="42" rx="8" ry="2.4" fill="rgba(20,60,50,.25)"/><path d="M17 41C17 41 3 26.5 3 17a14 14 0 0 1 28 0c0 9.5-14 24-14 24z"/><circle cx="17" cy="17" r="5.5" fill="#fff"/></svg></span>
+              <span class="pin-plate"><span class="pin-l">Trading <span class="chip chip-money">Money</span></span><span class="pin-a">jtrades.fx<wbr>@gmail.com</span><span class="pin-wx k-drowning">Storm · drowning in junk</span></span>
+            </button>
+            <button class="pin" type="button" data-a="legal.docs@proton.me" style="--c:var(--legal);--i:2" aria-pressed="false">
+              <span class="pin-art" aria-hidden="true"><svg class="wx wx-sun" viewBox="0 0 40 34"><g class="rays" stroke="#f0a020" stroke-width="2.6" stroke-linecap="round" fill="none"><path d="M20 2.5v4.5M20 27v4.5M5.5 17H10M30 17h4.5M9.8 6.8l3.1 3.1M27.1 24.1l3.1 3.1M9.8 27.2l3.1-3.1M27.1 9.9l3.1-3.1"/></g><circle cx="20" cy="17" r="7" fill="#ffd043" stroke="#f0a020" stroke-width="2"/></svg><svg class="mk" viewBox="0 0 34 44"><ellipse cx="17" cy="42" rx="8" ry="2.4" fill="rgba(20,60,50,.25)"/><path d="M17 41C17 41 3 26.5 3 17a14 14 0 0 1 28 0c0 9.5-14 24-14 24z"/><circle cx="17" cy="17" r="5.5" fill="#fff"/></svg></span>
+              <span class="pin-plate"><span class="pin-l">Legal &amp; official <span class="chip chip-money">Money</span></span><span class="pin-a">legal.docs<wbr>@proton.me</span><span class="pin-wx">Sun · no junk</span></span>
+            </button>
+          </div>
+        </section>
+
+        <!-- THE SIGN for the selected pin -->
+        <aside class="sheet" id="sign" data-component="vaul" aria-label="Sign for the selected address">
+          <div class="handle" aria-hidden="true"></div>
+          <article class="placard" data-standout id="placard">
+            <span class="nail l" aria-hidden="true"></span><span class="nail r" aria-hidden="true"></span>
+            <div class="pl-body">
+              <div class="pl-top">
+                <svg class="pl-mk" viewBox="0 0 34 44" aria-hidden="true"><path d="M17 41C17 41 3 26.5 3 17a14 14 0 0 1 28 0c0 9.5-14 24-14 24z"/><circle cx="17" cy="17" r="5.5" fill="#fff"/></svg>
+                <div class="pl-title">
+                  <h2 id="sgL">Trading</h2>
+                  <div class="pl-addr" id="sgA">jtrades.fx<wbr>@gmail.com</div>
+                  <div class="pl-who">Belongs to <span id="sgWho">Joshua</span> <span class="chip chip-money" id="sgMoney">Money address</span></div>
+                </div>
+                <button class="close" type="button" id="sgClose" aria-label="Close this sign">×</button>
+              </div>
+              <div class="pl-wx" id="sgWx"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M7 24h24a7 7 0 0 0 .5-14A10 10 0 0 0 11 8.5 7.8 7.8 0 0 0 7 24z" fill="#66767c" stroke="#3f4d52" stroke-width="2.2" stroke-linejoin="round"/><path d="M21 24l-4 7h4l-3 7" fill="none" stroke="#ffc928" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/><g stroke="#2f8fd8" stroke-width="2.4" stroke-linecap="round"><path d="M11 28l-2 5"/><path d="M28 28l-2 5"/><path d="M34 27l-2 5"/></g></svg><span id="sgWxT">Storm · drowning in junk</span></div>
+              <div class="pl-sec"><h3>What goes here</h3><ul class="pl-list" id="sgTakes"><li>Brokers</li><li>prop firms</li><li>withdrawal alerts</li></ul></div>
+              <div class="pl-sec never"><h3>NEVER here</h3><ul class="pl-list" id="sgNever"><li>Signal groups</li><li>newsletters</li><li>shopping</li></ul></div>
+              <div class="pl-sec"><h3>Logins on this address</h3><div class="logins" id="sgLogins"><span>Coinexx</span><span>MT4 licence</span></div>
+                <div class="vault"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2.5"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10"/></svg>Service names only · passwords stay in your vault</div></div>
+              <div class="flag" id="sgFlag">
+                <div class="flag-t"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M7 24h24a7 7 0 0 0 .5-14A10 10 0 0 0 11 8.5 7.8 7.8 0 0 0 7 24z" fill="#66767c" stroke="#3f4d52" stroke-width="2.2" stroke-linejoin="round"/><path d="M21 24l-4 7h4l-3 7" fill="none" stroke="#ffc928" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/></svg><span id="sgFlagT">Drowning in junk on a money address</span></div>
+                <p>Junk here buries the withdrawal alert you actually need.</p>
+                <button class="btn btn-warn" type="button" id="cleanBtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18M6 21l2-9h8l2 9M12 12V3"/></svg>Clean it up</button>
+              </div>
+              <div class="field">
+                <span class="flabel" id="purposeLabel">Job of this address</span>
+                <div class="select" data-component="@radix/select">
+                  <button class="select-trigger" type="button" id="purposeTrigger" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="purposeLabel purposeTrigger">
+                    <span class="sv"><i class="dot" id="purposeDot" style="--c:var(--trading)"></i><span id="purposeValue">Trading</span></span>
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                  </button>
+                  <ul class="select-list" id="purposeList" role="listbox" aria-labelledby="purposeLabel" hidden></ul>
+                </div>
+              </div>
+            </div>
+            <div class="pl-empty">
+              <svg width="64" height="64" viewBox="0 0 34 44" aria-hidden="true"><path d="M17 41C17 41 3 26.5 3 17a14 14 0 0 1 28 0c0 9.5-14 24-14 24z" fill="#ff7a50" stroke="#fff" stroke-width="2.5"/><circle cx="17" cy="17" r="5.5" fill="#fff"/></svg>
+              <p>Tap any pin on the map to read its sign.</p>
+              <button class="btn" type="button" id="reopenBtn">Open the Trading sign again</button>
+            </div>
+          </article>
+        </aside>
+
+        <!-- Everyday town -->
+        <section class="district d-town" aria-label="Everyday town">
+          <div class="d-head"><svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><rect x="2" y="2" width="40" height="40" rx="14" fill="#fff"/><path d="M7 22l8-7 8 7v12H7z" fill="#f2a33a"/><path d="M21 20l8-8 8 8v14H21z" fill="#ef6a4a"/><rect x="12" y="26" width="5" height="8" fill="#fff"/><rect x="27" y="24" width="5" height="5" fill="#fff"/></svg>
+            <div><h3>Everyday town</h3><p>Personal, shopping, social, signups and the junk drawer</p></div></div>
+          <div class="pins">
+            <button class="pin" type="button" data-a="joshua@gmail.com" style="--c:var(--personal);--i:3" aria-pressed="false">
+              <span class="pin-art" aria-hidden="true"><svg class="wx wx-grey" viewBox="0 0 40 34"><path class="puff" d="M8 29h23a7 7 0 0 0 .5-14A10 10 0 0 0 12 13.5 7.8 7.8 0 0 0 8 29z" fill="#b8c4c8" stroke="#6f8086" stroke-width="2.2" stroke-linejoin="round"/><path d="M13 22h14" stroke="#95a4a9" stroke-width="2" stroke-linecap="round"/></svg><svg class="mk" viewBox="0 0 34 44"><ellipse cx="17" cy="42" rx="8" ry="2.4" fill="rgba(20,60,50,.25)"/><path d="M17 41C17 41 3 26.5 3 17a14 14 0 0 1 28 0c0 9.5-14 24-14 24z"/><circle cx="17" cy="17" r="5.5" fill="#fff"/></svg></span>
+              <span class="pin-plate"><span class="pin-l">Personal</span><span class="pin-a">joshua<wbr>@gmail.com</span><span class="pin-wx">Grey cloud · lots of junk</span></span>
+            </button>
+            <button class="pin" type="button" data-a="shopdeliveries@gmail.com" style="--c:var(--shopping);--i:4" aria-pressed="false">
+              <span class="pin-art" aria-hidden="true"><svg class="wx wx-grey" viewBox="0 0 40 34"><path class="puff" d="M8 29h23a7 7 0 0 0 .5-14A10 10 0 0 0 12 13.5 7.8 7.8 0 0 0 8 29z" fill="#b8c4c8" stroke="#6f8086" stroke-width="2.2" stroke-linejoin="round"/><path d="M13 22h14" stroke="#95a4a9" stroke-width="2" stroke-linecap="round"/></svg><svg class="mk" viewBox="0 0 34 44"><ellipse cx="17" cy="42" rx="8" ry="2.4" fill="rgba(20,60,50,.25)"/><path d="M17 41C17 41 3 26.5 3 17a14 14 0 0 1 28 0c0 9.5-14 24-14 24z"/><circle cx="17" cy="17" r="5.5" fill="#fff"/></svg></span>
+              <span class="pin-plate"><span class="pin-l">Shopping</span><span class="pin-a">shopdeliveries<wbr>@gmail.com</span><span class="pin-wx">Grey cloud · lots of junk</span></span>
+            </button>
+            <button class="pin" type="button" data-a="jm.social@outlook.com" style="--c:var(--social);--i:5" aria-pressed="false">
+              <span class="pin-art" aria-hidden="true"><svg class="wx wx-grey" viewBox="0 0 40 34"><path class="puff" d="M8 29h23a7 7 0 0 0 .5-14A10 10 0 0 0 12 13.5 7.8 7.8 0 0 0 8 29z" fill="#b8c4c8" stroke="#6f8086" stroke-width="2.2" stroke-linejoin="round"/><path d="M13 22h14" stroke="#95a4a9" stroke-width="2" stroke-linecap="round"/></svg><svg class="mk" viewBox="0 0 34 44"><ellipse cx="17" cy="42" rx="8" ry="2.4" fill="rgba(20,60,50,.25)"/><path d="M17 41C17 41 3 26.5 3 17a14 14 0 0 1 28 0c0 9.5-14 24-14 24z"/><circle cx="17" cy="17" r="5.5" fill="#fff"/></svg></span>
+              <span class="pin-plate"><span class="pin-l">Social</span><span class="pin-a">jm.social<wbr>@outlook.com</span><span class="pin-wx">Grey cloud · lots of junk</span></span>
+            </button>
+            <button class="pin" type="button" data-a="signups.joshua@gmail.com" style="--c:var(--logins);--i:6" aria-pressed="false">
+              <span class="pin-art" aria-hidden="true"><svg class="wx wx-grey" viewBox="0 0 40 34"><path class="puff" d="M8 29h23a7 7 0 0 0 .5-14A10 10 0 0 0 12 13.5 7.8 7.8 0 0 0 8 29z" fill="#b8c4c8" stroke="#6f8086" stroke-width="2.2" stroke-linejoin="round"/><path d="M13 22h14" stroke="#95a4a9" stroke-width="2" stroke-linecap="round"/></svg><svg class="mk" viewBox="0 0 34 44"><ellipse cx="17" cy="42" rx="8" ry="2.4" fill="rgba(20,60,50,.25)"/><path d="M17 41C17 41 3 26.5 3 17a14 14 0 0 1 28 0c0 9.5-14 24-14 24z"/><circle cx="17" cy="17" r="5.5" fill="#fff"/></svg></span>
+              <span class="pin-plate"><span class="pin-l">Signups</span><span class="pin-a">signups.joshua<wbr>@gmail.com</span><span class="pin-wx">Grey cloud · lots of junk</span></span>
+            </button>
+            <button class="pin" type="button" data-a="junkdrawer25@gmail.com" style="--c:var(--spam);--i:7" aria-pressed="false">
+              <span class="pin-art" aria-hidden="true"><svg class="wx wx-storm" viewBox="0 0 40 40"><path class="puff" d="M7 24h24a7 7 0 0 0 .5-14A10 10 0 0 0 11 8.5 7.8 7.8 0 0 0 7 24z" fill="#66767c" stroke="#3f4d52" stroke-width="2.2" stroke-linejoin="round"/><path class="bolt" d="M21 24l-4 7h4l-3 7" fill="none" stroke="#ffc928" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/><g class="rain" stroke="#2f8fd8" stroke-width="2.4" stroke-linecap="round"><path class="r1" d="M11 28l-2 5"/><path class="r2" d="M28 28l-2 5"/><path class="r3" d="M34 27l-2 5"/></g></svg><svg class="mk" viewBox="0 0 34 44"><ellipse cx="17" cy="42" rx="8" ry="2.4" fill="rgba(20,60,50,.25)"/><path d="M17 41C17 41 3 26.5 3 17a14 14 0 0 1 28 0c0 9.5-14 24-14 24z"/><circle cx="17" cy="17" r="5.5" fill="#fff"/></svg></span>
+              <span class="pin-plate"><span class="pin-l">Junk drawer</span><span class="pin-a">junkdrawer25<wbr>@gmail.com</span><span class="pin-wx k-drowning">Storm · drowning (that's its job)</span></span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Workshop -->
+        <section class="district d-work" aria-label="Workshop">
+          <div class="d-head"><svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><rect x="2" y="2" width="40" height="40" rx="14" fill="#fff"/><path d="M14 30 26 18M28 10a6 6 0 0 0-6 8l-10 10 4 4 10-10a6 6 0 0 0 8-6l-4 4-4-1-1-4z" fill="#36444f"/></svg>
+            <div><h3>Workshop</h3><p>Builds, deploys and alerts</p></div></div>
+          <div class="pins">
+            <button class="pin" type="button" data-a="dev.builds@gmail.com" style="--c:var(--dev);--i:8" aria-pressed="false">
+              <span class="pin-art" aria-hidden="true"><svg class="wx wx-cloud" viewBox="0 0 40 34"><circle cx="14" cy="12" r="6" fill="#ffd043" stroke="#f0a020" stroke-width="2"/><path class="puff" d="M11 28h18a6 6 0 0 0 .6-12A8.5 8.5 0 0 0 13.4 15 6.6 6.6 0 0 0 11 28z" fill="#fff" stroke="#8fb0b5" stroke-width="2.2" stroke-linejoin="round"/></svg><svg class="mk" viewBox="0 0 34 44"><ellipse cx="17" cy="42" rx="8" ry="2.4" fill="rgba(20,60,50,.25)"/><path d="M17 41C17 41 3 26.5 3 17a14 14 0 0 1 28 0c0 9.5-14 24-14 24z"/><circle cx="17" cy="17" r="5.5" fill="#fff"/></svg></span>
+              <span class="pin-plate"><span class="pin-l">Dev &amp; builds</span><span class="pin-a">dev.builds<wbr>@gmail.com</span><span class="pin-wx">Cloud · some junk</span></span>
+            </button>
+          </div>
+        </section>
+
+        <!-- STORAGE DOCKS -->
+        <section class="docks" id="docks" aria-label="Storage docks">
+          <div class="docks-top">
+            <svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true"><rect x="2" y="2" width="44" height="44" rx="15" fill="#fff8ea"/><path d="M24 8v26M24 34c-8 0-12-5-12-9M24 34c8 0 12-5 12-9M18 14h12" stroke="#1f5d63" stroke-width="3.4" fill="none" stroke-linecap="round"/><circle cx="24" cy="9" r="3" fill="#1f5d63"/></svg>
+            <h3>Storage docks</h3>
+            <span class="sub">Two Google Drive warehouses · your website backs up to them</span>
+          </div>
+          <div class="rule"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect x="3" y="9" width="13" height="13" rx="2" fill="#e4ad62" stroke="#fff" stroke-width="2"/><path d="M20 15h12M27 10l5 5-5 5" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 28h26" stroke="#fff" stroke-width="2" stroke-dasharray="3 3"/></svg>
+            <span>Dock rule: the same photo, video or file is never stored in two drives.<small>If Overflow 01 already holds a file, the next backup leaves it alone.</small></span></div>
+          <div class="yard">
+            <!-- warehouse 01 -->
+            <div class="house">
+              <button class="pin" type="button" data-a="storagedump01@gmail.com" style="--c:var(--storage);--i:9" aria-pressed="false">
+                <span class="pin-art" aria-hidden="true"><svg class="wx wx-sun" viewBox="0 0 40 34"><g class="rays" stroke="#f0a020" stroke-width="2.6" stroke-linecap="round" fill="none"><path d="M20 2.5v4.5M20 27v4.5M5.5 17H10M30 17h4.5M9.8 6.8l3.1 3.1M27.1 24.1l3.1 3.1M9.8 27.2l3.1-3.1M27.1 9.9l3.1-3.1"/></g><circle cx="20" cy="17" r="7" fill="#ffd043" stroke="#f0a020" stroke-width="2"/></svg><svg class="mk" viewBox="0 0 34 44"><ellipse cx="17" cy="42" rx="8" ry="2.4" fill="rgba(20,60,50,.25)"/><path d="M17 41C17 41 3 26.5 3 17a14 14 0 0 1 28 0c0 9.5-14 24-14 24z"/><circle cx="17" cy="17" r="5.5" fill="#fff"/></svg></span>
+                <span class="pin-plate"><span class="pin-l">Storage 1</span><span class="pin-a">storagedump01<wbr>@gmail.com</span><span class="pin-wx">Sun · no junk</span></span>
+              </button>
+              <div class="shed-row">
+                <div class="shed" aria-hidden="true">
+                  <div class="roof"></div>
+                  <div class="walls"><div class="bay"><div class="crates" style="--h:100%"></div></div><span class="stamp">FULL</span></div>
+                </div>
+                <div class="gauge" data-component="@magicui/animated-circular-progress-bar" role="img" aria-label="15.0 of 15 GB used, full">
+                  <svg viewBox="0 0 100 100"><circle class="bg" cx="50" cy="50" r="40" fill="none" stroke-width="11"/><circle class="fg" cx="50" cy="50" r="40" fill="none" stroke="#e8573a" stroke-width="11" stroke-dasharray="251.3" style="stroke-dashoffset:0"/></svg>
+                  <div class="gv"><b>15.0</b><span>of 15 GB</span></div>
+                </div>
+              </div>
+              <h4>Overflow 01 · Photos</h4>
+              <span class="state full">Full · crates to the roof</span>
+              <dl class="facts">
+                <div><dt>Holds</dt><dd>Phone photos 2019–2023 · Old phone videos</dd></div>
+                <div><dt>Last backup</dt><dd>2025-08-02 · typed by hand</dd></div>
+                <div><dt>Files</dt><dd>4,812</dd></div>
+              </dl>
+            </div>
+            <!-- warehouse 02 -->
+            <div class="house">
+              <button class="pin" type="button" data-a="storagedump02@gmail.com" style="--c:var(--storage);--i:10" aria-pressed="false">
+                <span class="pin-art" aria-hidden="true"><svg class="wx wx-sun" viewBox="0 0 40 34"><g class="rays" stroke="#f0a020" stroke-width="2.6" stroke-linecap="round" fill="none"><path d="M20 2.5v4.5M20 27v4.5M5.5 17H10M30 17h4.5M9.8 6.8l3.1 3.1M27.1 24.1l3.1 3.1M9.8 27.2l3.1-3.1M27.1 9.9l3.1-3.1"/></g><circle cx="20" cy="17" r="7" fill="#ffd043" stroke="#f0a020" stroke-width="2"/></svg><svg class="mk" viewBox="0 0 34 44"><ellipse cx="17" cy="42" rx="8" ry="2.4" fill="rgba(20,60,50,.25)"/><path d="M17 41C17 41 3 26.5 3 17a14 14 0 0 1 28 0c0 9.5-14 24-14 24z"/><circle cx="17" cy="17" r="5.5" fill="#fff"/></svg></span>
+                <span class="pin-plate"><span class="pin-l">Storage 2 <span class="chip">Alias</span></span><span class="pin-a">storagedump02<wbr>@gmail.com</span><span class="pin-wx">Sun · no junk</span></span>
+              </button>
+              <div class="shed-row">
+                <div class="shed" aria-hidden="true">
+                  <div class="roof teal"></div>
+                  <div class="walls"><div class="bay"><div class="crates" style="--h:61%"></div></div></div>
+                </div>
+                <div class="gauge" data-component="@magicui/animated-circular-progress-bar" role="img" aria-label="9.2 of 15 GB used, 61 percent">
+                  <svg viewBox="0 0 100 100"><circle class="bg" cx="50" cy="50" r="40" fill="none" stroke-width="11"/><circle class="fg" cx="50" cy="50" r="40" fill="none" stroke="#159aab" stroke-width="11" stroke-dasharray="251.3" style="stroke-dashoffset:98"/></svg>
+                  <div class="gv"><b>9.2</b><span>of 15 GB</span></div>
+                </div>
+              </div>
+              <h4>Overflow 02 · Videos &amp; files</h4>
+              <span class="state filling">Filling · 61%</span>
+              <dl class="facts">
+                <div><dt>Holds</dt><dd>Food channel raw footage · Website backups</dd></div>
+                <div><dt>Last backup</dt><dd>2026-12-28 · from your website's backup</dd></div>
+                <div><dt>Files</dt><dd>1,240</dd></div>
+              </dl>
+            </div>
+            <!-- empty plot -->
+            <div class="plot" id="plot">
+              <svg width="120" height="64" viewBox="0 0 120 64" aria-hidden="true"><path d="M10 54h100" stroke="#fff7e4" stroke-width="3" stroke-dasharray="6 6"/><path d="M18 54V30M102 54V30" stroke="#7d5129" stroke-width="4" stroke-linecap="round"/><path d="M18 34h84" stroke="#ff7a50" stroke-width="3" stroke-dasharray="2 6" stroke-linecap="round"/><rect x="44" y="6" width="34" height="24" rx="4" fill="#fffaf0" stroke="#7d5129" stroke-width="3"/><path d="M61 30v24" stroke="#7d5129" stroke-width="4"/><path d="M55 18h12M61 12v12" stroke="#ff7a50" stroke-width="3" stroke-linecap="round"/></svg>
+              <h4>Empty plot</h4>
+              <p id="plotText">Nothing is lined up after Overflow 02. When it fills, the next backup has nowhere to go.</p>
+              <button class="btn" type="button" id="buildBtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Build the next drive</button>
+              <p class="draft" id="plotDraft">Jarvis has one drafted: Overflow 03 · Food channel. Press Save in the harbour master to build it.</p>
+            </div>
+          </div>
+          <div class="notices">
+            <div class="note">
+              <b>3 files are in two drives · 1.4 GB wasted</b>
+              <p>beach-2021.jpg is in Overflow 01 and Overflow 02</p>
+              <button class="btn" type="button" id="copiesBtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="11" height="11" rx="2"/><rect x="10" y="3" width="11" height="11" rx="2"/></svg>See the copies</button>
+            </div>
+            <div class="note ok">
+              <b>Last backup left 212 files alone because Overflow 01 already has them</b>
+              <p>That is the dock rule working: one file, one drive.</p>
+            </div>
+          </div>
+          <div class="water" aria-hidden="false">
+            <div class="boat">
+              <svg width="112" height="62" viewBox="0 0 120 64" aria-hidden="true"><path d="M8 40h90l-13 15H22z" fill="#ff8a5b" stroke="#a7472a" stroke-width="2.5" stroke-linejoin="round"/><path d="M54 38V5l30 31z" fill="#fffaf0" stroke="#4d6265" stroke-width="2.5" stroke-linejoin="round"/><path d="M51 38V11L30 36z" fill="#c9f1dc" stroke="#4d6265" stroke-width="2.5" stroke-linejoin="round"/><rect x="62" y="28" width="14" height="11" rx="2" fill="#e4ad62" stroke="#7a4a1c" stroke-width="2"/><path d="M20 47h60" stroke="#fff" stroke-width="2" opacity=".7"/></svg>
+              <span class="tag"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V5M6 11l6-6 6 6"/></svg>your website backs up here</span>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <span class="sea-label" style="left:46%;top:auto;margin-top:34px">The Inbox Sea</span>
+
+    <!-- ================= SMALL ISLANDS ================= -->
+    <div class="archipelago">
+      <div class="island small i-north" aria-label="Northside Prints island">
+      <div class="isle-bg" aria-hidden="true"></div>
+        <svg class="deco hide-phone" style="right:30px;top:6px" width="72" height="52" viewBox="0 0 72 52" aria-hidden="true"><path d="M8 52V22l14-10 14 10v30z" fill="#fffaf0" stroke="#2463c9" stroke-width="2.5"/><rect x="16" y="32" width="12" height="20" fill="#2463c9"/><path d="M40 52V30h26v22z" fill="#ffe1d4" stroke="#c4502c" stroke-width="2.5"/><path d="M36 14l30 0" stroke="#7d5129" stroke-width="2"/><path d="M40 14l3 6 3-6 3 6 3-6 3 6 3-6 3 6" stroke="#ff7a50" stroke-width="2.5" fill="none"/></svg>
+        <div class="isle-head"><h2 class="isle-name">Northside Prints</h2><span class="isle-cap">2 addresses</span></div>
+        <div class="pins">
+          <button class="pin" type="button" data-a="info@northsideprints.com" style="--c:var(--business);--i:11" aria-pressed="false">
+            <span class="pin-art" aria-hidden="true"><svg class="wx wx-cloud" viewBox="0 0 40 34"><circle cx="14" cy="12" r="6" fill="#ffd043" stroke="#f0a020" stroke-width="2"/><path class="puff" d="M11 28h18a6 6 0 0 0 .6-12A8.5 8.5 0 0 0 13.4 15 6.6 6.6 0 0 0 11 28z" fill="#fff" stroke="#8fb0b5" stroke-width="2.2" stroke-linejoin="round"/></svg><svg class="mk" viewBox="0 0 34 44"><ellipse cx="17" cy="42" rx="8" ry="2.4" fill="rgba(20,60,50,.25)"/><path d="M17 41C17 41 3 26.5 3 17a14 14 0 0 1 28 0c0 9.5-14 24-14 24z"/><circle cx="17" cy="17" r="5.5" fill="#fff"/></svg></span>
+            <span class="pin-plate"><span class="pin-l">Northside front door</span><span class="pin-a">info<wbr>@northsideprints.com</span><span class="pin-wx">Cloud · some junk</span></span>
+          </button>
+          <button class="pin" type="button" data-a="orders@northsideprints.com" style="--c:var(--business);--i:12" aria-pressed="false">
+            <span class="pin-art" aria-hidden="true"><svg class="wx wx-sun" viewBox="0 0 40 34"><g class="rays" stroke="#f0a020" stroke-width="2.6" stroke-linecap="round" fill="none"><path d="M20 2.5v4.5M20 27v4.5M5.5 17H10M30 17h4.5M9.8 6.8l3.1 3.1M27.1 24.1l3.1 3.1M9.8 27.2l3.1-3.1M27.1 9.9l3.1-3.1"/></g><circle cx="20" cy="17" r="7" fill="#ffd043" stroke="#f0a020" stroke-width="2"/></svg><svg class="mk" viewBox="0 0 34 44"><ellipse cx="17" cy="42" rx="8" ry="2.4" fill="rgba(20,60,50,.25)"/><path d="M17 41C17 41 3 26.5 3 17a14 14 0 0 1 28 0c0 9.5-14 24-14 24z"/><circle cx="17" cy="17" r="5.5" fill="#fff"/></svg></span>
+            <span class="pin-plate"><span class="pin-l">Northside orders <span class="chip">Alias</span></span><span class="pin-a">orders<wbr>@northsideprints.com</span><span class="pin-wx">Sun · almost no junk</span></span>
+          </button>
+        </div>
+      </div>
+
+      <div class="island small i-food" aria-label="Food channel island">
+      <div class="isle-bg" aria-hidden="true"></div>
+        <svg class="deco hide-phone" style="right:26px;top:4px" width="56" height="56" viewBox="0 0 56 56" aria-hidden="true"><path d="M10 50h36l-4-18H14z" fill="#fffaf0" stroke="#d1407a" stroke-width="2.5" stroke-linejoin="round"/><path d="M28 32c-10 0-16-6-14-13 4 1 6-5 14-5s10 6 14 5c2 7-4 13-14 13z" fill="#fff" stroke="#8a8f98" stroke-width="2"/><path d="M20 42h16" stroke="#d1407a" stroke-width="2.5" stroke-linecap="round"/></svg>
+        <div class="isle-head"><h2 class="isle-name">Food channel</h2><span class="isle-cap">1 address</span></div>
+        <div class="pins">
+          <button class="pin" type="button" data-a="foodchannel.tv@gmail.com" style="--c:var(--channel);--i:13" aria-pressed="false">
+            <span class="pin-art" aria-hidden="true"><svg class="wx wx-cloud" viewBox="0 0 40 34"><circle cx="14" cy="12" r="6" fill="#ffd043" stroke="#f0a020" stroke-width="2"/><path class="puff" d="M11 28h18a6 6 0 0 0 .6-12A8.5 8.5 0 0 0 13.4 15 6.6 6.6 0 0 0 11 28z" fill="#fff" stroke="#8fb0b5" stroke-width="2.2" stroke-linejoin="round"/></svg><svg class="mk" viewBox="0 0 34 44"><ellipse cx="17" cy="42" rx="8" ry="2.4" fill="rgba(20,60,50,.25)"/><path d="M17 41C17 41 3 26.5 3 17a14 14 0 0 1 28 0c0 9.5-14 24-14 24z"/><circle cx="17" cy="17" r="5.5" fill="#fff"/></svg></span>
+            <span class="pin-plate"><span class="pin-l">Food channel</span><span class="pin-a">foodchannel.tv<wbr>@gmail.com</span><span class="pin-wx">Cloud · some junk</span></span>
+          </button>
+          <button class="pin ghost" type="button" id="ghostPin" style="--c:var(--storage);--i:14" aria-pressed="false">
+            <span class="pin-art" aria-hidden="true"><svg class="mk" viewBox="0 0 34 44"><path d="M17 41C17 41 3 26.5 3 17a14 14 0 0 1 28 0c0 9.5-14 24-14 24z"/><circle cx="17" cy="17" r="5.5" fill="#159aab"/></svg></span>
+            <span class="pin-plate"><span class="pin-l">Storage · not saved yet</span><span class="pin-a">foodtv.backup<wbr>@gmail.com</span><span class="pin-wx" id="ghostWx">Jarvis drew this in · press Save</span></span>
+          </button>
+        </div>
+      </div>
+
+      <div class="island small i-game" aria-label="Gaming channel island">
+      <div class="isle-bg" aria-hidden="true"></div>
+        <svg class="deco hide-phone" style="right:24px;top:2px" width="76" height="54" viewBox="0 0 76 54" aria-hidden="true"><path d="M2 54 28 14l14 18 10-12 22 34z" fill="#5c8f52"/><path d="M28 14l-6 10 6-3 6 4z" fill="#fffaf0"/><path d="M52 20l-5 8 5-2 5 3z" fill="#fffaf0"/></svg>
+        <div class="isle-head"><h2 class="isle-name">Gaming channel</h2><span class="isle-cap">1 address</span></div>
+        <div class="pins">
+          <button class="pin" type="button" data-a="gamingclips.yt@gmail.com" style="--c:var(--channel);--i:15" aria-pressed="false">
+            <span class="pin-art" aria-hidden="true"><svg class="wx wx-grey" viewBox="0 0 40 34"><path class="puff" d="M8 29h23a7 7 0 0 0 .5-14A10 10 0 0 0 12 13.5 7.8 7.8 0 0 0 8 29z" fill="#b8c4c8" stroke="#6f8086" stroke-width="2.2" stroke-linejoin="round"/><path d="M13 22h14" stroke="#95a4a9" stroke-width="2" stroke-linecap="round"/></svg><svg class="mk" viewBox="0 0 34 44"><ellipse cx="17" cy="42" rx="8" ry="2.4" fill="rgba(20,60,50,.25)"/><path d="M17 41C17 41 3 26.5 3 17a14 14 0 0 1 28 0c0 9.5-14 24-14 24z"/><circle cx="17" cy="17" r="5.5" fill="#fff"/></svg></span>
+            <span class="pin-plate"><span class="pin-l">Gaming channel</span><span class="pin-a">gamingclips.yt<wbr>@gmail.com</span><span class="pin-wx">Grey cloud · lots of junk</span></span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= HARBOUR MASTER ======================= -->
+<aside class="harbour" id="harbour" aria-label="Harbour master, Jarvis">
+  <div class="hb-head">
+    <svg width="52" height="60" viewBox="0 0 52 60" aria-hidden="true"><path d="M18 56 20 18h12l2 38z" fill="#fffaf0" stroke="#173538" stroke-width="2.5" stroke-linejoin="round"/><path d="M19.4 30h13.2M18.8 42h14.4" stroke="#ff7a50" stroke-width="6"/><rect x="17" y="10" width="18" height="9" rx="2" fill="#ffd043" stroke="#173538" stroke-width="2.5"/><path d="M15 10h22L26 3z" fill="#ff7a50" stroke="#173538" stroke-width="2.5" stroke-linejoin="round"/><path d="M36 14l12-4M36 15l12 4M16 14 4 10M16 15 4 19" stroke="#f0a020" stroke-width="2" stroke-linecap="round"/><path d="M6 58h40" stroke="#159aab" stroke-width="3" stroke-linecap="round"/></svg>
+    <div><h2>Harbour master</h2><p>Jarvis · reads your desk, files what you say</p></div>
+  </div>
+  <div class="hb-body" id="hbBody">
+    <div class="msg you"><span class="who">You</span>add foodtv.backup@gmail.com it's the food channel's second storage drive</div>
+    <div class="msg jarvis"><span class="who">Jarvis</span>Got it. foodtv.backup@gmail.com goes on the Food channel island as storage, and becomes the next warehouse after Overflow 02. Nothing already in Overflow 01 or 02 gets copied into it. Here is what changes:</div>
+    <ul class="changes" data-component="@magicui/animated-list" aria-label="Proposed changes">
+      <li><span class="ci"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0c6773" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg></span><div><span class="kind">New email</span><p>foodtv.backup@gmail.com → Storage, belongs to Food channel</p></div></li>
+      <li><span class="ci" style="background:#fff3df"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#7a4b00" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true"><path d="M3 10 12 4l9 6v10H3z"/><path d="M8 20v-6h8v6"/></svg></span><div><span class="kind wh">New warehouse</span><p>Overflow 03 · Food channel — Next up</p></div></li>
+    </ul>
+    <div class="hb-actions">
+      <button class="btn btn-mint" type="button" id="saveBtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Save</button>
+      <button class="btn" type="button" id="changeBtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Change it</button>
+    </div>
+    <div class="suggest" aria-label="Things to ask">
+      <button type="button" data-ask="Which address has the most junk?">Which address has the most junk?</button>
+      <button type="button" data-ask="Where should Coinexx emails go?">Where should Coinexx emails go?</button>
+    </div>
+  </div>
+  <form class="composer" id="composer">
+    <label for="ask">Message the harbour master</label>
+    <div class="row">
+      <textarea id="ask" rows="1" placeholder="Ask about your emails, or add one…"></textarea>
+      <button class="btn" type="submit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>Send</button>
+    </div>
+  </form>
+</aside>
+</main>
+
+<dialog class="palette" id="palette" aria-label="Find an email">
+  <div class="pal-in">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
+    <label class="sr" for="palQ">Find an email</label>
+    <input id="palQ" placeholder="Type an address, a job or who it belongs to" autocomplete="off">
+    <button class="close" type="button" id="palClose" aria-label="Close search">×</button>
+  </div>
+  <ul class="pal-list" id="palList"></ul>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+window.DESK = [
+  { a:"joshua@gmail.com",            l:"Personal",            p:"Personal",        who:"Joshua",           junk:"heavy",    jn:3, logins:["Apple ID","Netflix"], takes:"Family and friends · doctors, school, appointments", never:"Signups · newsletters" },
+  { a:"info@northsideprints.com",     l:"Northside front door", p:"Business",        who:"Northside Prints", junk:"some",     jn:2, logins:["Square","Google Business"], takes:"Clients · suppliers and quotes · invoices", never:"Personal mail · your own signups" },
+  { a:"orders@northsideprints.com",   l:"Northside orders",     p:"Business",        who:"Northside Prints", junk:"clean",    jn:1, logins:["Shopify"], takes:"Orders and job tickets only", never:"Anything a person expects a reply to", alias:true },
+  { a:"josh.banking@proton.me",       l:"Banking",              p:"Banking",         who:"Joshua",           junk:"clean",    jn:0, logins:["Chase","Cash App"], takes:"Bank and card statements · tax letters · payouts", never:"ANY signup · shopping · newsletters", critical:true },
+  { a:"jtrades.fx@gmail.com",         l:"Trading",              p:"Trading",         who:"Joshua",           junk:"drowning", jn:4, logins:["Coinexx","MT4 licence"], takes:"Brokers · prop firms · withdrawal alerts", never:"Signal groups · newsletters · shopping", critical:true, flag:"drowning in junk on a money address" },
+  { a:"foodchannel.tv@gmail.com",     l:"Food channel",         p:"Channel",         who:"Food channel",     junk:"some",     jn:2, logins:["YouTube","CapCut"], takes:"Platform mail · brand deals · strikes and policy", never:"Personal mail · another channel's mail" },
+  { a:"gamingclips.yt@gmail.com",     l:"Gaming channel",       p:"Channel",         who:"Gaming channel",   junk:"heavy",    jn:3, logins:["YouTube","Discord"], takes:"Platform mail · sponsors · comments", never:"Personal mail · banking" },
+  { a:"storagedump01@gmail.com",      l:"Storage 1",            p:"Storage",         who:"Joshua",           junk:"clean",    jn:0, logins:["Google Drive"], takes:"Drive space · big file shares · quota warnings", never:"Anything that needs answering" },
+  { a:"storagedump02@gmail.com",      l:"Storage 2",            p:"Storage",         who:"Joshua",           junk:"clean",    jn:0, logins:["Google Drive"], takes:"Overflow Drive space", never:"Anything that needs answering", alias:true },
+  { a:"shopdeliveries@gmail.com",     l:"Shopping",             p:"Shopping",        who:"Joshua",           junk:"heavy",    jn:3, logins:["Amazon","eBay"], takes:"Orders · tracking · returns", never:"Banking · anything a person writes" },
+  { a:"signups.joshua@gmail.com",     l:"Signups",              p:"Logins",          who:"Joshua",           junk:"heavy",    jn:3, logins:["38 tools"], takes:"App and website signups · verify codes", never:"Banking · trading · real people" },
+  { a:"junkdrawer25@gmail.com",       l:"Junk drawer",          p:"Spam catcher",    who:"Joshua",           junk:"drowning", jn:4, logins:["—"], takes:"Anything you must type an address into once", never:"Anything you would miss" },
+  { a:"legal.docs@proton.me",         l:"Legal & official",     p:"Legal",           who:"Joshua",           junk:"clean",    jn:0, logins:["State licence portal"], takes:"Licences · insurance · landlord and council", never:"Signups · newsletters", critical:true },
+  { a:"dev.builds@gmail.com",         l:"Dev & builds",         p:"Dev",             who:"Joshua",           junk:"some",     jn:2, logins:["GitHub","Cloudflare","Vercel"], takes:"Deploys · API notices · error alerts", never:"Personal mail · banking" },
+  { a:"jm.social@outlook.com",        l:"Social",               p:"Social",          who:"Joshua",           junk:"heavy",    jn:3, logins:["Instagram","Snapchat"], takes:"Social accounts and their notifications", never:"Banking · business · anything a client sees" },
+];
+window.PURPOSES = ["Not sorted yet","Personal","Business","Banking","Trading","Channel","Storage","Shopping","Logins","Social","Legal","Dev","Spam catcher"];
+window.DRIVES = [
+  { a:"storagedump01@gmail.com", name:"Overflow 01 · Photos", cat:"Photos", state:"Full", order:1, used:15.0, limit:15, pct:100,
+    holds:["Phone photos 2019–2023","Old phone videos"], last:"2025-08-02", lastFrom:"typed by hand", files:4812, site:false },
+  { a:"storagedump02@gmail.com", name:"Overflow 02 · Videos & files", cat:"Videos & files", state:"Filling", order:2, used:9.2, limit:15, pct:61,
+    holds:["Food channel raw footage","Website backups"], last:"2026-12-28", lastFrom:"the website's backup", files:1240, site:true },
+];
+window.STORAGE = {
+  next: null,
+  twoDrives: { files:3, wastedGb:1.4, example:"beach-2021.jpg is in Overflow 01 and Overflow 02" },
+  skipped: { files:212, note:"Last backup left 212 files alone because Overflow 01 already has them" },
+};
+
+(function(){
+  var $ = function(s,r){return (r||document).querySelector(s)};
+  var $$ = function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+  var COLOR = {"Not sorted yet":"--spam",Personal:"--personal",Business:"--business",Banking:"--banking",Trading:"--trading",Channel:"--channel",Storage:"--storage",Shopping:"--shopping",Logins:"--logins",Social:"--social",Legal:"--legal",Dev:"--dev","Spam catcher":"--spam"};
+  var WX = {clean:"Sun · no junk",some:"Cloud · some junk",heavy:"Grey cloud · lots of junk",drowning:"Storm · drowning in junk"};
+  var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var toastEl = $("#toast"), tTimer;
+  function toast(msg){toastEl.textContent=msg;toastEl.classList.add("on");clearTimeout(tTimer);tTimer=setTimeout(function(){toastEl.classList.remove("on")},3600)}
+  function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+  function find(a){for(var i=0;i<DESK.length;i++){if(DESK[i].a===a)return DESK[i]}return null}
+
+  var sign = $("#sign"), current = "jtrades.fx@gmail.com";
+  function select(a, scroll){
+    var d = find(a); if(!d) return;
+    current = a;
+    $$(".pin[data-a]").forEach(function(p){p.setAttribute("aria-pressed", p.getAttribute("data-a")===a ? "true":"false")});
+    var col = "var(" + (COLOR[d.p]||"--spam") + ")";
+    $("#placard").style.setProperty("--c", col);
+    $("#sgL").textContent = d.l;
+    $("#sgA").innerHTML = esc(d.a).replace("@","<wbr>@");
+    $("#sgWho").textContent = d.who;
+    $("#sgMoney").style.display = d.critical ? "" : "none";
+    var pin = $('.pin[data-a="'+a+'"] .wx');
+    var wxSvg = pin ? pin.outerHTML : "";
+    $("#sgWx").innerHTML = wxSvg + '<span id="sgWxT">' + esc(WX[d.junk]) + '</span>';
+    $("#sgTakes").innerHTML = d.takes.split(" · ").map(function(t){return "<li>"+esc(t)+"</li>"}).join("");
+    $("#sgNever").innerHTML = d.never.split(" · ").map(function(t){return "<li>"+esc(t)+"</li>"}).join("");
+    $("#sgLogins").innerHTML = d.logins.map(function(t){return "<span>"+esc(t)+"</span>"}).join("");
+    $("#sgFlag").style.display = d.flag ? "" : "none";
+    if(d.flag) $("#sgFlagT").textContent = d.flag.charAt(0).toUpperCase()+d.flag.slice(1);
+    setPurpose(d.p, true);
+    sign.classList.remove("closed");
+    if(scroll && window.innerWidth > 760){ sign.scrollIntoView({behavior: reduce?"auto":"smooth", block:"nearest"}) }
+  }
+  $$(".pin[data-a]").forEach(function(p){p.addEventListener("click",function(){select(p.getAttribute("data-a"), true)})});
+  $("#sgClose").addEventListener("click",function(){sign.classList.add("closed");$$(".pin[data-a]").forEach(function(p){p.setAttribute("aria-pressed","false")})});
+  $("#reopenBtn").addEventListener("click",function(){select("jtrades.fx@gmail.com")});
+  $("#cleanBtn").addEventListener("click",function(){var d=find(current);toast("Cleaning "+d.a+": Jarvis is unsubscribing the "+d.never.toLowerCase()+" mail and moving it to the junk drawer.")});
+  $("#ghostPin").addEventListener("click",function(){toast("foodtv.backup@gmail.com is not saved yet. Press Save in the harbour master.");$("#saveBtn").focus()});
+
+  /* purpose select (radix-style) */
+  var trig = $("#purposeTrigger"), list = $("#purposeList");
+  list.innerHTML = PURPOSES.map(function(p){return '<li><button type="button" role="option" data-p="'+esc(p)+'"><i class="dot" style="--c:var('+(COLOR[p]||"--spam")+')"></i>'+esc(p)+'</button></li>'}).join("");
+  function setPurpose(p, quiet){
+    $("#purposeValue").textContent = p;
+    $("#purposeDot").style.setProperty("--c","var("+(COLOR[p]||"--spam")+")");
+    $$("button",list).forEach(function(b){b.setAttribute("aria-selected", b.getAttribute("data-p")===p?"true":"false")});
+    if(!quiet){var d=find(current);toast(d.a+" now has the job “"+p+"”. Jarvis will update its rules when you Save.")}
+  }
+  function openList(o){list.hidden=!o;trig.setAttribute("aria-expanded",o?"true":"false");if(o){var s=$('button[aria-selected="true"]',list)||$("button",list);s&&s.focus()}}
+  trig.addEventListener("click",function(){openList(list.hidden)});
+  list.addEventListener("click",function(e){var b=e.target.closest("button[data-p]");if(!b)return;setPurpose(b.getAttribute("data-p"));openList(false);trig.focus()});
+  document.addEventListener("click",function(e){if(!list.hidden && !e.target.closest(".select"))openList(false)});
+  document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!list.hidden){openList(false);trig.focus()}});
+
+  /* number ticker */
+  if(!reduce){$$("[data-to]").forEach(function(el){var to=+el.getAttribute("data-to"),t0=null;el.textContent="0";
+    function step(t){if(!t0)t0=t;var k=Math.min(1,(t-t0)/900);el.textContent=Math.round(to*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(step)}
+    requestAnimationFrame(step)})}
+
+  /* zoom */
+  var z=1, world=$("#world");
+  function setZ(v){z=Math.max(.7,Math.min(1.3,Math.round(v*10)/10));world.style.transform=z===1?"":"scale("+z+")";$("#zoomState").textContent="Zoom "+Math.round(z*100)+"%"}
+  $$("[data-zoom]").forEach(function(b){b.addEventListener("click",function(){var k=b.getAttribute("data-zoom");
+    if(k==="in")setZ(z+.1);else if(k==="out")setZ(z-.1);else{setZ(1);$(".map").scrollIntoView({behavior:reduce?"auto":"smooth"})}})});
+
+  /* command palette */
+  var pal=$("#palette"), q=$("#palQ"), pl=$("#palList");
+  function renderPal(){var s=q.value.trim().toLowerCase();
+    var rows=DESK.filter(function(d){return !s||(d.a+" "+d.l+" "+d.p+" "+d.who).toLowerCase().indexOf(s)>-1});
+    pl.innerHTML=rows.length?rows.map(function(d){return '<li><button type="button" data-a="'+esc(d.a)+'"><i class="dot" style="--c:var('+(COLOR[d.p]||"--spam")+')"></i><span><b>'+esc(d.l)+'</b><span class="a">'+esc(d.a)+'</span></span><span class="ow">'+esc(d.who)+'</span></button></li>'}).join(""):'<li style="padding:16px;font-weight:600">No address matches “'+esc(q.value)+'”. Ask the harbour master to add it.</li>'}
+  function openPal(){renderPal();if(pal.showModal)pal.showModal();else pal.setAttribute("open","");q.value="";renderPal();q.focus()}
+  $("#findBtn").addEventListener("click",openPal);
+  $("#palClose").addEventListener("click",function(){pal.close()});
+  q.addEventListener("input",renderPal);
+  pl.addEventListener("click",function(e){var b=e.target.closest("button[data-a]");if(!b)return;pal.close();var a=b.getAttribute("data-a");select(a);
+    var p=$('.pin[data-a="'+a+'"]');if(p)p.scrollIntoView({behavior:reduce?"auto":"smooth",block:"center"})});
+  document.addEventListener("keydown",function(e){if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();openPal()}});
+
+  /* copy for AGENTS.md */
+  function agentsMd(){
+    var out=["## Email desk","","Rule: the same photo, video or file is never stored in two drives.","Passwords are never listed here; they stay in the vault.","","| Address | Job | Belongs to | Goes here | Never here |","|---|---|---|---|---|"];
+    DESK.forEach(function(d){out.push("| "+d.a+" | "+d.p+" | "+d.who+" | "+d.takes+" | "+d.never+" |")});
+    out.push("","### Storage drives (fill in this order)");
+    DRIVES.forEach(function(v){out.push("- "+v.order+". "+v.name+" ("+v.a+") · "+v.state+" "+v.used+"/"+v.limit+" GB · last backup "+v.last+" ("+v.lastFrom+")")});
+    out.push("- Next: none lined up yet");
+    return out.join("\n");
+  }
+  function copy(){var t=agentsMd();
+    function ok(){toast("Copied 15 addresses and 2 drives as AGENTS.md. Paste it into any project.")}
+    function fallback(){var ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();
+      try{document.execCommand("copy");ok()}catch(err){toast("This browser blocked copying. Try again from the Copy for AGENTS.md button.")}document.body.removeChild(ta)}
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(ok,fallback)}else fallback()}
+  $("#copyBtn").addEventListener("click",copy);
+  $$('[data-go="copy"]').forEach(function(a){a.addEventListener("click",function(){copy()})});
+
+  /* add an email */
+  function goAdd(){var ta=$("#ask");ta.value="add ";$("#harbour").scrollIntoView({behavior:reduce?"auto":"smooth",block:"start"});setTimeout(function(){ta.focus();ta.setSelectionRange(4,4)},reduce?0:400);toast("Type or paste the address to the harbour master. Jarvis puts it on the right island.")}
+  $("#addBtn").addEventListener("click",goAdd);
+  $$('[data-go="add"]').forEach(function(a){a.addEventListener("click",function(e){e.preventDefault();goAdd()})});
+
+  /* storage buttons */
+  $("#copiesBtn").addEventListener("click",function(){toast("3 files are in two drives. "+STORAGE.twoDrives.example+". Keep the Overflow 01 copy to win back 1.4 GB.")});
+  $("#buildBtn").addEventListener("click",function(){var ta=$("#ask");ta.value="Build the next drive: ";$("#harbour").scrollIntoView({behavior:reduce?"auto":"smooth"});ta.focus();toast("Tell the harbour master which Google account becomes Overflow 03.")});
+
+  /* harbour master */
+  var saved=false;
+  $("#saveBtn").addEventListener("click",function(){
+    if(saved){toast("Already saved. Overflow 03 · Food channel is next up.");return}
+    saved=true;
+    var g=$("#ghostPin");g.classList.remove("ghost");$(".pin-l",g).textContent="Food channel storage";$("#ghostWx").textContent="Sun · no junk · next drive up";
+    $("#plotText").textContent="Next up: Overflow 03 · Food channel (foodtv.backup@gmail.com). Backups move here when Overflow 02 is full.";
+    $("#plotDraft").style.display="none";$("#buildBtn").style.display="none";
+    toast("Saved. foodtv.backup@gmail.com is on the Food channel island and Overflow 03 is next up.");
+  });
+  $("#changeBtn").addEventListener("click",function(){var ta=$("#ask");ta.value="Change it: ";ta.focus();toast("Say what to change and Jarvis redraws the list.")});
+  function say(text){var b=$("#hbBody");var you=document.createElement("div");you.className="msg you";you.innerHTML='<span class="who">You</span>'+esc(text);
+    var j=document.createElement("div");j.className="msg jarvis";
+    var reply="I'll look at that on the map and answer with the pins it touches.";
+    if(/junk/i.test(text))reply="Two storms: jtrades.fx@gmail.com (a money address, so clean it first) and junkdrawer25@gmail.com, which is meant to catch junk.";
+    if(/coinexx/i.test(text))reply="Coinexx belongs on jtrades.fx@gmail.com, the Trading address. Signal groups and newsletters never go there.";
+    j.innerHTML='<span class="who">Jarvis</span>'+esc(reply);
+    var anchor=$(".suggest",b);b.insertBefore(you,anchor);b.insertBefore(j,anchor);b.scrollTop=b.scrollHeight}
+  $("#composer").addEventListener("submit",function(e){e.preventDefault();var ta=$("#ask");var v=ta.value.trim();if(!v){toast("Type a question or an address first.");ta.focus();return}say(v);ta.value=""});
+  $("#ask").addEventListener("keydown",function(e){if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("#composer").requestSubmit()}});
+  $$("[data-ask]").forEach(function(b){b.addEventListener("click",function(){say(b.getAttribute("data-ask"))})});
+})();
+</script>
+</body>
+</html>

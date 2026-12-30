@@ -23,6 +23,7 @@ export const INSTRUCTIONS =
   "who they are, their family, their businesses, their vehicles and how they write are all already on file, and asking again for something they have confirmed is the thing they most dislike. " +
   "It is read-only and private values are masked — never guess a masked value, ask them for it. " +
   "When they tell you something about themselves that is NOT on file, say so in one line and it is offered to them to save in Jarvis; never assume it is saved. " +
+  "Their email addresses each have a JOB: call emails before you send anything for them, sign them up to anything, put an address in a file or on a page, or tell them which address to use — emails with action \"route\" answers \"where does this go?\" from their own rules, and never fall back to their personal, banking or trading address. Some addresses are Google Drive storage: one file lives in ONE drive, so call emails with action \"storage\" (and the file name) before saving or backing anything up to a drive. " +
   "Call save_memory when they state a durable fact, preference, decision or project detail — one short fact per memory. " +
   "Never save passwords, API keys or card numbers. " +
   "Skills live here too, so every device has the same ones: when the owner asks you to create or change a skill, " +
@@ -270,6 +271,18 @@ export const TOOLS: ToolDef[] = [
       type: "object",
       properties: {
         about: { type: "string", description: "A name, to get one profile instead of all of them (e.g. \"my van\", \"Northside Prints\"). Leave out for the whole record." },
+      },
+    },
+  },
+  {
+    name: "emails",
+    description:
+      "The owner's email addresses and what each one is FOR \u2014 purpose, whose it is, what should arrive there and what must never arrive there. Call it BEFORE you send anything on their behalf, sign them up to anything, put an address on a page or in a file, or tell them which address to use. \"route\" answers \"where does this go?\" from their own rules; \"agents_md\" gives the markdown section to paste into an AGENTS.md or CLAUDE.md. Read-only: to add or change an address, tell them and Jarvis offers it in Profiles \u203a Email desk.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        action: { type: "string", enum: ["list", "route", "agents_md", "storage"], description: "list (default) = every address with its job. route = which address something belongs to. agents_md = the pasteable section. storage = the Google Drive storage emails (fill order, space, last backup, files in two drives); with about = a file name, says whether that file is ALREADY in a drive — ask before storing anything." },
+        about: { type: "string", description: "For route: what you are about to send or sign up for (\"a supplier invoice\", \"a newsletter signup\"). For list: one address or label, to get just that one." },
       },
     },
   },

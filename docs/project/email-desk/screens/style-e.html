@@ -1,0 +1,920 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Email desk · Departures</title>
+<meta name="mockup-label" content="E · Departures">
+<meta name="mockup-reading" content="Your 15 addresses on a split-flap departures board in a sunlit terminal hall: each one's job, owner and junk level at a glance, storage drives as gates, Jarvis at the information desk.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=JetBrains+Mono:wght@500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --limestone:#efe8da; --stone:#e2d7c2; --stone-deep:#cdbfa5;
+  --ink:#18202b; --ink-2:#3f4959; --ink-3:#566070;
+  --sky:#1a64ad; --sky-2:#3d8fd1; --sky-soft:#d8ecf8;
+  --sun:#ffd06b; --sun-soft:#fff3d6;
+  --signal:#ff5b1f; --signal-ink:#a3310a; --signal-soft:#fff0e6;
+  --never:#b42318; --never-soft:#fdeceb;
+  --flap-ink:#f6efdd; --flap-dim:#c9c1ae;
+  --amber:#ffb43d; --flap-blue:#9ad5ff; --flap-sun:#ffd57a;
+  --f-flap:"Barlow Condensed","Roboto Condensed","Arial Narrow",sans-serif;
+  --f-ui:"Space Grotesk","Segoe UI",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono","Cascadia Mono",Consolas,monospace;
+  --r-panel:20px; --r-btn:12px;
+  --tile-h:40px; --tile-fs:20px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; font-family:var(--f-ui); font-size:17px; line-height:1.5; color:var(--ink);
+  min-height:100vh; overflow-x:hidden;
+  background:
+    radial-gradient(1100px 620px at 84% 6%, rgba(255,198,112,.42), transparent 62%),
+    radial-gradient(900px 600px at 6% 78%, rgba(140,196,236,.28), transparent 62%),
+    radial-gradient(circle at 20% 30%, #c6b79c 0 1.3px, transparent 1.8px) 0 0/41px 37px,
+    radial-gradient(circle at 70% 60%, #d9a585 0 1.2px, transparent 1.7px) 0 0/67px 59px,
+    radial-gradient(circle at 40% 80%, #9cbdd6 0 1.1px, transparent 1.6px) 0 0/89px 73px,
+    radial-gradient(circle at 85% 15%, #fffaf0 0 2px, transparent 2.5px) 0 0/53px 61px,
+    radial-gradient(circle at 50% 50%, #b5a487 0 .9px, transparent 1.4px) 0 0/23px 29px,
+    linear-gradient(180deg, #f4efe4 0%, #ece3d1 55%, #e5dac5 100%);
+}
+/* the hall: tall windows, light falling diagonally */
+.window{position:absolute; inset:0 0 auto 0; height:420px; z-index:0; pointer-events:none;
+  background:
+    repeating-linear-gradient(90deg, rgba(58,78,98,.28) 0 4px, transparent 4px 196px),
+    linear-gradient(180deg, transparent 0 64%, rgba(58,78,98,.22) 64% calc(64% + 4px), transparent calc(64% + 4px)),
+    radial-gradient(260px 70px at 22% 22%, rgba(255,255,255,.8), transparent 70%),
+    radial-gradient(340px 80px at 64% 12%, rgba(255,255,255,.7), transparent 70%),
+    radial-gradient(200px 50px at 88% 34%, rgba(255,255,255,.65), transparent 70%),
+    linear-gradient(180deg, #8ec6ec 0%, #b9dcf3 38%, #dcedf7 66%, #eef3f2 100%);
+  -webkit-mask-image:linear-gradient(180deg,#000 0 55%,transparent 100%); mask-image:linear-gradient(180deg,#000 0 55%,transparent 100%);
+}
+.light{position:fixed; inset:0; z-index:0; pointer-events:none;
+  background:
+    repeating-linear-gradient(118deg, transparent 0 150px, rgba(255,251,238,.0) 150px, rgba(255,251,238,.62) 215px, rgba(255,251,238,.62) 330px, rgba(255,251,238,0) 395px, transparent 395px 600px),
+    repeating-linear-gradient(118deg, transparent 0 396px, rgba(120,92,52,.05) 396px 600px);
+  -webkit-mask-image:linear-gradient(200deg,#000 10%,rgba(0,0,0,.35) 70%,transparent 100%); mask-image:linear-gradient(200deg,#000 10%,rgba(0,0,0,.35) 70%,transparent 100%);
+}
+.wrap{position:relative; z-index:1; max-width:1440px; margin:0 auto; padding:28px 36px 64px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ---------- buttons ---------- */
+.btn{display:inline-flex; align-items:center; justify-content:center; gap:10px; min-height:48px; padding:0 18px;
+  border-radius:var(--r-btn); border:1.5px solid rgba(24,32,43,.16); background:rgba(255,255,255,.78);
+  color:var(--ink); font:600 17px/1 var(--f-ui); cursor:pointer; text-decoration:none; white-space:nowrap;
+  transition:transform .18s ease, box-shadow .18s ease, background .18s ease;}
+.btn:hover{transform:translateY(-1px); box-shadow:0 8px 18px -10px rgba(60,40,10,.45)}
+.btn:active{transform:translateY(0)}
+.btn svg{width:22px;height:22px;flex:none}
+.btn-primary{min-height:56px; padding:0 24px; background:var(--sky); border-color:var(--sky); color:#fff; font-size:18px;
+  box-shadow:0 1px 0 rgba(255,255,255,.35) inset, 0 12px 24px -12px rgba(26,100,173,.7)}
+.btn-primary:hover{background:#155696}
+.btn-attn{background:var(--signal-soft); border-color:var(--signal); color:var(--signal-ink)}
+.btn-sky{background:var(--sky-soft); border-color:rgba(26,100,173,.45); color:#0f4a85}
+:where(button,a,input,[tabindex]):focus-visible{outline:3px solid var(--sun); outline-offset:3px}
+kbd{font:600 15px/1 var(--f-mono); padding:5px 7px; border-radius:7px; background:rgba(24,32,43,.07); border:1px solid rgba(24,32,43,.14); color:var(--ink-2)}
+
+/* ---------- split-flap tiles ---------- */
+.tile,.flap{position:relative; display:inline-flex; align-items:center; height:var(--tile-h); border-radius:4px; overflow:hidden;
+  background:linear-gradient(180deg,#3d424b 0%,#31353d 49.4%,#121417 49.4%,#121417 50.6%,#2a2e35 50.6%,#1e2126 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.1), inset 0 -1px 0 rgba(0,0,0,.55), 0 2px 3px rgba(0,0,0,.5);
+  color:var(--flap-ink); font:600 var(--tile-fs)/1 var(--f-flap); letter-spacing:.02em; perspective:320px;}
+.tile{justify-content:center; width:18px}
+.flap{padding:0 10px; white-space:nowrap}
+.tile::before,.flap::before{content:""; position:absolute; left:0; right:0; top:calc(50% - 2px); height:4px; z-index:3; pointer-events:none;
+  background:radial-gradient(circle,#07080a 0 1.4px,transparent 1.9px) left center/4px 4px no-repeat, radial-gradient(circle,#07080a 0 1.4px,transparent 1.9px) right center/4px 4px no-repeat;}
+.tile::after,.flap::after{content:""; position:absolute; left:0; right:0; top:50%; height:1px; z-index:2; pointer-events:none;
+  background:rgba(0,0,0,.7); box-shadow:0 1px 0 rgba(255,255,255,.07);}
+.tile::before,.flap::before{z-index:4}
+.t-buried::after,.t-orange::after,.t-sky::after{background:rgba(90,25,0,.35); box-shadow:none}
+.t-sky::after{background:rgba(10,50,90,.3)}
+.tile i,.flap .ch{position:relative; z-index:3; font-style:normal; display:inline-block; transform-origin:50% 50%; backface-visibility:hidden}
+.flip .tile i,.flip .flap .ch{animation:flapIn .46s cubic-bezier(.3,1.35,.5,1) both; animation-delay:var(--d,0ms)}
+@keyframes flapIn{0%{transform:rotateX(92deg); opacity:0; filter:brightness(1.8)} 45%{opacity:1} 70%{transform:rotateX(-16deg)} 100%{transform:rotateX(0); filter:none}}
+.t-ontime{color:var(--flap-blue)} .t-light{color:var(--flap-ink)} .t-heavy{color:var(--amber)}
+.t-buried{color:#2b1203; background:linear-gradient(180deg,#ff8a50 0%,#ff6a2b 49.5%,#c9420c 49.5%,#c9420c 50.5%,#f2561a 50.5%,#d94811 100%)}
+.t-orange{color:#2b1203; background:linear-gradient(180deg,#ff8a50 0%,#ff6a2b 49.5%,#c9420c 49.5%,#c9420c 50.5%,#f2561a 50.5%,#d94811 100%)}
+.t-sky{color:#04223f; background:linear-gradient(180deg,#a9dcff 0%,#86c8f5 49.5%,#4a8fc4 49.5%,#4a8fc4 50.5%,#76bbec 50.5%,#5ea8de 100%)}
+.s-crit{color:var(--flap-sun)} .s-alias{color:var(--flap-blue)} .s-ok{color:var(--flap-dim)}
+
+/* ---------- header ---------- */
+.top{display:grid; grid-template-columns:minmax(0,1fr) auto; gap:24px 32px; align-items:end; padding-top:8px}
+.crumb{display:inline-flex; align-items:center; gap:10px; font:600 15px/1 var(--f-ui); letter-spacing:.12em; text-transform:uppercase; color:#21456b;
+  background:rgba(255,255,255,.6); border:1px solid rgba(255,255,255,.9); padding:9px 14px; border-radius:999px}
+.crumb b{color:var(--ink)}
+h1{margin:14px 0 6px; font:700 104px/.88 var(--f-flap); letter-spacing:-.005em; text-transform:uppercase; color:var(--ink)}
+h1 .arrow{display:inline-block; width:.62em; height:.62em; vertical-align:.04em; margin-right:.14em; border-radius:10px; background:var(--sun);
+  box-shadow:inset 0 -6px 0 rgba(0,0,0,.08)}
+h1 .arrow svg{width:100%; height:100%}
+.lede{margin:0; max-width:640px; font-size:19px; color:var(--ink-2)}
+.top-right{display:flex; flex-direction:column; align-items:flex-end; gap:16px}
+.clock{display:flex; align-items:center; gap:14px; padding:10px 14px 10px 16px; border-radius:16px; background:#1b1e23;
+  box-shadow:0 0 0 6px rgba(255,255,255,.55), 14px 22px 40px -18px rgba(60,40,10,.5)}
+.clock .lbl{font:600 15px/1.15 var(--f-ui); color:var(--flap-dim); text-transform:uppercase; letter-spacing:.1em}
+.clock .lbl b{display:block; color:var(--flap-ink); font-family:var(--f-mono); letter-spacing:0; text-transform:none; font-weight:500}
+.clock-tiles{display:flex; align-items:center; gap:3px; --tile-h:48px; --tile-fs:32px}
+.clock-tiles .tile{width:30px}
+.clock-tiles .colon{color:var(--flap-ink); font:600 30px/1 var(--f-flap); padding:0 2px}
+.actions{display:flex; gap:10px; flex-wrap:wrap; justify-content:flex-end}
+
+.counts{display:flex; gap:14px; flex-wrap:wrap; margin-top:26px}
+.count{display:flex; align-items:center; gap:14px; padding:12px 18px 12px 12px; border-radius:16px; background:rgba(255,255,255,.62);
+  border:1px solid rgba(255,255,255,.92); box-shadow:12px 18px 36px -22px rgba(80,56,20,.45); backdrop-filter:blur(10px)}
+.count-tiles{display:flex; gap:3px; --tile-h:58px; --tile-fs:42px}
+.count-tiles .tile{width:38px; border-radius:6px}
+.count .cl{font:700 22px/1 var(--f-flap); text-transform:uppercase; letter-spacing:.04em}
+.count .cs{display:block; font:500 15px/1.3 var(--f-ui); color:var(--ink-3); text-transform:none; letter-spacing:0; margin-top:4px}
+
+/* feature rail: overhead wayfinding signs */
+.rail{display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:12px; margin:22px 0 34px; padding:0; list-style:none}
+.rail a,.rail button{display:flex; gap:14px; align-items:center; width:100%; min-height:76px; padding:12px 16px 12px 12px; text-align:left;
+  border-radius:16px; border:1px solid rgba(255,255,255,.9); background:rgba(255,255,255,.7); color:var(--ink); text-decoration:none;
+  font:inherit; cursor:pointer; box-shadow:10px 16px 30px -22px rgba(80,56,20,.5); transition:transform .2s, background .2s}
+.rail a:hover,.rail button:hover{transform:translateY(-2px); background:#fff}
+.rail .pic{flex:none; width:50px; height:50px; border-radius:10px; background:#20252c; display:grid; place-items:center;
+  box-shadow:inset 0 -3px 0 rgba(0,0,0,.35)}
+.rail .pic svg{width:28px; height:28px; stroke:var(--sun); fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round}
+.rail strong{display:block; font:600 17px/1.2 var(--f-ui)}
+.rail small{display:block; font-size:15px; line-height:1.3; color:var(--ink-3)}
+
+/* ---------- hall layout ---------- */
+.hall{display:grid; grid-template-columns:minmax(0,1fr) 392px; grid-template-areas:"board info" "gates desk"; gap:30px 28px; align-items:start}
+.board-mount{grid-area:board}
+.gateinfo{grid-area:info}
+.gates{grid-area:gates}
+.desk{grid-area:desk}
+
+.panel{position:relative; border-radius:var(--r-panel); background:rgba(255,255,255,.68); border:1px solid rgba(255,255,255,.95);
+  -webkit-backdrop-filter:blur(14px) saturate(1.15); backdrop-filter:blur(14px) saturate(1.15);
+  box-shadow:inset 0 1px 0 #fff, 22px 30px 60px -30px rgba(90,62,24,.45)}
+.eyebrow{margin:0; font:600 15px/1 var(--f-ui); letter-spacing:.14em; text-transform:uppercase; color:#21456b}
+
+/* ---------- the board ---------- */
+.board-mount{position:relative; margin-top:42px; padding:10px; border-radius:18px;
+  background:linear-gradient(135deg,#eef0f2 0%,#bfc3c9 32%,#f4f5f6 52%,#a7acb3 78%,#d9dcdf 100%);
+  box-shadow:0 1px 0 #fff inset, 30px 44px 70px -26px rgba(70,48,18,.55), 0 0 0 1px rgba(60,66,74,.25)}
+.board-mount::before,.board-mount::after{content:""; position:absolute; top:-42px; width:8px; height:42px; border-radius:3px;
+  background:linear-gradient(90deg,#8d939b,#e8eaec 45%,#7c828a)}
+.board-mount::before{left:16%} .board-mount::after{right:16%}
+.board{position:relative; border-radius:10px; overflow:hidden; color:var(--flap-ink);
+  background:repeating-linear-gradient(90deg,rgba(255,255,255,.012) 0 2px,transparent 2px 5px), linear-gradient(180deg,#191c21,#121418);
+  box-shadow:inset 0 0 0 1px #050607, inset 0 10px 30px rgba(0,0,0,.6)}
+.board::after{content:""; position:absolute; inset:0; pointer-events:none; z-index:4;
+  background:linear-gradient(118deg,transparent 22%,rgba(255,255,255,.05) 30%,rgba(255,255,255,.085) 36%,transparent 44%,transparent 64%,rgba(255,255,255,.04) 70%,transparent 76%)}
+.board-top{display:flex; align-items:center; justify-content:space-between; gap:16px; padding:18px 20px 14px; border-bottom:1px solid rgba(255,255,255,.07)}
+.board-title{display:flex; align-items:center; gap:14px}
+.board-title .pic{width:48px; height:48px; border-radius:8px; background:var(--sun); display:grid; place-items:center}
+.board-title .pic svg{width:30px; height:30px; fill:#1b1e23}
+.board-title h2{margin:0; font:700 34px/1 var(--f-flap); text-transform:uppercase; letter-spacing:.06em}
+.board-title p{margin:3px 0 0; font-size:15px; color:var(--flap-dim)}
+.tabs{display:flex; gap:4px; padding:4px; border-radius:12px; background:#0b0c0e; box-shadow:inset 0 1px 2px rgba(0,0,0,.8), 0 1px 0 rgba(255,255,255,.06)}
+.tabs button{min-height:44px; padding:0 16px; border:0; border-radius:9px; background:transparent; color:var(--flap-dim);
+  font:600 17px/1 var(--f-ui); cursor:pointer; transition:background .2s,color .2s}
+.tabs button:hover{color:var(--flap-ink)}
+.tabs button[aria-selected="true"]{background:linear-gradient(180deg,#3d424b,#2a2e35); color:var(--flap-sun); box-shadow:inset 0 1px 0 rgba(255,255,255,.12), 0 2px 4px rgba(0,0,0,.6)}
+
+.cols{display:grid; grid-template-columns:52px minmax(0,1fr) 128px 158px 136px 112px; gap:8px; align-items:center}
+.colhead{padding:12px 20px 6px; font:600 15px/1 var(--f-ui); letter-spacing:.12em; text-transform:uppercase; color:#9a9384}
+.rows{list-style:none; margin:0; padding:4px 10px 10px}
+.rows li.div{margin-top:6px; padding-top:6px; border-top:1px solid rgba(246,239,221,.09)}
+.row{width:100%; min-height:54px; padding:7px 10px; border:0; border-radius:9px; background:transparent; color:inherit; text-align:left; cursor:pointer;
+  font:inherit; transition:background .2s}
+.row:hover{background:rgba(255,255,255,.04)}
+.row.is-sel{background:rgba(154,213,255,.08); box-shadow:inset 5px 0 0 var(--signal), inset 0 0 0 1px rgba(154,213,255,.32)}
+.row .c-no{display:flex; gap:2px}
+.row .c-no .tile{width:24px}
+.row .flap{width:100%}
+.row .c-junk{display:flex; gap:2px}
+.row .brk{display:none}
+.board-foot{display:flex; flex-wrap:wrap; gap:10px 22px; align-items:center; padding:14px 20px 18px; border-top:1px solid rgba(255,255,255,.07); font-size:15px; color:var(--flap-dim)}
+.board-foot .k{display:inline-flex; align-items:center; gap:8px}
+.board-foot .k .tile{--tile-h:30px; --tile-fs:17px; width:auto; padding:0 7px}
+
+/* ---------- gate information (selected) ---------- */
+.gateinfo{margin-top:42px; padding:0 0 22px; overflow:visible}
+.gi-sign{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 18px; border-radius:var(--r-panel) var(--r-panel) 0 0;
+  background:#1b1e23; color:var(--flap-ink)}
+.gi-sign .eyebrow{color:var(--flap-sun)}
+.gi-sign .gi-tiles{display:flex; gap:2px; --tile-h:34px; --tile-fs:18px}
+.gi-sign .gi-tiles .tile{width:17px}
+.handle{display:none}
+.gi-head{padding:18px 22px 4px; display:flex; gap:14px; align-items:flex-start; justify-content:space-between}
+.gi-addr{margin:0; font:700 34px/1.05 var(--f-flap); overflow-wrap:anywhere}
+.gi-meta{margin:6px 0 0; color:var(--ink-2)}
+.gi-meta b{color:var(--ink)}
+.gi-open,.gi-close{display:none}
+.gi-body{padding:8px 22px 0}
+.flag{margin:12px 0 18px; padding:16px; border-radius:16px; background:var(--signal-soft); border:1.5px solid rgba(255,91,31,.55);
+  box-shadow:inset 5px 0 0 var(--signal)}
+.flag h3{margin:0 0 4px; display:flex; gap:10px; align-items:center; font:700 19px/1.2 var(--f-ui); color:var(--signal-ink)}
+.flag h3 svg{width:22px; height:22px; flex:none}
+.flag p{margin:0 0 12px; color:#5b2a12}
+.calm{margin:12px 0 18px; padding:14px 16px; border-radius:14px; background:var(--sky-soft); color:#0f4a85}
+.field{margin-bottom:18px}
+.flabel{display:block; margin-bottom:6px; font:600 15px/1.2 var(--f-ui); color:var(--ink-3); letter-spacing:.06em; text-transform:uppercase}
+.select{position:relative}
+.select-trigger{width:100%; min-height:52px; display:flex; align-items:center; justify-content:space-between; gap:10px; padding:0 14px 0 16px;
+  border-radius:12px; border:1.5px solid rgba(24,32,43,.22); background:#fff; color:var(--ink); font:600 18px/1 var(--f-ui); cursor:pointer;
+  box-shadow:0 1px 0 rgba(24,32,43,.04), 0 6px 14px -10px rgba(24,32,43,.4)}
+.select-trigger .sv{display:flex; align-items:center; gap:10px}
+.select-trigger .dot{width:12px; height:12px; border-radius:3px; background:var(--sky)}
+.select-trigger svg{width:22px; height:22px; stroke:var(--ink-2); fill:none; stroke-width:2.2; transition:transform .2s}
+.select-trigger[aria-expanded="true"] svg{transform:rotate(180deg)}
+.select-list{position:absolute; z-index:20; left:0; right:0; top:calc(100% + 6px); margin:0; padding:6px; list-style:none; max-height:320px; overflow:auto;
+  border-radius:14px; background:#fff; border:1px solid rgba(24,32,43,.14); box-shadow:0 24px 50px -20px rgba(24,32,43,.55)}
+.select-list button{width:100%; min-height:44px; display:flex; align-items:center; justify-content:space-between; padding:0 12px; border:0; border-radius:9px;
+  background:none; color:var(--ink); font:500 17px/1 var(--f-ui); cursor:pointer; text-align:left}
+.select-list button:hover,.select-list button:focus-visible{background:var(--sky-soft)}
+.select-list button[aria-selected="true"]{font-weight:700; color:var(--sky)}
+.two{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:18px}
+.two section{padding:14px; border-radius:14px}
+.two h3,.logins h3{margin:0 0 8px; font:700 15px/1.2 var(--f-ui); letter-spacing:.1em; text-transform:uppercase}
+.goes{background:rgba(216,236,248,.7)} .goes h3{color:#0f4a85}
+.never{background:var(--never-soft)} .never h3{color:var(--never)}
+.two ul{margin:0; padding:0; list-style:none; display:grid; gap:6px}
+.two li{display:flex; gap:8px; align-items:flex-start; font-size:16px; line-height:1.35}
+.two li svg{width:18px; height:18px; flex:none; margin-top:2px; fill:none; stroke-width:2.6; stroke-linecap:round}
+.goes li svg{stroke:var(--sky)} .never li{color:#7d1a12} .never li svg{stroke:var(--never)}
+.logins{margin-bottom:16px}
+.chips{display:flex; flex-wrap:wrap; gap:8px; margin:0 0 10px; padding:0; list-style:none}
+.chips li{min-height:40px; display:inline-flex; align-items:center; padding:0 14px; border-radius:999px; background:#fff; border:1px solid rgba(24,32,43,.15); font-weight:600}
+.vault{display:flex; gap:10px; align-items:center; margin:0; font-size:15px; color:var(--ink-2)}
+.vault svg{width:20px; height:20px; flex:none; stroke:var(--ink-2); fill:none; stroke-width:2}
+.facts{display:grid; grid-template-columns:repeat(3,auto); justify-content:start; gap:6px 22px; margin:0; padding-top:14px; border-top:1px solid rgba(24,32,43,.1)}
+.facts dt{font:600 15px/1.2 var(--f-ui); color:var(--ink-3); text-transform:uppercase; letter-spacing:.06em}
+.facts dd{margin:4px 0 0; font-weight:600}
+.facts .mini{display:flex; gap:2px; --tile-h:30px; --tile-fs:17px}
+.facts .mini .tile{width:15px}
+
+/* ---------- storage gates ---------- */
+.gates{padding:26px 26px 24px}
+.gates-head{display:flex; align-items:flex-end; justify-content:space-between; gap:20px; margin-bottom:18px; flex-wrap:wrap}
+.gates-head h2{margin:8px 0 0; font:700 46px/.95 var(--f-flap); text-transform:uppercase}
+.rule{margin:0; max-width:460px; padding:12px 16px; border-radius:14px; background:#1b1e23; color:var(--flap-ink); font:600 19px/1.3 var(--f-ui)}
+.rule b{color:var(--flap-sun)}
+.gate-row{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px}
+.gate{display:flex; flex-direction:column; border-radius:16px; overflow:hidden; background:rgba(255,255,255,.86); border:1px solid rgba(24,32,43,.1);
+  box-shadow:10px 16px 30px -22px rgba(80,56,20,.55)}
+.gate-sign{display:flex; align-items:center; gap:8px; padding:10px 12px; background:#1b1e23; color:var(--flap-ink)}
+.gate-sign .gw{font:700 20px/1 var(--f-flap); letter-spacing:.12em; color:var(--flap-dim); margin-right:2px}
+.gate-sign .gn{display:flex; gap:2px; --tile-h:40px; --tile-fs:26px}
+.gate-sign .gn .tile{width:24px}
+.gate-sign .gs{margin-left:auto; --tile-h:34px; --tile-fs:18px}
+.gate-body{padding:14px; display:grid; grid-template-columns:96px minmax(0,1fr); gap:6px 14px; align-items:center}
+.gate h3{margin:0; font:700 22px/1.05 var(--f-flap); text-transform:uppercase; letter-spacing:.02em}
+.gate .addr{grid-column:1/-1; margin:6px 0 0; font:500 15px/1.3 var(--f-mono); color:var(--ink-3); overflow-wrap:anywhere}
+.gate .gb{grid-column:1/-1; margin:8px 0 0; font:600 18px/1.2 var(--f-mono)}
+.gate .gb b{font-size:24px}
+.gate dl{grid-column:1/-1; margin:4px 0 0; display:grid; gap:6px}
+.gate dl div{display:flex; justify-content:space-between; gap:10px; font-size:15px; border-top:1px dashed rgba(24,32,43,.14); padding-top:6px}
+.gate dt{color:var(--ink-3); white-space:nowrap}
+.gate dd{margin:0; text-align:right; font-family:var(--f-mono); font-weight:600}
+.gate dd span{display:block; font-family:var(--f-ui); font-weight:500; color:var(--ink-3)}
+.gate .holds{grid-column:1/-1; margin:6px 0 0; font-size:15px; color:var(--ink-2)}
+.site-tag{margin:auto 14px 14px; padding:10px 12px; border-radius:12px; background:var(--sky-soft); color:#0f4a85; font:700 16px/1.25 var(--f-ui)}
+.gate.g-empty{background:repeating-linear-gradient(135deg,rgba(255,255,255,.55) 0 12px,rgba(255,255,255,.35) 12px 24px); border:2px dashed rgba(24,32,43,.25)}
+.gate.g-empty .gate-sign{background:#3a3f47}
+.g-empty .empty-body{padding:16px; display:flex; flex-direction:column; gap:12px; flex:1}
+.g-empty .empty-body p{margin:0; color:var(--ink-2)}
+.g-empty .empty-body strong{font:700 22px/1.05 var(--f-flap); text-transform:uppercase; color:var(--ink)}
+.g-empty .btn{margin-top:auto}
+
+.ring{position:relative; width:96px; height:96px}
+.ring svg{width:100%; height:100%; transform:rotate(-90deg)}
+.ring circle{fill:none; stroke-width:10}
+.ring .trk{stroke:rgba(24,32,43,.1)}
+.ring .val{stroke-linecap:round; animation:sweep 1.7s cubic-bezier(.2,.8,.2,1) .5s both}
+.ring.r-full .val{stroke:var(--signal)} .ring.r-fill .val{stroke:var(--sky-2)} .ring.r-new .val{stroke:var(--sun)}
+@keyframes sweep{from{stroke-dashoffset:var(--c)}}
+.ring-n{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; gap:1px; font:600 22px/1 var(--f-mono)}
+.ring-n small{font-size:15px}
+
+.notices{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:16px}
+.notice{display:flex; gap:12px; align-items:center; padding:14px 16px; border-radius:16px}
+.notice > svg{width:28px; height:28px; flex:none; fill:none; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round}
+.notice div{flex:1; min-width:0}
+.notice strong{display:block; font-size:17px; line-height:1.3}
+.notice p{margin:2px 0 0; font-size:15px; line-height:1.35}
+.n-attn{background:var(--signal-soft); border:1.5px solid rgba(255,91,31,.5)} .n-attn > svg{stroke:var(--signal-ink)} .n-attn strong{color:var(--signal-ink)} .n-attn p{color:#5b2a12}
+.n-ok{background:rgba(216,236,248,.8); border:1.5px solid rgba(26,100,173,.25)} .n-ok > svg{stroke:var(--sky)} .n-ok strong{color:#0f4a85} .n-ok p{color:#21456b}
+
+/* ---------- information desk (Jarvis) ---------- */
+.desk{overflow:hidden; display:flex; flex-direction:column}
+.desk-sign{display:flex; gap:14px; align-items:center; padding:16px 18px; background:linear-gradient(180deg,#2777c2,#1a64ad); color:#fff}
+.i-mark{width:46px; height:46px; flex:none; border-radius:50%; background:#fff; color:var(--sky); display:grid; place-items:center;
+  font:700 30px/1 Georgia,"Times New Roman",serif; font-style:italic}
+.desk-sign h2{margin:0; font:700 28px/1 var(--f-flap); text-transform:uppercase; letter-spacing:.05em}
+.desk-sign p{margin:3px 0 0; font-size:15px; color:#dbeeff}
+.chat{display:flex; flex-direction:column; gap:12px; padding:18px}
+.msg{max-width:92%; padding:12px 14px; border-radius:16px}
+.msg .who{display:block; font:700 15px/1 var(--f-ui); letter-spacing:.08em; text-transform:uppercase; margin-bottom:6px}
+.msg p{margin:0}
+.me{align-self:flex-end; background:#1b1e23; color:var(--flap-ink); border-bottom-right-radius:5px}
+.me .who{color:var(--flap-sun)}
+.jv{align-self:flex-start; background:#fff; border:1px solid rgba(24,32,43,.1); border-bottom-left-radius:5px}
+.jv .who{color:var(--sky)}
+.alist{list-style:none; margin:12px 0 12px; padding:0; display:grid; gap:8px}
+.alist li{display:flex; flex-direction:column; gap:8px; align-items:flex-start; padding:12px; border-radius:12px; background:var(--sun-soft); border:1px solid rgba(200,150,40,.35);
+  animation:listIn .55s cubic-bezier(.2,1.2,.4,1) both}
+.alist li:nth-child(1){animation-delay:.9s} .alist li:nth-child(2){animation-delay:1.5s}
+@keyframes listIn{from{opacity:0; transform:translateY(14px) scale(.96)}}
+.alist .tag{flex:none; font:700 15px/1 var(--f-flap); letter-spacing:.08em; text-transform:uppercase; padding:6px 8px; border-radius:6px; background:#1b1e23; color:var(--flap-sun)}
+.alist b{font-weight:700}
+.alist .mono{font-family:var(--f-mono); font-size:15px; font-weight:600}
+.alist li.saved{background:rgba(216,236,248,.8); border-color:rgba(26,100,173,.3)}
+.acts{display:flex; gap:10px; flex-wrap:wrap}
+.composer{display:flex; flex-wrap:wrap; gap:10px; padding:14px 18px 18px; border-top:1px solid rgba(24,32,43,.08); margin-top:auto}
+.composer input{flex:1 1 100%; min-width:0; min-height:52px; padding:0 16px; border-radius:12px; border:1.5px solid rgba(24,32,43,.2); background:#fff;
+  font:500 17px/1 var(--f-ui); color:var(--ink)}
+.composer input::placeholder{color:#6b7380}
+.composer .btn{min-height:52px; flex:1 1 100%}
+
+/* ---------- command palette, toast, scrim ---------- */
+.cmdk-scrim{position:fixed; inset:0; z-index:60; display:grid; place-items:start center; padding:12vh 16px 16px; background:rgba(24,32,43,.35); backdrop-filter:blur(4px)}
+.cmdk-scrim[hidden]{display:none}
+.cmdk{width:min(620px,100%); border-radius:18px; background:#fbf8f2; box-shadow:0 40px 80px -30px rgba(24,32,43,.7); overflow:hidden}
+.cmdk-top{display:flex; gap:8px; padding:12px; border-bottom:1px solid rgba(24,32,43,.1)}
+.cmdk-top input{flex:1; min-width:0; min-height:52px; padding:0 14px; border:0; background:transparent; font:500 19px/1 var(--f-ui); color:var(--ink)}
+.x{width:48px; height:48px; flex:none; border-radius:12px; border:1px solid rgba(24,32,43,.15); background:#fff; font:400 28px/1 var(--f-ui); color:var(--ink); cursor:pointer}
+.cmdk ul{list-style:none; margin:0; padding:8px; max-height:52vh; overflow:auto}
+.cmdk li button{width:100%; min-height:52px; display:flex; justify-content:space-between; align-items:center; gap:12px; padding:8px 12px; border:0; border-radius:10px;
+  background:none; text-align:left; cursor:pointer; font:600 17px/1.2 var(--f-ui); color:var(--ink)}
+.cmdk li button:hover,.cmdk li button:focus-visible{background:var(--sky-soft)}
+.cmdk li span{font-weight:500; font-size:15px; color:var(--ink-3); white-space:nowrap}
+.cmdk .none{padding:14px 12px; color:var(--ink-3)}
+.toast{position:fixed; left:50%; bottom:26px; z-index:80; transform:translate(-50%,30px); opacity:0; pointer-events:none; max-width:min(560px,calc(100% - 32px));
+  padding:14px 18px; border-radius:14px; background:#1b1e23; color:var(--flap-ink); font-weight:500; box-shadow:0 20px 40px -16px rgba(0,0,0,.6);
+  transition:opacity .25s, transform .25s}
+.toast.on{opacity:1; transform:translate(-50%,0)}
+.scrim{display:none}
+
+/* ---------- tablet ---------- */
+@media (max-width:1180px){
+  .hall{grid-template-columns:1fr; grid-template-areas:"board" "info" "gates" "desk"}
+  .gateinfo{margin-top:0}
+  .rail{grid-template-columns:repeat(3,minmax(0,1fr))}
+  h1{font-size:84px}
+}
+/* ---------- phone ---------- */
+@media (max-width:760px){
+  :root{--tile-h:36px; --tile-fs:17px}
+  .wrap{padding:16px 16px 190px}
+  .window{height:300px}
+  .top{grid-template-columns:1fr; gap:16px}
+  h1{font-size:60px}
+  .lede{font-size:17px}
+  .top-right{align-items:stretch}
+  .clock{justify-content:space-between}
+  .actions{justify-content:stretch}
+  .actions .btn{flex:1 1 100%}
+  .counts{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px}
+  .count{flex-direction:column; align-items:flex-start; gap:8px; padding:10px}
+  .count-tiles{--tile-h:46px; --tile-fs:32px} .count-tiles .tile{width:30px}
+  .count .cl{font-size:20px} .count .cs{display:none}
+  .rail{grid-template-columns:1fr 1fr; gap:8px}
+  .rail li:last-child{grid-column:1/-1}
+  .rail a,.rail button{flex-direction:column; align-items:flex-start; gap:8px; padding:12px}
+  .rail .pic{width:44px; height:44px}
+  .board-mount{margin-top:36px; padding:6px}
+  .board-top{flex-direction:column; align-items:stretch; padding:14px}
+  .tabs{display:grid; grid-template-columns:repeat(3,1fr)}
+  .tabs button{padding:0 6px; font-size:15px}
+  .colhead{display:none}
+  .rows{padding:4px 6px 8px}
+  .row{display:flex; flex-wrap:wrap; align-items:center; gap:6px; padding:8px 6px}
+  .row .c-no{order:0} .row .c-no .tile{width:20px}
+  .row .c-email{order:1; flex:1 1 auto; width:auto}
+  .row .c-stat{order:2; width:auto}
+  .row .brk{display:block; order:3; flex-basis:100%; height:0}
+  .row .c-for{order:4; width:auto} .row .c-who{order:5; width:auto} .row .c-junk{order:6}
+  .row .c-junk .tile{width:14px}
+  .row .c-junk .tile.pad{display:none}
+  .row .flap{padding:0 8px}
+  .board-foot{padding:12px 14px 14px}
+  .gates{padding:18px 14px}
+  .gates-head h2{font-size:38px}
+  .rule{font-size:17px}
+  .gate-row,.notices{grid-template-columns:1fr}
+  .notice{flex-wrap:wrap}
+  .notice .btn{flex:1 1 100%}
+  .two{grid-template-columns:1fr}
+  .facts{grid-template-columns:1fr 1fr}
+  /* detail panel becomes a bottom sheet */
+  .gateinfo{position:fixed; left:0; right:0; bottom:0; z-index:50; margin:0; max-height:84vh; overflow:auto; overscroll-behavior:contain;
+    border-radius:22px 22px 0 0; background:rgba(251,248,242,.97); --peek:146px;
+    transform:translateY(calc(100% - var(--peek))); transition:transform .38s cubic-bezier(.2,.9,.2,1);
+    box-shadow:0 -18px 40px -16px rgba(24,32,43,.45)}
+  .gateinfo.open{transform:none}
+  .gi-sign{display:none}
+  .handle{display:block; width:100%; min-height:44px; border:0; background:none; cursor:pointer; padding:10px 0 0}
+  .handle span{display:block; margin:0 auto; width:48px; height:5px; border-radius:3px; background:rgba(24,32,43,.3)}
+  .gi-head{padding:6px 16px 10px; align-items:center}
+  .gi-addr{font-size:24px}
+  .gi-meta{font-size:15px; margin-top:2px}
+  .gi-open{display:inline-flex}
+  .gateinfo.open .gi-open{display:none}
+  .gateinfo.open .gi-close{display:inline-grid; place-items:center}
+  .gi-body{padding:0 16px 8px}
+  .scrim{display:block; position:fixed; inset:0; z-index:45; background:rgba(24,32,43,.3); opacity:0; pointer-events:none; transition:opacity .3s}
+  .scrim.on{opacity:1; pointer-events:auto}
+  .chat{max-height:none}
+  .composer{flex-wrap:wrap} .composer .btn{flex:1 1 100%}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important; transition:none!important}
+  html{scroll-behavior:auto}
+}
+</style>
+</head>
+<body>
+<div class="window" aria-hidden="true"></div>
+<div class="light" aria-hidden="true"></div>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <span class="crumb">Profiles <span aria-hidden="true">›</span> <b>Email desk</b></span>
+      <h1><span class="arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 18 18 6M9 6h9v9" fill="none" stroke="#1b1e23" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Email desk</h1>
+      <p class="lede">Every address you own, what it is for, who it belongs to, and which drive your files live on.</p>
+    </div>
+    <div class="top-right">
+      <div class="clock" aria-label="Local time">
+        <span class="lbl">Local time<b id="dateLbl">Tue 30 Dec</b></span>
+        <span class="clock-tiles flip" id="clock"></span>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn" id="findBtn" data-component="cmdk" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+          Find an email <kbd>Ctrl K</kbd>
+        </button>
+        <button type="button" class="btn" id="copyBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h2"/></svg>
+          Copy for AGENTS.md
+        </button>
+        <button type="button" class="btn btn-primary" id="addBtn" data-primary>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          Add an email
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="counts" data-component="@magicui/number-ticker">
+    <div class="count"><span class="count-tiles flip" id="nAddr"></span><span class="cl">Addresses<span class="cs">on the board</span></span></div>
+    <div class="count"><span class="count-tiles flip" id="nBuried"></span><span class="cl">Buried<span class="cs">drowning in junk</span></span></div>
+    <div class="count"><span class="count-tiles flip" id="nDrives"></span><span class="cl">Drives<span class="cs">for storage overflow</span></span></div>
+  </div>
+
+  <ul class="rail" data-rail="email-desk" aria-label="What this desk does">
+    <li><button type="button" data-go="add"><span class="pic"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></span><span><strong>Add emails</strong><small>Type an address and its job</small></span></button></li>
+    <li><button type="button" data-go="sort"><span class="pic"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h11M4 18h6"/></svg></span><span><strong>Sort by job</strong><small>Every address grouped by what it is for</small></span></button></li>
+    <li><a href="#gates"><span class="pic"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></span><span><strong>Storage drives</strong><small>One file, one drive, last backup</small></span></a></li>
+    <li><button type="button" data-go="ask"><span class="pic"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></span><span><strong>Ask Jarvis</strong><small>Questions or changes in plain words</small></span></button></li>
+    <li><button type="button" data-go="copy"><span class="pic"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h2"/></svg></span><span><strong>Copy for agents</strong><small>The whole desk as AGENTS.md text</small></span></button></li>
+  </ul>
+
+  <main class="hall">
+    <!-- the departures board -->
+    <section class="board-mount" id="board" aria-labelledby="boardTitle">
+      <div class="board">
+        <header class="board-top">
+          <div class="board-title">
+            <span class="pic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2.5 19h19v2h-19zM22.07 9.64c-.21-.8-1.04-1.28-1.84-1.06L14.92 10 8 3.57l-1.93.51 4.14 7.17-4.97 1.33-1.97-1.54-1.45.39 2.59 4.49 16.6-4.44c.81-.23 1.28-1.05 1.06-1.84z"/></svg></span>
+            <div><h2 id="boardTitle">Departures</h2><p>Every address and where its mail should go</p></div>
+          </div>
+          <div class="tabs" role="tablist" aria-label="Sort the board" data-component="@radix/tabs">
+            <button type="button" role="tab" aria-selected="true" data-sort="job">By job</button>
+            <button type="button" role="tab" aria-selected="false" data-sort="owner">By owner</button>
+            <button type="button" role="tab" aria-selected="false" data-sort="buried">Buried first</button>
+          </div>
+        </header>
+        <div class="colhead cols" aria-hidden="true"><span>No.</span><span>Email</span><span>For</span><span>Belongs to</span><span>Junk</span><span>Status</span></div>
+        <ol class="rows" id="rows" aria-label="Email addresses"></ol>
+        <footer class="board-foot">
+          <span>Junk:</span>
+          <span class="k"><span class="tile t-ontime"><i>ON TIME</i></span> clean</span>
+          <span class="k"><span class="tile t-light"><i>LIGHT</i></span> some junk</span>
+          <span class="k"><span class="tile t-heavy"><i>HEAVY</i></span> a lot</span>
+          <span class="k"><span class="tile t-buried"><i>BURIED</i></span> drowning</span>
+        </footer>
+      </div>
+    </section>
+
+    <!-- gate information: the selected address -->
+    <aside class="gateinfo panel" id="info" data-standout data-component="vaul" aria-labelledby="giAddr">
+      <button type="button" class="handle" id="handle" aria-label="Open or close the details"><span></span></button>
+      <div class="gi-sign">
+        <p class="eyebrow">Gate information</p>
+        <span class="gi-tiles flip" id="giTiles"></span>
+      </div>
+      <div class="gi-head">
+        <div>
+          <p class="eyebrow" style="margin-bottom:6px">Selected address</p>
+          <h2 class="gi-addr" id="giAddr"></h2>
+          <p class="gi-meta" id="giMeta"></p>
+        </div>
+        <button type="button" class="btn btn-sky gi-open" id="giOpen">Open details</button>
+        <button type="button" class="x gi-close" id="giClose" aria-label="Close">×</button>
+      </div>
+      <div class="gi-body" id="giBody"></div>
+    </aside>
+
+    <!-- storage drives as gates -->
+    <section class="gates panel" id="gates" aria-labelledby="gatesTitle">
+      <div class="gates-head">
+        <div>
+          <p class="eyebrow">Storage drives</p>
+          <h2 id="gatesTitle">One file, one drive</h2>
+        </div>
+        <p class="rule"><b>The rule:</b> the same photo, video or file is never stored in two drives.</p>
+      </div>
+      <div class="gate-row" id="gateRow"></div>
+      <div class="notices">
+        <div class="notice n-attn">
+          <svg viewBox="0 0 24 24"><rect x="3" y="7" width="11" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-5"/></svg>
+          <div><strong id="dupTitle"></strong><p id="dupEx"></p></div>
+          <button type="button" class="btn btn-attn" id="seeCopies">See the copies</button>
+        </div>
+        <div class="notice n-ok">
+          <svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>
+          <div><strong id="skipTitle"></strong><p id="skipNote"></p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- information desk: Jarvis -->
+    <section class="desk panel" id="desk" aria-labelledby="deskTitle">
+      <header class="desk-sign">
+        <span class="i-mark" aria-hidden="true">i</span>
+        <div><h2 id="deskTitle">Information desk</h2><p>Jarvis · ask about your emails, or add one</p></div>
+      </header>
+      <div class="chat" id="chat" aria-live="polite">
+        <div class="msg me"><span class="who">You</span><p>add foodtv.backup@gmail.com it's the food channel's second storage drive</p></div>
+        <div class="msg jv" id="proposal">
+          <span class="who">Jarvis</span>
+          <p>Got it. That is a storage drive for the Food channel, so nothing in it needs answering. I will put it on the board under Storage and line it up as the next gate, so backups move on to it when Overflow 02 is full. Files already in Overflow 01 or 02 will not be copied there.</p>
+          <ul class="alist" data-component="@magicui/animated-list" id="alist">
+            <li><span class="tag">New email</span><span><span class="mono">foodtv.backup@gmail.com</span> → <b>Storage</b>, belongs to <b>Food channel</b></span></li>
+            <li><span class="tag">Gate 03</span><span><b>Overflow 03 · Food channel</b> · Next up</span></li>
+          </ul>
+          <div class="acts">
+            <button type="button" class="btn btn-sky" id="saveBtn">Save</button>
+            <button type="button" class="btn" id="changeBtn">Change it</button>
+          </div>
+        </div>
+      </div>
+      <form class="composer" id="composer">
+        <label class="sr" for="ask">Ask Jarvis</label>
+        <input id="ask" autocomplete="off" placeholder="Ask about your emails, or add one…">
+        <button type="submit" class="btn btn-sky">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
+          Send
+        </button>
+      </form>
+    </section>
+  </main>
+</div>
+
+<div class="scrim" id="scrim"></div>
+
+<div class="cmdk-scrim" id="cmdk" hidden>
+  <div class="cmdk" role="dialog" aria-modal="true" aria-label="Find an email">
+    <div class="cmdk-top">
+      <label class="sr" for="cmdkIn">Find an email</label>
+      <input id="cmdkIn" autocomplete="off" placeholder="Type an address, a job or an owner…">
+      <button type="button" class="x" id="cmdkX" aria-label="Close">×</button>
+    </div>
+    <ul id="cmdkList"></ul>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+// Copied from data.js (a local script src does not load in the preview).
+window.DESK = [
+  { a:"joshua@gmail.com",            l:"Personal",            p:"Personal",        who:"Joshua",           junk:"heavy",    jn:3, logins:["Apple ID","Netflix"], takes:"Family and friends · doctors, school, appointments", never:"Signups · newsletters" },
+  { a:"info@northsideprints.com",     l:"Northside front door", p:"Business",        who:"Northside Prints", junk:"some",     jn:2, logins:["Square","Google Business"], takes:"Clients · suppliers and quotes · invoices", never:"Personal mail · your own signups" },
+  { a:"orders@northsideprints.com",   l:"Northside orders",     p:"Business",        who:"Northside Prints", junk:"clean",    jn:1, logins:["Shopify"], takes:"Orders and job tickets only", never:"Anything a person expects a reply to", alias:true },
+  { a:"josh.banking@proton.me",       l:"Banking",              p:"Banking",         who:"Joshua",           junk:"clean",    jn:0, logins:["Chase","Cash App"], takes:"Bank and card statements · tax letters · payouts", never:"ANY signup · shopping · newsletters", critical:true },
+  { a:"jtrades.fx@gmail.com",         l:"Trading",              p:"Trading",         who:"Joshua",           junk:"drowning", jn:4, logins:["Coinexx","MT4 licence"], takes:"Brokers · prop firms · withdrawal alerts", never:"Signal groups · newsletters · shopping", critical:true, flag:"drowning in junk on a money address" },
+  { a:"foodchannel.tv@gmail.com",     l:"Food channel",         p:"Channel",         who:"Food channel",     junk:"some",     jn:2, logins:["YouTube","CapCut"], takes:"Platform mail · brand deals · strikes and policy", never:"Personal mail · another channel's mail" },
+  { a:"gamingclips.yt@gmail.com",     l:"Gaming channel",       p:"Channel",         who:"Gaming channel",   junk:"heavy",    jn:3, logins:["YouTube","Discord"], takes:"Platform mail · sponsors · comments", never:"Personal mail · banking" },
+  { a:"storagedump01@gmail.com",      l:"Storage 1",            p:"Storage",         who:"Joshua",           junk:"clean",    jn:0, logins:["Google Drive"], takes:"Drive space · big file shares · quota warnings", never:"Anything that needs answering" },
+  { a:"storagedump02@gmail.com",      l:"Storage 2",            p:"Storage",         who:"Joshua",           junk:"clean",    jn:0, logins:["Google Drive"], takes:"Overflow Drive space", never:"Anything that needs answering", alias:true },
+  { a:"shopdeliveries@gmail.com",     l:"Shopping",             p:"Shopping",        who:"Joshua",           junk:"heavy",    jn:3, logins:["Amazon","eBay"], takes:"Orders · tracking · returns", never:"Banking · anything a person writes" },
+  { a:"signups.joshua@gmail.com",     l:"Signups",              p:"Logins",          who:"Joshua",           junk:"heavy",    jn:3, logins:["38 tools"], takes:"App and website signups · verify codes", never:"Banking · trading · real people" },
+  { a:"junkdrawer25@gmail.com",       l:"Junk drawer",          p:"Spam catcher",    who:"Joshua",           junk:"drowning", jn:4, logins:["—"], takes:"Anything you must type an address into once", never:"Anything you would miss" },
+  { a:"legal.docs@proton.me",         l:"Legal & official",     p:"Legal",           who:"Joshua",           junk:"clean",    jn:0, logins:["State licence portal"], takes:"Licences · insurance · landlord and council", never:"Signups · newsletters", critical:true },
+  { a:"dev.builds@gmail.com",         l:"Dev & builds",         p:"Dev",             who:"Joshua",           junk:"some",     jn:2, logins:["GitHub","Cloudflare","Vercel"], takes:"Deploys · API notices · error alerts", never:"Personal mail · banking" },
+  { a:"jm.social@outlook.com",        l:"Social",               p:"Social",          who:"Joshua",           junk:"heavy",    jn:3, logins:["Instagram","Snapchat"], takes:"Social accounts and their notifications", never:"Banking · business · anything a client sees" },
+];
+window.PURPOSES = ["Not sorted yet","Personal","Business","Banking","Trading","Channel","Storage","Shopping","Logins","Social","Legal","Dev","Spam catcher"];
+window.DRIVES = [
+  { a:"storagedump01@gmail.com", name:"Overflow 01 · Photos", cat:"Photos", state:"Full", order:1, used:15.0, limit:15, pct:100,
+    holds:["Phone photos 2019–2023","Old phone videos"], last:"2025-08-02", lastFrom:"typed by hand", files:4812, site:false },
+  { a:"storagedump02@gmail.com", name:"Overflow 02 · Videos & files", cat:"Videos & files", state:"Filling", order:2, used:9.2, limit:15, pct:61,
+    holds:["Food channel raw footage","Website backups"], last:"2026-12-28", lastFrom:"the website's backup", files:1240, site:true },
+];
+window.STORAGE = {
+  next: null,
+  twoDrives: { files:3, wastedGb:1.4, example:"beach-2021.jpg is in Overflow 01 and Overflow 02" },
+  skipped: { files:212, note:"Last backup left 212 files alone because Overflow 01 already has them" },
+};
+
+(function(){
+  const $ = s => document.querySelector(s);
+  const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const phone = () => matchMedia('(max-width:760px)').matches;
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const JUNK = {clean:['ON TIME','t-ontime'], some:['LIGHT','t-light'], heavy:['HEAVY','t-heavy'], drowning:['BURIED','t-buried']};
+  const statusOf = d => d.critical ? ['CRITICAL','s-crit'] : d.alias ? ['ALIAS','s-alias'] : ['OK','s-ok'];
+  const ORDER = PURPOSES;
+  let sortBy = 'job', sel = DESK.findIndex(d => d.a === 'jtrades.fx@gmail.com');
+
+  function chars(str, base, step){ step = step || 24;
+    return [...str].map((c,i) => `<span class="ch" style="--d:${base+i*step}ms">${c===' ' ? '&nbsp;' : esc(c)}</span>`).join(''); }
+  function tiles(str, base, cls, len){ const s = len ? str.padEnd(len,' ') : str;
+    return [...s].map((c,i) => `<span class="tile ${c===' ' ? (i>=str.length ? 'pad' : '') : (cls||'')}"><i style="--d:${base+i*40}ms">${c===' ' ? '&nbsp;' : esc(c)}</i></span>`).join(''); }
+
+  /* ---------- board ---------- */
+  function sorted(){
+    const list = DESK.map((d,i) => ({d,i}));
+    const po = d => ORDER.indexOf(d.p);
+    if (sortBy === 'job') list.sort((x,y) => po(x.d)-po(y.d) || x.i-y.i);
+    if (sortBy === 'owner') list.sort((x,y) => {
+      const a = x.d.who, b = y.d.who;
+      const w = a===b ? 0 : a==='Joshua' ? -1 : b==='Joshua' ? 1 : a.localeCompare(b);
+      return w || po(x.d)-po(y.d); });
+    if (sortBy === 'buried') list.sort((x,y) => y.d.jn-x.d.jn || po(x.d)-po(y.d));
+    return list;
+  }
+  const groupKey = d => sortBy==='job' ? d.p : sortBy==='owner' ? d.who : d.junk;
+  function rowInner(d, i, base){
+    const [jl,jc] = JUNK[d.junk], [sl,sc] = statusOf(d);
+    return `<span class="c-no">${tiles(String(i+1).padStart(2,'0'), base)}</span>
+      <span class="c-email flap">${chars(d.a, base+60, 18)}</span>
+      <span class="c-stat flap ${sc}">${chars(sl, base+260)}</span>
+      <span class="brk"></span>
+      <span class="c-for flap">${chars(d.p.toUpperCase(), base+120)}</span>
+      <span class="c-who flap">${chars(d.who.toUpperCase(), base+160)}</span>
+      <span class="c-junk">${tiles(jl, base+200, jc, 7)}</span>`;
+  }
+  function renderBoard(){
+    let prev = null;
+    $('#rows').innerHTML = sorted().map(({d,i}, n) => {
+      const k = groupKey(d), div = prev!==null && k!==prev; prev = k;
+      const [jl] = JUNK[d.junk], [sl] = statusOf(d), on = i===sel;
+      return `<li class="${div?'div':''}"><button type="button" class="row cols flip${on?' is-sel':''}" data-i="${i}"${on?' aria-current="true"':''}
+        aria-label="${esc(`${d.a}, for ${d.p}, belongs to ${d.who}, junk ${jl.toLowerCase()}, ${sl.toLowerCase()}`)}">${rowInner(d,i,n*70)}</button></li>`;
+    }).join('');
+  }
+  // the grid order on desktop: no, email, for, who, junk, status
+  const styleFix = document.createElement('style');
+  styleFix.textContent = '@media (min-width:761px){.row .c-no{order:0}.row .c-email{order:1}.row .c-for{order:2}.row .c-who{order:3}.row .c-junk{order:4}.row .c-stat{order:5}}';
+  document.head.appendChild(styleFix);
+
+  function select(i, open){
+    sel = i;
+    document.querySelectorAll('.row').forEach(b => {
+      const on = +b.dataset.i === i;
+      b.classList.toggle('is-sel', on);
+      if (on){ b.setAttribute('aria-current','true'); b.innerHTML = rowInner(DESK[i], i, 0); }
+      else b.removeAttribute('aria-current');
+    });
+    renderInfo();
+    if (open && phone()) openSheet(true);
+  }
+  $('#rows').addEventListener('click', e => { const b = e.target.closest('.row'); if (b) select(+b.dataset.i, true); });
+
+  document.querySelectorAll('.tabs [role=tab]').forEach(t => t.addEventListener('click', () => setSort(t.dataset.sort)));
+  function setSort(s){
+    sortBy = s;
+    document.querySelectorAll('.tabs [role=tab]').forEach(t => t.setAttribute('aria-selected', String(t.dataset.sort===s)));
+    renderBoard();
+  }
+  // the selected row's flaps re-flip now and then, like a board refreshing a gate change
+  if (!RM) setInterval(() => { const r = document.querySelector('.row.is-sel'); if (r) r.innerHTML = rowInner(DESK[sel], sel, 0); }, 9000);
+
+  /* ---------- gate information ---------- */
+  const ICON_OK = '<svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>';
+  const ICON_NO = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+  function renderInfo(){
+    const d = DESK[sel], [jl,jc] = JUNK[d.junk], [sl] = statusOf(d);
+    $('#giTiles').innerHTML = tiles(d.p.toUpperCase().slice(0,8), 0);
+    $('#giAddr').textContent = d.a;
+    $('#giMeta').innerHTML = `<b>${esc(d.l)}</b> · belongs to <b>${esc(d.who)}</b>${d.critical ? ' · money or official mail' : ''}`;
+    const logins = d.logins.filter(x => x !== '—');
+    $('#giBody').innerHTML = `
+      ${d.flag ? `<div class="flag"><h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4M12 17.5v.5"/></svg>${esc(d.flag.charAt(0).toUpperCase()+d.flag.slice(1))}</h3>
+        <p>Mail from your brokers and withdrawal alerts sits under signal groups and newsletters here, so a real one is easy to miss.</p>
+        <button type="button" class="btn btn-attn" id="cleanBtn">Clean it up</button></div>`
+        : `<p class="calm">${d.jn>=3 ? 'A lot of junk lands here, but nothing important is at risk.' : 'No warnings on this address.'}</p>`}
+      <div class="field">
+        <span class="flabel" id="pLabel">What it is for</span>
+        <div class="select" data-component="@radix/select">
+          <button type="button" class="select-trigger" id="selTrig" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="pLabel selTrig">
+            <span class="sv"><span class="dot"></span><span>${esc(d.p)}</span></span>
+            <svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <ul class="select-list" role="listbox" id="selList" aria-labelledby="pLabel" hidden>
+            ${PURPOSES.map(p => `<li><button type="button" role="option" aria-selected="${p===d.p}" data-p="${esc(p)}">${esc(p)}${p===d.p ? ICON_OK.replace('<svg','<svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6"') : ''}</button></li>`).join('')}
+          </ul>
+        </div>
+      </div>
+      <div class="two">
+        <section class="goes"><h3>What goes here</h3><ul>${d.takes.split(' · ').map(t => `<li>${ICON_OK}${esc(t)}</li>`).join('')}</ul></section>
+        <section class="never"><h3>NEVER here</h3><ul>${d.never.split(' · ').map(t => `<li>${ICON_NO}${esc(t)}</li>`).join('')}</ul></section>
+      </div>
+      <section class="logins"><h3>Logins on this address</h3>
+        ${logins.length ? `<ul class="chips">${logins.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '<p style="margin:0 0 10px">No logins use this address.</p>'}
+        <p class="vault"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Passwords stay in your vault. This desk only lists the service names.</p>
+      </section>
+      <dl class="facts">
+        <div><dt>Belongs to</dt><dd>${esc(d.who)}</dd></div>
+        <div><dt>Junk</dt><dd class="mini flip">${tiles(jl,0,jc)}</dd></div>
+        <div><dt>Status</dt><dd>${sl.charAt(0)+sl.slice(1).toLowerCase()}</dd></div>
+      </dl>`;
+    const trig = $('#selTrig'), list = $('#selList');
+    trig.addEventListener('click', () => { const open = list.hidden; list.hidden = !open; trig.setAttribute('aria-expanded', String(open)); if (open) list.querySelector('[aria-selected=true]')?.focus(); });
+    list.addEventListener('click', e => { const o = e.target.closest('[data-p]'); if (!o) return;
+      DESK[sel].p = o.dataset.p; renderBoard(); renderInfo(); toast(`${DESK[sel].a} is now filed under ${o.dataset.p}`); });
+    list.addEventListener('keydown', e => { if (e.key==='Escape'){ list.hidden = true; trig.setAttribute('aria-expanded','false'); trig.focus(); } });
+    $('#cleanBtn')?.addEventListener('click', () => { toast(`Jarvis is sorting the junk on ${DESK[sel].a}. You approve every unsubscribe before it happens.`); goAsk(`clean up ${DESK[sel].a}`); });
+  }
+
+  /* bottom sheet on phone */
+  function openSheet(on){ $('#info').classList.toggle('open', on); $('#scrim').classList.toggle('on', on); }
+  $('#giOpen').addEventListener('click', () => openSheet(true));
+  $('#giClose').addEventListener('click', () => openSheet(false));
+  $('#scrim').addEventListener('click', () => openSheet(false));
+  $('#handle').addEventListener('click', () => openSheet(!$('#info').classList.contains('open')));
+
+  /* ---------- gates ---------- */
+  function ring(pct, cls){ const r = 40, c = +(2*Math.PI*r).toFixed(1), off = +(c*(1-pct/100)).toFixed(1);
+    return `<div class="ring ${cls}" data-component="@magicui/animated-circular-progress-bar" role="img" aria-label="${pct}% full">
+      <svg viewBox="0 0 100 100"><circle class="trk" cx="50" cy="50" r="${r}"/><circle class="val" cx="50" cy="50" r="${r}" style="stroke-dasharray:${c};stroke-dashoffset:${off};--c:${c}"/></svg>
+      <span class="ring-n">${pct}<small>%</small></span></div>`; }
+  function gateHTML(dr, k){
+    const full = dr.state === 'Full';
+    const st = full ? ['CLOSED','t-orange'] : ['BOARDING','t-sky'];
+    return `<article class="gate">
+      <header class="gate-sign"><span class="gw">GATE</span><span class="gn flip">${tiles(String(k+1).padStart(2,'0'), k*120)}</span>
+        <span class="gs flip"><span class="flap ${st[1]}">${chars(st[0], 300+k*120)}</span></span></header>
+      <div class="gate-body">
+        ${ring(dr.pct, full ? 'r-full' : 'r-fill')}
+        <h3>${esc(dr.name)}</h3><p class="addr">${esc(dr.a)}</p>
+        <p class="gb"><b>${dr.used.toFixed(1)}</b> / ${dr.limit} GB · ${full ? 'FULL' : dr.pct + '%'}</p>
+        <dl>
+          <div><dt>Last backup</dt><dd>${esc(dr.last)}<span>${dr.site ? 'from ' : ''}${esc(dr.lastFrom)}</span></dd></div>
+          <div><dt>Files</dt><dd>${dr.files.toLocaleString('en-US')} files</dd></div>
+        </dl>
+        <p class="holds">Holds: ${dr.holds.map(esc).join(' · ')}</p>
+      </div>
+      ${dr.site ? '<p class="site-tag">← your website backs up here</p>' : ''}
+    </article>`;
+  }
+  function gate3(){
+    const n = STORAGE.next;
+    if (!n) return `<article class="gate g-empty">
+      <header class="gate-sign"><span class="gw">GATE</span><span class="gn flip">${tiles('03', 240)}</span></header>
+      <div class="empty-body"><strong>Not assigned</strong>
+        <p>Overflow 02 is ${DRIVES[1].pct}% full. Line up the next drive now so the backup never stops.</p>
+        <button type="button" class="btn btn-sky" id="addDrive">Add the next drive</button></div></article>`;
+    return `<article class="gate">
+      <header class="gate-sign"><span class="gw">GATE</span><span class="gn flip">${tiles('03', 0)}</span>
+        <span class="gs flip"><span class="flap s-crit">${chars('NEXT UP', 200)}</span></span></header>
+      <div class="gate-body">${ring(0,'r-new')}
+        <h3>${esc(n.name)}</h3><p class="addr">${esc(n.a)}</p>
+        <p class="gb"><b>0.0</b> / 15 GB · empty</p>
+        <dl><div><dt>Last backup</dt><dd>none yet<span>takes over when Overflow 02 is full</span></dd></div></dl>
+        <p class="holds">Holds: Food channel files that are in no other drive</p></div></article>`;
+  }
+  function renderGates(){
+    $('#gateRow').innerHTML = DRIVES.map(gateHTML).join('') + gate3();
+    $('#addDrive')?.addEventListener('click', () => { goAsk('add the next storage drive: '); toast('Type the next drive\'s address. Jarvis lines it up as Gate 03.'); });
+  }
+  const t2 = STORAGE.twoDrives, sk = STORAGE.skipped;
+  $('#dupTitle').textContent = `${t2.files} files are in two drives · ${t2.wastedGb} GB wasted`;
+  $('#dupEx').textContent = `For example, ${t2.example}.`;
+  $('#skipTitle').textContent = `${sk.files} files skipped, already stored`;
+  $('#skipNote').textContent = sk.note + '.';
+  $('#seeCopies').addEventListener('click', () => toast(`${t2.example}. Keep one copy and ${t2.wastedGb} GB comes back.`));
+
+  /* ---------- counts + clock ---------- */
+  function tick(el, target, cls){
+    let v = RM ? target : 0;
+    const draw = () => { el.innerHTML = tiles(String(v).padStart(2,'0'), 0, cls); };
+    draw(); if (RM) return;
+    const t = setInterval(() => { v++; draw(); if (v >= target) clearInterval(t); }, 70);
+  }
+  function counts(){
+    tick($('#nAddr'), DESK.length);
+    tick($('#nBuried'), DESK.filter(d => d.junk==='drowning').length, 't-orange');
+    tick($('#nDrives'), DRIVES.length + (STORAGE.next ? 1 : 0));
+  }
+  function clock(){
+    const now = new Date(), hh = String(now.getHours()).padStart(2,'0'), mm = String(now.getMinutes()).padStart(2,'0');
+    const el = $('#clock'), want = hh+mm;
+    if (el.dataset.v === want) return; el.dataset.v = want;
+    el.innerHTML = tiles(hh,0) + '<span class="colon" aria-hidden="true">:</span>' + tiles(mm,80);
+    el.setAttribute('aria-label', `${hh}:${mm}`);
+    $('#dateLbl').textContent = now.toLocaleDateString('en-GB', {weekday:'short', day:'numeric', month:'short'});
+  }
+  clock(); setInterval(clock, 10000);
+
+  /* ---------- Jarvis ---------- */
+  const ask = $('#ask'), chat = $('#chat');
+  function goAsk(prefill){
+    $('#desk').scrollIntoView({behavior: RM ? 'auto' : 'smooth', block:'center'});
+    openSheet(false);
+    ask.value = prefill || ''; setTimeout(() => ask.focus({preventScroll:true}), 350);
+  }
+  function addMsg(who, text){
+    const m = document.createElement('div'); m.className = 'msg ' + (who==='You' ? 'me' : 'jv');
+    m.innerHTML = `<span class="who">${who}</span><p>${esc(text)}</p>`; chat.appendChild(m); chat.scrollTop = chat.scrollHeight;
+  }
+  function answer(q){
+    const s = q.toLowerCase();
+    const hit = DESK.find(d => s.includes(d.a.toLowerCase()) || s.includes(d.l.toLowerCase()));
+    const newAddr = (q.match(/[\w.+-]+@[\w-]+\.[\w.]+/) || [])[0];
+    if (newAddr && !DESK.some(d => d.a === newAddr)) return `I can file ${newAddr}. Tell me what it is for and who it belongs to, and I will show you the change before anything is saved.`;
+    if (hit) return `${hit.a} is your ${hit.l} address (${hit.p}), belongs to ${hit.who}. Goes here: ${hit.takes}. Never here: ${hit.never}.`;
+    if (/drive|storage|backup|duplicate|copy|copies/.test(s)) return `Overflow 01 is full at 15.0 GB, last backed up ${DRIVES[0].last}. Overflow 02 is ${DRIVES[1].pct}% full and your website backed up to it on ${DRIVES[1].last}. ${t2.files} files sit in both drives, wasting ${t2.wastedGb} GB.`;
+    if (/junk|spam|buried/.test(s)) return `Two addresses are buried in junk: jtrades.fx@gmail.com, which is a money address, and junkdrawer25@gmail.com, which is meant to catch it.`;
+    return `You have ${DESK.length} addresses on the board and ${DRIVES.length} storage drives. Ask about any one by its address or its job.`;
+  }
+  $('#composer').addEventListener('submit', e => {
+    e.preventDefault(); const q = ask.value.trim();
+    if (!q){ toast('Type a question or an address first.'); ask.focus(); return; }
+    addMsg('You', q); ask.value = ''; setTimeout(() => addMsg('Jarvis', answer(q)), 450);
+  });
+  let saved = false;
+  $('#saveBtn').addEventListener('click', () => {
+    if (saved){ toast('Already saved. foodtv.backup@gmail.com is on the board.'); return; }
+    saved = true;
+    DESK.push({ a:"foodtv.backup@gmail.com", l:"Food channel storage", p:"Storage", who:"Food channel", junk:"clean", jn:0, logins:["Google Drive"],
+      takes:"Drive space for the food channel · big file shares", never:"Anything that needs answering" });
+    STORAGE.next = { a:"foodtv.backup@gmail.com", name:"Overflow 03 · Food channel" };
+    renderBoard(); renderGates(); counts();
+    document.querySelectorAll('#alist li').forEach(li => li.classList.add('saved'));
+    $('#saveBtn').textContent = 'Saved';
+    toast('Saved. foodtv.backup@gmail.com is on the board and Gate 03 is lined up.');
+  });
+  $('#changeBtn').addEventListener('click', () => { goAsk('change it: '); toast('Say what to change: the address, its job or who it belongs to.'); });
+
+  /* ---------- top actions + rail ---------- */
+  function agentsText(){
+    const lines = ['## My email addresses', ''];
+    DESK.forEach(d => lines.push(`- ${d.a} — ${d.p} (${d.l}), belongs to ${d.who}. Goes here: ${d.takes}. Never: ${d.never}.${d.critical ? ' Money or official: keep it clean.' : ''}`));
+    lines.push('', '## Storage drives (one file, one drive)', '');
+    DRIVES.forEach(dr => lines.push(`- ${dr.name} — ${dr.a} — ${dr.state}, ${dr.used}/${dr.limit} GB, last backup ${dr.last} (${dr.lastFrom}), ${dr.files} files.`));
+    if (STORAGE.next) lines.push(`- ${STORAGE.next.name} — ${STORAGE.next.a} — next up.`);
+    lines.push('', 'Rule: the same photo, video or file is never stored in two drives. Passwords are never listed here; they stay in the vault.');
+    return lines.join('\n');
+  }
+  async function copyAgents(){
+    try { await navigator.clipboard.writeText(agentsText()); toast(`Copied ${DESK.length} addresses and ${DRIVES.length} drives, ready to paste into AGENTS.md.`); }
+    catch (err){ console.warn('clipboard blocked', err); toast('Your browser blocked copying. Allow clipboard access, then press Copy for AGENTS.md again.'); }
+  }
+  $('#copyBtn').addEventListener('click', copyAgents);
+  $('#addBtn').addEventListener('click', () => { goAsk('add '); toast('Type the address and what it is for. Jarvis files it on the board.'); });
+  document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => {
+    const g = b.dataset.go;
+    if (g==='add'){ goAsk('add '); toast('Type the address and what it is for. Jarvis files it on the board.'); }
+    if (g==='sort'){ setSort('job'); $('#board').scrollIntoView({behavior: RM ? 'auto' : 'smooth'}); }
+    if (g==='ask') goAsk('');
+    if (g==='copy') copyAgents();
+  }));
+
+  /* ---------- command palette ---------- */
+  const cmdk = $('#cmdk'), cin = $('#cmdkIn'), clist = $('#cmdkList');
+  function renderCmdk(){
+    const q = cin.value.trim().toLowerCase();
+    const hits = DESK.map((d,i) => ({d,i})).filter(({d}) => !q || [d.a,d.p,d.who,d.l].join(' ').toLowerCase().includes(q));
+    clist.innerHTML = hits.length ? hits.map(({d,i}) => `<li><button type="button" data-i="${i}">${esc(d.a)}<span>${esc(d.p)} · ${esc(d.who)}</span></button></li>`).join('')
+      : `<li class="none">Nothing matches “${esc(cin.value)}”. Try a job like Banking, or an owner.</li>`;
+  }
+  function openCmdk(){ cmdk.hidden = false; cin.value = ''; renderCmdk(); cin.focus(); }
+  function closeCmdk(){ cmdk.hidden = true; $('#findBtn').focus({preventScroll:true}); }
+  $('#findBtn').addEventListener('click', openCmdk);
+  $('#cmdkX').addEventListener('click', closeCmdk);
+  cmdk.addEventListener('click', e => { if (e.target === cmdk) closeCmdk(); });
+  cin.addEventListener('input', renderCmdk);
+  cin.addEventListener('keydown', e => { if (e.key==='Enter'){ const f = clist.querySelector('button'); if (f) f.click(); } });
+  clist.addEventListener('click', e => { const b = e.target.closest('button[data-i]'); if (!b) return;
+    const i = +b.dataset.i; closeCmdk(); $('#board').scrollIntoView({behavior: RM ? 'auto' : 'smooth'}); select(i, true); });
+  document.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase()==='k'){ e.preventDefault(); openCmdk(); }
+    if (e.key==='Escape'){ if (!cmdk.hidden) closeCmdk(); else openSheet(false); }
+  });
+
+  let tt; function toast(m){ const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 4200); }
+
+  renderBoard(); renderInfo(); renderGates(); counts();
+})();
+</script>
+</body>
+</html>

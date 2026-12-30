@@ -1,4 +1,8 @@
 import { getFile } from "@/lib/recall/files";
+import { activeDriveEmail } from "@/lib/recall/drive";
+import { getAccounts } from "./accounts";
+import { buildLedger, elsewhere, sameBytes, type Ledger } from "./ledger";
+import { md5Blob } from "./md5";
 import type { Folder, Item } from "@/lib/recall/types";
 import { createEntry, listAppEntries, updateEntry } from "./driveApi";
 import { APP_VALUE, GOOGLE_DOC, buildPlan } from "./plan";
@@ -32,6 +36,10 @@ export interface BackupSummary {
   notBackedUp: { title: string; reason: string }[];
   failed: { name: string; error: string }[];
   finishedAt: string;
+  /** Not uploaded: another connected drive already holds this item. */
+  keptElsewhere?: { key: string; name: string; email: string; fileId?: string; stale: boolean }[];
+  /** Not uploaded: the very same bytes are already on a drive (`as` = that file's name). */
+  sameFile?: { key: string; name: string; email: string; as: string; fileId?: string }[];
 }
 
 function message(err: unknown): string {
@@ -42,9 +50,18 @@ export async function runBackup(
   folders: readonly Folder[],
   items: readonly Item[],
   onProgress?: (p: BackupProgress) => void,
+  opts: { ledger?: Ledger; target?: string | null } = {},
 ): Promise<BackupSummary> {
   onProgress?.({ stage: "scanning", done: 0, total: 0 });
-  const plan = buildPlan(folders, items, await listAppEntries(APP_VALUE));
+  // One file, one drive: what every OTHER connected account already holds,
+  // from the last time each was read (Dashboard › Drive backup › Refresh).
+  const ledger = opts.ledger ?? buildLedger(getAccounts().accounts);
+  const target = (opts.target === undefined ? activeDriveEmail() : opts.target)?.toLowerCase() ?? null;
+  const plan = buildPlan(folders, items, await listAppEntries(APP_VALUE), {
+    elsewhere: (key) => elsewhere(ledger, key, target),
+  });
+  /** md5 → name of a file uploaded earlier in THIS run, so two items with one picture go up once. */
+  const thisRun = new Map<string, string>();
 
   const summary: BackupSummary = {
     rootId: null,
@@ -56,6 +73,8 @@ export async function runBackup(
     notBackedUp: plan.notBackedUp,
     failed: [],
     finishedAt: "",
+    keptElsewhere: [],
+    sameFile: [],
   };
   const driveIds = new Map<string, string>();
 
@@ -110,6 +129,11 @@ export async function runBackup(
       summary.failed.push({ name: step.name, error: "its folder could not be made" });
       continue;
     }
+    if (step.heldElsewhere) {
+      const h = step.heldElsewhere;
+      summary.keptElsewhere!.push({ key: step.key, name: step.name, email: h.email, fileId: h.fileId, stale: h.stale });
+      continue;
+    }
     try {
       const existing = step.existing;
       const currentParent = existing?.parents?.[0];
@@ -128,6 +152,20 @@ export async function runBackup(
             // Left unversioned on Drive, so the device that holds it uploads it.
             summary.notOnThisDevice.push(step.name);
             continue;
+          }
+          if (!existing) {
+            // A new upload: is this exact file already on a drive, under another item?
+            const md5 = await md5Blob(blob).catch(() => undefined);
+            const twin = sameBytes(ledger, md5, step.key);
+            if (twin) {
+              summary.sameFile!.push({ key: step.key, name: step.name, email: twin.email, as: twin.name, fileId: twin.id });
+              continue;
+            }
+            if (md5 && thisRun.has(md5)) {
+              summary.sameFile!.push({ key: step.key, name: step.name, email: target ?? "this drive", as: thisRun.get(md5)! });
+              continue;
+            }
+            if (md5) thisRun.set(md5, step.name);
           }
           media = { body: blob, mime: step.source.mime || blob.type || "application/octet-stream" };
         } else {

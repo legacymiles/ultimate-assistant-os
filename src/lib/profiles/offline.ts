@@ -10,6 +10,7 @@
 
 import type { Found } from "./found";
 import { classifyIntake, intakeName, isNewProfileAsk, type IntakeGuide } from "./intake";
+import { mailOffline } from "./mail/offline";
 import { ROOT } from "./seed";
 import { findItem, mediaUnder, resolveNode, search, tokens, whereLabel, type Hit } from "./tree";
 import type { AgentReply, Change, ProfilesData } from "./types";
@@ -76,6 +77,14 @@ function intake(data: ProfilesData, text: string, here: string, found: Found[]):
 export function offlineBrain(data: ProfilesData, input: string, here: string, scope: "all" | "here" = "all", found: Found[] = []): AgentReply {
   const text = input.trim().replace(/\s+/g, " ");
   if (!text) return reply("Ask me anything about your profiles, or tell me something new to file.");
+
+  // --- the email desk -------------------------------------------------------
+  // First, but only for what is unmistakably about the desk: an address in the
+  // text, the whole-desk question, the junk question, a box named outright.
+  // Anything softer waits until the record search has had its turn, because a
+  // supplier's email is a row in their profile, not one of the owner's own.
+  const mail = mailOffline(data, text);
+  if (mail) return mail;
 
   // --- a new profile --------------------------------------------------------
   if (isNewProfileAsk(text)) return intake(data, text, here, found);
@@ -164,6 +173,9 @@ export function offlineBrain(data: ProfilesData, input: string, here: string, sc
       const f = found[0];
       return reply(`Not in your profiles, but your ${f.source} has it: ${f.title}. ${f.text}`, { sources: found.slice(0, 3).map((x) => x.id) });
     }
+    // Nothing anywhere: now the desk may offer what it would take to answer.
+    const late = mailOffline(data, text, { late: true });
+    if (late) return late;
     return reply(`I couldn't find anything about "${text}" in your profiles, Memory or Folders. Tell me and I'll add it.`);
   }
   const related = hits.filter((h, i) => i > 0 && h.score >= top.score * 0.55).slice(0, 3);

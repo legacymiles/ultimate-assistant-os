@@ -11,6 +11,8 @@
 // only when they have rows — there are no empty placeholders anywhere.
 // ---------------------------------------------------------------------------
 
+import type { MailChange, Mailbox } from "./mail/types";
+
 /** People are round, everything else is square. */
 export type NodeKind = "person" | "thing";
 
@@ -305,6 +307,12 @@ export interface ProfilesData {
   nodes: Record<string, ProfileNode>;
   memory: MemoryNote[];
   log: LogEntry[];
+  /**
+   * The owner's email addresses, each with a job (see mail/types.ts). Optional
+   * because every blob saved before Dec 30 2026 has none; an absent list reads
+   * as an empty desk everywhere.
+   */
+  mail?: Mailbox[];
   /** True while the seeded examples are still in. */
   examples: boolean;
   /** Sources already imported once ("recall:<id>"), so they never import twice. */
@@ -348,7 +356,9 @@ export type Change =
   // The page's own settings edits (colour, icon, privacy) — never from a brain.
   | { op: "patch_node"; node: string; patch: Partial<Pick<ProfileNode, "hue" | "icon" | "initials" | "hidden" | "aliases" | "avatar" | "primaryMediaId" | "faceConsent" | "voice" | "writing" | "voiceClone">> }
   // Flags on one photo the owner set inside the profile (face reference).
-  | { op: "patch_media"; node: string; media: string; patch: Partial<Pick<Media, "ref" | "caption" | "faceAsk">> };
+  | { op: "patch_media"; node: string; media: string; patch: Partial<Pick<Media, "ref" | "caption" | "faceAsk">> }
+  // The email desk. Same proposal-then-Save flow as everything above.
+  | MailChange;
 
 /** What a brain hands back: words, plus anything it wants the page to do. */
 export interface AgentActions {

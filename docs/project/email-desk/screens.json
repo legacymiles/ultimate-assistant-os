@@ -1,0 +1,9 @@
+{
+  "project": "Profiles — Email desk",
+  "stage": "style board, round 2 — three new directions (A/B/C were turned down), pick one",
+  "screens": [
+    { "id": "style-d", "file": "screens/style-d.html", "title": "D · As asked — The wallet", "page": "email-desk" },
+    { "id": "style-e", "file": "screens/style-e.html", "title": "E · Polished — Departures", "page": "email-desk" },
+    { "id": "style-f", "file": "screens/style-f.html", "title": "F · Bold — The map", "page": "email-desk" }
+  ]
+}

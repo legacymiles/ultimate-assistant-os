@@ -1,0 +1,114 @@
+{
+  "app": "Profiles — Email desk",
+  "request": "i need my emails organized. i need them to have purpose i have like 15 emails and they all have a ton of spam. i need a app to show my emails and there purpose: spam email, businesss email, personal, banking emails, stoarge email, trading email, food channel email, etc. some profiles and some content creator channels will have there own email for easy organization, logins etc. it needs to be organized so my claude and agents md knows what the email is used for and who it belongs to and what should be going there. put this email management in my profiles app, with an ai jarvis chat harness so users can talk to the agent about there emails, add new emails etc.",
+  "personality": {
+    "for": "one person holding fifteen addresses — a business, a banking one, a trading one, two Google Drive storage ones, a food channel, a junk drawer — who rejected a switchboard, an index and a night desk, and wants to SEE whose each address is and what it is for at a glance",
+    "feeling": [
+      "pocketable",
+      "sorted-by-owner",
+      "unmistakable"
+    ],
+    "metaphor": "a wallet: every address is a pass card coloured by its job, kept in its owner's pocket; the storage drives are the cards with a fill gauge stamped on",
+    "voice": "a friend organising your wallet — names the card, says what it is for, and tells you plainly when a card is in the wrong pocket"
+  },
+  "lead": {
+    "skill": "interactive-web-studio",
+    "why": "the owner turned down three metaphors in one go, so the page has to earn its look through one physical mechanic people already know by hand — pulling a card out of a wallet and flipping it to read the back — and inventing that with weight and spring is its speciality"
+  },
+  "specialists": [
+    "animate",
+    "dataviz"
+  ],
+  "layout": "card-stack-deck",
+  "directions": [
+    {
+      "name": "As asked",
+      "layout": "card-stack-deck",
+      "lead": "taste-skill"
+    },
+    {
+      "name": "Polished",
+      "layout": "split-flap-board",
+      "lead": "awwwards"
+    },
+    {
+      "name": "Bold",
+      "layout": "map-first",
+      "lead": "interactive-web-studio"
+    }
+  ],
+  "references": [
+    {
+      "url": "https://www.awwwards.com/sites/route-66-centennial",
+      "took": "a long run of stops where picking one brings its detail forward instead of opening a box in place — here, pulling one card out of a pocket"
+    },
+    {
+      "url": "https://magicui.design/docs/components/animated-circular-progress-bar",
+      "took": "a ring gauge that sweeps to its value — every storage drive's fill level, so FULL reads from across the room"
+    },
+    {
+      "url": "https://magicui.design/docs/components/animated-list",
+      "took": "items that arrive one by one with a spring — how Jarvis's proposed changes land in the chat before Save"
+    },
+    {
+      "url": "https://ui.aceternity.com/components/card-stack",
+      "took": "a stack that deals its top card forward — the owner's pocket of cards"
+    }
+  ],
+  "assets": [
+    {
+      "skill": "promo-poster",
+      "makes": "one small owner mark per pocket (Northside Prints, Food channel, Gaming channel, Trading) printed on its cards like a bank logo, so whose card it is reads before the address does"
+    }
+  ],
+  "signature": "pull a card up out of its owner's pocket and it flips: the back says what goes here, what NEVER goes here and which logins live on it; a storage card's back shows its fill gauge, its last backup date and the files it will not take again",
+  "components": [
+    {
+      "name": "Owner pocket that deals its top card forward (Card Stack)",
+      "registry": "aceternity",
+      "job": "card",
+      "reason": "the owner's pocket IS the grouping by owner — five pockets of cards, not one grid of fifteen equal tiles"
+    },
+    {
+      "name": "Drive fill gauge on every storage card (Animated Circular Progress Bar)",
+      "registry": "magicui",
+      "job": "chart"
+    },
+    {
+      "name": "Jarvis's proposed changes arriving before Save (Animated List)",
+      "registry": "magicui",
+      "job": "feedback"
+    },
+    {
+      "name": "Address, junk and wasted-space counts (Number Ticker)",
+      "registry": "magicui",
+      "job": "text"
+    },
+    {
+      "name": "Find any card by address, owner or what goes there (Command palette)",
+      "registry": "cmdk",
+      "job": "command"
+    },
+    {
+      "name": "Purpose picker on the card's back",
+      "registry": "radix",
+      "job": "select"
+    },
+    {
+      "name": "Card back opens as a bottom sheet on a phone",
+      "registry": "vaul",
+      "job": "drawer"
+    }
+  ],
+  "axes": {
+    "ground": "a warm coral-to-tangerine wallet lining in daylight, stitched at the edges, with every card casting a real soft shadow onto it",
+    "palette": "one saturated card colour per job — bottle green banking, ultramarine trading, tomato business, mustard channel, lilac storage, speckled grey junk — over the coral lining, near-black ink on the cards",
+    "type": "Bricolage Grotesque big and chunky for card names and addresses, JetBrains Mono for every GB, count and date",
+    "layout": "card-stack-deck: five owner pockets across the page, each a fanned stack of that owner's pass cards; one card pulled up and turned over at a time",
+    "hero": "the whole wallet fanned open — fifteen cards in five pockets, the banking card's green and the junk drawer's speckle readable before any word",
+    "signature": "pull a card up and it flips over to its back: goes here, NEVER here, logins — and for storage, the gauge and the last backup",
+    "imagery": "each owner's mark printed on its cards like a bank logo; storage cards with a fill gauge stamped on the face",
+    "motion": "springy and tactile — cards fan with overshoot, lift on a finger, flip with weight and settle back into the pocket"
+  },
+  "dir": "docs/project/email-desk"
+}

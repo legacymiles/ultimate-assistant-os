@@ -141,3 +141,4 @@ tail.log
 # 3D Assets — local library + uploads when run without Supabase (production uses Storage)
 .3d-assets.*.json
 /3d-assets/
+docs/project/email-desk/previews/
