@@ -111,6 +111,13 @@ describe("keys", () => {
     expect(safeEnv({ PATH: "p", GH_TOKEN: "t", OPENROUTER_API_KEY: "k" })).toEqual({ PATH: "p" });
     expect(makeScrubber({ A_KEY: "abcdefghijklmnop" })("x abcdefghijklmnop y")).toBe("x [hidden key] y");
   });
+
+  it("leaves git its settings when they come from the environment", async () => {
+    const git = { GIT_CONFIG_COUNT: "1", GIT_CONFIG_KEY_0: "credential.interactive", GIT_CONFIG_VALUE_0: "false" };
+    expect(safeEnv({ ...git, GH_TOKEN: "t" })).toEqual(git);
+    const t = makeTools({ cwd: repo(), env: safeEnv({ ...process.env, ...git }) });
+    expect(await t.call("Bash", { command: "git status --short" })).toContain("a.txt");
+  });
 });
 
 describe("tools", () => {
