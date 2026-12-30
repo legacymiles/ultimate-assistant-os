@@ -104,3 +104,45 @@ export async function phononSpeak(
     return null;
   }
 }
+
+/**
+ * THE way any page speaks: Phonon on this PC first, then `/api/tts` (fish.audio
+ * when keyed, else `{ fallback: true }` for the browser voice).
+ *
+ * Owner, 2026-12-30: "phonon should be the first voice model being picked."
+ * Three screens (the Voice preview, AI Live Studio, its talkback) went straight
+ * to `/api/tts`, which on the live site cannot reach 127.0.0.1 — so they spoke
+ * in fish.audio or the robot voice while Phonon sat idle on the same machine.
+ * src/lib/ai/pickOrder.ts writes the order down; pickOrder.test.ts fails a new
+ * `fetch("/api/tts", {…})` anywhere but here.
+ *
+ * Returns a Response either way, so a caller reads it exactly as it read
+ * `/api/tts` before. `signal` aborts both legs.
+ */
+export async function speakFirst(
+  body: Record<string, unknown>,
+  {
+    signal,
+    format,
+    server = true,
+    fetcher = fetch,
+  }: {
+    signal?: AbortSignal;
+    format?: "wav" | "mp3";
+    /** false when the caller already knows the server has no voice: answers `{ fallback: true }` instead of asking. */
+    server?: boolean;
+    fetcher?: typeof fetch;
+  } = {},
+): Promise<Response> {
+  const wanted = format ?? (body.format === "wav" ? "wav" : "mp3");
+  const mine = await phononSpeak(body, wanted, fetcher);
+  if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
+  if (mine) return new Response(mine, { headers: { "content-type": mine.type || "audio/wav", "x-voice": "phonon" } });
+  if (!server) return Response.json({ fallback: true });
+  return fetcher("/api/tts", {
+    method: "POST",
+    signal,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}

@@ -2,7 +2,9 @@
 
 Route: `/apps/jarvis` · Category: AI · Live
 
-Record reviewed: 2026-12-29 — **The free text model answers short calls again, and Claude Code
+Record reviewed: 2026-12-30 — **The Router shows every job's pick order, and every voice is Phonon first.**
+See the Features entry of the same date.
+Before that, 2026-12-29 — **The free text model answers short calls again, and Claude Code
 can read the error log.** See the Features entry of the same date.
 Before that, 2026-12-29 — **The Forms chat answers you in the side column, and a
 card can be corrected in words.** See the Features entry of the same date.
@@ -127,6 +129,23 @@ app is edited.
 Your memory, folders, photos, lists, calendar and Record in one place. Every request, typed or spoken, becomes a block: exactly what you said, a numbered ledger of every step it took, and what each step actually returned, rendered as the thing it is — a table, a page, a screenshot, a command's real output. Nothing is flattened into "Done" and nothing scrolls away; a block from an hour ago is still there and still re-runnable. Voice is always on rather than a button you press: it waits for its name, hears the sentence after it, and can be talked over mid-answer — with an echo test so it never replies to itself. The part no web assistant has: a local agent on the PC, so it drives a real Chromium that keeps your logins, runs shell commands, reads and writes files, lists and focuses windows, and sees the screen. It reads freely and stops for a yes on the one class of step that cannot be undone. With the agent off it still thinks, remembers and answers, and says plainly which capability is missing.
 
 ## Features
+
+- **The Router shows the pick order for every job, and Phonon is the first voice everywhere**
+  (owner, 2026-12-30: *"it needs to show free image model being used first, then the backup / fall
+  back if its down … and then all the other image models installed … phonon should be the first
+  voice model being picked"*). Toolbox › Router opens on a **Pick order** card
+  (`router/PickOrder.tsx`): a row of seven jobs — Speaking, Drawing pictures, Making video, Reading
+  pictures and sound, App AI calls, Jarvis chat, Music — each showing its 1st pick, and below it the
+  chosen job's ladder: **Picked first** (lit green), **Backup**, **Then 3rd…**, each with free/paid,
+  when it answers and where the order is written; then **Also on your PC** (installed models of that
+  kind from the disk scan, used only when named) and **Never** (the paid sources that are off unless
+  asked for). The ladders live in `src/lib/ai/pickOrder.ts`, read from the routers' own constants
+  where they exist (picture readers, app tiers, chat ladder, drawing engines), and are printed to
+  `docs/pick-order.md` for every session. **The voice fix:** the Voice preview, AI Live Studio, its
+  talkback and the voice-only agent went straight to `/api/tts`, which on the live site cannot reach
+  Phonon — so they spoke in fish.audio or the robot voice. Every page now speaks through
+  `speakFirst()` (`voice-settings/localPhonon.ts`): Phonon on this PC, then `/api/tts`. The music
+  ladder shows its backup as **down** (the cloud pod was deleted), which is true today.
 
 - **It watches your screen until you turn it off, and you always know it is on** (owner,
   2026-12-29: *"there should be like a flashing pulsing button so i know and remember its watching
@@ -1840,6 +1859,11 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
 
 ## Must keep working
 
+- **Phonon is rung 1 of the voice ladder, and no page POSTs `/api/tts` except `speakFirst()`** —
+  `src/lib/ai/pickOrder.test.ts` fails otherwise. The Voice preview speaks in the same voice as a real
+  answer.
+- **The Router's Pick order card shows every job's first pick without a click**, and its ladders
+  match `docs/pick-order.md`.
 - **The red pulse is on screen exactly while a screen is shared**, on every Jarvis tab, and one
   press ends the share. The browser's own Stop sharing ends it too, and says so.
 - **A paused or stopped watch sends no picture**, and no picture of the screen is saved with a chat.
