@@ -1,5 +1,23 @@
 [
  {
+  "id": "95a290c4:dtf-studio",
+  "date": "2026-12-30",
+  "slug": "dtf-studio",
+  "title": "The hoodie's print box stops above its kangaroo pocket",
+  "detail": "Every other garment keeps the full 28 x 45 cm box. The hoodie's pocket starts 38.2 cm below the collar (measured on its own photo), so its front box is 28 x 28 cm, ending 2 cm above the seam, instead of running across it.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "95a290c4:projects-timeline",
+  "date": "2026-12-30",
+  "slug": "projects-timeline",
+  "title": "The hoodie's print box stops above its kangaroo pocket",
+  "detail": "Every other garment keeps the full 28 x 45 cm box. The hoodie's pocket starts 38.2 cm below the collar (measured on its own photo), so its front box is 28 x 28 cm, ending 2 cm above the seam, instead of running across it.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "1987b41b:projects-timeline",
   "date": "2026-12-30",
   "slug": "projects-timeline",
