@@ -72,6 +72,9 @@ const FONTS = [
   { file: "bricolage-grotesque-variable.woff2", family: "Bricolage Grotesque", axis: "200..800", weight: "200 800" },
   // The Jarvis chat (2026-12-28): one friendly grotesk for the whole screen.
   { file: "schibsted-grotesk-variable.woff2", family: "Schibsted Grotesk", axis: "400..900", weight: "400 900" },
+  // Images & Videos, "The Kitchen Table" (2026-12-30): names and headlines, then everything else.
+  { file: "chango-400.woff2", family: "Chango", axis: "400", weight: "400" },
+  { file: "figtree-variable.woff2", family: "Figtree", axis: "300..900", weight: "300 900" },
 ];
 
 /**

@@ -32,6 +32,7 @@ import { onTheWall } from "@/lib/studio-home/panels";
  * studios are dropped.
  */
 export const PLUGIN_SLUGS = [
+  "images-videos",
   "website-studio",
   "3d-assets",
   "seedance-studio",

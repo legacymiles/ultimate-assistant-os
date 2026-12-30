@@ -1,0 +1,778 @@
+{
+ "name": "Images & Videos",
+ "entry": "welcome",
+ "pages": [
+  {
+   "id": "welcome",
+   "path": "/apps/images-videos/welcome",
+   "title": "Welcome",
+   "auth": "public",
+   "purpose": "Sign in, connect the first Drive, bring in the first photos",
+   "states": [
+    "default",
+    "error"
+   ],
+   "screen": "welcome.html",
+   "links": [
+    {
+     "to": "add",
+     "via": "Bring in my photos"
+    },
+    {
+     "to": "table",
+     "via": "Look at the table first"
+    }
+   ]
+  },
+  {
+   "id": "table",
+   "path": "/apps/images-videos/",
+   "title": "The table",
+   "auth": "owner",
+   "purpose": "Everything new, sorted into piles; name, keep, or put away",
+   "states": [
+    "default",
+    "empty",
+    "loading",
+    "error"
+   ],
+   "screen": "table.html",
+   "links": [
+    {
+     "to": "pile",
+     "via": "Look through a pile"
+    },
+    {
+     "to": "who",
+     "via": "Who is this?"
+    },
+    {
+     "to": "add",
+     "via": "Add photos"
+    },
+    {
+     "to": "cleanup",
+     "via": "64 extras"
+    },
+    {
+     "to": "phone",
+     "via": "Free up my phone"
+    },
+    {
+     "to": "find",
+     "via": "Find tab"
+    },
+    {
+     "to": "drawer",
+     "via": "Drawer tab"
+    },
+    {
+     "to": "clients",
+     "via": "Clients tab"
+    },
+    {
+     "to": "storage",
+     "via": "Storage tab"
+    },
+    {
+     "to": "settings",
+     "via": "Settings link"
+    }
+   ]
+  },
+  {
+   "id": "pile",
+   "path": "/apps/images-videos/pile",
+   "title": "One pile",
+   "auth": "owner",
+   "purpose": "See every photo in the pile, take out wrong ones, pick the album, keep it",
+   "states": [
+    "default",
+    "empty",
+    "loading",
+    "error"
+   ],
+   "screen": "pile.html",
+   "links": [
+    {
+     "to": "table",
+     "via": "Back to the table"
+    },
+    {
+     "to": "photo",
+     "via": "Open a photo"
+    },
+    {
+     "to": "drawer",
+     "via": "See it in the drawer"
+    },
+    {
+     "to": "find",
+     "via": "Find tab"
+    },
+    {
+     "to": "clients",
+     "via": "Clients tab"
+    },
+    {
+     "to": "storage",
+     "via": "Storage tab"
+    },
+    {
+     "to": "settings",
+     "via": "Settings link"
+    }
+   ]
+  },
+  {
+   "id": "who",
+   "path": "/apps/images-videos/who",
+   "title": "Who is this?",
+   "auth": "owner",
+   "purpose": "Answer quick face questions so it gets smarter",
+   "states": [
+    "default",
+    "empty",
+    "loading",
+    "error"
+   ],
+   "screen": "who.html",
+   "links": [
+    {
+     "to": "table",
+     "via": "Back to the table"
+    },
+    {
+     "to": "drawer",
+     "via": "See everyone"
+    },
+    {
+     "to": "find",
+     "via": "Find tab"
+    },
+    {
+     "to": "clients",
+     "via": "Clients tab"
+    },
+    {
+     "to": "storage",
+     "via": "Storage tab"
+    },
+    {
+     "to": "settings",
+     "via": "Settings link"
+    }
+   ]
+  },
+  {
+   "id": "drawer",
+   "path": "/apps/images-videos/drawer",
+   "title": "The drawer",
+   "auth": "owner",
+   "purpose": "Every album you kept",
+   "states": [
+    "default",
+    "empty",
+    "loading",
+    "error"
+   ],
+   "screen": "drawer.html",
+   "links": [
+    {
+     "to": "album",
+     "via": "Open an album"
+    },
+    {
+     "to": "find",
+     "via": "Find"
+    },
+    {
+     "to": "table",
+     "via": "Sort tab"
+    },
+    {
+     "to": "clients",
+     "via": "Clients tab"
+    },
+    {
+     "to": "storage",
+     "via": "Storage tab"
+    },
+    {
+     "to": "settings",
+     "via": "Settings link"
+    }
+   ]
+  },
+  {
+   "id": "album",
+   "path": "/apps/images-videos/album",
+   "title": "One album",
+   "auth": "owner",
+   "purpose": "The photos in one album",
+   "states": [
+    "default",
+    "empty",
+    "loading",
+    "error"
+   ],
+   "screen": "album.html",
+   "links": [
+    {
+     "to": "photo",
+     "via": "Open a photo"
+    },
+    {
+     "to": "drawer",
+     "via": "Back to the drawer"
+    },
+    {
+     "to": "table",
+     "via": "Sort tab"
+    },
+    {
+     "to": "find",
+     "via": "Find tab"
+    },
+    {
+     "to": "clients",
+     "via": "Clients tab"
+    },
+    {
+     "to": "storage",
+     "via": "Storage tab"
+    },
+    {
+     "to": "settings",
+     "via": "Settings link"
+    }
+   ]
+  },
+  {
+   "id": "photo",
+   "path": "/apps/images-videos/photo",
+   "title": "One photo or video",
+   "auth": "owner",
+   "purpose": "Words, voice note, where it is saved, search inside a video",
+   "states": [
+    "default",
+    "empty",
+    "loading",
+    "error"
+   ],
+   "screen": "photo.html",
+   "links": [
+    {
+     "to": "album",
+     "via": "Back to the album"
+    },
+    {
+     "to": "storage",
+     "via": "See this Drive"
+    },
+    {
+     "to": "table",
+     "via": "Sort tab"
+    },
+    {
+     "to": "find",
+     "via": "Find tab"
+    },
+    {
+     "to": "drawer",
+     "via": "Drawer tab"
+    },
+    {
+     "to": "clients",
+     "via": "Clients tab"
+    },
+    {
+     "to": "settings",
+     "via": "Settings link"
+    }
+   ]
+  },
+  {
+   "id": "find",
+   "path": "/apps/images-videos/find",
+   "title": "Find",
+   "auth": "owner",
+   "purpose": "Ask for anything by typing or talking",
+   "states": [
+    "default",
+    "empty",
+    "loading",
+    "error"
+   ],
+   "screen": "find.html",
+   "links": [
+    {
+     "to": "photo",
+     "via": "Open a result"
+    },
+    {
+     "to": "who",
+     "via": "Who is Brandy?"
+    },
+    {
+     "to": "table",
+     "via": "Sort tab"
+    },
+    {
+     "to": "drawer",
+     "via": "Drawer tab"
+    },
+    {
+     "to": "clients",
+     "via": "Clients tab"
+    },
+    {
+     "to": "storage",
+     "via": "Storage tab"
+    },
+    {
+     "to": "settings",
+     "via": "Settings link"
+    }
+   ]
+  },
+  {
+   "id": "add",
+   "path": "/apps/images-videos/add",
+   "title": "Add photos",
+   "auth": "owner",
+   "purpose": "Get photos off the phone, or upload",
+   "states": [
+    "default",
+    "empty",
+    "loading",
+    "error"
+   ],
+   "screen": "add.html",
+   "links": [
+    {
+     "to": "table",
+     "via": "See them sorted"
+    },
+    {
+     "to": "upload",
+     "via": "Add videos"
+    },
+    {
+     "to": "phone",
+     "via": "Free up my phone"
+    },
+    {
+     "to": "find",
+     "via": "Find tab"
+    },
+    {
+     "to": "drawer",
+     "via": "Drawer tab"
+    },
+    {
+     "to": "clients",
+     "via": "Clients tab"
+    },
+    {
+     "to": "storage",
+     "via": "Storage tab"
+    },
+    {
+     "to": "settings",
+     "via": "Settings link"
+    }
+   ]
+  },
+  {
+   "id": "clients",
+   "path": "/apps/images-videos/clients",
+   "title": "Clients",
+   "auth": "owner",
+   "purpose": "Every client's room",
+   "states": [
+    "default",
+    "empty",
+    "loading",
+    "error"
+   ],
+   "screen": "clients.html",
+   "links": [
+    {
+     "to": "room",
+     "via": "Open a room"
+    },
+    {
+     "to": "upload",
+     "via": "Add videos"
+    },
+    {
+     "to": "table",
+     "via": "Sort tab"
+    },
+    {
+     "to": "find",
+     "via": "Find tab"
+    },
+    {
+     "to": "drawer",
+     "via": "Drawer tab"
+    },
+    {
+     "to": "storage",
+     "via": "Storage tab"
+    },
+    {
+     "to": "settings",
+     "via": "Settings link"
+    }
+   ]
+  },
+  {
+   "id": "room",
+   "path": "/apps/images-videos/room",
+   "title": "A client's room",
+   "auth": "owner",
+   "purpose": "Footage, versions, comments, approval",
+   "states": [
+    "default",
+    "empty",
+    "loading",
+    "error"
+   ],
+   "screen": "room.html",
+   "links": [
+    {
+     "to": "guest",
+     "via": "See what Nova sees"
+    },
+    {
+     "to": "upload",
+     "via": "Add videos"
+    },
+    {
+     "to": "clients",
+     "via": "All clients"
+    },
+    {
+     "to": "table",
+     "via": "Sort tab"
+    },
+    {
+     "to": "find",
+     "via": "Find tab"
+    },
+    {
+     "to": "drawer",
+     "via": "Drawer tab"
+    },
+    {
+     "to": "storage",
+     "via": "Storage tab"
+    },
+    {
+     "to": "settings",
+     "via": "Settings link"
+    }
+   ]
+  },
+  {
+   "id": "guest",
+   "path": "/apps/images-videos/guest",
+   "title": "What your client sees",
+   "auth": "client",
+   "purpose": "Watch, comment at a moment, approve, download, add footage to their own room",
+   "states": [
+    "default",
+    "empty",
+    "loading",
+    "error"
+   ],
+   "screen": "guest.html",
+   "links": [
+    {
+     "to": "room",
+     "via": "Back to your side"
+    }
+   ]
+  },
+  {
+   "id": "upload",
+   "path": "/apps/images-videos/upload",
+   "title": "Add videos",
+   "auth": "owner",
+   "purpose": "Bulk uploads that survive a dropped connection",
+   "states": [
+    "default",
+    "empty",
+    "loading",
+    "error"
+   ],
+   "screen": "upload.html",
+   "links": [
+    {
+     "to": "room",
+     "via": "Open the room"
+    },
+    {
+     "to": "storage",
+     "via": "See the jars"
+    },
+    {
+     "to": "table",
+     "via": "Sort tab"
+    },
+    {
+     "to": "find",
+     "via": "Find tab"
+    },
+    {
+     "to": "drawer",
+     "via": "Drawer tab"
+    },
+    {
+     "to": "clients",
+     "via": "Clients tab"
+    },
+    {
+     "to": "settings",
+     "via": "Settings link"
+    }
+   ]
+  },
+  {
+   "id": "storage",
+   "path": "/apps/images-videos/storage",
+   "title": "Storage",
+   "auth": "owner",
+   "purpose": "The Drives in order, and last night's check",
+   "states": [
+    "default",
+    "empty",
+    "loading",
+    "error"
+   ],
+   "screen": "storage.html",
+   "links": [
+    {
+     "to": "phone",
+     "via": "Free up my phone"
+    },
+    {
+     "to": "cleanup",
+     "via": "Clean up"
+    },
+    {
+     "to": "settings",
+     "via": "Settings"
+    },
+    {
+     "to": "table",
+     "via": "Sort tab"
+    },
+    {
+     "to": "find",
+     "via": "Find tab"
+    },
+    {
+     "to": "drawer",
+     "via": "Drawer tab"
+    },
+    {
+     "to": "clients",
+     "via": "Clients tab"
+    }
+   ]
+  },
+  {
+   "id": "cleanup",
+   "path": "/apps/images-videos/cleanup",
+   "title": "Clean up",
+   "auth": "owner",
+   "purpose": "Doubles and blurry shots, you choose",
+   "states": [
+    "default",
+    "empty",
+    "loading",
+    "error"
+   ],
+   "screen": "cleanup.html",
+   "links": [
+    {
+     "to": "table",
+     "via": "Back to the table"
+    },
+    {
+     "to": "storage",
+     "via": "See storage"
+    },
+    {
+     "to": "find",
+     "via": "Find tab"
+    },
+    {
+     "to": "drawer",
+     "via": "Drawer tab"
+    },
+    {
+     "to": "clients",
+     "via": "Clients tab"
+    },
+    {
+     "to": "settings",
+     "via": "Settings link"
+    }
+   ]
+  },
+  {
+   "id": "phone",
+   "path": "/apps/images-videos/phone",
+   "title": "Free up my phone",
+   "auth": "owner",
+   "purpose": "Only what is checked safe in Drive",
+   "states": [
+    "default",
+    "empty",
+    "loading",
+    "error"
+   ],
+   "screen": "phone.html",
+   "links": [
+    {
+     "to": "table",
+     "via": "Back to the table"
+    },
+    {
+     "to": "storage",
+     "via": "See storage"
+    },
+    {
+     "to": "find",
+     "via": "Find tab"
+    },
+    {
+     "to": "drawer",
+     "via": "Drawer tab"
+    },
+    {
+     "to": "clients",
+     "via": "Clients tab"
+    },
+    {
+     "to": "settings",
+     "via": "Settings link"
+    }
+   ]
+  },
+  {
+   "id": "settings",
+   "path": "/apps/images-videos/settings",
+   "title": "Settings",
+   "auth": "owner",
+   "purpose": "Face recognition, people, downloads, delete",
+   "states": [
+    "default",
+    "empty",
+    "loading",
+    "error"
+   ],
+   "screen": "settings.html",
+   "links": [
+    {
+     "to": "storage",
+     "via": "Storage"
+    },
+    {
+     "to": "welcome",
+     "via": "Sign out"
+    },
+    {
+     "to": "table",
+     "via": "Sort tab"
+    },
+    {
+     "to": "find",
+     "via": "Find tab"
+    },
+    {
+     "to": "drawer",
+     "via": "Drawer tab"
+    },
+    {
+     "to": "clients",
+     "via": "Clients tab"
+    }
+   ]
+  }
+ ],
+ "flows": [
+  {
+   "id": "first",
+   "name": "First thousand photos",
+   "steps": [
+    "welcome",
+    "add",
+    "table",
+    "pile",
+    "drawer"
+   ]
+  },
+  {
+   "id": "name",
+   "name": "Woman 1 becomes Brandy",
+   "steps": [
+    "table",
+    "who",
+    "drawer",
+    "album"
+   ]
+  },
+  {
+   "id": "find",
+   "name": "Find Brandy at Christmas",
+   "steps": [
+    "table",
+    "find",
+    "photo"
+   ]
+  },
+  {
+   "id": "where",
+   "name": "Where is this saved?",
+   "steps": [
+    "drawer",
+    "album",
+    "photo",
+    "storage"
+   ]
+  },
+  {
+   "id": "client",
+   "name": "A client's music video",
+   "steps": [
+    "clients",
+    "upload",
+    "room",
+    "guest"
+   ]
+  },
+  {
+   "id": "phone",
+   "name": "Free up the phone",
+   "steps": [
+    "storage",
+    "phone",
+    "table"
+   ]
+  },
+  {
+   "id": "clean",
+   "name": "Clear out doubles",
+   "steps": [
+    "table",
+    "cleanup",
+    "storage"
+   ]
+  }
+ ]
+}

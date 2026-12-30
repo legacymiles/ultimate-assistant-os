@@ -205,6 +205,18 @@ export const GODS_ARMY_PUBLIC = ["/apps/gods-army", "/api/gods-army", "/game-stu
  */
 export const REMOTE_PUBLIC = ["/apps/jarvis-remote", "/api/jarvis-remote"];
 
+/**
+ * Images & Videos ("Shoebox"): clients open the rooms they were invited to with
+ * their own Google account, so they are not the hub's owner. Every route under
+ * the API resolves the person itself (src/lib/images-videos/server/access.ts):
+ * a stranger's account gets "invite only", a guest gets their rooms and nothing
+ * else, and row-level security sits underneath. The two machine doors
+ * (caretaker/tick and jobs) check their own bearer token in the route.
+ * /images-videos is static: the face models every visitor's own browser runs,
+ * and the invented sample pictures.
+ */
+export const IMAGES_VIDEOS_PUBLIC = ["/apps/images-videos", "/api/images-videos", "/images-videos"];
+
 const PUBLIC_PREFIXES = [
   PUBLIC_HOME,
   ...REMOTE_PUBLIC,
@@ -217,6 +229,7 @@ const PUBLIC_PREFIXES = [
   ...INSPIRE_PUBLIC,
   ...STYLEPRINT_PUBLIC,
   ...GODS_ARMY_PUBLIC,
+  ...IMAGES_VIDEOS_PUBLIC,
 ];
 
 /**

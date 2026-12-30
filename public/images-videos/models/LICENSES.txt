@@ -1,0 +1,4 @@
+clip-image.onnx   image half of TinyCLIP-ViT-8M-16-Text-3M-YFCC15M (wkcn/TinyCLIP, MIT; ONNX by onnx-community)
+yunet.onnx        OpenCV Zoo face_detection_yunet_2023mar (MIT)
+sface.part1+2     OpenCV Zoo face_recognition_sface_2021dec (Apache 2.0), cut in two for the 25 MiB file limit
+../ort/*          onnxruntime-web 1.31.1 (MIT, Microsoft)

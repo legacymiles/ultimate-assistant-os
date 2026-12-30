@@ -122,6 +122,7 @@ const REGISTRY = {
   "llm-graph/types.ts": { kind: NOT, why: "A node's citation in a generated graph." },
   "gods-eye/types.ts": { kind: NOT, why: "A satellite tile endpoint." },
   "dtf/types.ts": { kind: NOT, why: "A generated artwork file." },
+  "images-videos/sort/types.ts": { kind: NOT, why: "Where this app's own sorting worker script is served from." },
   "buildflip-2/types.ts": { kind: NOT, why: "A listing's photos and its source listing page." },
   "friends-night-out/types.ts": { kind: NOT, why: "An event's page and poster, found by search for one night out." },
 };

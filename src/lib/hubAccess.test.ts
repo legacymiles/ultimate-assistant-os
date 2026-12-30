@@ -5,6 +5,10 @@ const TOKEN = new Set(["/api/dashboard/inbox/push"]);
 
 describe("routeAccess", () => {
   it("opens God's Army, its API and its static game art to players, and nothing beside them", () => {
+    expect(routeAccess("/apps/images-videos/guest", TOKEN)).toBe("public");
+    expect(routeAccess("/api/images-videos/me", TOKEN)).toBe("public");
+    expect(routeAccess("/images-videos/models/any.onnx", TOKEN)).toBe("public");
+    expect(routeAccess("/apps/images-videos-private", TOKEN)).toBe("owner");
     expect(routeAccess("/apps/gods-army", TOKEN)).toBe("public");
     expect(routeAccess("/api/gods-army/me", TOKEN)).toBe("public");
     // Public in middleware; the route itself refuses anyone who is not the game's owner.
