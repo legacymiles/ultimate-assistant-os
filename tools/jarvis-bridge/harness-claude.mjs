@@ -32,6 +32,27 @@ import { decide as unattendedDecide, denial as unattendedDenial } from "./agents
 
 export const CLAUDE_LABEL = "Claude Code";
 
+/** Claude Code's own tools that change nothing outside the thread. Their sub-calls are checked one by one. */
+const HARMLESS = new Set(["Skill", "Task", "Agent", "ToolSearch", "TodoWrite", "TaskOutput", "BashOutput", "TaskStop", "KillShell"]);
+
+/**
+ * The owner's unattended rules as a PreToolUse hook, which runs for every call
+ * whatever the settings files allow. It only ever refuses: letting one through
+ * is left to the normal permission path.
+ */
+export function unattendedHook({ roots, cwd, emit }) {
+  return async (input) => {
+    const name = String(input?.tool_name ?? "");
+    if (HARMLESS.has(name)) return {};
+    const verdict = unattendedDecide(name, input?.tool_input ?? {}, { roots });
+    if (verdict.allow) return {};
+    emit({ kind: "note", text: `Blocked ${describeTool(name, input?.tool_input ?? {}, cwd).title}: ${verdict.why}.` });
+    return {
+      hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: unattendedDenial(verdict.why) },
+    };
+  };
+}
+
 /**
  * Start a Claude thread.
  *
@@ -122,6 +143,10 @@ export function startClaude({
       ...(Object.keys(env).length ? { env: { ...process.env, ...env } } : {}),
       ...(mcpServers ? { mcpServers } : {}),
       ...(signal ? { abortController: signalToController(signal) } : {}),
+      // canUseTool is only asked about calls Claude would have prompted for. An
+      // "allow" line in the owner's own settings (`git push` was one) runs
+      // without it, so an unattended run is also checked here, before every call.
+      ...(unattended ? { hooks: { PreToolUse: [{ hooks: [unattendedHook({ roots: unattended.roots ?? [cwd], cwd, emit })] }] } } : {}),
       canUseTool: async (name, args) => {
         const d = describeTool(name, args, cwd);
         if (unattended) {

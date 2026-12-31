@@ -1,64 +1,55 @@
 [
  {
-  "id": "bf1dff90:dashboard",
-  "date": "2026-12-30",
-  "slug": "dashboard",
-  "title": "Photos sorted into piles, kept in your own Google Drives, with private client rooms",
-  "detail": "Shoebox, in the Kitchen Table style: 17 pages, their routes, the tables and the database rules behind them.",
-  "group": "supporting",
-  "source": "git"
- },
- {
-  "id": "bf1dff90:images-videos",
-  "date": "2026-12-30",
-  "slug": "images-videos",
-  "title": "Photos sorted into piles, kept in your own Google Drives, with private client rooms",
-  "detail": "Shoebox, in the Kitchen Table style: 17 pages, their routes, the tables and the database rules behind them.",
-  "group": "core",
-  "source": "git"
- },
- {
-  "id": "bf1dff90:fonts",
-  "date": "2026-12-30",
-  "slug": "fonts",
-  "title": "Photos sorted into piles, kept in your own Google Drives, with private client rooms",
-  "detail": "Shoebox, in the Kitchen Table style: 17 pages, their routes, the tables and the database rules behind them.",
-  "group": "supporting",
-  "source": "git"
- },
- {
-  "id": "bf1dff90:identity",
-  "date": "2026-12-30",
-  "slug": "identity",
-  "title": "Photos sorted into piles, kept in your own Google Drives, with private client rooms",
-  "detail": "Shoebox, in the Kitchen Table style: 17 pages, their routes, the tables and the database rules behind them.",
-  "group": "supporting",
-  "source": "git"
- },
- {
-  "id": "bf1dff90:jarvis-chat",
-  "date": "2026-12-30",
-  "slug": "jarvis-chat",
-  "title": "Photos sorted into piles, kept in your own Google Drives, with private client rooms",
-  "detail": "Shoebox, in the Kitchen Table style: 17 pages, their routes, the tables and the database rules behind them.",
-  "group": "supporting",
-  "source": "git"
- },
- {
-  "id": "bf1dff90:jarvis",
-  "date": "2026-12-30",
-  "slug": "jarvis",
-  "title": "Photos sorted into piles, kept in your own Google Drives, with private client rooms",
-  "detail": "Shoebox, in the Kitchen Table style: 17 pages, their routes, the tables and the database rules behind them.",
-  "group": "supporting",
-  "source": "git"
- },
- {
-  "id": "bf1dff90:projects-timeline",
+  "id": "9417eb74:projects-timeline",
   "date": "2026-12-30",
   "slug": "projects-timeline",
-  "title": "Photos sorted into piles, kept in your own Google Drives, with private client rooms",
-  "detail": "Shoebox, in the Kitchen Table style: 17 pages, their routes, the tables and the database rules behind them.",
+  "title": "Unattended runs meet your rules before every command",
+  "detail": "A 24/7 run started `gh auth login` and no rule was ever asked. The default builder (dsh) only asks permission before a command that writes files, and Claude runs commands a settings file allows (git push was one) without asking.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "5527099e:jarvis-chat",
+  "date": "2026-12-30",
+  "slug": "jarvis-chat",
+  "title": "Gflow video is the first pick for making video",
+  "detail": "The Router's Making video ladder and docs/pick-order.md now lead with gflow video (Veo 3.1 Lite on free Google Flow credits), then MiniMax H3, then Wan. H3 goes first only for audio-driven clips, stitched films whose frames must match, more than 10 seconds, or a named engine. Both CLAUDE.md files sa",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "5527099e:projects-timeline",
+  "date": "2026-12-30",
+  "slug": "projects-timeline",
+  "title": "Gflow video is the first pick for making video",
+  "detail": "The Router's Making video ladder and docs/pick-order.md now lead with gflow video (Veo 3.1 Lite on free Google Flow credits), then MiniMax H3, then Wan. H3 goes first only for audio-driven clips, stitched films whose frames must match, more than 10 seconds, or a named engine. Both CLAUDE.md files sa",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "860001a0:projects-timeline",
+  "date": "2026-12-30",
+  "slug": "projects-timeline",
+  "title": "Log the Legacy Miles Shop fixes",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "44507725:dtf-studio",
+  "date": "2026-12-30",
+  "slug": "dtf-studio",
+  "title": "The shop no longer looks for a PC helper on visitors' computers, and the phone hint clears the zoom buttons",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "44507725:jarvis-chat",
+  "date": "2026-12-30",
+  "slug": "jarvis-chat",
+  "title": "The shop no longer looks for a PC helper on visitors' computers, and the phone hint clears the zoom buttons",
+  "detail": "",
   "group": "supporting",
   "source": "git"
  },
@@ -896,6 +887,69 @@
   "slug": "dtf-studio",
   "title": "Create moves into the Studio's AI tab, with Put it on shirt and Save style to Explore",
   "detail": "- The Create page is gone; its chat, modes (AI Design, Portrait, Meme & Quote, Style) and tools live in the Studio's left AI tab. The old layout assistant is the fifth mode, Edit layout. Old /create links redirect with their mode, style or design. - Every result shows two big buttons: Put it on shir",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "bf1dff90:dashboard",
+  "date": "2026-12-30",
+  "slug": "dashboard",
+  "title": "Photos sorted into piles, kept in your own Google Drives, with private client rooms",
+  "detail": "Shoebox, in the Kitchen Table style: 17 pages, their routes, the tables and the database rules behind them.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "bf1dff90:images-videos",
+  "date": "2026-12-30",
+  "slug": "images-videos",
+  "title": "Photos sorted into piles, kept in your own Google Drives, with private client rooms",
+  "detail": "Shoebox, in the Kitchen Table style: 17 pages, their routes, the tables and the database rules behind them.",
+  "group": "core",
+  "source": "git"
+ },
+ {
+  "id": "bf1dff90:fonts",
+  "date": "2026-12-30",
+  "slug": "fonts",
+  "title": "Photos sorted into piles, kept in your own Google Drives, with private client rooms",
+  "detail": "Shoebox, in the Kitchen Table style: 17 pages, their routes, the tables and the database rules behind them.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "bf1dff90:identity",
+  "date": "2026-12-30",
+  "slug": "identity",
+  "title": "Photos sorted into piles, kept in your own Google Drives, with private client rooms",
+  "detail": "Shoebox, in the Kitchen Table style: 17 pages, their routes, the tables and the database rules behind them.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "bf1dff90:jarvis-chat",
+  "date": "2026-12-30",
+  "slug": "jarvis-chat",
+  "title": "Photos sorted into piles, kept in your own Google Drives, with private client rooms",
+  "detail": "Shoebox, in the Kitchen Table style: 17 pages, their routes, the tables and the database rules behind them.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "bf1dff90:jarvis",
+  "date": "2026-12-30",
+  "slug": "jarvis",
+  "title": "Photos sorted into piles, kept in your own Google Drives, with private client rooms",
+  "detail": "Shoebox, in the Kitchen Table style: 17 pages, their routes, the tables and the database rules behind them.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "bf1dff90:projects-timeline",
+  "date": "2026-12-30",
+  "slug": "projects-timeline",
+  "title": "Photos sorted into piles, kept in your own Google Drives, with private client rooms",
+  "detail": "Shoebox, in the Kitchen Table style: 17 pages, their routes, the tables and the database rules behind them.",
   "group": "supporting",
   "source": "git"
  },
