@@ -1,5 +1,23 @@
 [
  {
+  "id": "3338683:projects-timeline",
+  "date": "2026-12-31",
+  "slug": "projects-timeline",
+  "title": "A shared trading dictionary (22 words + Myfxbook, FX Blue, MQL5) and three style mockups for the redesign",
+  "detail": "The words the owner asked for, each with their definition kept word for word and what Claude builds when it is asked for; hedging is marked broad with six kinds to pick from. One list feeds the coming Library section, docs/trading-terms.md (what Claude reads, kept equal by the test) and spotTerms, w",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "3338683:trading-library",
+  "date": "2026-12-31",
+  "slug": "trading-library",
+  "title": "A shared trading dictionary (22 words + Myfxbook, FX Blue, MQL5) and three style mockups for the redesign",
+  "detail": "The words the owner asked for, each with their definition kept word for word and what Claude builds when it is asked for; hedging is marked broad with six kinds to pick from. One list feeds the coming Library section, docs/trading-terms.md (what Claude reads, kept equal by the test) and spotTerms, w",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "285e55e:dtf-studio",
   "date": "2026-12-31",
   "slug": "dtf-studio",
