@@ -36,6 +36,18 @@ export const CLAUDE_LABEL = "Claude Code";
 const HARMLESS = new Set(["Skill", "Task", "Agent", "ToolSearch", "TodoWrite", "TaskOutput", "BashOutput", "TaskStop", "KillShell"]);
 
 /**
+ * A push to main, a delete or a sign-in change asks the gate even when a
+ * settings file would have let it through.
+ */
+export function graveHook({ cwd }) {
+  return async (input) => {
+    const d = describeTool(String(input?.tool_name ?? ""), input?.tool_input ?? {}, cwd);
+    if (d.risk !== "grave") return {};
+    return { hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "ask", permissionDecisionReason: d.why } };
+  };
+}
+
+/**
  * The owner's unattended rules as a PreToolUse hook, which runs for every call
  * whatever the settings files allow. It only ever refuses: letting one through
  * is left to the normal permission path.
@@ -146,7 +158,13 @@ export function startClaude({
       // canUseTool is only asked about calls Claude would have prompted for. An
       // "allow" line in the owner's own settings (`git push` was one) runs
       // without it, so an unattended run is also checked here, before every call.
-      ...(unattended ? { hooks: { PreToolUse: [{ hooks: [unattendedHook({ roots: unattended.roots ?? [cwd], cwd, emit })] }] } } : {}),
+      // Watched threads: anything grave comes to canUseTool whatever the
+      // settings say, unless this thread was told to work without asking.
+      ...(unattended
+        ? { hooks: { PreToolUse: [{ hooks: [unattendedHook({ roots: unattended.roots ?? [cwd], cwd, emit })] }] } }
+        : trust === "full"
+          ? {}
+          : { hooks: { PreToolUse: [{ hooks: [graveHook({ cwd })] }] } }),
       canUseTool: async (name, args) => {
         const d = describeTool(name, args, cwd);
         if (unattended) {

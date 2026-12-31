@@ -262,6 +262,13 @@ function pushSegmentIsGrave(segment) {
   return false;
 }
 
+/**
+ * Commands that change who this PC is signed in as, or put something live
+ * without a push: the same reach as a push to main, so they ask the same way.
+ */
+const ACCOUNT_OR_LIVE =
+  /\bgh(\.exe)?\s+(auth\s+(login|logout|refresh|setup-git|token)|pr\s+merge|repo\s+delete|secret\s+(set|delete|remove))\b|\bwrangler\s+(deploy|delete|rollback|secret)\b|\bnpm\s+publish\b/i;
+
 /** Tools that are the same ACT under different names. */
 const FAMILIES = new Map([
   ["Write", "write-a-file"],
@@ -340,6 +347,9 @@ export function describeTool(name, input = {}, cwd = "") {
       why = localDelete
         ? "This deletes files inside this build's own worktree, nowhere else."
         : "This deletes files. It cannot be undone from here.";
+    } else if (ACCOUNT_OR_LIVE.test(command)) {
+      risk = "grave";
+      why = "This changes a sign-in on this PC, or puts something live for other people.";
     } else if (/\bgit\s+push\b/i.test(command)) {
       const grave = pushIsGrave(command);
       risk = grave ? "grave" : "act";
