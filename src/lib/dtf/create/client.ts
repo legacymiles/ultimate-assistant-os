@@ -230,6 +230,8 @@ export interface DrawnVersion {
   version: DesignVersion;
   preview: string;
   report: AlphaReport;
+  /** The edges melt into the shirt (asked for, or because it could not be cut out). */
+  faded: boolean;
   inks: number;
   note?: string;
   prompt: DrawPrompt;
@@ -308,7 +310,10 @@ export async function drawDesign(
       // the background removal, only use it if needed after the image is
       // created"). A design that runs to the edges, or a backdrop that bleeds
       // into the subject, is kept whole and the page offers Remove background.
-      const cut = prompt.finish === "fade" ? await cutout(out.image, undefined, { fadeInto: prompt.key.hex }) : brief.transparent ? await cutout(out.image, prompt.key.hex) : await cutout(out.image, undefined, { trim: false });
+      let cut = prompt.finish === "fade" ? await cutout(out.image, undefined, { fadeInto: prompt.key.hex }) : brief.transparent ? await cutout(out.image, prompt.key.hex) : await cutout(out.image, undefined, { trim: false });
+      // A picture that runs to its edges cannot be cut out, and left whole it prints
+      // as a hard box. Its edges melt into the shirt instead; the original is kept.
+      if (brief.transparent && cut.background === "none") cut = await cutout(out.image, undefined, { fadeInto: brief.shirtColor });
       const wasCut = brief.transparent && cut.background !== "none";
       if (brief.transparent && !cut.report.realAlpha) {
         lastErr = cut.kept ?? "This one runs to the edges, so it was kept whole — press Remove background if it needs to sit on the shirt without a backdrop.";
@@ -336,7 +341,7 @@ export async function drawDesign(
         rawAssetId,
         createdAt: new Date().toISOString(),
       };
-      const one: DrawnVersion = { version, preview: cut.dataUrl, report: cut.report, inks: cut.inks, note: [out.note, brief.transparent && !cut.report.realAlpha ? lastErr : ""].filter(Boolean).join(" ") || undefined, prompt };
+      const one: DrawnVersion = { version, preview: cut.dataUrl, report: cut.report, faded: cut.background === "fade", inks: cut.inks, note: [out.note, brief.transparent && !cut.report.realAlpha ? lastErr : ""].filter(Boolean).join(" ") || undefined, prompt };
       drawn.push(one);
       opts.onOne?.(one);
     } catch (err) {

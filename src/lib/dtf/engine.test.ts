@@ -5,7 +5,7 @@ import { canMove, orderNumber, statusFromJobs } from "./pipeline";
 import { isPng, readPngInfo, withPhys } from "./png";
 import { LANCELOT_M1630_PRO, effectiveDpi } from "./printers";
 import { quote } from "./pricing";
-import { activeZone, applyOps, layerBounds, newImageLayer, newProject, newTextLayer, switchGarment } from "./project";
+import { activeZone, applyOps, layerBounds, newImageLayer, newProject, newTextLayer, placeArt, switchGarment } from "./project";
 import { analyzePixels, checkProject, fineDetailRatio } from "./readiness";
 import type { DesignProject, ImageLayer, Order } from "./types";
 
@@ -342,5 +342,29 @@ describe("photo mockups", () => {
         expect(y, s.id).toBeLessThan(1.2);
       }
     }
+  });
+});
+
+describe("placeArt — the artist's design on the shirt", () => {
+  const img = (assetId: string, w = 1000, h = 1200) => ({ assetId, src: `/a/${assetId}`, mime: "image/png", naturalW: w, naturalH: h, origin: "ai" as const, name: assetId });
+  const base = newProject();
+  const first = placeArt(base, "front", img("take-1"));
+  const moved = { ...base, layers: first.layers.map((l) => ({ ...l, x: 3, y: -20, rotation: 12 })) };
+
+  it("adds a layer when nothing is being replaced", () => {
+    expect(first.layers).toHaveLength(base.layers.length + 1);
+    expect(placeArt(moved, "front", img("take-2")).layers).toHaveLength(2);
+  });
+  it("puts a second take exactly where the first one was, not on top of it", () => {
+    const { layer, layers } = placeArt(moved, "front", img("take-2", 1600, 900), "take-1");
+    expect(layers).toHaveLength(1);
+    expect(layer).toMatchObject({ assetId: "take-2", x: 3, y: -20, rotation: 12 });
+    expect(layer.w / layer.h).toBeCloseTo(16 / 9, 1);
+    expect(layer.w * layer.h).toBeCloseTo(first.layer.w * first.layer.h, -1);
+  });
+  it("adds instead when the first take is gone, locked, or on another side", () => {
+    expect(placeArt(base, "front", img("take-2"), "take-1").layers).toHaveLength(1);
+    expect(placeArt({ ...moved, layers: moved.layers.map((l) => ({ ...l, locked: true })) }, "front", img("take-2"), "take-1").layers).toHaveLength(2);
+    expect(placeArt(moved, "back", img("take-2"), "take-1").layers).toHaveLength(2);
   });
 });

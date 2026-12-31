@@ -27,7 +27,7 @@ export interface PhotoMaps {
   s: Float32Array;
   /** Cloth coverage, 0..1, per pixel. */
   a: Float32Array;
-  /** Grey multiply map for the print (opaque). */
+  /** The folds as black, alpha = how deep: laid over the print. */
   shade: HTMLCanvasElement;
   /** Cloth alpha (white, alpha = coverage) for clipping. */
   mask: HTMLCanvasElement;
@@ -153,9 +153,7 @@ async function build(src: string, opts: { maskSrc?: string; flip?: boolean; disp
     for (let i = 0, j = 0; i < n; i++, j += 4) {
       const det = (L[i] - blur[i]) / ref;
       const v = Math.max(0, Math.min(1, Math.pow(Math.min(1, s[i] / mid), 1.3) * (1 + det * detail)));
-      const g = Math.round(v * 255);
-      sd.data[j] = sd.data[j + 1] = sd.data[j + 2] = g;
-      sd.data[j + 3] = 255;
+      sd.data[j + 3] = Math.round((1 - v) * 255); // black, as strong as the fold is deep
       md.data[j] = md.data[j + 1] = md.data[j + 2] = 255;
       md.data[j + 3] = Math.round(a[i] * 255);
     }
@@ -247,11 +245,12 @@ export function pressPrint(ctx: CanvasRenderingContext2D, m: PhotoMaps, print: H
   x.save();
   x.globalCompositeOperation = "source-over";
   x.clearRect(0, 0, W, H);
+  // The folds are black at (1 - shade), laid only on the ink. For solid ink that is the
+  // same as multiplying; unlike multiplying, see-through ink keeps its own colour
+  // and strength, so a design that fades out never leaves a grey haze on a dark shirt.
+  x.drawImage(print, 0, 0, W, H);
+  x.globalCompositeOperation = "source-atop";
   x.drawImage(m.shade, 0, 0, W, H);
-  x.globalCompositeOperation = "destination-in";
-  x.drawImage(print, 0, 0, W, H);
-  x.globalCompositeOperation = "multiply";
-  x.drawImage(print, 0, 0, W, H);
   x.globalCompositeOperation = "destination-in";
   x.drawImage(m.mask, 0, 0, W, H);
   x.restore();

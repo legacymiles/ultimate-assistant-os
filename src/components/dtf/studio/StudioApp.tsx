@@ -193,6 +193,11 @@ function Shell() {
   }, [s, preview.open]);
 
   const addToBag = async () => {
+    // What shows on the shirt must be what is ordered: an unkept picture is not a layer yet.
+    if (art) {
+      s.notify("Press Keep this one first, then Add to bag.", "info");
+      return;
+    }
     if (s.readiness.verdict === "block") {
       setPreview({ open: false, start: null });
       s.setSelectedId(null);
@@ -232,7 +237,13 @@ function Shell() {
   };
 
   const showPanel = panelOpen || Boolean(s.selected);
-  const stageLeft = showPanel ? 18 + 404 + 16 : 18 + 64 + 16;
+  // The artist gets room to talk in (owner's pick, "2 Polished"); every other tool keeps the narrow panel.
+  const chatOpen = tool === "ai" && !s.selected && (panelOpen || !desktop);
+  const dockWidth = !showPanel ? "64px" : chatOpen ? "clamp(480px, 44vw, 624px)" : "404px";
+  const art = chatOpen ? s.artPreview : null;
+  // On a phone the chat takes the screen; the shirt grows back once there is a design to look at.
+  const phoneChat = chatOpen && !desktop;
+  const stageH = phoneChat ? (art ? "34dvh" : "clamp(90px, 100dvh - 650px, 22dvh)") : "46dvh";
 
   const zoomControls = (
     <div className={`flex gap-2 ${desktop ? "flex-col" : "flex-row"}`}>
@@ -262,11 +273,11 @@ function Shell() {
       {/* ----- Stage: the real garment, full bleed ----- */}
       <div
         className="absolute transition-[left] duration-500 ease-[cubic-bezier(.22,1,.36,1)]"
-        style={desktop ? { top: 76, bottom: 146, left: stageLeft, right: 76 } : { top: 56, left: 0, right: 0, height: "calc(46dvh - 8px)" }}
+        style={desktop ? { top: 76, bottom: 146, left: `calc(${dockWidth} + 34px)`, right: 76 } : { top: 56, left: 0, right: 0, height: `calc(${stageH} - 8px)` }}
       >
-        <FlatEditor side={s.side} zoom={ZOOMS[zoomStep]} />
+        <FlatEditor side={s.side} zoom={ZOOMS[zoomStep]} art={art} quiet={chatOpen} />
       </div>
-      <div className={desktop ? "absolute right-[18px] top-1/2 z-30 -translate-y-1/2" : "absolute right-2 z-30"} style={desktop ? undefined : { top: "calc(56px + 46dvh - 50px)" }}>
+      <div className={desktop ? "absolute right-[18px] top-1/2 z-30 -translate-y-1/2" : "absolute right-2 z-30"} style={desktop ? undefined : { top: "calc(56px + 46dvh - 50px)" }} hidden={phoneChat}>
         {zoomControls}
       </div>
 
@@ -323,7 +334,7 @@ function Shell() {
 
       {/* ----- Desktop: the floating tool dock ----- */}
       {desktop && (
-        <aside className="dtf-dock absolute bottom-[146px] left-[18px] top-[84px] z-30 flex overflow-hidden rounded-[22px]" style={{ width: showPanel ? 404 : 64 }} aria-label="Design tools">
+        <aside className="dtf-dock absolute bottom-[146px] left-[18px] top-[84px] z-30 flex overflow-hidden rounded-[22px]" style={{ width: dockWidth }} aria-label="Design tools">
           <nav className="flex w-16 flex-none flex-col items-center gap-1 bg-[#0b0c0f] py-2.5" aria-label="Tools">
             {TOOLS.map((t) => {
               const I = t.icon;
@@ -357,13 +368,13 @@ function Shell() {
       )}
 
       {/* ----- Filmstrip: the sides you edit, then live mockups ----- */}
-      <div className={desktop ? "absolute bottom-3 left-[18px] right-[18px] z-30 h-[124px]" : "absolute inset-x-2 z-30 h-[98px]"} style={desktop ? undefined : { top: "calc(56px + 46dvh)" }}>
+      <div className={desktop ? "absolute bottom-3 left-[18px] right-[18px] z-30 h-[124px]" : "absolute inset-x-2 z-30 h-[98px]"} style={desktop ? undefined : { top: "calc(56px + 46dvh)" }} hidden={phoneChat}>
         <Filmstrip compact={!desktop} onOpen={(shot) => setPreview({ open: true, start: shot })} />
       </div>
 
       {/* ----- Phone: tool tabs + sheet ----- */}
       {!desktop && (
-        <div className="absolute inset-x-0 bottom-0 z-30 flex flex-col" style={{ top: "calc(56px + 46dvh + 104px)" }}>
+        <div className="absolute inset-x-0 bottom-0 z-30 flex flex-col" style={{ top: phoneChat ? `calc(56px + ${stageH})` : "calc(56px + 46dvh + 104px)" }}>
           <div className="dtf-dock mx-2 flex items-center justify-between rounded-[14px] p-1">
             {TOOLS.map((t) => {
               const I = t.icon;
@@ -383,12 +394,12 @@ function Shell() {
               );
             })}
           </div>
-          <div className="dtf-dock dtf-scroll mx-2 mb-2 mt-2 min-h-0 flex-1 overflow-y-auto rounded-[14px]">
+          <div className={`dtf-dock mx-2 mb-2 mt-2 min-h-0 flex-1 rounded-[14px] ${phoneChat ? "overflow-hidden" : "dtf-scroll overflow-y-auto"}`}>
             {s.selected ? <Inspector layer={s.selected} onClose={() => s.setSelectedId(null)} /> : tool !== "ai" && <ToolBody tool={tool} />}
             <div className="h-full" hidden={Boolean(s.selected) || tool !== "ai"}>
               <StudioAi />
             </div>
-            <div className="flex gap-2 border-t border-[var(--line)] p-3">
+            <div className={phoneChat ? "hidden" : "flex gap-2 border-t border-[var(--line)] p-3"}>
               <button className="dtf-btn sm flex-1" onClick={() => setPreview({ open: true, start: null })}>
                 <Eye className="h-3.5 w-3.5" /> Preview
               </button>

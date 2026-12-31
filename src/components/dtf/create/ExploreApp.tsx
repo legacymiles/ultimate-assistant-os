@@ -16,31 +16,15 @@ import { categoriesWithStyles, exploreList, filledTraits, type ExploreSort } fro
 import { STYLE_CATEGORIES, TRAIT_IDS, TRAIT_LABELS, type ShirtStyle, type StyleCategory } from "@/lib/dtf/create/types";
 import { useStyles } from "@/lib/dtf/create/useCreateData";
 import { Shell, useShell } from "./Shell";
+import { StyleArt } from "./StyleArt";
 
-type Cat = StyleCategory | "All" | "Favourites" | "Mine";
+type Cat = StyleCategory | "All" | "Favourites" | "Last used" | "Mine";
 
 const tilt = (id: string) => {
   let h = 0;
   for (const c of id) h = (h * 31 + c.charCodeAt(0)) | 0;
   return ((Math.abs(h) % 7) - 3) * 0.7;
 };
-
-/** A starter or never-previewed style shows its inks as a swatch until something is drawn in it. */
-export function StyleArt({ s, big = false }: { s: ShirtStyle; big?: boolean }) {
-  if (s.previewAssetId) return <img src={assetUrl(s.previewAssetId)} alt={`Artwork drawn in ${s.name}`} loading="lazy" />;
-  const inks = s.colors.length ? s.colors : ["#5ee1ff", "#a796ff", "#f5c56b"];
-  return (
-    <svg viewBox="0 0 200 200" width="86%" height="86%" role="img" aria-label={`${s.name} colour swatch`} style={{ display: "block" }}>
-      {inks.slice(0, 6).map((c, i) => {
-        const r = 92 - i * 14;
-        return <circle key={c + i} cx="100" cy="100" r={r} fill={c} stroke="#1b1c20" strokeWidth={big ? 3 : 4} />;
-      })}
-      <text x="100" y="108" textAnchor="middle" fontFamily="Georgia, serif" fontStyle="italic" fontSize="26" fill="#1b1c20" stroke="#fbfaf7" strokeWidth="5" paintOrder="stroke">
-        {s.name.split(" ")[0]}
-      </text>
-    </svg>
-  );
-}
 
 export default function ExploreApp() {
   return (
@@ -92,8 +76,7 @@ function ExploreInner() {
 
   const pin = (s: ShirtStyle, size: "big" | "normal" = "normal") => (
     <article key={s.id} className="pin" style={{ ["--rot" as string]: `${tilt(s.id)}deg` }}>
-      {s.origin === "starter" && !s.previewAssetId && <span className="badge">Starter · swatch until you draw in it</span>}
-      {s.origin !== "starter" && <span className="badge">Mine</span>}
+            {s.origin !== "starter" && <span className="badge">Mine</span>}
       <button type="button" className="heart" aria-pressed={!!s.favorite} aria-label={s.favorite ? `Unfavourite ${s.name}` : `Favourite ${s.name}`} onClick={() => void fav(s)}>
         {s.favorite ? "♥" : "♡"}
       </button>
@@ -147,9 +130,9 @@ function ExploreInner() {
           <option value="name">A–Z</option>
         </select>
         <div className="cats" role="group" aria-label="Category" data-component="shadcn-toggle-group">
-          {(["All", "Favourites", "Mine", ...STYLE_CATEGORIES] as Cat[]).map((c) => {
+          {(["All", "Favourites", "Last used", "Mine", ...STYLE_CATEGORIES] as Cat[]).map((c) => {
             const n = count(c);
-            const dim = c !== "All" && c !== "Favourites" && c !== "Mine" && !have.has(c as StyleCategory);
+            const dim = c !== "All" && c !== "Favourites" && c !== "Last used" && c !== "Mine" && !have.has(c as StyleCategory);
             return (
               <button key={c} type="button" aria-pressed={cat === c} onClick={() => (cat === c ? nudge(document.querySelector(".dtfc .wall"), { scroll: true }) : setCat(c))} style={dim ? { opacity: 0.55 } : undefined}>
                 {c} <span className="mono">{n}</span>

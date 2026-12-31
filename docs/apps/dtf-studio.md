@@ -2,7 +2,7 @@
 
 Route: `/apps/dtf-studio` · Category: Apps · Live
 
-Record reviewed: 2026-12-31 — 114 shared styles, realistic scenes fade into the shirt instead of being cut out, and the artist's server can interview with multiple choice (the new AI tab waits for a mockup pick). Before that: Legacy Miles Shop: the same app on legacymileshop.com under the shop's name, with no way into Jarvis. Before that: Create moved into the Studio's AI tab (the Create page is gone; its links redirect), with Put it on shirt / Save style to Explore on every result; real-first prompts with designed backdrops; the cut no longer punches holes and keeps a drawing whole when its backdrop is not flat.
+Record reviewed: 2026-12-31 — 114 shared styles, realistic scenes fade into the shirt instead of being cut out, and the AI tab rebuilt to the owner's pick (2, Polished): one chat, one Styles button with a popup, two tap-or-type questions, the design previewed on the shirt. Before that: Legacy Miles Shop: the same app on legacymileshop.com under the shop's name, with no way into Jarvis. Before that: Create moved into the Studio's AI tab (the Create page is gone; its links redirect), with Put it on shirt / Save style to Explore on every result; real-first prompts with designed backdrops; the cut no longer punches holes and keeps a drawing whole when its backdrop is not flat.
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -20,8 +20,9 @@ A customer-facing apparel studio wired to the shop's real Lancelot M1630 Pro DTF
 - Two finishes (`finishFor`, `create/brief.ts`): realistic scenes **fade** (drawn on the shirt's own colour, then `create/fade.ts` melts the edges: scene kept, clothes stay solid, no frame); logos, lettering and badges are **cut** out as before. Designs saved without a finish are cut-outs.
 - Wide fades export as solid halftone dots (`halftone.ts`), because DTF film cannot print half-clear ink.
 - The artist follows the owner's Master T-Shirt Design Agent prompt (`ARTIST_SYSTEM`, `craft.ts`): scene kept, five words at most, no neon unless asked, contrast by shirt colour.
-- Interview, server and logic only (`create/interview.ts`, chat body `interview: true`): one call returns the idea, four styles and No text + three titles; answers can be tapped or typed. The screen does not send `interview` yet.
-- Styles remember when they were last used (`lastUsedAt`); Explore has a "Last used" filter in its logic.
+- Interview (`create/interview.ts`, chat body `interview: true`): one call returns the idea, four styles and No text + three titles; answers can be tapped or typed.
+- Styles remember when they were last used (`lastUsedAt`); Explore and the Styles popup have a "Last used" filter.
+- Every style card shows a picture when there is one (`create/covers.ts`): what the person drew in it, its own example, else a gallery picture with a close look; the rest show their inks.
 
 - **One chat look, First Light (Dec 30 2026)** — the owner: *"lock in First Light and build it in every app"*. The Create chat uses the shared box with the router in it and a labelled Style button.
 
@@ -51,16 +52,19 @@ A customer-facing apparel studio wired to the shop's real Lancelot M1630 Pro DTF
 
 **The AI tab — the Studio's left dock (sign-in to draw and save; Create folded in 2026-12-30)**
 - There is no separate Create page any more (owner, 29 Dec 2026). `/apps/dtf-studio/create` and its `?mode= ?style= ?design= ?edit=` links redirect to `/apps/dtf-studio?tool=ai&…`, which opens the AI tab. UI `src/components/dtf/create/ArtistChat.tsx` inside `studio/StudioAi.tsx`.
-- Five modes in one bar: **AI Design**, **Portrait** (16 looks, **Photoreal first and the default**, then hyper-real, cinematic, airbrush, cartoon, 3D character, vintage, comic book, graffiti, luxury fashion, tattoo, retro poster, bold outline, pencil & ink, watercolour, streetwear), **Meme & Quote** (the artist pitches lines as chips), **Style** (reverse-engineer a look) and **Edit layout** — the layout assistant that was the AI tab before (move, resize, restyle what is on the shirt; Apply/Undo), kept as the fifth mode. The artist stays mounted while Edit layout shows, so the conversation survives.
-- **The artist confirms before drawing.** Every turn goes through the shop artist (`/api/dtf/me/create/chat`, free-first ladder `chatLadder`), in the shared ChatComposer with the Brain and Style pickers and up to three pictures. It shows "The plan — Like this?" (what, backdrop, faces, words, style, inks, print size); nothing is drawn until **Draw it**.
+- **One chat, no mode buttons (owner's pick "2 Polished", 2026-12-31).** Board: `docs/superpowers/specs/dtf-studio-create/design/styles-popup/`. AI Design, Portrait, Meme & Quote, Style and Edit layout are gone from the tab; old `?mode=` links still open. The AI panel is wider than the other tools on a laptop, and on a phone the chat takes the screen while the shirt shrinks.
+- **Styles button → popup** (`create/StylesPopup.tsx`): every Explore style, with All / Favourites / Last used / Mine / each kind and its count, search, hearts, and a big look before **Use this style**. A pick answers the look question, rides along on the next idea, or redraws the design on screen.
+- **Two quick questions, then it draws.** The artist pitches an idea, asks which look (four picture answers), then which words (No text + three). Tap or type; the last answer is the go-ahead. A look already picked, or words already given, is not asked again. Nothing left to ask → the "Like this?" card with **Draw it**. Later changes always go through that card. **New design** clears the chat for a fresh idea; the last one stays in My designs.
+- **The design shows on the shirt at once** (`artPreview` in `useStudio.ts`, `placeArt` in `project.ts`) without being part of the order. **Keep this one** makes it a layer; **Try another**, **Change style** and **More tools** sit beside it. A kept design is replaced in place by the next one kept, never stacked. Add to bag waits until it is kept. A faded design on a different shirt colour offers **Draw it for this shirt**.
+- The layout assistant's server (`/api/dtf/me/ai`, `src/lib/dtf/ai/`) still exists but no screen uses it since Edit layout was removed.
 - **Real first, designed backdrops (owner, 29 Dec 2026).** People, animals and things are drawn PHOTOREAL unless a cartoon or drawn look is asked for (`wantsRealism` in `brief.ts`), and every design gets a designed backdrop from a bank of seven proven on Nano Banana 3 (90s airbrushed shield with chrome stars, torn-poster collage, painted wreath with ribbon, graffiti burst, tattoo flash, neon frame on brick, concert-poster sunburst — `BACKDROPS` in `craft.ts`), a different one per variation, never a plain circle. Proof set: `docs/superpowers/specs/dtf-studio-create/real-people/`.
-- **Drawn whole, cut only where it is safe.** One draw, no automatic redraw. The outside of the design is one flat key colour; `alpha.ts` `keyFlood` cuts it from the edges inward plus enclosed pockets of pure key, and unmixes key colour from smoke and glow at the rim — it never reaches into a face, a white shirt or a highlight. A plain backdrop that runs into the artwork is kept whole (`floodLeak`) and said so. The uncut picture is kept with the version (`rawAssetId`), so **Restore background** undoes a cut; **Remove background** pressed on purpose cuts even a kept backdrop (`force`).
-- **The result card** under the chat: the art on a checkerboard with its measured alpha, then two big buttons — **Put it on shirt** (a real layer on the Studio garment, right there; readiness, bag and print file work on it unchanged) and **Save style to Explore** (the design's LOOK is read into a reusable 14-trait style with this design as its preview, saved to Explore and picked in the Style menu; "Fine-tune" opens it in Style mode) — then Restore/Remove background, 2 more, Download PNG, versions with Undo/Redo/Back to the original, and More tools: Recolour one ink, Trim, Fix text, placement + width in cm, the 300 DPI spec and contrast warnings.
+- **Drawn whole, cut only where it is safe.** One draw, no automatic redraw. The outside of the design is one flat key colour; `alpha.ts` `keyFlood` cuts it from the edges inward plus enclosed pockets of pure key, and unmixes key colour from smoke and glow at the rim — it never reaches into a face, a white shirt or a highlight. A picture that cannot be cut out (it runs to its edges, or `floodLeak`) fades into the shirt instead of printing as a box. The uncut picture is kept with the version (`rawAssetId`), so **Restore background** undoes a cut; **Remove background** pressed on purpose cuts even a kept backdrop (`force`).
+- **More tools** under a finished design: Save style to Explore (the LOOK is read into a reusable 14-trait style; "Fine-tune" opens it), Restore/Remove background, Recolour one ink, Trim, Two more versions, Fix text, placement + width in cm, Download PNG, the 300 DPI spec and contrast warnings. Versions with Undo/Redo/Back to the original show once there are two.
 - Drawn on the owner's PC through `drawOnMyPc` (gflow Nano Banana → Flux 2 Klein). PC off → the confirmed brief goes to In Queue `app:dtf-studio`. A vision reader proof-reads the lettering after every draw.
 - Failures show in the panel with a button (Try again, Open Explore, Sign in); every caught failure is logged (`dtf-create/*`, `dtf-studio-ai/*`).
 
 **Explore styles — `/apps/dtf-studio/explore`**
-- A flash wall of every style: the 12 shop starters + the person's own. Search (`/`), sort (featured, recent, popular, name), 20 category chips plus Favourites and Mine, a Featured row.
+- A flash wall of every style: the 126 shop styles + the person's own. Search (`/`), sort (featured, recent, popular, name), category chips plus Favourites, Last used and Mine, a Featured row.
 - Open a style → a drawer with all 14 traits, print notes, the picture it was read from (shown, never copied), preview art; **Use this style** (opens the Studio's AI tab with it), **Edit in chat**, Duplicate (opens the copy; second copies are numbered), Favourite, rename (Enter or Save name) and delete with a confirm. Starters are read-only — duplicate to change one.
 - Style mode reads a dropped picture into the 14 traits + inks, refines in chat ("grittier, drop the purple" changes only those traits, highlighted), **Preview it** draws three new subjects in the style, **Save to Explore**.
 
@@ -85,7 +89,7 @@ A customer-facing apparel studio wired to the shop's real Lancelot M1630 Pro DTF
 - On legacymileshop.com: the name is Legacy Miles Shop everywhere, `/` opens the studio, `/login` is the shop's sign-in, and `/apps/jarvis` (or any hub page) lands back on the shop. bighomieai.com keeps DTF Studio unchanged.
 - `wrangler.jsonc` `routes` lists bighomieai.com and www.bighomieai.com as well as the shop: a deploy removes any custom domain that is not listed.
 - Every shirt, hoodie, sweatshirt, long sleeve and tank prints in ONE blue box per side, 28 × 45 cm, front and back (owner, 2026-12-30) — it never changes size. The canvas tote keeps its own 28 × 28 cm box, and the hoodie front is 28 × 35 cm, starting 1 cm below the collar by the neck and stopping 2 cm above the kangaroo pocket (which starts 38.2 cm below the collar). An old design saved on a chest spot opens on the big box.
-- Put it on shirt keeps the AI tab's conversation: the layer editor opens over it, and pressing AI again brings the chat back with the drawing still there.
+- Keep this one keeps the AI tab's conversation: the layer editor opens over it, and pressing AI again brings the chat back with the drawing still there.
 - Save style to Explore always saves: when the AI reader is busy, the style is written from the design's own plan (how it was made, never its subject or words).
 
 - On legacymileshop.com a visitor's browser never goes looking for a PC helper just by opening a page, and on a phone the hint under the shirt stays clear of the zoom buttons.
@@ -95,10 +99,13 @@ A customer-facing apparel studio wired to the shop's real Lancelot M1630 Pro DTF
 - A print file is only stored with matching pHYs DPI and physical size; low-res enlargement needs the operator's tick.
 - Station routes need the paired token; nothing a station does can start a print; Stripe webhook verifies the signature.
 - Files over 4.5 MB move through signed storage URLs in production (uploads, print files, station downloads).
-- The AI tab never draws before the person presses **Draw it** on the plan card, and never says "transparent" unless the cut is real alpha (corners clear).
-- The cut never removes pixels inside the subject (faces, white shirts, highlights); a backdrop that can't be cut safely is kept whole and said so, and Restore background always brings the drawn picture back.
-- Put it on shirt lands the art in the Studio as a normal layer, so readiness, bag, checkout and the print file all work on it unchanged.
+- The AI tab never draws before the person answers the last quick question, says yes, or presses **Draw it**, and never says "transparent" unless the cut is real alpha (corners clear).
+- The cut never removes pixels inside the subject (faces, white shirts, highlights); a backdrop that can't be cut safely fades into the shirt, never a hard box, and Restore background always brings the drawn picture back.
+- Keep this one lands the art in the Studio as a normal layer, so readiness, bag, checkout and the print file all work on it unchanged.
 - Save style to Explore saves the LOOK as a style, never the picture as a subject.
+- A design that is only previewed can never reach the bag; keeping a second version replaces the first, it does not stack.
+- See-through edges look the same on the shirt photo as in the print file: no grey haze on dark shirts (`pressPrint`).
+- The Styles popup closes on Escape, keeps the keyboard inside, and gives focus back to the Styles button.
 - Old `/apps/dtf-studio/create` links still land in the AI tab with their mode, style or design.
 - A style is never saved as a copy of the uploaded picture: the picture is kept only as "read from", and the drawer is told never to draw it as a subject.
 - Every design keeps its original version; Undo/Redo/Back to the original survive a reload.
@@ -112,8 +119,7 @@ A customer-facing apparel studio wired to the shop's real Lancelot M1630 Pro DTF
 
 ## Requested, not built yet
 
-- The new AI tab (owner, 2026-12-31): mode buttons and their colours gone, one **Styles** button opening a popup of every Explore style with Favourites / Last used / Mine / kinds, and the multiple-choice interview on screen. Three mockups shown 2026-12-31 (`docs/superpowers/specs/dtf-studio-create/design/styles-popup/`); waiting for the owner's pick.
-- Pictures for the shared styles: Explore shows a colour swatch until they are drawn on the owner's PC.
+- Pictures for the shared styles: each shows a close match from the gallery, or its inks, until its own is drawn on the owner's PC.
 
 - Better lettering: Flux 2 Klein misspells words (the spelling check catches it). Signing Google Flow back in (`node tools/jarvis-flow/flow.mjs signin`) lets Nano Banana draw the text instead.
 
@@ -209,6 +215,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `src/lib/dtf/ai/offline.test.ts`
 - `src/lib/dtf/ai/schema.test.ts`
 - `src/lib/dtf/ai/svg.test.ts`
+- `src/lib/dtf/create/covers.test.ts`
 - `src/lib/dtf/create/create.test.ts`
 - `src/lib/dtf/create/interview.test.ts`
 - `src/lib/dtf/engine.test.ts`
