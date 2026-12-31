@@ -1,12 +1,11 @@
 ﻿"use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useVoiceTarget } from "../voice/VoiceProvider";
+import { useHubVoice, useVoiceTarget } from "../voice/VoiceProvider";
 import "./agent-chat.css";
 import { ChatVoiceButton } from "../voice/ChatVoiceButton";
 import { Icon } from "../icons";
 import { askAgent } from "@/lib/recall/agent";
-import { ModelPicker } from "../new-jarvis/ModelPicker";
 import { SavePreview } from "./SavePreview";
 import { useChatModel } from "@/lib/new-jarvis/useChatModel";
 import { modelLabel } from "@/lib/new-jarvis/chatModels";
@@ -202,6 +201,8 @@ export function AgentChat({
 
   // The hub's voice (components/voice): on the Dashboard, "Jarvis, where's my…"
   // opens this agent, asks it, and reads the answer back.
+  // Without the hub voice its button draws nothing, so the box keeps its own mic.
+  const hub = useHubVoice();
   const voiceTarget = useVoiceTarget({
     id: "dashboard-agent",
     label: "Dashboard agent",
@@ -302,10 +303,6 @@ export function AgentChat({
         <span className="rac-top__dot" aria-hidden />
         <span className="rac-top__name">{label}</span>
         <div className="ml-auto flex items-center gap-1">
-          {/* Wrapped: the picker carries order-1 for the main chat's composer. */}
-          <div className="flex">
-            <ModelPicker value={model} onChange={setModel} />
-          </div>
           <button
             onClick={() => setWide((v) => !v)}
             className="rac-icon hidden sm:grid"
@@ -538,6 +535,8 @@ export function AgentChat({
           onFocus={voiceTarget.touch}
           placeholder="Ask, or paste something to file…"
           label="Ask the agent"
+          model={{ value: model, onChange: setModel }}
+          mic={!hub?.allowed}
           trailing={<ChatVoiceButton size="sm" busy={busy} />}
         />
       </div>

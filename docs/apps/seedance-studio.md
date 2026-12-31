@@ -2,7 +2,7 @@
 
 Route: `/apps/seedance-studio` · Category: Video · Live
 
-Record reviewed: 2026-12-29
+Record reviewed: 2026-12-30
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -15,6 +15,7 @@ An audio-driven video engine: drop a song and the film is cut TO it, not laid ov
 
 ## Features
 
+- **One chat look, First Light (Dec 30 2026)** — the owner: *"lock in First Light and build it in every app"*. The director chat, the story chat, the VFX tune chat and Create use the shared box. A tune that fails now says so and is logged.
 ### The story comes first: a director you talk to, and VFX that are really performed (2026-12-29)
 
 - **The story comes back as a reply in the chat** (owner picked design 1, "In the chat"; `src/components/seedance/story/`: `StoryCard`, `useStory`, `story.css`), in Create and in Director. An outline is on the card in under two seconds; the written story follows. It shows what was heard, the idea, five to eight scenes with their times and type (story, performance, b-roll), the clips each one uses, and what the footage does not show.

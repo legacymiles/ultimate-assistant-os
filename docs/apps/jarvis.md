@@ -2,7 +2,9 @@
 
 Route: `/apps/jarvis` · Category: AI · Live
 
-Record reviewed: 2026-12-30 — **The Router shows every job's pick order, and every voice is Phonon first.**
+Record reviewed: 2026-12-30 — **Every chat in every app wears one look, First Light, and answers
+on any page.** See the Features entry of the same date.
+Same day — **The Router shows every job's pick order, and every voice is Phonon first.**
 See the Features entry of the same date.
 Before that, 2026-12-29 — **The free text model answers short calls again, and Claude Code
 can read the error log.** See the Features entry of the same date.
@@ -130,6 +132,23 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
 
 ## Features
 
+- **One chat, one look, in every app (Dec 29 2026)** — the owner: *"everytime i say create this
+  universal chat harness it looks different. .it needs to have 1 look"*, then *"lock in First Light
+  and build it in every app"* (picked from three looks, `docs/mockups/universal-chat`). The look is
+  `src/components/chat-shell/first-light.css` and nothing else may style it: the photo slot, Talk,
+  the Jarvis router and Send sit in the same places everywhere. Hand-drawn message boxes across the
+  apps were replaced by the shared `ChatComposer`.
+  - **It answers on any page.** *"the chat harness in every app should work. it shouldnt be a error
+    to sign in, or anything."* With no agent mounted, `src/lib/jarvis-chat/alone.ts` runs the turn on
+    the page: the same brain ladder, web search, page reading, and a hand-off to the PC when a job
+    needs it. A page can lend it tools (`hands`), which is how Vendor Sourcing fills its database.
+  - **It shows its work.** Each step ticks in as it happens and folds away after; saved rows come
+    back as a card with one Undo; every failure has Try again.
+  - **It says only what it did.** A model that asks for two actions at once now gets both done; the
+    second used to be dropped while the chat said it had happened. Any "saved" or "added" is checked
+    against what was really written before it is shown.
+  - **It stays that way.** `npm run check:chats` fails a page that draws its own message box or
+    restyles the shared one. Every exception is listed there with its reason.
 - **The Router shows the pick order for every job, and Phonon is the first voice everywhere**
   (owner, 2026-12-30: *"it needs to show free image model being used first, then the backup / fall
   back if its down … and then all the other image models installed … phonon should be the first
@@ -1859,6 +1878,8 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
 
 ## Must keep working
 
+- Every chat box is `ChatComposer` in First Light. A page positions it and never restyles it.
+- Sending turns the mic off, so the sent words cannot come back into the box.
 - **Phonon is rung 1 of the voice ladder, and no page POSTs `/api/tts` except `speakFirst()`** —
   `src/lib/ai/pickOrder.test.ts` fails otherwise. The Voice preview speaks in the same voice as a real
   answer.

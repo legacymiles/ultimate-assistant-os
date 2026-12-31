@@ -14,6 +14,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { reportCaught } from "@/lib/site-errors/client";
+import type { PageHands, PageToolResult } from "@/lib/jarvis-chat/alone";
+import { TOOLS, offlineRead } from "./agent";
+import { normalizeDoc } from "./engine";
 import type { Costing, Lane, Message, Purchase, Row, Sample, Vendor } from "./engine";
 
 export interface DeskView {
@@ -24,6 +27,8 @@ export interface DeskView {
   purchases: Purchase[];
   messages: Message[];
   costing: Costing;
+  /** The desk in words, for the chat. */
+  brief: string;
   summary: {
     vendors: number;
     products: number;
@@ -70,6 +75,26 @@ export interface Filters {
   maxMoq?: number;
   minGsm?: number;
 }
+
+/** What each tool is doing, in a person's words, for the chat's step list. */
+const DOING: Record<string, (what: string) => string> = {
+  save_vendor: (w) => (w ? `Saving ${w}` : "Saving the supplier"),
+  save_product: (w) => (w ? `Saving ${w} and its price` : "Saving the product"),
+  rate_product: (w) => (w ? `Rating ${w}` : "Saving your rating"),
+  log_sample: () => "Logging the sample",
+  log_purchase: () => "Logging the order",
+  log_message: () => "Logging the message",
+  set_costing: () => "Changing your costs",
+  show: () => "Changing what the board shows",
+  compare: () => "Putting them side by side",
+  remove: (w) => (w ? `Removing ${w}` : "Removing it"),
+  draft_negotiation: () => "Writing the message to send",
+};
+
+/** These look, compare or draft. They never write a row. */
+const READ_ONLY = new Set(["show", "compare", "draft_negotiation"]);
+
+const EMPTY_DESK = normalizeDoc(null);
 
 const START: Filters = { lane: "value", category: "all", market: "all", q: "" };
 
@@ -191,57 +216,83 @@ export function useDesk() {
     [filters.lane, filters.category, filters.market, filters.q],
   );
 
-  /** A turn of the harness: words in, a changed desk and the new board out. */
-  const ask = useCallback(
-    async (text: string, images: string[] = [], history: { role: "user" | "assistant"; content: string }[] = []): Promise<string> => {
-      setBusy(true);
-      setProblem("");
-      try {
-        const res = await fetch("/api/vendor-sourcing/chat", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text, images, history, view: { lane: filters.lane } }),
-        });
-        // Not JSON leaves data null, and the check below throws with the status,
-        // which is reported and rethrown so the chat shows it rather than a shrug.
-        const data = await res.json().catch(() => null);
-        if (res.status === 401) {
-          setSignedOut(true);
-          throw new Error("Sign in to Jarvis to use the sourcing chat.");
-        }
-        if (!res.ok || !data || data.error) {
-          throw deskError(data?.error, res.status, "That turn didn't finish. Say it again.");
-        }
-        mutations.current++;
-        setView(data as DeskView);
-        if (typeof data.said === "string") setSaid(data.said);
-        // The WHOLE view the clerk moved to, not just the lane.
-        //
-        // The server ranks with the view its tool returned, so saving a hoodie
-        // comes back as the hoodies board. Applying only the lane left the Kind
-        // control reading "Everything" over a board with the joggers missing -
-        // the control lying about what is on screen, which is worse than either
-        // filtering or not filtering. Measured: 6 products on the desk, "5
-        // products shown", Kind said "Everything".
-        if (data.view) {
-          const v = data.view as Partial<Filters>;
-          setFilters((f) => ({
-            ...f,
-            ...(v.lane ? { lane: v.lane as Lane } : {}),
-            ...(v.category !== undefined ? { category: v.category || "all" } : {}),
-            ...(v.market !== undefined ? { market: v.market || "all" } : {}),
-            ...(v.q !== undefined ? { q: v.q } : {}),
-          }));
-        }
-        return typeof data.said === "string" ? data.said : "Done.";
-      } catch (err) {
-        reportCaught(err, "vendor-sourcing/ask");
-        throw err instanceof Error ? err : new Error("That turn didn't finish. Say it again.");
-      } finally {
-        setBusy(false);
+  // What the chat is told about the desk. A ref, because one turn makes several
+  // writes and each thought has to see the desk as the last write left it.
+  const brief = useRef("");
+  const kinds = useRef({ turn: "", kind: "" });
+  brief.current = view?.brief ?? brief.current;
+
+  /** One call to the desk from the chat. Throws in plain words, so the chat shows it. */
+  const post = useCallback(
+    async (body: Record<string, unknown>) => {
+      const res = await fetch("/api/vendor-sourcing", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...body, view: { lane: filters.lane } }),
+      });
+      // Not JSON leaves data null, and the check below throws with the status.
+      const data = await res.json().catch(() => null);
+      if (res.status === 401) {
+        setSignedOut(true);
+        throw new Error("You're signed out, so nothing was saved. Sign in and I'll do it.");
       }
+      if (!res.ok || !data || data.error) throw deskError(data?.error, res.status, "That didn't save. Nothing was lost.");
+      mutations.current++;
+      brief.current = String(data.brief ?? brief.current);
+      setView(data as DeskView);
+      return data as DeskView & { said?: string; changed?: boolean; row?: PageToolResult["row"] | null; moved?: Partial<Filters> | null };
     },
     [filters.lane],
+  );
+
+  /**
+   * What this page hands the one Jarvis harness: the SAME tools its buttons
+   * press. The harness brings the brains, the router, the web and the steps.
+   */
+  const hands = useMemo<PageHands>(
+    () => ({
+      cardTitle: "Saved to your desk",
+      brief: () => brief.current,
+      offline: (text) => offlineRead({ ...EMPTY_DESK, vendors: view?.vendors ?? [], products: (view?.rows ?? []).map((r) => r.product) }, text),
+      undo: async (turn) => {
+        try {
+          return (await post({ undo: turn })).said ?? "Undone.";
+        } catch (err) {
+          throw new Error(ownerWords(err, "That couldn't be undone. Try again."));
+        }
+      },
+      tools: TOOLS.map((t) => ({
+        ...t,
+        readOnly: READ_ONLY.has(t.name),
+        label: (args) => DOING[t.name]?.(String(args.name ?? args.product ?? args.vendor ?? "").trim()) ?? t.name.replace(/_/g, " "),
+        run: async (args, turn) => {
+          try {
+            const data = await post({ tool: t.name, args, turn });
+            // The WHOLE view the chat moved to, not just the lane, so the Kind and
+            // Marketplace controls never disagree with the board under them.
+            const v = data.moved;
+            if (v) {
+              // Two kinds saved in one message: showing only the last would hide the first.
+              const kind = v.category || "all";
+              const mixed = t.name === "save_product" && kinds.current.turn === turn && kinds.current.kind !== kind;
+              kinds.current = { turn, kind: mixed ? "all" : kind };
+              setFilters((f) => ({
+                ...f,
+                ...(v.lane ? { lane: v.lane } : {}),
+                ...(v.category !== undefined ? { category: kinds.current.kind } : {}),
+                ...(v.market !== undefined ? { market: v.market || "all" } : {}),
+                ...(v.q !== undefined ? { q: v.q } : {}),
+              }));
+            }
+            return { said: data.said ?? "Done.", ...(data.row ? { row: data.row } : {}) };
+          } catch (err) {
+            reportCaught(err, `vendor-sourcing/chat/${t.name}`);
+            return { said: ownerWords(err, "That didn't save. Nothing was lost."), failed: true };
+          }
+        },
+      })),
+    }),
+    [post, view],
   );
 
   const wipe = useCallback(async () => {
@@ -283,11 +334,11 @@ export function useDesk() {
       setProblem,
       signedOut,
       run,
-      ask,
+      hands,
       wipe,
       reload: () => load(filters),
     }),
-    [view, filters, setLane, loading, busy, problem, said, signedOut, run, ask, wipe, load],
+    [view, filters, setLane, loading, busy, problem, said, signedOut, run, hands, wipe, load],
   );
 }
 

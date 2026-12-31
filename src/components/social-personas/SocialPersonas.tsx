@@ -191,10 +191,8 @@ export function PersonasStudio({ embedded = false }: { embedded?: boolean }) {
       <JarvisChatDock
         purpose="content"
         queueFolder="app:personas-studio"
-        accent="#a78bfa"
-        brainWhenAlone
         read={castingRead}
-        label="Ask Jarvis — channels, ideas, the plan"
+        label="Ask Jarvis: channels, ideas, the plan"
       />
       {/* A persona recast into a clip is this studio's own job, so the casting
           sheet opens here too — with the persona they named already in. */}

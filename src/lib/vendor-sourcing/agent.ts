@@ -376,7 +376,9 @@ export function applyTool(doc: SourcingDoc, name: string, args: Record<string, u
       const flag = next.vendor.maker === "trading" ? " Labelled as a trading company, not the factory." : "";
       return {
         doc: next.doc,
-        said: `${existed ? "Updated" : "Saved"} ${next.vendor.name} on ${marketLabel(next.vendor.market)} - reliability ${rel.score}/100.${flag}`,
+        said: `${existed ? "Updated" : "Saved"} ${next.vendor.name} on ${marketLabel(next.vendor.market)} - reliability ${rel.score}/100.${flag}${
+          next.doc.products.some((p) => p.vendorId === next.vendor.id) ? "" : " No product of theirs is saved yet."
+        }`,
       };
     }
 
@@ -908,9 +910,12 @@ export function systemNote(doc: SourcingDoc): string {
     "You are the sourcing clerk on the owner's Wholesale Vendor Sourcing desk. You do not describe the app - you OPERATE it with the tools you have been given.",
     "The owner resells clothing: ponchos, hoodies, sweatshirts, sweatpants, joggers, matching sets, streetwear and unique men's and women's pieces. They buy factory-direct, mostly on Alibaba, also 1688, AliExpress, Made-in-China and Global Sources.",
     "Rules: the moment they name a supplier, a price, an MOQ, a GSM, a fabric, a sample or an order, SAVE IT with a tool - do not ask permission first and do not promise to do it later. Prices you are given are dollars per piece.",
+    "A supplier and what they sell are two saves. save_vendor holds only the company: every product, price, MOQ, GSM or fabric goes in with save_product. So 'add Luoqi, hoodies at $8, MOQ 200' is save_vendor and then save_product.",
     "When they paste a marketplace link, call save_product with that link and the title that is in it, then ask for the price and the MOQ. A reply with no tool call is a failure: saying you will add something is not adding it.",
     "Never invent a supplier, a price, a review score or a link. If you do not know a number, leave the field out and say what you still need.",
     "Say what you changed in one or two plain sentences, with the real figures. Name the catch: the cheapest row is rarely the best one.",
+    "When they ask you to FIND a supplier, search the web, open the pages that look right, and answer with names, prices, MOQs and links. Save the ones they pick, or all of them if they asked you to. Reading a link or a picture they sent: save every product you can really see on it, and put the link on the row.",
+    "A price in yuan or another currency is converted to dollars, and the original price goes in the notes.",
     "",
     `On the desk now: ${doc.vendors.length} suppliers, ${doc.products.length} products, ${doc.samples.length} samples, ${doc.purchases.length} orders.`,
   ];
@@ -941,4 +946,48 @@ export function systemNote(doc: SourcingDoc): string {
     )} per order, at ${doc.costing.qty} pieces.`,
   );
   return lines.join("\n");
+}
+
+/** Everything the harness needs to know about the desk before it thinks: the rules, the rows and the board. */
+export function deskBrief(doc: SourcingDoc): string {
+  const rows = rank(doc, { lane: "value" }).slice(0, 12);
+  const board = rows.length
+    ? `The board right now, best value first:\n${rows
+        .map(
+          (r, i) =>
+            `${i + 1}. ${r.product.name} [${r.product.id}] - ${r.vendor?.name ?? "?"} - lands ${money(r.landed.landedCents)}, quality ${r.quality.score}, reliability ${r.reliability.score}, value ${r.valueScore}`,
+        )
+        .join("\n")}`
+    : "The board is empty.";
+  return `${systemNote(doc)}\n\n${board}`;
+}
+
+export interface DeskRow {
+  name: string;
+  detail?: string;
+  figure?: string;
+  figureNote?: string;
+  best?: boolean;
+}
+
+/** The row a write left behind, for the chat's receipt. Null when there is nothing worth showing. */
+export function deskRow(doc: SourcingDoc, tool: string, args: Record<string, unknown>): DeskRow | null {
+  if (tool === "remove" || tool === "show" || tool === "draft_negotiation") return null;
+  const product = tool === "save_product" ? findProduct(doc, args.name, args.vendor) : args.product ? findProduct(doc, args.product, args.vendor) : null;
+  if (product) {
+    const vendor = doc.vendors.find((v) => v.id === product.vendorId);
+    const landed = product.unitCents ? landedCost(product, doc.costing) : null;
+    return {
+      name: product.name,
+      detail: [vendor?.name, `MOQ ${product.moq}`, product.gsm ? `${product.gsm}gsm` : "", typeof product.myRating === "number" ? `you rated it ${product.myRating}` : ""].filter(Boolean).join(" · "),
+      ...(landed ? { figure: money(landed.landedCents), figureNote: "landed" } : {}),
+      best: rank(doc, { lane: "value" })[0]?.product.id === product.id && doc.products.length > 1,
+    };
+  }
+  const vendor = findVendor(doc, tool === "save_vendor" ? args.name : args.vendor);
+  if (!vendor) return null;
+  return {
+    name: vendor.name,
+    detail: [marketLabel(vendor.market), vendor.maker === "factory" ? "Factory direct" : vendor.maker === "trading" ? "Middleman" : "", vendor.city].filter(Boolean).join(" · "),
+  };
 }

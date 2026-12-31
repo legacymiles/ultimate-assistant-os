@@ -25,6 +25,24 @@
 
 import type { Block } from "@/lib/new-jarvis/types";
 
+/** One thing the harness did, in a person's words. */
+export interface TurnStep {
+  id: string;
+  label: string;
+  detail?: string;
+  state: "running" | "done" | "failed";
+  /** Pages it looked at, shown as links. */
+  sites?: { title: string; url: string }[];
+}
+
+/** What a turn really wrote, as rows a person can check and take back. */
+export interface TurnCard {
+  title: string;
+  rows: { name: string; detail?: string; figure?: string; figureNote?: string; best?: boolean }[];
+  /** Puts it back the way it was. Resolves to the sentence to show. */
+  undo?: () => Promise<string>;
+}
+
 /** A turn a cloud brain answered with no agent to borrow. */
 export interface AloneTurn {
   /** Exactly what the owner typed. */
@@ -36,6 +54,10 @@ export interface AloneTurn {
   note?: string;
   /** Set instead of `text` when every brain failed. */
   error?: string;
+  /** Pictures that went with it, as data URLs. */
+  pics?: string[];
+  steps?: TurnStep[];
+  card?: TurnCard;
 }
 
 export interface Turn {
@@ -48,6 +70,9 @@ export interface Turn {
   /** The brain changed mid-turn, or the job was filed instead. */
   note?: string;
   error?: string;
+  pics?: string[];
+  steps?: TurnStep[];
+  card?: TurnCard;
   /** Running covers waiting-on-a-gate: from the reader's side it is still going. */
   status: "running" | "done" | "failed";
 }
@@ -59,6 +84,27 @@ function statusOf(b: Block): Turn["status"] {
   // all there will be, and calling it a failure would be a lie about a turn
   // the owner themself ended.
   return "done";
+}
+
+/** The agent's ledger, in the same shape the page's own steps use. */
+function blockSteps(b: Block): TurnStep[] {
+  return (b.steps ?? []).map((s) => ({
+    id: s.id,
+    label: s.summary || s.tool.replace(/_/g, " "),
+    ...(s.status === "refused" ? { detail: "You said no" } : s.status === "waiting" ? { detail: "Waiting for your yes" } : s.error ? { detail: s.error } : {}),
+    state: s.status === "ok" ? ("done" as const) : s.status === "failed" || s.status === "refused" ? ("failed" as const) : ("running" as const),
+  }));
+}
+
+/** The conversation as the next turn's brain should hear it, oldest first. */
+export function historyOf(turns: Turn[]): { role: "user" | "assistant"; content: string }[] {
+  return turns
+    .filter((t) => t.you && t.answer)
+    .slice(-8)
+    .flatMap((t) => [
+      { role: "user" as const, content: t.you.slice(0, 4_000) },
+      { role: "assistant" as const, content: t.answer.slice(0, 4_000) },
+    ]);
 }
 
 /**
@@ -83,6 +129,7 @@ export function transcript(blocks: Block[], alone: AloneTurn[] = []): Turn[] {
       answer,
       ...(b.note ? { note: b.note } : {}),
       ...(b.error ? { error: b.error } : {}),
+      ...(b.steps?.length ? { steps: blockSteps(b) } : {}),
       status,
     });
   }
@@ -98,6 +145,9 @@ export function transcript(blocks: Block[], alone: AloneTurn[] = []): Turn[] {
       answer: text,
       ...(a.note ? { note: a.note } : {}),
       ...(a.error ? { error: a.error } : {}),
+      ...(a.pics?.length ? { pics: a.pics } : {}),
+      ...(a.steps?.length ? { steps: a.steps } : {}),
+      ...(a.card ? { card: a.card } : {}),
       // An alone turn is only ever written once it has finished, except the
       // placeholder the pane adds the moment it sends — that one has no text
       // and no error yet, and IS still running.

@@ -1,6 +1,7 @@
 import { MAX_PROMPT_CHARS } from "@/lib/new-jarvis/promptLimit";
 import { NextResponse } from "next/server";
 import { aiEndpoint, aiFetch, describeFailure, DEFAULT_MODEL } from "@/lib/ai/provider";
+import { isModelId } from "@/lib/new-jarvis/chatModels";
 import { callerIsMember } from "@/lib/recall/lists/session";
 import {
   localReply,
@@ -30,8 +31,11 @@ export async function POST(req: Request) {
   }
 
   let body: AutopilotRequest;
+  let model = "";
   try {
-    const raw = (await req.json()) as Partial<AutopilotRequest>;
+    const raw = (await req.json()) as Partial<AutopilotRequest> & { model?: unknown };
+    // The router pick. Anything that is not a cloud model means the default.
+    if (isModelId(raw.model)) model = raw.model;
     body = {
       messages: Array.isArray(raw.messages) ? raw.messages.slice(-16) : [],
       photos: Array.isArray(raw.photos) ? raw.photos.slice(0, 80) : [],
@@ -51,9 +55,10 @@ export async function POST(req: Request) {
     const res = await aiFetch({
       method: "POST",
       body: JSON.stringify({
-        model: DEFAULT_MODEL,
+        model: model || DEFAULT_MODEL,
         temperature: 0.2,
-        max_tokens: 700,
+        // A hand-picked model may think first, and thinking comes out of this.
+        max_tokens: model ? 2000 : 700,
         response_format: { type: "json_object" },
         messages: [
           { role: "system", content: systemPrompt(body) },

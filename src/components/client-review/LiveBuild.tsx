@@ -16,7 +16,8 @@
 
 import { MAX_PROMPT_CHARS } from "@/lib/new-jarvis/promptLimit";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useVoiceTarget } from "../voice/VoiceProvider";
+import { ChatComposer } from "@/components/chat-shell/ChatComposer";
+import { useHubVoice, useVoiceTarget } from "../voice/VoiceProvider";
 import { ChatVoiceButton } from "../voice/ChatVoiceButton";
 import { waitForReply } from "@/lib/voice/harnessReply";
 import { phaseLabel } from "@/lib/app-builder/build";
@@ -550,6 +551,7 @@ export function BuildSteer({ live }: { live: LiveBuild }) {
   const busy = (live.finish.kind !== "running" && !review) || !live.watching;
   // The hub's voice (components/voice): talk to the build while it runs, and
   // hear its answer — or the gate it stopped at — when the turn finishes.
+  const hub = useHubVoice();
   const viewRef = useRef(live.build.view);
   viewRef.current = live.build.view;
   const gateRef = useRef(live.build.gate);
@@ -575,31 +577,24 @@ export function BuildSteer({ live }: { live: LiveBuild }) {
     setSending(false);
   };
   return (
-    <div className="cr-compose cr-steer">
-      <textarea
+    <div className="cr-compose">
+      <ChatComposer
         value={text}
-        onChange={(e) => setText(e.target.value)}
+        onChange={setText}
+        onSend={() => void send()}
+        busy={sending}
+        // Sending empties the box when the PC answers, so it is held till then.
+        disabled={busy || sending}
         onFocus={voiceTarget.touch}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" && !e.shiftKey) {
-            e.preventDefault();
-            void send();
-          }
-        }}
-        placeholder={busy ? "The build has finished." : review ? "What else should change? Or press Ship it." : "Tell Claude Code something while it works…"}
-        rows={2}
         maxLength={MAX_PROMPT_CHARS}
-        disabled={busy}
-        aria-label="Message to Claude Code"
+        placeholder={busy ? "The build has finished." : review ? "What else should change? Or press Ship it." : "Tell Claude Code something while it works…"}
+        label="Message to Claude Code"
+        // One voice button: the hub's when it is here, the box's own when not.
+        mic={!hub?.allowed}
+        trailing={<ChatVoiceButton size="sm" busy={sending} />}
+        sendLabel={sending ? "Sending…" : "Send"}
+        footnote="Claude Code reads it at its next step."
       />
-      <div className="cr-row">
-        <span className="cr-steer-hint">It reads this at its next step.</span>
-        {/* The one voice button: Jarvis's avatar, talking to this build. */}
-        <ChatVoiceButton size="sm" busy={sending} />
-        <button className="cr-btn small" onClick={() => void send()} disabled={busy || !text.trim() || sending}>
-          {sending ? "Sending…" : "Send to Claude Code"}
-        </button>
-      </div>
     </div>
   );
 }

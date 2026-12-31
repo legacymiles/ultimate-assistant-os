@@ -45,7 +45,7 @@ import { FACTORY_DONE, factoryBrief, type StageFacts } from "@/lib/website-studi
 import { BuildFeed, useLiveBuild } from "../client-review/LiveBuild";
 import { LookPass } from "../client-review/LookPass";
 import type { PaintedLane } from "../mockup/MockupBakeOff";
-import { ModelPicker } from "../new-jarvis/ModelPicker";
+import { ChatComposer } from "@/components/chat-shell/ChatComposer";
 import { DEPTH_BLURB } from "@/lib/app-builder/depth";
 import { DesignSlash } from "./DesignSlash";
 import { EditChecklist } from "./EditChecklist";
@@ -262,6 +262,8 @@ export function SiteWorkspace({ token, owner, onBack, onChanged, startTab }: Pro
     [depthKey],
   );
   const fullRoad = factory || depth !== "off";
+  /** The message goes to the agent already building, not into a new edit. */
+  const steering = owner && building && live.watching;
 
   // ----- is the harness there? --------------------------------------------------------
   //
@@ -880,7 +882,7 @@ export function SiteWorkspace({ token, owner, onBack, onChanged, startTab }: Pro
                 brain, so the dock adds a door rather than a second chat.
                 Owner only: a client never sees it (portalView strips the rest
                 of the owner's half too). */}
-            {owner && <JarvisChatDock purpose="website" accent="#7bd88f" queueFolder="app:website-studio" />}
+            {owner && <JarvisChatDock purpose="website" queueFolder="app:website-studio" />}
             {owner && reviewing && (
               <section className="ws-review" aria-labelledby="ws-review-h">
                 <h3 id="ws-review-h">
@@ -1013,87 +1015,103 @@ export function SiteWorkspace({ token, owner, onBack, onChanged, startTab }: Pro
       panelFoot={
         tab === "chat" || tab === "look" ? (
           <div className="ws-compose">
-            <div className="ws-compose-box">
-              {/* `/` lists the owner's website design skills — the design
-                  roster, nothing else — and writes the one picked into the edit
-                  as a sentence the build agent acts on. */}
-              {owner && <DesignSlash text={text} onText={setText} />}
-              <textarea
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey) {
-                    e.preventDefault();
-                    void send();
-                  }
-                }}
-                rows={2}
-                maxLength={MAX_PROMPT_CHARS}
-                placeholder={
-                  owner && building && live.watching
-                    ? live.finish.kind === "review"
-                      ? "Tell Claude what else to change — or press Ship it"
-                      : "Tell Claude something while it works — “stop”, “don't commit”, “make it darker”"
-                    : owner && tab === "look" && lookPassOpen
-                      ? "Not quite? Tell Claude what to change in the mockups — all three are rewritten"
-                      : owner
+            <ChatComposer
+              value={text}
+              onChange={setText}
+              onSend={() => void send()}
+              busy={sending}
+              // Sending empties the box when it lands, so it is held till then.
+              disabled={sending}
+              maxLength={MAX_PROMPT_CHARS}
+              placeholder={
+                steering
+                  ? live.finish.kind === "review"
+                    ? "Tell Claude what else to change — or press Ship it"
+                    : "Tell Claude something while it works — “stop”, “don't commit”, “make it darker”"
+                  : owner && tab === "look" && lookPassOpen
+                    ? "Not quite? Tell Claude what to change in the mockups — all three are rewritten"
+                    : owner
                       ? "What should change? Press / for a skill. Sending paints it three ways first."
                       : "What would you like changed?"
-                }
-                aria-label="Ask for a change"
-                disabled={sending}
-              />
-            </div>
-            {owner && (
-              <div className="ws-compose-tools">
-                {/* The model that builds the edit, where the edit is typed. */}
-                <ModelPicker value={harnessModel} onChange={setHarnessModel} up />
-                <label
-                  className="ws-factory"
-                  title={
-                    depth !== "off"
-                      ? "On while Commercial is on: building the commercial layers takes the full road."
-                      : "Off: a quick edit — change, typecheck, merge, live in minutes. On: the full road, then Software Factory deepens the backend after it is live."
-                  }
-                >
-                  <input type="checkbox" checked={fullRoad} disabled={depth !== "off"} onChange={(e) => setFactory(e.target.checked)} />
-                  Software Factory <em>{depth !== "off" ? "· on with Commercial" : factory ? "· full build" : "· off for edits"}</em>
-                </label>
-              </div>
-            )}
-            {owner && (
-              <div className="ws-compose-depth" role="group" aria-label="How far this edit goes">
-                <label className="ws-factory" title={DEPTH_BLURB.commercial}>
-                  <input type="checkbox" checked={depth !== "off"} onChange={(e) => setDepth(e.target.checked ? "commercial" : "off")} />
-                  Commercial <em>{depth !== "off" ? "· logins, profiles, admin, legal — stays free" : "· off"}</em>
-                </label>
-                <label className="ws-factory" title={DEPTH_BLURB["commercial-2x"]} aria-disabled={depth === "off"}>
-                  <input
-                    type="checkbox"
-                    checked={depth === "commercial-2x"}
-                    disabled={depth === "off"}
-                    onChange={(e) => setDepth(e.target.checked ? "commercial-2x" : "commercial")}
-                  />
-                  Commercial 2x <em>{depth === "commercial-2x" ? "· pricing, paywalls, critic to 9/10" : depth === "off" ? "· needs Commercial" : "· off"}</em>
-                </label>
-              </div>
-            )}
-            <div className="ws-compose-bar">
-              {note ? (
-                <span className={`ws-note${blocker ? " warn" : ""}`}>{note}</span>
-              ) : (
-                <span className="ws-note faint">{owner ? "Send, pick a look, and it builds" : "Jarvis reviews it first"}</span>
-              )}
-              <button className="ws-btn small" onClick={() => void send()} disabled={sending || !text.trim()}>
-                {sending
+              }
+              label="Ask for a change"
+              // `/` lists the owner's website design skills — the design
+              // roster, nothing else — and writes the one picked into the edit
+              // as a sentence the build agent acts on.
+              above={owner ? <DesignSlash text={text} onText={setText} /> : undefined}
+              // The model that builds the edit, where the edit is typed. A build
+              // already running keeps the model and depth it started with, so
+              // neither is offered while talking to it.
+              model={owner && !steering ? { value: harnessModel, onChange: setHarnessModel } : undefined}
+              // How far the edit goes. What is switched on is spelled out underneath.
+              controls={
+                owner && !steering ? (
+                  <>
+                    <button
+                      type="button"
+                      className="jv-btn"
+                      aria-pressed={fullRoad}
+                      disabled={depth !== "off"}
+                      onClick={() => setFactory(!factory)}
+                      title={
+                        depth !== "off"
+                          ? "On while Commercial is on: building the commercial layers takes the full road."
+                          : "Off: a quick edit — change, typecheck, merge, live in minutes. On: the full road, then Software Factory deepens the backend after it is live."
+                      }
+                    >
+                      Software Factory
+                    </button>
+                    <button
+                      type="button"
+                      className="jv-btn"
+                      aria-pressed={depth !== "off"}
+                      onClick={() => setDepth(depth === "off" ? "commercial" : "off")}
+                      title={DEPTH_BLURB.commercial}
+                    >
+                      Commercial
+                    </button>
+                    {depth !== "off" && (
+                      <button
+                        type="button"
+                        className="jv-btn"
+                        aria-pressed={depth === "commercial-2x"}
+                        onClick={() => setDepth(depth === "commercial-2x" ? "commercial" : "commercial-2x")}
+                        title={DEPTH_BLURB["commercial-2x"]}
+                      >
+                        Commercial 2x
+                      </button>
+                    )}
+                  </>
+                ) : undefined
+              }
+              sendLabel={
+                sending
                   ? "Sending…"
-                  : owner && building && live.watching
+                  : steering
                     ? "Send to Claude"
                     : owner && tab === "look" && lookPassOpen
                       ? "Redo mockups"
-                      : "Send"}
-              </button>
-            </div>
+                      : "Send"
+              }
+              footnote={
+                !owner
+                  ? "Jarvis reviews it first."
+                  : steering
+                    ? "Claude reads it at its next step."
+                    : depth === "commercial-2x"
+                      ? "Commercial 2x: logins, admin and legal, plus pricing, paywalls and a critic to 9/10."
+                      : depth === "commercial"
+                        ? "Commercial: logins, profiles, admin and legal pages. It stays free."
+                        : factory
+                          ? "Software Factory: the full build, then a deeper backend once it is live."
+                          : "A quick edit: send, pick a look, and it builds."
+              }
+            />
+            {note && (
+              <p className={`ws-note${blocker ? " warn" : ""}`} role="status">
+                {note}
+              </p>
+            )}
             {/* Said before the press, not only after a failed one. */}
             {owner && health && !pcReady && !note && (
               <p className="ws-note warn">{health.problem || "Your PC isn't connected, so a build can't start from here yet."}</p>

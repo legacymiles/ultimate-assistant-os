@@ -2,7 +2,7 @@
 
 Route: `/apps/motion-lab` · Category: Video · Live
 
-Record reviewed: 2026-12-23
+Record reviewed: 2026-12-30
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -15,6 +15,7 @@ Upload any song and Motion Lab listens to it for real — tempo and its changes,
 
 ## Features
 
+- **One chat look, First Light (Dec 30 2026)** — the owner: *"lock in First Light and build it in every app"*. The director's box is the shared one, with the Jarvis router. Enter sends (it was Ctrl+Enter).
 **The ASMR redesign (2026-12-23)** — the owner: *"still a black basic boring app … minimal buttons, it
 should have dropdown components … the videos are too basic … just bouncing exactly to the beat … I want
 mine more cool, entertaining, interactive, realistic ASMR … the balls have to be in a more complex

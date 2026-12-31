@@ -390,8 +390,6 @@ export function FormsTab({
             <JarvisChatPane
               purpose="forms"
               queueFolder="app:jarvis"
-              accent={ACCENT}
-              brainWhenAlone
               read={formsQuick}
               composerRef={chatBox}
               stickyComposer

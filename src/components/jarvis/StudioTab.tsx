@@ -60,8 +60,7 @@ import type { JarvisStore } from "@/lib/jarvis/types";
 import type { Profile } from "@/lib/new-dashboard/types";
 import { useCinemaOutput, useCinemaSelection } from "@/lib/studio/useCinema";
 import { Icon } from "../icons";
-import { MicButton } from "./MicButton";
-import { useDictation } from "@/lib/new-jarvis/useDictation";
+import { ChatComposer } from "../chat-shell/ChatComposer";
 import { ReferenceTile } from "./ReferenceTile";
 import {
   ACCEPT_REFERENCES,
@@ -171,8 +170,6 @@ export function StudioTab({
   const [mention, setMention] = useState<{ start: number; caret: number; query: string } | null>(null);
   const [mentionIndex, setMentionIndex] = useState(0);
   const ideaRef = useRef<HTMLTextAreaElement>(null);
-  // Talk to type: say what you want built, the words land in the box.
-  const dictation = useDictation(() => ideaRef.current?.value ?? "", setIdea);
   /** The reference token the caret is naming, lowercased, so its tile lights up. */
   const [highlight, setHighlight] = useState<string | null>(null);
   /** Everyone the Photos tab knows well enough to put in a shot. */
@@ -380,14 +377,6 @@ export function StudioTab({
     ideaRef.current?.focus();
   };
 
-  // The box grows with the idea, then scrolls.
-  useEffect(() => {
-    const el = ideaRef.current;
-    if (!el) return;
-    el.style.height = "auto";
-    el.style.height = `${Math.min(el.scrollHeight, 340)}px`;
-  }, [idea, slash, medium]);
-
   const readMention = (el: HTMLTextAreaElement) => {
     const caret = el.selectionStart ?? el.value.length;
     const q = mentionQueryAt(el.value, caret);
@@ -436,7 +425,6 @@ export function StudioTab({
     setIdea((t) => `${t}${t && !/\s$/.test(t) ? " " : ""}@${token} `);
 
   const start = () => {
-    dictation.stop();
     // A picked card, a typed idea or an attached reference — any one of them is
     // something to start from. It used to demand a card, so an idea with a photo
     // and no workflow pressed the button and nothing happened.
@@ -671,128 +659,155 @@ export function StudioTab({
               ))}
           </div>
 
-          <div className="relative">
-            {mention && (
-              <MentionMenu
-                rows={atRows}
-                index={mentionIndex}
-                onIndex={setMentionIndex}
-                onChoose={chooseAtRow}
-                onHighlight={setHighlight}
-                placement="below"
-              />
-            )}
-            {attachments.length > 0 && (
-              <ul className="flex flex-wrap gap-2 px-2 pt-2.5" aria-label="References for this shot">
-                {attachments.map((a) => {
-                  // Its row in the conversation's numbering — the thing an
-                  // @token names. A picture is a Subject, a track is an Audio;
-                  // "3" and "A2" are two counters, so the badge says which.
-                  const row = references.find((r) => r.id === a.id);
-                  const token = row?.token.toLowerCase();
-                  return (
-                    <ReferenceTile
-                      key={a.id}
-                      attachment={a}
-                      {...(row ? { badge: row.kind === "audio" ? `A${row.n}` : String(row.n) } : {})}
-                      lit={Boolean(token && (highlight === token || named.has(token)))}
-                      title={
-                        row
-                          ? `Name this ${row.label} in the shot${a.note ? `\n\n${a.note}` : ""}`
-                          : (a.note ?? a.name)
-                      }
-                      {...(row
-                        ? {
-                            onName: () => nameReference(row.token),
-                            onHover: (on: boolean) => setHighlight(on && token ? token : null),
-                          }
-                        : {})}
-                      onRemove={() => setAttachments((list) => list.filter((x) => x.id !== a.id))}
-                    />
-                  );
-                })}
-              </ul>
-            )}
-            {problem && <p className="px-2 pt-2 text-xs text-amber-400">{problem}</p>}
-            {dictation.error && <p className="px-2 pt-2 text-xs text-amber-400">{dictation.error}</p>}
-            <textarea
-              ref={ideaRef}
-              value={idea}
-              aria-label="Describe the video"
-              onChange={(e) => {
-                setIdea(e.target.value);
-                readMention(e.target);
-              }}
-              onClick={(e) => readMention(e.currentTarget)}
-              onBlur={() => {
-                setMention(null);
-                if (slash?.at) closeSlash(false);
-              }}
-              onKeyDown={(e) => {
-                if (slash?.at) {
-                  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-                    e.preventDefault();
-                    const step = e.key === "ArrowDown" ? 1 : -1;
-                    setSlashIndex((n) => (n + step + slashRows.length) % Math.max(1, slashRows.length));
-                    return;
-                  }
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    const hit = slashRows[slashIndex];
-                    if (hit) addFromSlash(hit);
-                    else closeSlash();
-                    return;
-                  }
-                  if (e.key === "Escape" || e.key === "Tab") {
-                    e.preventDefault();
-                    closeSlash();
-                    return;
-                  }
-                }
-                if (mention && atRows.length) {
-                  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-                    e.preventDefault();
-                    const step = e.key === "ArrowDown" ? 1 : -1;
-                    setMentionIndex((n) => (n + step + atRows.length) % atRows.length);
-                    return;
-                  }
-                  if (e.key === "Enter" || e.key === "Tab") {
-                    e.preventDefault();
-                    chooseAtRow(atRows[mentionIndex] ?? atRows[0]);
-                    return;
-                  }
-                  if (e.key === "Escape") {
-                    e.preventDefault();
-                    setMention(null);
-                    return;
-                  }
-                }
-                if (e.key === "Enter" && !e.shiftKey) {
+          <ChatComposer
+            value={idea}
+            onChange={(text) => {
+              setIdea(text);
+              // Dictated words arrive without a caret in the box; only typing opens a menu.
+              if (ideaRef.current?.value === text) readMention(ideaRef.current);
+            }}
+            onSend={start}
+            canSend={ready}
+            sendLabel={swapPicked ? "Open the swap" : makerPicked ? "Watch it" : kidsPicked || film3dPicked ? "Make the storyboard" : "Start"}
+            textareaRef={ideaRef}
+            minHeight={104}
+            label="Describe the video"
+            onClick={(e) => readMention(e.currentTarget)}
+            onBlur={() => {
+              setMention(null);
+              if (slash?.at) closeSlash(false);
+            }}
+            onKeyDown={(e) => {
+              if (slash?.at) {
+                if (e.key === "ArrowDown" || e.key === "ArrowUp") {
                   e.preventDefault();
-                  start();
+                  const step = e.key === "ArrowDown" ? 1 : -1;
+                  setSlashIndex((n) => (n + step + slashRows.length) % Math.max(1, slashRows.length));
+                  return;
                 }
-              }}
-              onPaste={(e) => {
-                const files = referenceFiles(e.clipboardData);
-                if (!files.length) return;
-                e.preventDefault();
-                void attach(files);
-              }}
-              rows={3}
-              placeholder={
-                swapPicked
-                  ? "Custom Video Swap: drop the clip, a photo of each new character and the new background, then say who becomes who — e.g. swap the dancer with picture 1, background a neon rooftop in Tokyo, vertical"
-                  : makerPicked
-                  ? "Workflow Maker: drop a video of the process and say what you want — e.g. build what this video shows for clipping podcasts into money-making shorts"
-                  : film3dPicked
-                  ? "3D Animation Flow: attach your character's picture, then tell the story in a line — e.g. Zoe's balloon floats away and she follows it across the beach to the city at night, 30 seconds, vertical"
-                  : kidsPicked
-                  ? "Kids Animation Flow: attach your character's picture, then tell the story in a line — e.g. my son Milo loses his kite and chases it through town, 45 seconds"
-                  : "Describe the shot: whose story, which product, what happens…  (/ for skills, @ for a person, an upload or a workflow, # for a camera move)"
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  const hit = slashRows[slashIndex];
+                  if (hit) addFromSlash(hit);
+                  else closeSlash();
+                  return;
+                }
+                if (e.key === "Escape" || e.key === "Tab") {
+                  e.preventDefault();
+                  closeSlash();
+                  return;
+                }
               }
-              className="dk-text"
-            />
-          </div>
+              if (mention && atRows.length) {
+                if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                  e.preventDefault();
+                  const step = e.key === "ArrowDown" ? 1 : -1;
+                  setMentionIndex((n) => (n + step + atRows.length) % atRows.length);
+                  return;
+                }
+                if (e.key === "Enter" || e.key === "Tab") {
+                  e.preventDefault();
+                  chooseAtRow(atRows[mentionIndex] ?? atRows[0]);
+                  return;
+                }
+                if (e.key === "Escape") {
+                  e.preventDefault();
+                  setMention(null);
+                  return;
+                }
+              }
+            }}
+            onPaste={(e) => {
+              const files = referenceFiles(e.clipboardData);
+              if (!files.length) return;
+              e.preventDefault();
+              void attach(files);
+            }}
+            // The press comes back here and a drop is caught by the whole page, so
+            // pictures, clips and tracks are all sorted by the one `attach`.
+            onAttachClick={() => fileRef.current?.click()}
+            accept={ACCEPT_REFERENCES}
+            attachLabel="Add pictures, clips or a track (or paste / drop them)"
+            placeholder={
+              swapPicked
+                ? "Custom Video Swap: drop the clip, a photo of each new character and the new background, then say who becomes who — e.g. swap the dancer with picture 1, background a neon rooftop in Tokyo, vertical"
+                : makerPicked
+                ? "Workflow Maker: drop a video of the process and say what you want — e.g. build what this video shows for clipping podcasts into money-making shorts"
+                : film3dPicked
+                ? "3D Animation Flow: attach your character's picture, then tell the story in a line — e.g. Zoe's balloon floats away and she follows it across the beach to the city at night, 30 seconds, vertical"
+                : kidsPicked
+                ? "Kids Animation Flow: attach your character's picture, then tell the story in a line — e.g. my son Milo loses his kite and chases it through town, 45 seconds"
+                : "Describe the shot: whose story, which product, what happens…  (/ for skills, @ for a person, an upload or a workflow, # for a camera move)"
+            }
+            footnote={problem ? <span role="alert" style={{ color: "#8a3a12" }}>{problem}</span> : undefined}
+            above={
+              <>
+                {mention && (
+                  <MentionMenu
+                    rows={atRows}
+                    index={mentionIndex}
+                    onIndex={setMentionIndex}
+                    onChoose={chooseAtRow}
+                    onHighlight={setHighlight}
+                    placement="below"
+                  />
+                )}
+                {attachments.length > 0 && (
+                  <ul className="mb-2.5 flex flex-wrap gap-2" aria-label="References for this shot">
+                    {attachments.map((a) => {
+                      // Its row in the conversation's numbering — the thing an
+                      // @token names. A picture is a Subject, a track is an Audio;
+                      // "3" and "A2" are two counters, so the badge says which.
+                      const row = references.find((r) => r.id === a.id);
+                      const token = row?.token.toLowerCase();
+                      return (
+                        <ReferenceTile
+                          key={a.id}
+                          attachment={a}
+                          {...(row ? { badge: row.kind === "audio" ? `A${row.n}` : String(row.n) } : {})}
+                          lit={Boolean(token && (highlight === token || named.has(token)))}
+                          title={
+                            row
+                              ? `Name this ${row.label} in the shot${a.note ? `\n\n${a.note}` : ""}`
+                              : (a.note ?? a.name)
+                          }
+                          {...(row
+                            ? {
+                                onName: () => nameReference(row.token),
+                                onHover: (on: boolean) => setHighlight(on && token ? token : null),
+                              }
+                            : {})}
+                          onRemove={() => setAttachments((list) => list.filter((x) => x.id !== a.id))}
+                        />
+                      );
+                    })}
+                  </ul>
+                )}
+              </>
+            }
+            controls={
+              <>
+                {medium === "video" && (
+                  <button
+                    type="button"
+                    className="jv-btn"
+                    aria-expanded={slash !== null}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => {
+                      if (slash) return closeSlash();
+                      setSlashIndex(0);
+                      setSlash({ at: null, query: "" });
+                    }}
+                  >
+                    <Icon.Sparkles aria-hidden /> Skills {skillIds.length || "/"}
+                  </button>
+                )}
+                <button type="button" className="jv-btn" aria-expanded={camOpen} onClick={() => setCamOpen((o) => !o)}>
+                  <Icon.Camera aria-hidden /> Camera deck{camCount ? ` ${camCount}` : ""}
+                </button>
+              </>
+            }
+          />
 
           {camOpen && (
             <div className="dk-cam">
@@ -812,28 +827,6 @@ export function StudioTab({
                 e.target.value = "";
               }}
             />
-            <Btn size="sm" onClick={() => fileRef.current?.click()} disabled={attachments.length >= MAX_ATTACHMENTS} title="Add pictures, clips or a track (or paste / drop them)">
-              <Icon.Plus width={14} height={14} />
-              {attachments.length ? `${attachments.length}/${MAX_ATTACHMENTS}` : "Image, clip or audio"}
-            </Btn>
-            <MicButton dictation={dictation} />
-            {medium === "video" && (
-              <Btn
-                size="sm"
-                aria-expanded={slash !== null}
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => {
-                  if (slash) return closeSlash();
-                  setSlashIndex(0);
-                  setSlash({ at: null, query: "" });
-                }}
-              >
-                <Icon.Sparkles width={13} height={13} /> Skills {skillIds.length || "/"}
-              </Btn>
-            )}
-            <Btn size="sm" aria-expanded={camOpen} onClick={() => setCamOpen((o) => !o)}>
-              <Icon.Camera width={14} height={14} /> Camera deck{camCount ? ` ${camCount}` : ""}
-            </Btn>
             <CinemaOutputRow output={output} onOutput={setOutput} />
             {hubChannels.length > 0 && medium === "video" && (
               <label className="dk-for">
@@ -883,10 +876,6 @@ export function StudioTab({
                 Clear
               </Btn>
             )}
-            <Btn tone="hot" className="dk-start" onClick={start} disabled={!ready}>
-              <Icon.Send width={14} height={14} />
-              {swapPicked ? "Open the swap" : makerPicked ? "Watch it" : kidsPicked || film3dPicked ? "Make the storyboard" : "Start"}
-            </Btn>
           </div>
 
           {medium === "video" && issues.length > 0 && (

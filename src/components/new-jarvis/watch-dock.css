@@ -88,10 +88,7 @@
 .wd-wave i:nth-child(4) { animation-delay: -150ms; }
 [data-state="thinking"] .wd-wave i { animation-duration: 1.6s; }
 
-.wd-type { display: flex; gap: 8px; padding: 12px 14px 14px; }
-.wd-type textarea { flex: 1; min-width: 0; height: 50px; padding: 12px 14px; resize: none; border-radius: 14px; background: var(--njc-soft); font-size: 17px; line-height: 1.5; color: var(--color-ink); outline: none; }
-.wd-type textarea::placeholder { color: var(--color-ink-muted); opacity: 1; }
-.wd-type textarea:focus { box-shadow: 0 0 0 3px var(--hud); }
+.wd-type { padding: 12px 14px 14px; }
 
 /* Room for it beside the chat, so the pop-up never lies on the chat box. */
 @media (min-width: 1200px) {

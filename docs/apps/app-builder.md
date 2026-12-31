@@ -2,7 +2,7 @@
 
 Route: `/apps/app-builder` · Category: AI · Live
 
-Record reviewed: 2026-12-18
+Record reviewed: 2026-12-30
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -15,6 +15,7 @@ Type an app idea — one line or a full brief — or drop a screen recording or 
 
 ## Features
 
+- **One chat look, First Light (Dec 30 2026)** — the owner: *"lock in First Light and build it in every app"*. The idea box and the agent chat use the shared box. Enter sends and Shift+Enter makes a new line (it was Ctrl+Enter). A clip's length and frame count show under the box.
 _Seeded from this app's edit log. Rewrite it into plain features the next time the app is edited, then set Record reviewed._
 
 - **Idea or screen recording → super agent → features → build** — New Jarvis App plugin at /apps/app-builder. Type an app idea (simple or detailed) or drop a screen recording / screenshots of an app or workflow: - the super agent watches recordings (ordered frames …

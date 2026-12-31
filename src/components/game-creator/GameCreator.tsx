@@ -1,5 +1,6 @@
 "use client";
 
+import { ChatComposer } from "@/components/chat-shell/ChatComposer";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Icon } from "../icons";
@@ -149,19 +150,15 @@ export function GameCreator({ embedded = false }: { embedded?: boolean }) {
                 </p>
               </div>
 
-              <label className="sr-only" htmlFor="gc-prompt">
-                Game idea
-              </label>
-              <textarea
-                id="gc-prompt"
+              <ChatComposer
                 value={prompt}
-                onChange={(e) => setPrompt(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) void submit();
-                }}
-                rows={4}
+                onChange={setPrompt}
+                onSend={() => void submit()}
+                busy={submitting}
+                sendLabel={submitting ? "Queuing…" : "Build this game"}
                 placeholder="A first-person game where…"
-                className="w-full resize-y rounded-2xl border border-line bg-canvas px-4 py-3 text-sm text-ink outline-none transition placeholder:text-ink-faint focus:border-brand/60 focus:ring-2 focus:ring-brand/20"
+                label="Game idea"
+                footnote={error ? <span role="alert">{error}</span> : undefined}
               />
 
               <div className="flex flex-wrap gap-1.5">
@@ -253,14 +250,6 @@ export function GameCreator({ embedded = false }: { embedded?: boolean }) {
               </div>
 
               <div className="flex flex-wrap items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => void submit()}
-                  disabled={submitting}
-                  className="rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white shadow-[0_8px_30px_-10px] shadow-brand transition hover:brightness-110 disabled:opacity-50"
-                >
-                  {submitting ? "Queuing…" : "Build this game"}
-                </button>
                 <span className="text-xs text-ink-faint">
                   {online
                     ? queued
@@ -269,7 +258,6 @@ export function GameCreator({ embedded = false }: { embedded?: boolean }) {
                     : "It will start as soon as your PC's builder is running."}
                 </span>
               </div>
-              {error && <p className="text-xs text-red-400">{error}</p>}
             </div>
 
             <div className="flex flex-col gap-2">

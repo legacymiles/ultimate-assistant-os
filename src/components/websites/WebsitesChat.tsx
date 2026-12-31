@@ -29,6 +29,9 @@
 // ---------------------------------------------------------------------------
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ChatComposer } from "@/components/chat-shell/ChatComposer";
+import { reportCaught } from "@/lib/site-errors/client";
+import { useChatModel } from "@/lib/new-jarvis/useChatModel";
 import { Icon } from "../icons";
 import { BorderBeam } from "../magicui/border-beam";
 import { AnimatedShinyText } from "../magicui/animated-shiny-text";
@@ -89,6 +92,9 @@ export function WebsitesChat({
   const [busy, setBusy] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
   const wake = useWake();
+  // The one router pick. Borrowed, the Jarvis agent already reads the same key;
+  // alone, it goes to the door below.
+  const { model, setModel } = useChatModel();
 
   // The one agent, if this page is inside Jarvis. Null means we are alone and
   // ask through the door ourselves.
@@ -130,7 +136,9 @@ export function WebsitesChat({
         return (body.semanticKeys ?? [])
           .map((k) => byKey.get(k))
           .filter((s): s is Website => Boolean(s) && !shortlist.some((x) => x.key === s!.key));
-      } catch {
+      } catch (e) {
+        // The on-device shortlist still answers; the log knows the pass failed.
+        reportCaught(e, "websites/ask-semantic");
         return [];
       }
     },
@@ -166,6 +174,7 @@ export function WebsitesChat({
       const reply = await askJarvisText({
         system: askSystem(),
         prompt: askPrompt(q, candidates),
+        model,
         planReachable: wake.plan,
         onNote: (n) => {
           note = n;
@@ -174,7 +183,10 @@ export function WebsitesChat({
         (r) => parseAnswer(r.text, candidates.map((c) => c.key)),
         // A brain that could not be reached at all is not an error to show
         // twice: fall through to the search listing, which says what it is.
-        () => null,
+        (e) => {
+          reportCaught(e, "websites/ask");
+          return null;
+        },
       );
 
       if (reply) {
@@ -212,7 +224,8 @@ export function WebsitesChat({
     }
   }
 
-  const working = busy || blocks.some((b) => b.status === "running" || b.status === "waiting");
+  const running = blocks.find((b) => b.status === "running" || b.status === "waiting");
+  const working = busy || Boolean(running);
   const asleep = borrowed ? "" : wakeLine(wake);
 
   const cards = (matches: Match[]) => (
@@ -428,28 +441,19 @@ export function WebsitesChat({
         <div ref={endRef} />
       </div>
 
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          void send(draft);
-        }}
-        className="flex items-center gap-2 border-t border-line-soft px-5 py-4"
-      >
-        <input
+      <div className="px-3 pb-3">
+        <ChatComposer
           value={draft}
-          onChange={(e) => setDraft(e.target.value)}
+          onChange={setDraft}
+          onSend={() => void send(draft)}
+          busy={working}
+          onStop={running && chat ? () => chat.stop(running.id) : undefined}
           placeholder={LANE.placeholder}
-          className="min-w-0 flex-1 rounded-xl border border-line bg-canvas px-4 py-3 text-[13.5px] text-ink outline-none placeholder:text-ink-faint focus:border-brand"
+          label="Ask Jarvis about your websites"
+          model={{ value: model, onChange: setModel }}
+          sendLabel="Ask"
         />
-        <button
-          type="submit"
-          disabled={working || !draft.trim()}
-          className="flex shrink-0 items-center gap-2 rounded-xl bg-brand px-4 py-3 text-[13px] font-semibold text-white transition hover:bg-brand-2 disabled:opacity-50"
-        >
-          <Icon.Send width={14} height={14} />
-          Ask
-        </button>
-      </form>
+      </div>
     </div>
   );
 }

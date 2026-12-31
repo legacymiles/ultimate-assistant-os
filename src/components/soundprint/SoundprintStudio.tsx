@@ -14,6 +14,7 @@
 // (docs/superpowers/specs/soundprint/design/pages/board.html).
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { ChatComposer } from "@/components/chat-shell/ChatComposer";
 import { useSoundprint } from "@/lib/soundprint/useSoundprint";
 import { sendToCreateMusic } from "@/lib/soundprint/handoff";
 import { fullPrompt, overviewParagraphs } from "@/lib/soundprint/spec";
@@ -572,38 +573,16 @@ function Chat({
         </div>
       )}
 
-      <form
-        className="spx-comp"
-        data-component="placeholders-and-vanish-input"
-        onSubmit={(e) => {
-          e.preventDefault();
-          send(text);
-        }}
-      >
-        <textarea
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey) {
-              e.preventDefault();
-              send(text);
-            }
-          }}
-          rows={2}
-          placeholder={PLACEHOLDERS[ph]}
-          aria-label="Message Jarvis"
-          disabled={!rec.spec && !sp.busy && !rec.sources.length}
-        />
-        {sp.busy ? (
-          <button type="button" className="spx-ghost" onClick={sp.stop}>
-            Stop
-          </button>
-        ) : (
-          <button type="submit" className="spx-send" disabled={!text.trim()}>
-            Send
-          </button>
-        )}
-      </form>
+      <ChatComposer
+        value={text}
+        onChange={setText}
+        onSend={() => send(text)}
+        busy={Boolean(sp.busy)}
+        onStop={sp.stop}
+        placeholder={PLACEHOLDERS[ph]}
+        label="Message Jarvis"
+        disabled={!rec.spec && !sp.busy && !rec.sources.length}
+      />
     </section>
   );
 }

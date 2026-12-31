@@ -1,0 +1,9 @@
+{
+ "deliveries": [
+  {
+   "at": "2026-12-30T03:24:56.797Z",
+   "how": "SendUserFile in chat: index.html, all three looks with switches, plus side-by-side.jpg, 2026-12-29",
+   "screens": 3
+  }
+ ]
+}
