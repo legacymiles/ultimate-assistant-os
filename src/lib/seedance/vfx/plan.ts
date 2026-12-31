@@ -128,6 +128,35 @@ const GLITCHY = new Set(["glitch", "rgb-split", "pixelate", "stutter"]);
 /** ffmpeg treatments that fight a compositor effect on the same shot. */
 const FIGHTS = new Set(["glitch", "rgb-split", "kaleidoscope", "mirror", "strobe", "invert-flash", "pixelate", "feedback", "motion-trail", "split-screen", "triptych", "fisheye", "lens-distortion"]);
 
+/**
+ * How loud the song is at one second, 0–1: the section it is in, pulled up or
+ * down by the bars around it, so a verse that climbs is quiet at its start and
+ * not at its end. Measured against this song, not every song.
+ */
+export function levelAt(map: MusicMap, sec: number): number {
+  const s = map.sections.find((x) => sec >= x.startSec - 0.01 && sec < x.endSec) ?? map.sections[map.sections.length - 1];
+  const base = clamp(s?.arousal ?? 0.5);
+  const c = map.energyCurve ?? [];
+  const sorted = [...c].sort((a, b) => a - b);
+  const [lo, hi] = [sorted[Math.floor(sorted.length * 0.05)] ?? 0, sorted[Math.floor(sorted.length * 0.95)] ?? 0];
+  if (hi - lo < 0.12) return base; // a flat curve says nothing
+  let bar = map.bars.findIndex((b) => b > sec) - 1;
+  if (bar < 0) bar = sec < (map.bars[0] ?? 0) ? 0 : map.bars.length - 1;
+  const near = c.slice(Math.max(0, bar - 1), bar + 2);
+  if (!near.length) return base;
+  return clamp(base * 0.5 + clamp((near.reduce((a, b) => a + b, 0) / near.length - lo) / (hi - lo)) * 0.5);
+}
+export type Tier = "quiet" | "mid" | "loud";
+export const tierOf = (level: number): Tier => (level < 0.48 ? "quiet" : level < 0.7 ? "mid" : "loud");
+/** What may happen at each loudness: how hard, how many on a shot, and how much of the cutting is carried by a transition. */
+const TIER: Record<Tier, { force: number; perShot: number; clean: number; join: [number, number]; share: (own: number) => number }> = {
+  quiet: { force: 0.5, perShot: 1, clean: 0.25, join: [0, 0.3], share: (own) => Math.max(0.34, own) },
+  mid: { force: 0.8, perShot: 2, clean: 0.1, join: [0.2, 0.65], share: (own) => Math.max(0.25, own) },
+  loud: { force: 1, perShot: 3, clean: 0, join: [0.4, 1], share: (own) => Math.max(0.28, own * 1.3) },
+};
+/** The plain filters a quiet shot may keep: a drift, a push, a soft frame. Everything that jumps, shakes or splits belongs to the loud parts. */
+const GENTLE = new Set(["slow-push", "handheld-drift", "optical-flow-slowmo", "frame-blend"]);
+
 const clamp = (n: number, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, n));
 const r3 = (n: number) => Math.round(n * 1000) / 1000;
 const HIGH = ["chorus", "drop", "build"];
@@ -192,16 +221,18 @@ export function planVfx(input: VfxPlanInput): VfxPlan {
     const s = sectionAt(e.atSec + 0.02);
     const drop = drops.find((d) => d.at >= e.atSec - 0.06 && d.at < e.atSec + Math.min(0.4, e.durSec));
     const hits = strong.filter((x) => x.atSec >= e.atSec - 0.04 && x.atSec < e.atSec + e.durSec - 0.3).sort((a, b) => b.strength - a.strength);
-    const arousal = clamp(s?.arousal ?? 0.5);
+    const arousal = levelAt(map, e.atSec + Math.min(0.5, e.durSec / 2));
     const when = new Set<Trigger>(["any"]);
     if (drop) when.add("drop");
     if (i === 0 || (s && Math.abs(s.startSec - e.atSec) < 0.12)) when.add("section");
-    const loud = !!drop || HIGH.includes(s?.label ?? "") || arousal >= 0.68;
+    // The label says what the part is called; the level says what it sounds like. A "chorus" that is still quiet is quiet.
+    const tier: Tier = drop ? "loud" : tierOf(arousal);
+    const loud = tier === "loud" || (tier === "mid" && HIGH.includes(s?.label ?? ""));
     when.add(loud ? "high" : "low");
-    if (hits.length && (loud || arousal > 0.45)) when.add("hit");
+    if (hits.length && tier !== "quiet") when.add("hit");
     // The breath before the hit: two shots at most, and under a second and a half.
     const hush = drops.some((d) => e.atSec + e.durSec <= d.at + 0.05 && d.at - e.atSec < 1.5 && ev.slice(i + 1).filter((x) => x.atSec < d.at - 0.05).length < 2);
-    return { look: look(e), where: where(e) ?? look(e), sings: sings(e), arousal, when, drop, hits, hush, loud };
+    return { look: look(e), where: where(e) ?? look(e), sings: sings(e), arousal, when, drop, hits, hush, loud, tier };
   });
 
   // ----- shots set by hand -------------------------------------------------------
@@ -213,7 +244,7 @@ export function planVfx(input: VfxPlanInput): VfxPlan {
   ev.forEach((_, i) => {
     if (at[i].drop) return;
     if (at[i].hush && recipe.clean >= 0.2) return void clean.add(i);
-    owed += recipe.clean;
+    owed += Math.min(0.75, recipe.clean + (strength > 0 ? TIER[at[i].tier].clean : 0));
     if (owed >= 1) {
       owed -= 1;
       clean.add(i);
@@ -348,6 +379,7 @@ export function planVfx(input: VfxPlanInput): VfxPlan {
         const trig = s.when.find((w) => w !== "any" && at[i].when.has(w)) ?? (s.when.includes("any") ? "any" : null);
         if (!trig) return null;
         if (at[i].sings && NOT_ON_LIPS.has(t.id)) return null;
+        if (t.force > TIER[at[i].tier].force && !asked.includes(t.id)) return null; // the song is not loud enough here to carry it
         if (crowded(i, t) || spent(t)) return null;
         if (unable(t)) {
           if (s.role === "signature") miss(t, "this PC does not have the model it needs");
@@ -378,7 +410,7 @@ export function planVfx(input: VfxPlanInput): VfxPlan {
       .sort((a, b) => b.score - a.score);
     for (const o of options) {
       if (heavy(i) >= recipe.maxPerShot * Math.max(1, o.t.effects.length)) break;
-      if (new Set((ev[i].vfx ?? []).map((u) => u.technique)).size >= recipe.maxPerShot) break;
+      if (new Set((ev[i].vfx ?? []).map((u) => u.technique)).size >= Math.min(recipe.maxPerShot, TIER[at[i].tier].perShot)) break;
       if (o.due < (dry && !heavy(i) ? 0.45 : 1) && !(at[i].drop && (o.trig === "drop" || o.s.role === "signature"))) continue;
       if (taken(i, o.t) || crowded(i, o.t)) continue;
       const p = paramsOf(o.s, o.t, i);
@@ -403,9 +435,9 @@ export function planVfx(input: VfxPlanInput): VfxPlan {
     const l = (i: number) => at[i].look;
     if (t && canRender(t) && t.effects.length && !banned.includes(t.id)) {
       const landed = [...ev.keys()].filter((i) => (ev[i].vfx ?? []).some((u) => u.technique === t.id) && sure(t, l(i)) >= 0.6).map((i) => ev[i].atSec);
-      const worth = (i: number) => sure(t, l(i)) * 2 + Math.min(1.2, ev[i].durSec * 0.5) + (lead.when.some((w) => w !== "any" && at[i].when.has(w)) ? 0.6 : 0) + (clean.has(i) ? 0 : 0.3) - (heavy(i) ? 0.35 : 0);
+      const worth = (i: number) => sure(t, l(i)) * 2 + Math.min(1.2, ev[i].durSec * 0.5) + (lead.when.some((w) => w !== "any" && at[i].when.has(w)) ? 0.6 : 0) + (t.force > TIER[at[i].tier].force ? -1.5 : 0) + (clean.has(i) ? 0 : 0.3) - (heavy(i) ? 0.35 : 0);
       const able = [...ev.keys()]
-        .filter((i) => !ev[i].layer && pinOf[i] < 0 && !at[i].hush && !at[i].drop && !(at[i].sings && NOT_ON_LIPS.has(t.id)) && ev[i].durSec >= (MIN_SEC[t.id] ?? 0.4) && carries(t, l(i), at[i].where).ok && suits(lead, l(i)) > 0 && sure(t, l(i)) >= 0.6)
+        .filter((i) => !ev[i].layer && pinOf[i] < 0 && !at[i].hush && !at[i].drop && !(at[i].sings && NOT_ON_LIPS.has(t.id)) && ev[i].durSec >= (MIN_SEC[t.id] ?? 0.4) && carries(t, l(i), at[i].where).ok && suits(lead, l(i)) > 0 && sure(t, l(i)) >= 0.6 && t.force <= TIER[at[i].tier].force)
         .sort((a, b) => worth(b) - worth(a));
       for (const i of able) {
         if (spent(t)) break;
@@ -503,7 +535,8 @@ export function planVfx(input: VfxPlanInput): VfxPlan {
   const joined = new Map<string, number>();
   for (let i = 1; i < ev.length && joins.length; i++) {
     const e = ev[i];
-    pay += recipe.joinShare * (at[i].when.has("section") ? 2 : 1);
+    const tier = at[i].tier;
+    pay = Math.min(2, pay + (strength > 0 ? TIER[tier].share(recipe.joinShare) : recipe.joinShare) * (at[i].when.has("section") ? 2 : 1));
     // A two-shot effect needs two shots: inside one take it is only a tic.
     if (setPiece.has(e.id)) continue; // it arrives on a cut, on the beat
     // Two cameras already going the same way: the oldest seamless cut there is, and it costs the style nothing.
@@ -520,12 +553,16 @@ export function planVfx(input: VfxPlanInput): VfxPlan {
     if (pay < 1 || e.layer || ev[i - 1].layer || ev[i - 1].vfxIn || e.slot === ev[i - 1].slot) continue;
     const hitsAtStart = (e.vfx ?? []).some((u) => u.fromSec < 0.35 && techniqueById(u.technique)?.span === "hit");
     const room = Math.min(e.durSec, ev[i - 1].durSec) * 0.48;
+    const [soft, hard] = TIER[tier].join;
     const fit = joins
-      // Three of the same transition is a habit: after that the cut is simply a cut.
-      .filter((t) => (joined.get(t.id) ?? 0) < Math.round(3 * songs) && !(t.id === "mask-transition" && faced(i)) && (t.hitSec ?? 0.6) * 0.62 <= room && (!t.flashes || roomToFlash(e.atSec)) && !(hitsAtStart && t.force > 0.5))
-      .sort((a, b) => Math.abs(a.force - at[i].arousal) + (a.id === prev ? 0.35 : 0) - (Math.abs(b.force - at[i].arousal) + (b.id === prev ? 0.35 : 0)))[0];
+      // The song decides how hard: nothing that slams in a quiet part, nothing sleepy on a loud one. A transition seen
+      // twice makes way for one that has not been, and three of the same in a song is a habit: after that a cut is a cut.
+      .filter((t) => (asked.includes(t.id) || (t.force >= soft && t.force <= hard)) && (t.id !== prev || asked.includes(t.id)) && (joined.get(t.id) ?? 0) < Math.round(3 * songs) && !(t.id === "mask-transition" && faced(i)) && (t.hitSec ?? 0.6) * 0.62 <= room && (!t.flashes || roomToFlash(e.atSec)) && !(hitsAtStart && t.force > 0.5))
+      .map((t) => ({ t, cost: Math.abs(t.force - at[i].arousal) + (joined.get(t.id) ?? 0) * 0.3 + joins.indexOf(t) * 0.04 - (asked.includes(t.id) ? 1 : 0) }))
+      .sort((a, b) => a.cost - b.cost)[0]?.t;
     if (!fit) continue;
-    const durSec = Math.max(6, Math.round(Math.min(fit.hitSec ?? 0.6, room) * EDL_FPS)) / EDL_FPS;
+    // In the quiet parts a transition takes its time.
+    const durSec = Math.max(6, Math.round(Math.min((fit.hitSec ?? 0.6) * (tier === "quiet" ? 1.4 : 1), 2, room) * EDL_FPS)) / EDL_FPS;
     // The compositor writes the same frames into both shots across the overlap,
     // so the join underneath has to be a plain blend.
     e.transitionIn = { id: "dissolve", durSec: r3(durSec) };
@@ -534,7 +571,7 @@ export function planVfx(input: VfxPlanInput): VfxPlan {
     if (fit.flashes) flashes.push(e.atSec);
     pay -= 1;
     prev = fit.id;
-    say(i, fit, at[i].when.has("section") ? "it carries one section into the next" : "it connects these two shots");
+    say(i, fit, at[i].when.has("section") ? "it carries one section into the next" : tier === "quiet" ? "the song is quiet here, so the change is slow" : tier === "loud" ? "the song is loud here, so the change hits" : "it connects these two shots");
   }
 
   // ----- faces never melt into faces ---------------------------------------------------
@@ -545,7 +582,8 @@ export function planVfx(input: VfxPlanInput): VfxPlan {
 
   // ----- one voice at a time: drop filters that fight the compositor -----------------
   const calm = banned.includes("signal-corruption");
-  for (const e of ev) {
+  for (const [i, e] of ev.entries()) {
+    if (strength > 0 && at[i].tier === "quiet") e.fx = e.fx.filter((f) => GENTLE.has(f.id)).slice(0, 1);
     // A full-screen glare hides the very hit it was meant to sell.
     e.fx = e.fx.filter((f) => f.id !== "light-burst" && !(calm && GLITCHY.has(f.id)));
     if (e.fx.some((f) => FOLDS.has(f.id)) && (look(e)?.faces ?? 0) > 0) e.fx = e.fx.filter((f) => !FOLDS.has(f.id));

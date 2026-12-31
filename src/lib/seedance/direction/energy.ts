@@ -518,7 +518,41 @@ export function applyEnergy(edl: Edl, map: MusicMap, preset: DirectorPreset, slo
     }
   });
 
+  breakHabits(tiled);
   return { edl: { ...edl, events: tiled, grades, overlays }, decisions };
+}
+
+/**
+ * The cutter and this pass each avoid repeating themselves but cannot see each
+ * other, so together they could land the same transition or accent three times
+ * running. The middle one gives way (never the drop's): a clean cut is better
+ * than a habit.
+ */
+function breakHabits(events: EdlEvent[]): void {
+  let run: EdlEvent[] = [];
+  for (const e of events) {
+    if (!e.transitionIn) continue;
+    run = run.length && run[run.length - 1].transitionIn!.id === e.transitionIn.id ? [...run, e] : [e];
+    if (run.length < 3) continue;
+    const drop = run.find((x) => !x.reason.includes("THE DROP")) === undefined;
+    const give = drop ? e : run[1].reason.includes("THE DROP") ? e : run[1];
+    delete give.transitionIn;
+    run = run.filter((x) => x !== give);
+  }
+  // Two looks over one whole shot is the most it can carry; the weakest go first.
+  for (const e of events) {
+    const whole = e.fx.filter((f) => f.fromSec === undefined && technique(f.id)?.category !== "camera").sort((a, b) => b.intensity - a.intensity);
+    if (whole.length > 2) e.fx = e.fx.filter((f) => !whole.slice(2).includes(f));
+  }
+  const accents = events.flatMap((e) => e.fx.filter((f) => f.fromSec !== undefined).map((f) => ({ e, f }))).sort((a, b) => a.e.atSec + a.f.fromSec! - b.e.atSec - b.f.fromSec!);
+  let same: typeof accents = [];
+  for (const x of accents) {
+    same = same.length && same[same.length - 1].f.id === x.f.id ? [...same, x] : [x];
+    if (same.length < 3) continue;
+    const give = same[1].e.reason.includes("THE DROP") ? x : same[1];
+    give.e.fx = give.e.fx.filter((f) => f !== give.f);
+    same = same.filter((y) => y !== give);
+  }
 }
 
 /** Rename ids in order and make sure the events tile exactly (splits keep them tiled; this is the guarantee). */

@@ -310,22 +310,173 @@ def cutout(A, B, p, i, c):
     return emit(out, (edge * (1 - p) * k)[..., None] * np.float32([1, 0.9, 0.8]), 0.7)
 
 
+def lit_figure(im, m, k, W):
+    """A person as a solid white shape with a wide soft glow. Only the body is lit; the rest of the picture is left alone."""
+    core = np.clip((m - 0.35) / 0.3, 0, 1)
+    halo = np.clip(blur(core, W / 150) * 0.85 + blur(core, W / 45) * 0.55 + blur(core, W / 14) * 0.22, 0, 1)
+    out = screen(im, (halo * k)[..., None] * np.float32([1.0, 0.985, 0.97]))
+    return over(out, np.ones_like(im), core * k)
+
+
+def figure(c, key, i):
+    m = c.get(key)
+    return None if m is None else m[min(max(i, 0), len(m) - 1)]
+
+
 @tr("flash-silhouette", 0.3)
 def silhouette(A, B, p, i, c):
-    """The performer is overexposed for a few frames, and the cut happens inside the glow."""
-    H, W = A.shape[:2]
-    first = p < 0.55
-    m = c.get("ma") if first else c.get("mb")
-    im = A if first else B
-    k = min(1, p / 0.2) if first else 1 - (p - 0.55) / 0.45
+    """The person of the NEXT shot lands on this one as a solid white shape, the world changes behind them, and the light goes out."""
+    W = A.shape[1]
+    im = A if p < 0.5 else B
+    m = figure(c, "mb", i)
     if m is None:
-        x, y = grid(W, H)
-        cx, cy = c["ca"] if first else c["cb"]
-        mm = np.exp(-(((x - cx * W) / (W * 0.17)) ** 2 + ((y - cy * H) / (H * 0.4)) ** 2))
-    else:
-        mm = m[min(i, len(m) - 1)]
-    glow = blur(mm, W / 40) * 0.75 + blur(mm, W / 12) * 0.45
-    out = im * (1 - 0.45 * k * (1 - mm))[..., None]
-    # Overexposed, not painted white: the face and the folds are still in there.
-    hot = np.clip(im * (1 + 1.5 * k) + 0.16 * k, 0, 1)
-    return np.clip(screen(over(out, hot, mm), (glow * 0.6 * k)[..., None] * np.float32([1, 0.97, 0.94])), 0, 1)
+        m = figure(c, "ma", i)
+    if m is None:  # nobody to light: a clean cut, never a white frame
+        return im
+    return lit_figure(im, m, 1.0 if p < 0.72 else 1 - (p - 0.72) / 0.28 * 0.75, W)
+
+
+def panes(c, W, H):
+    """
+    The pieces of the collage: a loose grid with uneven columns, some panes joined into wide ones, each with the
+    moment it arrives. They work in from the edges, so the middle (where people are) is the last thing to change.
+    """
+    if "panes" in c:
+        return c["panes"]
+    r = np.random.default_rng(c["seed"] * 7 + 3)
+    ys = [0, int(H * r.uniform(0.30, 0.37)), int(H * r.uniform(0.62, 0.70)), H]
+    out = []
+    for a, b in zip(ys, ys[1:]):
+        n = int(r.integers(3, 5))
+        w = r.uniform(0.6, 1.6, n)
+        xs = [0, *(np.cumsum(w / w.sum()) * W).astype(int)[:-1].tolist(), W]
+        for u, v in zip(xs, xs[1:]):
+            mid = math.hypot(((u + v) / 2 / W - 0.5) * 1.3, (a + b) / 2 / H - 0.5)
+            out.append([u, a, v, b, -mid + r.uniform(-0.22, 0.22)])
+    out.sort(key=lambda q: q[4])
+    for k, q in enumerate(out):
+        q[4] = 0.14 + 0.72 * (k / (len(out) - 1)) ** 0.9
+    c["panes"] = out
+    return out
+
+
+@tr("collage-glitch", 0.75)
+def collage_glitch(A, B, p, i, c):
+    """
+    The next shot arrives in pieces. Small windows of it blink over this one, panes of it lock into place every
+    other frame, its person stands in the gap as white light, and the last pieces of the old shot are knocked out.
+    Every pane is a hole onto the moving shot behind it, so the pieces line up by themselves when the last one lands.
+    """
+    H, W = A.shape[:2]
+    beat = i // 2  # the pieces change on twos: that is what makes it read as cut by hand, not as a wipe
+    q = min(1.0, beat * 2 / max(1, round(c["sec"] * 24) - 1))
+    s = c["seed"]
+    out = A.copy()
+    fresh = np.zeros((H, W), np.float32)
+    for k, (x0, y0, x1, y1, at) in enumerate(panes(c, W, H)):
+        if q < at:
+            continue
+        r = np.random.default_rng(s * 13 + k)
+        age = q - at
+        dx = int(r.choice([-1, 1]) * W * r.uniform(0.02, 0.06)) if age < 0.05 else 0  # knocked sideways for its first two frames
+        src = np.roll(B, dx, 1) if dx else B
+        out[y0:y1, x0:x1] = src[y0:y1, x0:x1]
+        if age < 0.05:
+            fresh[y0:y1, x0:x1] = 1
+    # Loose windows: a smaller crop of the next shot, on for two or four frames, before the panes take over.
+    if 0.02 < q < 0.8:
+        r = np.random.default_rng(s * 31 + beat // 2)
+        for _ in range(2 if q < 0.55 else 1):
+            w = int(W * r.uniform(0.16, 0.30))
+            h = int(w * r.uniform(0.42, 0.66))
+            x, y = int(r.uniform(0.02, 0.98) * (W - w)), int(r.uniform(0.04, 0.96) * (H - h))
+            z = float(r.uniform(1.5, 2.3))
+            src = B if q < 0.6 else A
+            sw, sh = int(w * z), int(h * z)
+            sx, sy = int(r.random() * max(1, W - sw)), int(r.random() * max(1, H - sh))
+            crop = src[sy:sy + sh, sx:sx + sw]
+            if crop.size:
+                out[y:y + h, x:x + w] = cv2.resize(crop, (w, h), interpolation=cv2.INTER_AREA)
+    # A pane that has just landed is still out of register: its colours are apart and two or three bands have slipped.
+    if fresh.any():
+        r = np.random.default_rng(s * 17 + beat)
+        torn = shift_channels(out, W * 0.006)
+        for _ in range(3):
+            y = int(r.random() * H * 0.94)
+            h = int(H * r.uniform(0.008, 0.035)) + 1
+            torn[y:y + h] = np.roll(torn[y:y + h], int(r.normal(0, W * 0.035)), 1)
+        out = over(out, torn, fresh)
+    m = figure(c, "mb", i)
+    if m is not None and 0.42 <= q < 0.72:
+        out = lit_figure(out, m, 1.0 if q < 0.64 else 0.7, W)
+    return np.clip(out, 0, 1)
+
+
+@tr("window-cascade", 0.9)
+def window_cascade(A, B, p, i, c):
+    """
+    Whole small pictures of the next shot slide in one after another, each a moment behind the last; the biggest
+    one then opens until it is the frame.
+    """
+    H, W = A.shape[:2]
+    if "wins" not in c:
+        r = np.random.default_rng(c["seed"] * 5 + 1)
+        side = int(r.integers(0, 2))
+        # Clear of the performer: the side of the frame they are not standing on.
+        if abs(c["ca"][0] - 0.5) > 0.06:
+            side = 1 if c["ca"][0] < 0.5 else 0
+        col = 0.745 if side else 0.255
+        c["wins"] = [(col, 0.24, 0.27, 0.0, side), (col + (0.03 if side else -0.03), 0.52, 0.33, 0.13, side), (col - (0.05 if side else -0.05), 0.79, 0.24, 0.26, side)]
+    out = zoom(A, 1 + 0.05 * smooth(p), *c["ca"])
+    grow = smooth((p - 0.52) / 0.48)
+    out = out * (1 - 0.30 * smooth(p / 0.3))
+    order = [0, 2, 1]
+    for k in order:
+        cx, cy, w, at, side = c["wins"][k]
+        e = ease_out(clamp((p - at) / 0.24), 4)
+        if e <= 0:
+            continue
+        big = k == 1
+        g = grow if big else 0.0
+        ww = w + (1.0 - w) * g
+        x = (cx + (0.5 - cx) * g + (1 - e) * (0.55 if side else -0.55)) * W
+        y = (cy + (0.5 - cy) * g) * H
+        bw, bh = max(2, int(round(ww * W))), max(2, int(round(ww * H)))
+        x0, y0 = int(round(x - bw / 2)), int(round(y - bh / 2))
+        # The small ones are closer looks at the same shot, each a few frames behind, so the three never read as one picture copied.
+        src = B if big else zoom(c["bs"][max(0, i - 3 - 2 * k)].astype(np.float32) / 255, 1.5 + 0.35 * k, *c["cb"])
+        pic = cv2.resize(src, (bw, bh), interpolation=cv2.INTER_AREA if bw < W else cv2.INTER_LINEAR)
+        # A soft shadow under each, so they sit above the picture and are not holes in it.
+        sh = np.zeros((H, W), np.float32)
+        cv2.rectangle(sh, (x0, y0 + int(H * 0.012)), (x0 + bw, y0 + bh + int(H * 0.012)), 1.0, -1)
+        out = out * (1 - 0.5 * blur(sh, W / 60) * (1 - g))[..., None]
+        a0, b0, a1, b1 = max(0, x0), max(0, y0), min(W, x0 + bw), min(H, y0 + bh)
+        if a1 > a0 and b1 > b0:
+            out[b0:b1, a0:a1] = pic[b0 - y0:b1 - y0, a0 - x0:a1 - x0]
+    return B if p >= 1 else np.clip(out, 0, 1)
+
+
+@tr("figure-first", 1.5)
+def figure_first(A, B, p, i, c):
+    """
+    For the quiet parts. The person of the next shot is there before their world is: they come up slowly inside this
+    one while it softens and darkens, and then their own room opens out from around them.
+    """
+    H, W = A.shape[:2]
+    m = figure(c, "mb", i)
+    e = smooth(p)
+    a = zoom(A, 1 + 0.05 * e, *c["ca"])
+    away = smooth(p / 0.6)
+    a = a + (blur(a, 0.5 + W / 90) - a) * away
+    a = a * (1 - 0.38 * away)
+    b = zoom(B, 1.035 - 0.035 * e, *c["cb"])
+    x, y = grid(W, H)
+    cx, cy = c["cb"]
+    # The edge of the new world is cloud, not a circle.
+    d = np.sqrt(((x / W - cx) * 1.25) ** 2 + ((y / H - cy) * 0.9) ** 2) + (noise(W, H, 1.3, p * 0.06, 0, "soft") - 0.5) * 0.5
+    r = -0.62 + 2.1 * clamp((p - 0.24) / 0.76) ** 1.7
+    world = ss(0.34, -0.34, d - r)
+    if m is not None:
+        mm = zoom_mask(m, 1.035 - 0.035 * e, *c["cb"])
+        world = np.maximum(world, mm * smooth(p / 0.42))
+    return over(a, b, np.clip(world, 0, 1))

@@ -263,7 +263,7 @@ def one_transition(job, tr, evs):
                 ctx["ga" if key == "ma" else "gb"] = np.array([mid[0] / S.w - 0.5, mid[1] / S.h - 0.5, math.hypot(M[0, 0], M[1, 0]) - 1]) * job["fps"] / D
         if S.need_mask() >= MASK_OK:
             ctx[ck] = (S.cen(D // 2)[0] / S.w, S.cen(D // 2)[1] / S.h)
-            if tr["id"] in ("cutout-reveal", "flash-silhouette", "liquid-bridge", "melt-morph"):
+            if tr["id"] in ("cutout-reveal", "flash-silhouette", "liquid-bridge", "melt-morph", "collage-glitch", "figure-first"):
                 ctx[key] = [S.mask(t).copy() for t in range(D)]
     fn = TR[tr["id"]]["fn"]
     res = [u8(np.clip(fn(flt(ta[i]), flt(hb[i]), i / (D - 1), i, ctx), 0, 1)) for i in range(D)]

@@ -2,7 +2,7 @@
 
 Made by `scripts/vfx-knowledge.ts` from the code. Do not edit by hand.
 
-107 techniques: **84 work**, **20 work with a limit**, **3 are not available** and are never picked.
+110 techniques: **87 work**, **20 work with a limit**, **3 are not available** and are never picked.
 
 ## Impact
 
@@ -127,6 +127,9 @@ Made by `scripts/vfx-knowledge.ts` from the code. Do not edit by hand.
 | Prism Shift | Works | Two bright shots. | A beat, on a riser. | a second shot | `prism-shift` |  |
 | Light Burn | Works | Warm footage. | The end of a phrase. | a second shot | `light-burn` |  |
 | Silhouette Reveal | Works | An outgoing shot with a clear outline. | Over two beats into a section. | rotoscoped cut-out of the performer, every frame; a second shot | `cutout-reveal` |  |
+| Collage Glitch | Works | Two shots that look nothing alike, the second with a clear person. | Ends on the beat; the pieces change every other frame. | rotoscoped cut-out of the performer, every frame; a second shot | `collage-glitch` |  |
+| Window Cascade | Works | A shot with room on one side. | One window to a beat. | a second shot | `window-cascade` |  |
+| Figure First | Works | A calm next shot with a clear person. | Over a bar of the quiet part. | rotoscoped cut-out of the performer, every frame; a second shot | `figure-first` |  |
 | Silhouette Flash | Works | A pose that reads as an outline. | One accent, counted as a flash. | rotoscoped cut-out of the performer, every frame; a second shot | `flash-silhouette` |  |
 | Camera-Matched Cut | With a limit | Two shots whose cameras move the same way. | Any beat. | direction of both cameras; a second shot | `match-move` | Only where two neighbouring shots already move the same way. It never re-films or re-frames either clip. |
 

@@ -2,7 +2,7 @@
 
 Route: `/apps/seedance-studio` · Category: Video · Live
 
-Record reviewed: 2026-12-30
+Record reviewed: 2026-12-31
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -14,6 +14,10 @@ Record reviewed: 2026-12-30
 An audio-driven video engine: drop a song and the film is cut TO it, not laid over it. The track is decoded in the browser and never uploaded — tempo, bar lines, sections, energy and the exact moments it drops are all measured locally and free. A listening model transcribes the words with their times (or paste your own lyrics and have them timed), and then Jarvis's Studio chat — the same @-mentioned workflows, the same people out of your Photos library, the same uploads — plans the film as a SCORE: a shot sheet where every cut is pinned to a second of the track, snapped to a measured bar line, and landing on the drops. Lip-sync ranges say which seconds are sung to camera, and on those cuts the words outrank the prompt: the performer is on camera, mouthing those exact words, and the visual idea becomes the world around them. The board is editable after the plan and after the render — move a cut, split it, lock it, toggle whether it sings, rewrite the woven prompt, or render one cut on its own before committing the queue — with a second board showing just the cuts that sing. The film renders free on the owner's own GPU, every clip trimmed back to its planned slot so the picture cannot drift, and the song laid over it at full level as the master. The original three-lane cutting room is still there behind a toggle. Video prompts run end to end under the track — add them with a +, drag to reorder, drag an edge to trim, and open any one to write its prompt, attach reference images, pick one of your own videos for it and set its Custom VFX pacing; the reel's Art style and VFX editing style apply to every block. Your own videos can be added in the chat and in Director and cut to the song instead of (or alongside) H3 shots. The first image becomes that block's artwork, so the lane reads as a storyboard before anything is rendered. The song lane draws the real waveform, decoded in the browser. The lip-sync lane holds plain ranges — no prompts, just drag and trim them onto the seconds you want sung; whichever video prompts they land on turn amber and lip-sync to the audio, while the rest play under the music. Wired to Seedance 2 through the Vercel AI Gateway (real video when AI_GATEWAY_API_KEY is set), with graded stand-ins so the cutting room is fully usable offline.
 
 ## Features
+
+- **The edit follows how loud the song is.** Every second is read as quiet, middle or loud from its section and the bars around it. Quiet parts get longer shots, slow transitions and no heavy effects; the layered and hard transitions wait for the loud parts.
+- **Collage Glitch, Window Cascade and Figure First transitions.** Pieces of the next shot glitch in and lock together with its person as white light; small windows of it slide in and one opens; or, in quiet parts, its person appears first and their world opens around them.
+- **More kinds of transition per film.** Each style reaches past its own two for others that suit its group, never the same one twice running.
 
 - **One chat look, First Light (Dec 30 2026)** — the owner: *"lock in First Light and build it in every app"*. The director chat, the story chat, the VFX tune chat and Create use the shared box. A tune that fails now says so and is logged.
 ### The story comes first: a director you talk to, and VFX that are really performed (2026-12-29)
@@ -156,6 +160,10 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
 
 ## Must keep working
 
+- A quiet part never gets a hard transition or an effect that takes over the picture, unless the person asked for that effect by name or set it on the shot.
+- No transition or accent lands three times running, and no shot carries more than two whole-shot looks.
+- A transition with nobody to light is a clean cut, never a white frame.
+
 - "The last scene should be ..." trades the two scenes completely (clip, words and name) and the summary's ending changes with it (`endClip`, `swapClip`).
 - When the AI cannot be reached, a story made from clips is told with those clips (`toldWithClips`), never with scenes nobody filmed.
 - The film's last seconds play the story's last scene (`landEnding`), even when that clip was seen before.
@@ -254,6 +262,8 @@ _The flows a user would notice breaking. Sign-in, data rules, routes and keys ar
 - A field Create never answered leaves the reel's own alone, so bringing a plan in can only add.
 
 ## Requested, not built yet
+
+- Five or more new test videos, each in a different VFX editing style, from the owner's own song and clips only (asked 2026-12-31; the song and clips are on the owner's PC).
 
 - **Effects not made yet**: extending a set, making new in-between frames for true slow motion, and correcting reflections after something is removed. Object removal works in the renderer but has no way to mark the object on the page yet. Cut-outs of fine hair or of several people crossing are partly there, and each partly-working technique says its limit in the app.
 - Real clips for the idea shelf: the eight cards show generated stills today and will play `public/seedance/ideas/<id>.mp4` as soon as those are rendered.

@@ -172,6 +172,9 @@ export const CRAFT: Record<string, Craft> = {
   "prism-transition": c("Two bright shots.", "Each colour changes over at its own moment.", "A beat, on a riser.", "Not twice in a row.", "either"),
   "light-transition": c("Warm footage.", "A burn covers the change.", "The end of a phrase.", "With film finish.", "either"),
   "mask-transition": c("An outgoing shot with a clear outline.", "The next shot is seen inside the performer first.", "Over two beats into a section.", "Not next to a double exposure.", "still"),
+  "collage-glitch": c("Two shots that look nothing alike, the second with a clear person.", "Pieces of the new shot are holes onto it, so they line up by themselves.", "Ends on the beat; the pieces change every other frame.", "Clean shots both sides.", "either"),
+  "window-cascade": c("A shot with room on one side.", "Windows step in behind each other, then one takes over.", "One window to a beat.", "Not next to a split screen.", "either"),
+  "figure-first": c("A calm next shot with a clear person.", "The person arrives before the place does.", "Over a bar of the quiet part.", "With slow motion and haze.", "still"),
   "silhouette-flash": c("A pose that reads as an outline.", "The body goes white and the cut hides in it.", "One accent, counted as a flash.", "Loud sections.", "still"),
   "camera-matched-cut": c("Two shots whose cameras move the same way.", "The eye keeps moving, so the cut disappears.", "Any beat.", "Clean shots both sides. The best cut is the one nobody sees.", "moving"),
   // time

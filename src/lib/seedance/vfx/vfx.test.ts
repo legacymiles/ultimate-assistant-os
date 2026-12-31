@@ -8,7 +8,7 @@ import { mixPresets } from "../create/mix";
 import { BUILT_IN_PRESETS, RETIRED_PRESETS, builtInById } from "../presets/library";
 import { DIRECTOR_STYLES } from "../presets/directors";
 import { lookAt, missingCoverage, reportClip, type ClipLook, type ShotLook } from "./look";
-import { countTechniques, planVfx, recipeFromWords } from "./plan";
+import { countTechniques, levelAt, planVfx, recipeFromWords, tierOf } from "./plan";
 import { specOf } from "./recipe";
 import { VFX_STYLES, vfxStyleById } from "./styles";
 import { TECHNIQUES, canRender, capabilityGaps, techniqueById, techniquesFromWords } from "./techniques";
@@ -250,12 +250,15 @@ it("ships the compositor's own list", () => {
 
 describe("the signature carries the style", () => {
   const styles = VFX_STYLES.map((p) => p.id);
-  it("lands at least every fifteen seconds on footage that suits it", () => {
+  // Owner, 2026-12-31: the effects were used too much and the quiet parts must stay calm. A signature that takes
+  // over the picture is owed only where the song is loud enough to carry it.
+  it("lands at least every fifteen seconds of the song that can carry it", () => {
     for (const id of styles) {
       const p = plan(id, POP, { look: () => LOOK });
-      const lead = vfxStyleById(id)!.vfxStyle!.recipe.steps.find((s) => s.role === "signature")!.technique;
-      const at = p.edl.events.filter((e) => e.vfx?.some((u) => u.technique === lead)).map((e) => e.atSec);
-      expect(at.length, id).toBeGreaterThanOrEqual(Math.floor(p.edl.durationSec / 15));
+      const lead = techniqueById(vfxStyleById(id)!.vfxStyle!.recipe.steps.find((s) => s.role === "signature")!.technique)!;
+      const at = p.edl.events.filter((e) => e.vfx?.some((u) => u.technique === lead.id)).map((e) => e.atSec);
+      const roomFor = POP.map.sections.filter((s) => { const t = tierOf(s.arousal); return lead.force <= (t === "quiet" ? 0.5 : t === "mid" ? 0.8 : 1); }).reduce((n, s) => n + s.endSec - s.startSec, 0);
+      expect(at.length, id).toBeGreaterThanOrEqual(Math.max(2, Math.floor(roomFor / 15)));
     }
   });
   it("goes to the clear shot, not the one where the person is half seen", () => {
@@ -290,5 +293,38 @@ describe("black and white, asked for in words", () => {
     const with_ = plan("emberstorm", POP, { look: () => LOOK, asked: ["black-white-world"] });
     const n = (p: typeof base) => p.edl.events.reduce((a, e) => a + (e.vfx ?? []).filter((u) => u.technique !== "black-white-world").length, 0);
     expect(n(with_)).toBeGreaterThanOrEqual(n(base) - 1);
+  });
+});
+
+describe("the edit follows the song", () => {
+  const quietAt = (map: typeof POP.map, sec: number) => tierOf(levelAt(map, sec)) === "quiet";
+  it("keeps quiet parts slow and calm, and saves what hits for the loud ones, in every style", () => {
+    for (const s of VFX_STYLES) for (const song of [POP, EDM]) {
+      const { edl } = plan(s.id, song, { look: () => LOOK });
+      for (const e of edl.events) {
+        if (!quietAt(song.map, e.atSec + Math.min(0.5, e.durSec / 2)) || song.map.events.some((d) => d.kind === "drop" && Math.abs(d.atSec - e.atSec) < 0.5)) continue;
+        if (e.vfxIn) expect(techniqueById(e.vfxIn.technique)!.force, `${s.id} joins at ${e.atSec}`).toBeLessThanOrEqual(0.3);
+        for (const u of e.vfx ?? []) expect(techniqueById(u.technique)!.force, `${s.id} ${u.technique} at ${e.atSec}`).toBeLessThanOrEqual(0.7);
+        for (const f of e.fx) expect(["slow-push", "handheld-drift", "optical-flow-slowmo", "frame-blend"], `${s.id} at ${e.atSec}`).toContain(f.id);
+      }
+    }
+  });
+  it("uses at least four kinds of transition in a song, and never the same one twice running", () => {
+    for (const s of VFX_STYLES) {
+      const used = plan(s.id, POP, { look: () => LOOK }).edl.events.flatMap((e) => (e.vfxIn ? [e.vfxIn.technique] : []));
+      expect(new Set(used).size, s.id).toBeGreaterThanOrEqual(4);
+      for (let i = 1; i < used.length; i++) expect(used[i], `${s.id}: ${used.join(", ")}`).not.toBe(used[i - 1]);
+    }
+  });
+  it("hears a verse that climbs: quiet at its start, loud at its end", () => {
+    const map = { ...POP.map, energyCurve: POP.map.bars.map((_, i) => i / POP.map.bars.length) };
+    const v = map.sections.find((x) => x.label === "verse")!;
+    const flat = map.sections.map((x) => ({ ...x, arousal: 0.6 }));
+    expect(levelAt({ ...map, sections: flat }, map.durationSec - 3)).toBeGreaterThan(levelAt({ ...map, sections: flat }, v.startSec + 1) + 0.3);
+    expect(levelAt(POP.map, v.startSec + 1)).toBe(v.arousal); // no curve to read: the section speaks for itself
+  });
+  it("understands the collage glitch by name", () => {
+    expect(techniquesFromWords("pieces of the next shot glitch together").map((t) => t.id)).toContain("collage-glitch");
+    expect(techniquesFromWords("a paper collage").map((t) => t.id)).toEqual(["cutout-collage"]);
   });
 });

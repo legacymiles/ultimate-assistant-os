@@ -54,10 +54,24 @@ export interface StyleRow {
   use: string; avoid: string;
 }
 
+/**
+ * What a style reaches for besides its own two transitions, so one film does not
+ * repeat the same trick: slow ones for the quiet parts, layered ones for the loud.
+ * The planner decides which by how loud the song is there (plan.ts).
+ */
+const MORE_JOINS: Record<StyleGroup, string[]> = {
+  hardcore: ["collage-glitch", "silhouette-flash", "window-cascade", "figure-first", "light-transition"],
+  trap: ["collage-glitch", "window-cascade", "silhouette-flash", "figure-first", "liquid-lens-bridge"],
+  drill: ["collage-glitch", "silhouette-flash", "time-rip-stutter", "figure-first", "light-transition"],
+  rnb: ["figure-first", "window-cascade", "light-transition", "liquid-lens-bridge", "mask-transition", "prism-transition", "particle-transition"],
+  compositing: ["collage-glitch", "window-cascade", "figure-first", "silhouette-flash", "liquid-lens-bridge"],
+  mine: [],
+};
+
 const wt = (ids: string[]): Weighted[] => ids.map((id, i) => ({ id, weight: Math.max(1, 4 - i) }));
 
 export function styleFromRow(r: StyleRow): DirectorPreset {
-  const recipe: VfxRecipe = { ...r.recipe, footage: r.footage };
+  const recipe: VfxRecipe = { ...r.recipe, joins: [...new Set([...r.recipe.joins, ...MORE_JOINS[r.group]])], footage: r.footage };
   const base = director({
     id: r.id, name: r.name, tagline: r.tagline, description: r.sees, category: "genre", genres: r.genres, moods: r.moods,
     references: [{ who: "Music-video VFX editing practice", principle: `${r.concept} ${r.recipe.shotLogic}` }],
@@ -397,7 +411,7 @@ const ROWS: StyleRow[] = [
         s("cutout-collage", "signature", ["high", "section", "low"], 0.45, [0.95, 1], "performer"), s("frame-tear", "support", ["hit"], 0.25, [0.7, 0.95]), s("kinetic-graffiti", "support", ["high"], 0.3, [0.7, 1], "performer"), s("scribble-marks", "support", ["low"], 0.25, [0.6, 0.9], "empty"),
         s("distressed-print", "support", ["low"], 0.2, [0.45, 0.7]),
       ],
-      joins: ["dimensional-opening", "whip-zoom-collision"], joinShare: 0.15, maxPerShot: 1, clean: 0.35,
+      joins: ["collage-glitch", "dimensional-opening", "whip-zoom-collision"], joinShare: 0.3, maxPerShot: 1, clean: 0.35,
       shotLogic: "The clearest cut-outs become collages, with two normal shots between them.", subject: "One live cut-out, two frozen ones, white scissor edges and shadows.", environment: "The real location is photocopied into halftone behind them.", motion: "Stop-motion snap on the frozen layers, normal speed on the live one.",
       audio: "Freeze-frames swap on every beat.", broll: "Signs, shutters, shoes and hands as paper scraps.",
     },

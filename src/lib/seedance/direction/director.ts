@@ -582,7 +582,10 @@ export function cutEdl(input: DirectInput, slots: SlotPlan[], rng: Rng = rngFrom
 
   // 1. Pacing: phrase-level rhythm per section.
   for (const s of map.sections) {
-    const rule = preset.editing.pacing[s.label] ?? DEFAULT_PACING;
+    const styled = preset.editing.pacing[s.label] ?? DEFAULT_PACING;
+    // A quiet part is held longer than the style's own pace for it, and never chopped finer than a bar:
+    // the loud part only feels fast if something before it was slow.
+    const rule: PacingRule = s.arousal < 0.5 ? { barsPerCut: [Math.min(4, Math.max(1, styled.barsPerCut[0] * 2)), Math.min(8, Math.max(2, styled.barsPerCut[1] * 2))], hold: Math.min(0.7, styled.hold + 0.15) } : styled;
     mark(s.startSec, { why: `${s.label} begins` });
     const recent: number[] = [];
     let t = s.startSec;
