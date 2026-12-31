@@ -23,7 +23,7 @@ describe("the unattended hook", () => {
 
 describe("the hook for a watched thread", () => {
   const hook = graveHook({ cwd: "C:/work/tree" });
-  it.each(["git push origin main", "gh auth login", "gh pr merge 1", "rm -rf build"])("sends %s to the owner's card", async (command) => {
+  it.each(["git push origin main", "gh auth login", "gh pr merge 1", "gh -R a/b pr merge 1", "rm -rf build"])("sends %s to the owner's card", async (command) => {
     const out = await hook({ tool_name: "Bash", tool_input: { command } });
     expect(out.hookSpecificOutput.permissionDecision).toBe("ask");
   });
