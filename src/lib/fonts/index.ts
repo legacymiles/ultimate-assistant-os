@@ -434,3 +434,35 @@ export const vsText = localFont({
   variable: "--font-vs-text",
   fallback: ["system-ui", "-apple-system", "Segoe UI", "Helvetica Neue", "Arial", "sans-serif"],
 });
+
+// --- The public front page (bighomieai.com) --------------------------------
+// Space Grotesk sets the claim and the category chapters — a display face with
+// enough width at 76px to carry "One chat. Fifty apps I built myself." without
+// looking like a default. Inter Tight is the reading face. JetBrains Mono is
+// reserved for the things that are counts and keys rather than prose: the live
+// app count beside the claim, the line naming the app that lit up, the footer's
+// app list, the / hint. All three are already in public/fonts.
+
+export const fpDisplay = localFont({
+  src: "../../../public/fonts/space-grotesk-variable.woff2",
+  weight: "300 700",
+  display: "swap",
+  variable: "--font-fp-display",
+  fallback: ["system-ui", "-apple-system", "Segoe UI", "Helvetica Neue", "Arial", "sans-serif"],
+});
+
+export const fpText = localFont({
+  src: "../../../public/fonts/inter-tight-variable.woff2",
+  weight: "100 900",
+  display: "swap",
+  variable: "--font-fp-text",
+  fallback: ["system-ui", "-apple-system", "Segoe UI", "Helvetica Neue", "Arial", "sans-serif"],
+});
+
+export const fpMono = localFont({
+  src: "../../../public/fonts/jetbrains-mono-variable.woff2",
+  weight: "100 800",
+  display: "swap",
+  variable: "--font-fp-mono",
+  fallback: ["ui-monospace", "SFMono-Regular", "Menlo", "Consolas", "Liberation Mono", "monospace"],
+});

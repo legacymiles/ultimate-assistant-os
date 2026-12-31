@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { APP_GATES, constantTimeEqual, gateHash } from "@/lib/appGate";
 import { PUBLIC_HOME, isOwner, parseOwnerEmails, routeAccess } from "@/lib/hubAccess";
+import { homeFor } from "@/lib/nav";
 import { httpsRedirect } from "@/lib/httpsOnly";
 
 /** Emails allowed into the private hub. Unset = nobody (fail-closed). */
@@ -298,12 +299,30 @@ export async function middleware(request: NextRequest) {
 
   // Friends Night Out is public: anyone may browse, signed in or not. The
   // session is still refreshed so a signed-in visitor stays signed in.
-  if (access === "public") return setUidCookie(response, user?.id ?? null);
+  if (access === "public") {
+    // `/` is two pages wearing one address: the pitch, for a stranger, and
+    // whichever home belongs to whoever is signed in. The fork lives HERE
+    // rather than in the page, because the page is a static prerender — a
+    // stranger is the common case and should come off the edge with nothing
+    // to render — and a static page cannot read a cookie. Deciding it in the
+    // page also made the redirect depend on whether Supabase's keys happened
+    // to be set at BUILD time, which is not something load-bearing should
+    // rest on.
+    if (user && path === "/") {
+      return setUidCookie(
+        NextResponse.redirect(publicUrl(request, homeFor(user.email, OWNER_EMAILS))),
+        user.id,
+      );
+    }
+    return setUidCookie(response, user?.id ?? null);
+  }
 
   if (access === "auth") {
     if (user && path.startsWith("/login")) {
+      // Straight to their home, not to `/`: `/` is the public pitch now and
+      // would only send them on again one hop later.
       return setUidCookie(
-        NextResponse.redirect(publicUrl(request, owner ? "/" : PUBLIC_HOME)),
+        NextResponse.redirect(publicUrl(request, homeFor(user.email, OWNER_EMAILS))),
         user.id,
       );
     }

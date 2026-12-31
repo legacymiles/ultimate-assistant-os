@@ -92,9 +92,19 @@ describe("routeAccess", () => {
   });
 
   it("makes everything else owner-only", () => {
-    for (const p of ["/", "/apps/jarvis", "/apps/dashboard", "/api/skills/scan", "/api/ai/chat"]) {
+    for (const p of ["/apps/jarvis", "/apps/dashboard", "/api/skills/scan", "/api/ai/chat"]) {
       expect(routeAccess(p, TOKEN)).toBe("owner");
     }
+  });
+
+  it("lets a stranger see the front page, and nothing under it", () => {
+    // `/` is exact, not a prefix. If it were a prefix every path on the site
+    // would begin with it and the whole hub would be public — which is the
+    // one way this change could have gone catastrophically wrong.
+    expect(routeAccess("/", TOKEN)).toBe("public");
+    expect(routeAccess("/apps", TOKEN)).toBe("owner");
+    expect(routeAccess("/apps/jarvis", TOKEN)).toBe("owner");
+    expect(routeAccess("/api/ai/chat", TOKEN)).toBe("owner");
   });
 
   it("exposes the public home path", () => {
