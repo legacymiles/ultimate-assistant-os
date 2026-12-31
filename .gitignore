@@ -153,3 +153,5 @@ tail.log
 .3d-assets.*.json
 /3d-assets/
 docs/project/email-desk/previews/
+claude-home/tools/node_modules/
+docs/project/email-desk/r3/previews/

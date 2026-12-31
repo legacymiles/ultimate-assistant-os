@@ -1,0 +1,4 @@
+{"project":"Email desk (Profiles) · round 3, purpose first","screens":[
+{"id":"a-workspace","file":"screens/a-workspace.html","title":"A · As asked: three-pane workspace (taste-skill)"},
+{"id":"b-command","file":"screens/b-command.html","title":"B · Polished: ask first, then every address (minimalist-skill)"},
+{"id":"c-triage","file":"screens/c-triage.html","title":"C · Bold: what needs you, then every address by owner (interactive-web-studio)"}]}

@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Profiles › Email desk — Needs you</title>
+<meta name="mockup-label" content="Bold · Triage stream + owner lanes">
+<meta name="mockup-reading" content="What needs you comes first as a stream of fixes; every address sits in its owner's lane; Jarvis is a standing rail that answers where mail should go.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="data.js"></script>
+<script src="kit.js" defer></script>
+<style>
+  :root{
+    --ground:#F5F2EC; --paper:#FFFFFF; --line:#E3DED4; --line2:#D2CCC0;
+    --ink:#1B1E44; --ink2:#454A73; --ink3:#5D6187;
+    --sig:#D23A12;            /* vermilion: primary action + live trouble only */
+    --sig-soft:#FBE7DF;
+    --done:#2C7A4B; --done-soft:#E3F1E7;
+    --amber:#8A5A00;
+    --r:14px;
+    --f:"Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+    --m:"JetBrains Mono", ui-monospace, monospace;
+    --ease:cubic-bezier(.2,.8,.2,1);
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--ground);color:var(--ink);font:400 17px/1.6 var(--f);font-variant-numeric:tabular-nums;overflow-x:hidden}
+  img{display:block;max-width:100%}
+  button,input,select{font:inherit;color:inherit}
+  button{cursor:pointer}
+  :focus-visible{outline:3px solid var(--ink);outline-offset:2px;border-radius:8px}
+  .mono{font-family:var(--m);font-size:15px;letter-spacing:-.01em}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+  /* ---------- buttons ---------- */
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;min-width:48px;padding:0 20px;border-radius:12px;border:1.5px solid var(--line2);background:var(--paper);font-size:16px;font-weight:500;color:var(--ink);transition:transform .18s var(--ease),border-color .18s,background .18s}
+  .btn:hover{border-color:var(--ink)}
+  .btn:active{transform:translateY(1px) scale(.99)}
+  .btn.ink{background:var(--ink);border-color:var(--ink);color:#fff}
+  .btn.ink:hover{background:#2A2E63}
+  .btn.quiet{border-color:transparent;background:transparent;color:var(--ink2)}
+  .btn.quiet:hover{background:#ECE8E0}
+  .btn[data-primary]{background:var(--sig);border-color:var(--sig);color:#fff;min-height:56px;min-width:180px;font-size:17px;font-weight:600;padding:0 26px}
+  .btn[data-primary]:hover{background:#B93210}
+  .btn svg{width:20px;height:20px;flex:none}
+  kbd{font-family:var(--m);font-size:15px;padding:1px 8px;border:1px solid var(--line2);border-radius:6px;background:var(--ground);color:var(--ink2)}
+
+  /* ---------- top bar ---------- */
+  .top{display:flex;align-items:center;gap:14px;padding:18px 40px;border-bottom:1px solid var(--line);background:var(--ground)}
+  .crumb{display:flex;align-items:center;gap:10px;font-size:18px;color:var(--ink3);margin-right:auto;min-width:0}
+  .crumb a{color:var(--ink3);text-decoration:none;min-height:44px;display:inline-flex;align-items:center;padding:0 4px;border-radius:8px}
+  .crumb a:hover{color:var(--ink)}
+  .crumb b{color:var(--ink);font-weight:600;white-space:nowrap}
+
+  /* ---------- feature rail ---------- */
+  .rail{display:grid;grid-template-columns:repeat(5,1fr);gap:0;margin:0 40px;border-bottom:1px solid var(--line)}
+  .rail button{display:grid;grid-template-columns:28px 1fr;column-gap:12px;align-items:start;text-align:left;padding:18px 18px 18px 0;background:none;border:0;border-right:1px solid var(--line);min-height:84px}
+  .rail button + button{padding-left:20px}
+  .rail button:last-child{border-right:0}
+  .rail button:hover b{text-decoration:underline;text-underline-offset:4px}
+  .rail svg{width:24px;height:24px;margin-top:3px;color:var(--ink)}
+  .rail b{font-weight:600;font-size:17px;line-height:1.3}
+  .rail span{grid-column:2;font-size:15px;color:var(--ink3);line-height:1.4}
+
+  /* ---------- layout ---------- */
+  .wrap{display:grid;grid-template-columns:minmax(0,68fr) minmax(0,32fr);gap:48px;padding:0 40px 120px}
+  main{min-width:0}
+
+  /* ---------- needs you ---------- */
+  .needs{padding-top:72px}
+  .eyebrow{font-size:15px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);margin:0 0 6px}
+  .headline{display:flex;align-items:baseline;gap:.22em;flex-wrap:wrap;margin:0 0 10px;font-size:clamp(3.25rem,6.4vw,6.4rem);font-weight:500;letter-spacing:-.035em;line-height:.98}
+  .headline .word{color:var(--ink);white-space:nowrap}
+  .lede{font-size:19px;color:var(--ink2);margin:8px 0 36px;max-width:56ch}
+  /* number-flow: a digit strip that rolls */
+  .nf{display:inline-flex;overflow:hidden;height:1em;line-height:1;color:var(--sig)}
+  .nf.zero{color:var(--done)}
+  .nf .col{display:flex;flex-direction:column;transition:transform .7s cubic-bezier(.22,1.2,.36,1)}
+  .nf .col span{height:1em;line-height:1;text-align:center}
+
+  .stream{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:14px}
+  .item{position:relative;display:grid;grid-template-columns:8px 64px minmax(0,1fr) auto;gap:0 22px;align-items:center;padding:22px 24px 22px 0;background:var(--paper);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;transition:transform .32s var(--ease),opacity .26s,box-shadow .2s;transform-origin:left center}
+  .item:hover{box-shadow:0 10px 30px -18px rgba(27,30,68,.35)}
+  .item[data-leaving]{transform:translateX(70px);opacity:0}
+  .sev{align-self:stretch;background:var(--ink3);border-radius:0 4px 4px 0}
+  .sev.hi{background:var(--sig)}
+  .sev.mid{background:#B98A2E}
+  .who{width:64px;height:64px;border-radius:50%;overflow:hidden;background:var(--ground);display:grid;place-items:center;border:1px solid var(--line)}
+  .who img{width:100%;height:100%;object-fit:cover}
+  .who svg{width:30px;height:30px;color:var(--ink)}
+  .item h3{margin:0;font-size:22px;font-weight:600;letter-spacing:-.01em;line-height:1.25}
+  .item .addr{color:var(--ink3);margin:2px 0 6px;display:block}
+  .item p{margin:0;font-size:17px;color:var(--ink2);max-width:62ch}
+  .tagline{display:inline-flex;align-items:center;gap:8px;font-size:15px;font-weight:600;color:var(--sig);margin-bottom:2px}
+  .tagline.calm{color:var(--ink3)}
+  .acts{display:flex;flex-direction:column;gap:8px;align-items:stretch}
+  .acts .btn{white-space:nowrap}
+  .acts small{font-size:15px;color:var(--ink3);text-align:center;max-width:220px;line-height:1.35}
+  .empty{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0;background:var(--paper);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;animation:rise .5s var(--ease)}
+  .empty[hidden]{display:none}
+  .empty img{width:100%;height:100%;object-fit:cover;min-height:260px}
+  .empty div{padding:36px}
+  .empty h3{font-size:32px;line-height:1.15;letter-spacing:-.02em;margin:0 0 10px;font-weight:600}
+  .empty p{margin:0 0 22px;color:var(--ink2)}
+  @keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+
+  /* ---------- lanes ---------- */
+  .lanes{padding-top:128px}
+  .sechead{display:flex;align-items:end;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:28px}
+  .sechead h2{margin:0;font-size:clamp(2rem,3.6vw,3.25rem);font-weight:500;letter-spacing:-.03em;line-height:1.05}
+  .sechead p{margin:6px 0 0;color:var(--ink2);font-size:18px}
+  .seg{display:inline-flex;border:1.5px solid var(--line2);border-radius:12px;padding:3px;background:var(--paper)}
+  .seg button{min-height:44px;padding:0 16px;border-radius:9px;border:0;background:none;font-size:16px;font-weight:500;color:var(--ink2)}
+  .seg button[aria-pressed="true"]{background:var(--ink);color:#fff}
+  .lanetabs{display:none}
+  .lane{display:grid;grid-template-columns:200px minmax(0,1fr);border-top:1.5px solid var(--ink);padding:26px 0 34px}
+  .lane[hidden]{display:none}
+  .lanehead{padding-right:24px}
+  .lanehead .pic{width:100%;aspect-ratio:4/3;border-radius:12px;overflow:hidden;background:var(--paper);border:1px solid var(--line);display:grid;place-items:center}
+  .lanehead .pic img{width:100%;height:100%;object-fit:cover}
+  .lanehead .pic svg{width:46px;height:46px;color:var(--ink)}
+  .lanehead h3{margin:14px 0 0;font-size:24px;font-weight:600;letter-spacing:-.015em;line-height:1.2}
+  .lanehead span{font-size:16px;color:var(--ink3)}
+  .rows{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+  .row{border-bottom:1px solid var(--line)}
+  .row button{width:100%;display:grid;grid-template-columns:150px minmax(0,1fr) 118px 112px;gap:12px;align-items:center;min-height:60px;padding:8px 12px;background:none;border:0;text-align:left;border-radius:10px;transition:background .18s}
+  .row button:hover{background:#EEEAE2}
+  .row.lit button{background:var(--sig-soft);box-shadow:inset 4px 0 0 var(--sig)}
+  .row .lab{font-weight:600;font-size:17px;display:flex;flex-wrap:wrap;align-items:center;column-gap:8px;min-width:0;line-height:1.3}
+  .row .lab em{font-style:normal;font-size:15px;font-weight:600;color:var(--sig)}
+  .row .mono{color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ptag{justify-self:start;font-size:15px;font-weight:500;padding:3px 12px;border-radius:999px;border:1px solid var(--line2);background:var(--paper);white-space:nowrap}
+  .meter{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--ink3)}
+  .meter i{display:flex;gap:3px}
+  .meter i b{width:7px;height:18px;border-radius:2px;background:#DDD8CE}
+  .meter i b.on{background:var(--ink2)}
+  .meter.drowning i b.on{background:var(--sig)}
+  .meter.drowning{color:var(--sig);font-weight:600}
+  .meter.clean{color:var(--done);font-weight:500}
+  .row.new button{animation:rise .5s var(--ease)}
+
+  /* ---------- jarvis rail ---------- */
+  aside.jarvis{position:sticky;top:20px;align-self:start;margin-top:40px;height:calc(100vh - 40px);display:flex;flex-direction:column;background:var(--paper);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+  .jhead{display:flex;align-items:center;gap:14px;padding:18px 20px;border-bottom:1px solid var(--line)}
+  .orb{width:44px;height:44px;border-radius:50%;background:var(--ink);display:grid;place-items:center;flex:none}
+  .orb i{width:14px;height:14px;border-radius:50%;background:var(--done);box-shadow:0 0 0 6px rgba(44,122,75,.25)}
+  .jhead h2{margin:0;font-size:20px;font-weight:600;line-height:1.2}
+  .jhead p{margin:0;font-size:15px;color:var(--ink3);line-height:1.35}
+  .x.jclose{display:none;margin-left:auto}
+  .log{flex:1;overflow:auto;padding:20px;display:flex;flex-direction:column;gap:14px}
+  .msg{max-width:92%;font-size:17px;line-height:1.5}
+  .msg.me{align-self:flex-end;background:var(--ink);color:#fff;padding:12px 16px;border-radius:16px 16px 4px 16px}
+  .msg.bot{align-self:flex-start}
+  .msg.bot .who-l{font-size:15px;font-weight:600;color:var(--ink3);margin-bottom:4px}
+  .msg.bot p{margin:0 0 10px}
+  .msg{animation:rise .35s var(--ease)}
+  .chip{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 14px;min-height:56px;border-radius:12px;border:1.5px solid var(--ink);background:var(--paper);margin:0 0 10px}
+  .chip:hover{background:#F1EEE8}
+  .chip .who{width:40px;height:40px}
+  .chip .who svg{width:22px;height:22px}
+  .chip b{display:block;font-size:16px;font-weight:600;line-height:1.25}
+  .chip .mono{display:block;color:var(--ink2);line-height:1.3}
+  .chip .go{margin-left:auto;font-size:15px;color:var(--ink3);white-space:nowrap}
+  .propose{border:1.5px dashed var(--ink2);border-radius:14px;padding:14px 16px;background:var(--ground);margin-bottom:6px}
+  .propose dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:8px 0 14px;font-size:16px}
+  .propose dt{color:var(--ink3)}
+  .propose dd{margin:0;font-weight:500;min-width:0;overflow-wrap:anywhere}
+  .propose .row2{display:flex;gap:8px;flex-wrap:wrap}
+  .saved{color:var(--done);font-weight:600;font-size:16px}
+  .sugg{display:flex;flex-wrap:wrap;gap:8px;padding:12px 20px 0;border-top:1px solid var(--line)}
+  .sugg button{min-height:44px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line2);background:var(--paper);font-size:15px;font-weight:500}
+  .sugg button:hover{border-color:var(--ink)}
+  .composer{display:flex;gap:8px;align-items:center;padding:12px 20px 18px}
+  .composer label{flex:1;display:flex;align-items:center;gap:8px;min-height:52px;padding:0 10px 0 16px;border:1.5px solid var(--line2);border-radius:14px;background:var(--ground)}
+  .composer label:focus-within{border-color:var(--ink)}
+  .composer input{flex:1;min-width:0;border:0;background:none;outline:0;font-size:17px;min-height:48px}
+  .composer input::placeholder{color:var(--ink3)}
+  .askbar{display:none}
+
+  /* ---------- dialogs ---------- */
+  dialog{border:0;padding:0;color:var(--ink);background:var(--paper);border-radius:18px;max-width:min(720px,calc(100vw - 32px));width:100%;box-shadow:0 30px 80px -30px rgba(27,30,68,.5)}
+  dialog::backdrop{background:rgba(27,30,68,.32)}
+  .dlg{padding:28px}
+  .dlg h2{margin:0 0 6px;font-size:28px;font-weight:600;letter-spacing:-.02em;line-height:1.2}
+  .dlg > p{margin:0 0 18px;color:var(--ink2)}
+  .dlgtop{display:flex;align-items:start;gap:12px}
+  .dlgtop > div{flex:1;min-width:0}
+  .x{width:48px;height:48px;border-radius:12px;border:1.5px solid var(--line2);background:var(--paper);display:grid;place-items:center;flex:none;font-size:22px;line-height:1}
+  .x:hover{border-color:var(--ink)}
+  dialog.drawer{margin:0 0 0 auto;height:100vh;max-height:100vh;max-width:560px;border-radius:18px 0 0 18px}
+  dialog.drawer[open]{animation:slide .32s var(--ease)}
+  @keyframes slide{from{transform:translateX(40px);opacity:0}to{transform:none;opacity:1}}
+  .dhead{display:flex;gap:16px;align-items:center;margin-bottom:20px}
+  .dhead .who{width:64px;height:64px}
+  .dhead h2{font-size:28px;margin:0}
+  .dhead .mono{color:var(--ink2)}
+  .job{font-size:22px;font-weight:500;line-height:1.35;margin:0 0 18px;letter-spacing:-.01em}
+  .facts{display:grid;grid-template-columns:150px 1fr;border-top:1px solid var(--line)}
+  .facts dt,.facts dd{padding:14px 0;border-bottom:1px solid var(--line);margin:0}
+  .facts dt{color:var(--ink3);font-size:16px}
+  .facts dd{font-weight:500}
+  .facts dd.never{color:var(--sig)}
+  .pop{position:relative;margin:18px 0 6px}
+  .popform{display:none;position:absolute;left:0;top:calc(100% + 8px);z-index:5;width:min(460px,100%);background:var(--paper);border:1.5px solid var(--ink);border-radius:14px;padding:14px;box-shadow:0 20px 50px -20px rgba(27,30,68,.45)}
+  .popform[data-on]{display:block;animation:rise .2s var(--ease)}
+  .popform p{margin:0 0 10px;font-size:15px;color:var(--ink3)}
+  .popform .opts{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .popform .opts button{min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--ground);text-align:left;padding:0 12px;font-size:16px}
+  .popform .opts button[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .drive{margin-top:22px;padding:18px;border:1px solid var(--line);border-radius:14px;background:var(--ground)}
+  .drive h3{margin:0 0 10px;font-size:19px}
+  .bar{height:14px;border-radius:999px;background:#E2DDD3;overflow:hidden;margin:8px 0}
+  .bar i{display:block;height:100%;background:var(--ink2);border-radius:999px}
+  .bar.full i{background:var(--sig)}
+  .drive .meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:16px;color:var(--ink2)}
+  .state{font-weight:600}
+  .state.full{color:var(--sig)} .state.filling{color:var(--amber)} .state.next{color:var(--done)}
+  .note{margin:12px 0 0;font-size:16px;color:var(--ink2)}
+  .form{display:grid;gap:14px}
+  .form label{display:grid;gap:6px;font-size:16px;font-weight:500}
+  .form input,.form select{min-height:52px;border:1.5px solid var(--line2);border-radius:12px;padding:0 14px;background:var(--ground);font-size:17px}
+  .form .two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .dfoot{display:flex;gap:10px;justify-content:flex-end;align-items:center;flex-wrap:wrap;margin-top:22px}
+  .dfoot small{font-size:15px;color:var(--ink3);margin-right:auto}
+  pre.md{max-height:52vh;overflow:auto;background:var(--ground);border:1px solid var(--line);border-radius:12px;padding:16px;font:400 15px/1.55 var(--m);white-space:pre;margin:0}
+  .drives2{display:grid;gap:14px}
+
+  /* toast (sonner) */
+  #kit-toast{inset:auto;margin:0;border:0;position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);opacity:0;pointer-events:none;display:flex;align-items:center;gap:16px;background:var(--ink);color:#fff;padding:10px 10px 10px 20px;border-radius:14px;font-size:16px;z-index:50;transition:opacity .2s,transform .25s var(--ease);max-width:calc(100vw - 32px);box-shadow:0 20px 40px -20px rgba(0,0,0,.5)}
+  #kit-toast[data-on]{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+  #kit-toast button{min-height:44px;min-width:72px;border-radius:10px;border:0;background:#fff;color:var(--ink);font-weight:600;font-size:16px}
+
+  /* ---------- phone ---------- */
+  @media (max-width:900px){
+    .top{padding:12px 16px;gap:8px;flex-wrap:wrap}
+    .crumb{font-size:16px;width:100%}
+    .top .btn[data-primary]{flex:1;min-width:0;min-height:52px}
+    .top .hide-s{display:none}
+    .rail{grid-template-columns:1fr 1fr;margin:0 16px}
+    .rail button,.rail button + button{padding:14px 10px 14px 0;border-right:0;border-bottom:1px solid var(--line);min-height:72px}
+    .rail button:nth-child(even){padding-left:12px;border-left:1px solid var(--line)}
+    .rail button:last-child{grid-column:1/-1;border-bottom:0;padding-left:0;border-left:0}
+    .rail span{display:none}
+    .rail b{font-size:16px}
+    .wrap{display:block;padding:0 16px 120px}
+    .needs{padding-top:40px}
+    .headline{font-size:3.25rem}
+    .lede{font-size:17px;margin-bottom:24px}
+    .item{grid-template-columns:6px 48px minmax(0,1fr);gap:0 14px;padding:18px 16px 18px 0}
+    .who{width:48px;height:48px}
+    .item h3{font-size:19px}
+    .acts{grid-column:2/-1;flex-direction:row;flex-wrap:wrap;margin-top:14px}
+    .acts .btn{flex:1;white-space:normal;text-align:center}
+    .acts small{flex-basis:100%;text-align:left;max-width:none}
+    .empty{grid-template-columns:1fr}
+    .empty img{min-height:180px;max-height:220px}
+    .empty div{padding:24px}
+    .lanes{padding-top:88px}
+    .lanetabs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px 8px;padding:4px 16px 10px;position:relative}
+    .lanetabs::-webkit-scrollbar{display:none}
+    .lanetabs button{flex:none;display:flex;align-items:center;gap:10px;min-height:52px;padding:0 16px 0 6px;border-radius:999px;border:1.5px solid var(--line2);background:var(--paper);font-size:16px;font-weight:500;white-space:nowrap}
+    .lanetabs button img,.lanetabs button .dot{width:40px;height:40px;border-radius:50%;object-fit:cover}
+    .lanetabs button .dot{display:grid;place-items:center;background:var(--ground)}
+    .lanetabs button .dot svg{width:22px;height:22px}
+    .lanetabs button[aria-selected="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+    .lanetabs .slider{display:none}
+    .lane{grid-template-columns:1fr;padding-top:18px}
+    .lanehead{display:grid;grid-template-columns:96px 1fr;gap:14px;align-items:center;padding:0 0 16px}
+    .lanehead .pic{aspect-ratio:1}
+    .lanehead h3{margin:0}
+    .row button{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"lab meter" "addr addr" "tag tag";gap:2px 10px;padding:12px 6px}
+    .row .lab{grid-area:lab}.row .mono{grid-area:addr}.row .ptag{grid-area:tag;margin-top:6px}.row .meter{grid-area:meter}
+    aside.jarvis{position:fixed;inset:0;height:100%;margin:0;border-radius:0;z-index:40;transform:translateY(100%);transition:transform .35s var(--ease);visibility:hidden}
+    aside.jarvis[data-on]{transform:none;visibility:visible}
+    .x.jclose{display:grid}
+    .askbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:30;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:rgba(245,242,236,.94);backdrop-filter:blur(10px);border-top:1px solid var(--line)}
+    .askbar button{flex:1;min-height:56px;justify-content:flex-start}
+    .askbar .orb{width:36px;height:36px}
+    #kit-toast{bottom:96px}
+    dialog.drawer{max-width:100vw;border-radius:0}
+    .facts{grid-template-columns:1fr}
+    .facts dt{border-bottom:0;padding-bottom:0}
+    .form .two{grid-template-columns:1fr}
+    .popform .opts{grid-template-columns:1fr 1fr}
+  }
+  @media (min-width:901px){ .lane[hidden]{display:grid} }
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <nav class="crumb" aria-label="Breadcrumb"><a href="#">Profiles</a><span aria-hidden="true">›</span><b>Email desk</b></nav>
+  <button class="btn hide-s" id="findBtn" type="button" aria-label="Find an address — asks Jarvis">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Find <kbd>Ctrl K</kbd>
+  </button>
+  <button class="btn hide-s" type="button" data-open="agents">Copy for AGENTS.md</button>
+  <button class="btn" type="button" data-primary data-open="add">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>Add an email
+  </button>
+</header>
+
+<div class="rail" data-rail="email-desk" role="toolbar" aria-label="What this page can do">
+  <button type="button" data-open="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><b>Add emails</b><span>Give a new address its job and owner</span></button>
+  <button type="button" id="railSort"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h10M4 18h6"/></svg><b>Sort by job</b><span>Group every address by what it is for</span></button>
+  <button type="button" data-open="drives"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 15h16l-2-9H6z"/><rect x="3" y="15" width="18" height="5" rx="1.5"/><circle cx="17" cy="17.5" r=".6" fill="currentColor"/></svg><b>Storage drives</b><span>Which drive is full, filling and next</span></button>
+  <button type="button" id="railAsk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h16v11H9l-5 4z"/></svg><b>Ask Jarvis</b><span>Where should this email go?</span></button>
+  <button type="button" data-open="agents"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg><b>Copy for agents</b><span>The desk as an AGENTS.md table</span></button>
+</div>
+
+<div class="wrap">
+<main>
+  <section class="needs" aria-labelledby="needsH">
+    <p class="eyebrow">Needs you</p>
+    <h1 class="headline" id="needsH"><span class="nf" data-component="number-flow" id="nf" aria-hidden="true"></span><span class="word" id="needsWord" style="display:contents"></span><span class="sr" id="needsSr">4 things need you</span></h1>
+    <p class="lede" id="lede">Worst first. Each one has a reason and one fix. Nothing is sent, deleted or moved in your real mail until you press it.</p>
+
+    <ol class="stream" id="stream" data-component="magicui/animated-list" aria-live="polite">
+      <li class="item" id="t-trading">
+        <div class="sev hi"></div>
+        <div class="who"><img src="img/joshua.jpg" alt="Joshua"></div>
+        <div>
+          <span class="tagline"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 1 21h22z"/></svg>Money address · drowning</span>
+          <h3>Trading is drowning in junk</h3>
+          <span class="addr mono">jtrades.fx@gmail.com · Coinexx, MT4 licence</span>
+          <p>Broker withdrawal alerts are buried under signal groups. That's a money address — signal groups belong in the junk drawer.</p>
+        </div>
+        <div class="acts">
+          <button class="btn ink" type="button" data-remove="t-trading" data-toast="Trading: signal groups now go to junkdrawer25@gmail.com">Move signal groups out</button>
+          <button class="btn quiet" type="button" data-remove="t-trading" data-toast="Trading snoozed until tomorrow">Not now</button>
+          <small>Changes the rule on the desk only. Your inbox is untouched.</small>
+        </div>
+      </li>
+      <li class="item" id="t-junk">
+        <div class="sev mid"></div>
+        <div class="who"><img src="img/joshua.jpg" alt="Joshua"></div>
+        <div>
+          <span class="tagline calm">Drowning · and that's fine</span>
+          <h3>The junk drawer is doing its job</h3>
+          <span class="addr mono">junkdrawer25@gmail.com · spam catcher</span>
+          <p>It is meant to catch spam. Four one-off signups still land in Signups instead — send them here so Signups stays for tools you use.</p>
+        </div>
+        <div class="acts">
+          <button class="btn ink" type="button" data-remove="t-junk" data-toast="4 signups now point at the junk drawer">Move 4 signups here</button>
+          <button class="btn quiet" type="button" data-remove="t-junk" data-toast="Junk drawer left as it is">Not now</button>
+        </div>
+      </li>
+      <li class="item" id="t-drive">
+        <div class="sev hi"></div>
+        <div class="who"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 15h16l-2-9H6z"/><rect x="3" y="15" width="18" height="5" rx="1.5"/></svg></div>
+        <div>
+          <span class="tagline">Storage · nothing lined up</span>
+          <h3>Overflow 01 is full and nothing comes after Overflow 02</h3>
+          <span class="addr mono">storagedump01 · 15.0 of 15 GB · storagedump02 · 61%</span>
+          <p>The website's backup is filling Overflow 02 now. When it fills, backups stop — line up a third drive before that happens.</p>
+        </div>
+        <div class="acts">
+          <button class="btn ink" type="button" id="addDriveBtn">Add the next drive</button>
+          <button class="btn quiet" type="button" data-remove="t-drive" data-toast="Drive reminder snoozed for a week">Not now</button>
+        </div>
+      </li>
+      <li class="item" id="t-dupes">
+        <div class="sev"></div>
+        <div class="who"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></div>
+        <div>
+          <span class="tagline calm">Storage · 1.4 GB wasted</span>
+          <h3>3 files live in both drives</h3>
+          <span class="addr mono">beach-2021.jpg is in Overflow 01 and Overflow 02</span>
+          <p>One file, one drive. Keep the copy in Overflow 01 and free 1.4 GB in Overflow 02 for the backup.</p>
+        </div>
+        <div class="acts">
+          <button class="btn ink" type="button" data-remove="t-dupes" data-toast="Kept Overflow 01's copy of 3 files · 1.4 GB freed">Keep one copy</button>
+          <button class="btn quiet" type="button" data-remove="t-dupes" data-toast="Duplicates left for now">Not now</button>
+          <small>Removes the second copy from Overflow 02 only.</small>
+        </div>
+      </li>
+    </ol>
+    <div class="empty" id="empty" hidden>
+      <img src="img/hero-lake.jpg" alt="A still lake at first light">
+      <div>
+        <h3>Nothing needs you. Every address has one job.</h3>
+        <p>When junk piles up on a money address or a drive fills, it lands here first with its fix. Until then, ask Jarvis where a new email should go.</p>
+        <button class="btn ink" type="button" id="emptyAsk">Ask Jarvis where something goes</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="lanes" aria-labelledby="lanesH">
+    <div class="sechead">
+      <div>
+        <h2 id="lanesH">Every address, by owner</h2>
+        <p id="lanesSub">15 addresses · tap one to see its job, what goes there and what never does.</p>
+      </div>
+      <div class="seg" role="group" aria-label="Group addresses">
+        <button type="button" id="gOwner" aria-pressed="true">By owner</button>
+        <button type="button" id="gJob" aria-pressed="false">By job</button>
+      </div>
+    </div>
+    <div class="lanetabs" role="tablist" aria-label="Owners" data-component="cult-ui/direction-aware-tabs" id="lanetabs"></div>
+    <div id="lanes"></div>
+  </section>
+</main>
+
+<aside class="jarvis" id="jarvis" aria-label="Jarvis chat">
+  <div class="jhead">
+    <div class="orb"><i></i></div>
+    <div><h2>Jarvis</h2><p>reads your desk, never your passwords</p></div>
+    <button class="x jclose" type="button" aria-label="Close Jarvis" title="Close" data-toggle="jarvis">×</button>
+  </div>
+  <div class="log" id="log" data-standout="ask where it goes"></div>
+  <div class="sugg" id="sugg">
+    <button type="button">A broker statement</button>
+    <button type="button">A new app signup</button>
+    <button type="button">A brand deal for the food channel</button>
+    <button type="button">add foodtv.backup@gmail.com</button>
+  </div>
+  <form class="composer" id="composer" data-component="shadcn/command" autocomplete="off">
+    <label><span class="sr">Ask Jarvis</span>
+      <input id="ask" data-command placeholder="Where should this email go?" aria-label="Ask Jarvis about your emails">
+      <kbd class="hide-s">Ctrl K</kbd>
+    </label>
+    <button class="btn ink" type="submit">Ask</button>
+  </form>
+</aside>
+</div>
+
+<div class="askbar">
+  <button class="btn" type="button" id="askbarBtn" aria-controls="jarvis"><span class="orb"><i></i></span>Ask Jarvis where an email goes</button>
+</div>
+
+<!-- address drawer -->
+<dialog class="drawer" id="drawer" aria-label="Address details"><div class="dlg" id="drawerBody"></div></dialog>
+
+<!-- add an email -->
+<dialog id="add" aria-labelledby="addH">
+  <form class="dlg" id="addForm" method="dialog">
+    <div class="dlgtop"><div><h2 id="addH">Add an email</h2><p style="margin:0 0 18px;color:var(--ink2)">Give it one job. It goes into its owner's lane; nothing is sent to it.</p></div><button class="x" type="button" data-close aria-label="Close" title="Close">×</button></div>
+    <div class="form">
+      <label>Address<input id="fA" type="email" required placeholder="name@example.com"></label>
+      <div class="two">
+        <label>Short name<input id="fL" required placeholder="Food backup"></label>
+        <label>Its job<select id="fP"></select></label>
+      </div>
+      <div class="two">
+        <label>Belongs to<select id="fW"><option>Joshua</option><option>Northside Prints</option><option>Food channel</option><option>Gaming channel</option></select></label>
+        <label>Never send here<input id="fN" placeholder="Banking · signups"></label>
+      </div>
+    </div>
+    <div class="dfoot"><small>Saved to this desk only.</small><button class="btn quiet" type="button" data-close>Cancel</button><button class="btn ink" type="submit">Save address</button></div>
+  </form>
+</dialog>
+
+<!-- copy for agents -->
+<dialog id="agents" aria-labelledby="agH">
+  <div class="dlg">
+    <div class="dlgtop"><div><h2 id="agH">Copy for AGENTS.md</h2><p style="margin:0 0 18px;color:var(--ink2)">Paste this into any agent's AGENTS.md so it knows which address to use — and which never.</p></div><button class="x" type="button" data-close aria-label="Close" title="Close">×</button></div>
+    <pre class="md" id="md"></pre>
+    <div class="dfoot"><small id="mdCount"></small><button class="btn quiet" type="button" data-close>Close</button><button class="btn ink" type="button" id="copyMd">Copy markdown</button></div>
+  </div>
+</dialog>
+
+<!-- drives -->
+<dialog id="drives" aria-labelledby="drH">
+  <div class="dlg">
+    <div class="dlgtop"><div><h2 id="drH">Storage drives</h2><p style="margin:0 0 18px;color:var(--ink2)">One file, one drive. Backups fill them in order.</p></div><button class="x" type="button" data-close aria-label="Close" title="Close">×</button></div>
+    <div class="drives2" id="drivesBody"></div>
+    <div class="dfoot"><small>The next backup skips what Overflow 01 already holds.</small><button class="btn ink" type="button" id="drivesAdd">Add the next drive</button></div>
+  </div>
+</dialog>
+
+<div id="kit-toast" role="status" data-component="sonner" popover="manual"></div>
+
+<script>
+(() => {
+  const D = window.DESK, P = window.PURPOSES, DR = window.DRIVES, ST = window.STORAGE;
+  const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
+  const slug = (a) => "row-" + a.replace(/[^a-z0-9]/gi, "-");
+  const toast = (w, u) => window.kit ? kit.toast(w, u) : null;
+
+  const OWNERS = [
+    { n:"Joshua", img:"img/joshua.jpg", alt:"Joshua", note:"Personal, money, storage and tools" },
+    { n:"Northside Prints", img:"img/cover-city.jpg", alt:"Northside Prints storefront", note:"The print business" },
+    { n:"Food channel", img:"img/post-ramen.jpg", alt:"A bowl of ramen from the food channel", note:"Cooking videos" },
+    { n:"Gaming channel", img:"img/post-skate.jpg", alt:"A skate clip from the gaming channel", note:"Gaming clips" },
+  ];
+  const ICON = {
+    Banking:'<path d="M3 10h18M5 10v8M19 10v8M9.5 10v8M14.5 10v8M3 20h18M12 3l9 5H3z"/>',
+    Trading:'<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>',
+    Storage:'<path d="M4 15h16l-2-9H6z"/><rect x="3" y="15" width="18" height="5" rx="1.5"/>',
+    Shopping:'<path d="M6 7h12l-1 13H7zM9 7a3 3 0 0 1 6 0"/>',
+    Logins:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+    "Spam catcher":'<path d="M4 6h16l-2 14H6zM9 10v6M15 10v6M2 6h20"/>',
+    Legal:'<path d="M12 3v18M6 7h12M6 7l-3 7h6zM18 7l-3 7h6z"/>',
+    Dev:'<path d="m8 8-5 4 5 4M16 8l5 4-5 4M14 4l-4 16"/>',
+    Social:'<circle cx="8" cy="9" r="3"/><circle cx="17" cy="10" r="2.5"/><path d="M3 19c1-3 3-4.5 5-4.5s4 1.5 5 4.5M14 18c.6-2 1.8-3 3-3s2.6 1 3.5 3"/>',
+    Personal:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
+    Business:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5h6v2M3 12h18"/>',
+    Channel:'<rect x="3" y="5" width="18" height="13" rx="2"/><path d="m10 9 5 2.5-5 2.5z"/>',
+    "Not sorted yet":'<circle cx="12" cy="12" r="8"/><path d="M12 8v5M12 16h.01"/>',
+  };
+  const mark = (p) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON[p] || ICON["Not sorted yet"]}</svg>`;
+  const ownerOf = (n) => OWNERS.find((o) => o.n === n) || OWNERS[0];
+  const face = (d) => { const o = ownerOf(d.who); return d.who !== "Joshua" || ["Personal"].includes(d.p) ? `<img src="${o.img}" alt="${esc(o.alt)}">` : mark(d.p); };
+  const JUNK = ["Clean","Light","Some","Heavy","Drowning"];
+  const meter = (d) => `<span class="meter ${d.junk}"><i>${[1,2,3,4].map((k) => `<b class="${d.jn >= k ? "on" : ""}"></b>`).join("")}</i>${JUNK[d.jn]}</span>`;
+
+  /* ---------- number flow ---------- */
+  const nf = $("#nf");
+  nf.innerHTML = `<span class="col">${[0,1,2,3,4,5,6,7,8,9].map((n) => `<span>${n}</span>`).join("")}</span>`;
+  const setCount = (n) => {
+    nf.firstChild.style.transform = `translateY(-${n}em)`;
+    nf.classList.toggle("zero", n === 0);
+    $("#needsWord").innerHTML = (n === 1 ? ["thing","needs you"] : ["things","need you"]).map((w) => `<span class="word">${w}</span>`).join("");
+    $("#needsSr").textContent = `${n} ${n === 1 ? "thing needs" : "things need"} you`;
+    $("#empty").hidden = n > 0;
+    $("#lede").hidden = n === 0;
+  };
+  const live = () => $$("#stream .item").filter((x) => !x.hasAttribute("data-leaving") && !x.hidden).length;
+  new MutationObserver(() => setCount(live())).observe($("#stream"), { subtree:true, attributes:true, attributeFilter:["data-leaving","hidden"] });
+  setCount(4);
+  // keep the toast above open dialogs (top layer)
+  const tb = $("#kit-toast");
+  new MutationObserver(() => { try { if (tb.hasAttribute("data-on")) { tb.hidePopover?.(); tb.showPopover?.(); } } catch {} }).observe(tb, { attributes:true, attributeFilter:["data-on"] });
+
+  /* ---------- lanes ---------- */
+  let group = "owner", lit = null, tab = 0;
+  const groups = () => group === "owner"
+    ? OWNERS.map((o) => ({ key:o.n, head:`<img src="${o.img}" alt="${esc(o.alt)}">`, dot:`<img src="${o.img}" alt="">`, note:o.note, items:D.filter((d) => d.who === o.n) }))
+    : P.filter((p) => D.some((d) => d.p === p)).map((p) => ({ key:p, head:mark(p), dot:`<span class="dot">${mark(p)}</span>`, note:"", items:D.filter((d) => d.p === p) }));
+  const renderLanes = (fresh) => {
+    const G = groups(); if (tab >= G.length) tab = 0;
+    $("#lanetabs").innerHTML = G.map((g, i) => `<button type="button" role="tab" data-tab="lane:${i}" aria-selected="${i === tab}" tabindex="${i === tab ? 0 : -1}">${g.dot}${esc(g.key)} · ${g.items.length}</button>`).join("");
+    $("#lanes").innerHTML = G.map((g, i) => `
+      <section class="lane" data-panel="lane:${i}" ${i === tab ? "" : "hidden"} aria-label="${esc(g.key)}">
+        <div class="lanehead"><div class="pic">${g.head}</div><div><h3>${esc(g.key)}</h3><span>${g.items.length} ${g.items.length === 1 ? "address" : "addresses"}${g.note ? " · " + esc(g.note) : ""}</span></div></div>
+        <ul class="rows">${g.items.map((d) => `
+          <li class="row ${lit === d.a ? "lit" : ""} ${fresh === d.a ? "new" : ""}" id="${slug(d.a)}">
+            <button type="button" data-a="${esc(d.a)}" aria-label="${esc(d.l)}, ${esc(d.a)}, ${esc(d.p)}, junk ${JUNK[d.jn]}">
+              <span class="lab">${esc(d.l)}${d.critical ? "<em>Money</em>" : ""}</span>
+              <span class="mono">${esc(d.a)}</span>
+              <span class="ptag">${esc(d.p)}</span>
+              ${meter(d)}
+            </button></li>`).join("")}</ul>
+      </section>`).join("");
+    $("#lanesSub").textContent = `${D.length} addresses · ${group === "owner" ? "grouped by who they belong to" : "grouped by their one job"} · tap one to see what goes there and what never does.`;
+  };
+  const setGroup = (g) => {
+    group = g; tab = 0; renderLanes();
+    $("#gOwner").setAttribute("aria-pressed", g === "owner"); $("#gJob").setAttribute("aria-pressed", g === "job");
+    $("#railSort b").textContent = g === "owner" ? "Sort by job" : "Sort by owner";
+    $("#lanesH").textContent = g === "owner" ? "Every address, by owner" : "Every address, by job";
+  };
+  $("#gOwner").onclick = () => setGroup("owner");
+  $("#gJob").onclick = () => setGroup("job");
+  $("#railSort").onclick = () => { setGroup(group === "owner" ? "job" : "owner"); $(".lanes").scrollIntoView({ behavior: calm ? "auto" : "smooth" }); toast(group === "job" ? "Grouped by job" : "Grouped by owner"); };
+  document.addEventListener("kit:tab", (e) => { if (e.detail.startsWith("lane:")) tab = +e.detail.split(":")[1]; });
+  renderLanes();
+
+  /* ---------- drawer ---------- */
+  const driveHtml = (dr) => `
+    <div class="drive">
+      <h3>${esc(dr.name)}</h3>
+      <div class="meta"><span class="state ${dr.state.toLowerCase()}">${dr.state}</span><span>${dr.used.toFixed(1)} of ${dr.limit} GB · ${dr.pct}%</span></div>
+      <div class="bar ${dr.state === "Full" ? "full" : ""}"><i style="width:${dr.pct}%"></i></div>
+      <div class="meta"><span>Last backup ${new Date(dr.last).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})}</span><span>${dr.lastFrom}</span></div>
+      <p class="note">Holds ${dr.holds.map(esc).join(" · ")} · ${dr.files.toLocaleString()} files</p>
+      ${dr.order === 2 ? `<p class="note"><b>${ST.skipped.files} files skipped</b> because Overflow 01 already has them.</p>` : ""}
+      ${dr.order === 2 && !ST.next ? `<p class="note" style="color:var(--sig);font-weight:600">Nothing is lined up after this drive.</p>` : ""}
+    </div>`;
+  const openDrawer = (a) => {
+    const d = D.find((x) => x.a === a); if (!d) return;
+    const dr = DR.find((x) => x.a === a);
+    $("#drawerBody").innerHTML = `
+      <div class="dlgtop"><div class="dhead"><div class="who">${face(d)}</div><div style="min-width:0"><h2>${esc(d.l)}</h2><span class="mono" style="overflow-wrap:anywhere">${esc(d.a)}</span></div></div><button class="x" type="button" data-close aria-label="Close" title="Close">×</button></div>
+      <p class="job">${esc(d.who)}'s ${esc(d.p.toLowerCase())} address${d.critical ? " — a money address, kept clean on purpose" : ""}.${d.alias ? " It is an alias of another inbox." : ""}</p>
+      <dl class="facts">
+        <dt>Job</dt><dd id="jobVal">${esc(d.p)}</dd>
+        <dt>Belongs to</dt><dd>${esc(d.who)}</dd>
+        <dt>Send here</dt><dd>${esc(d.takes)}</dd>
+        <dt>Never here</dt><dd class="never">${esc(d.never)}</dd>
+        <dt>Signs in to</dt><dd>${d.logins.map(esc).join(" · ")}</dd>
+        <dt>Junk</dt><dd>${meter(d)}</dd>
+      </dl>
+      <div class="pop">
+        <button class="btn ink" type="button" data-toggle="jobpop" aria-expanded="false" aria-controls="jobpop">Change its job</button>
+        <div class="popform" id="jobpop" data-component="cult-ui/popover-form" role="group" aria-label="Pick a job">
+          <p>Pick one job. Agents read it from AGENTS.md.</p>
+          <div class="opts">${P.map((p) => `<button type="button" data-job="${esc(p)}" aria-pressed="${p === d.p}">${esc(p)}</button>`).join("")}</div>
+        </div>
+      </div>
+      ${dr ? driveHtml(dr) : ""}`;
+    $$("[data-job]", $("#drawerBody")).forEach((b) => b.onclick = () => {
+      const was = d.p; if (b.dataset.job === was) return;
+      d.p = b.dataset.job; renderLanes(); openDrawer(a);
+      toast(`${d.l} is now ${d.p}`, () => { d.p = was; renderLanes(); if ($("#drawer").open) openDrawer(a); });
+    });
+    if (!$("#drawer").open) $("#drawer").showModal();
+  };
+  $("#lanes").addEventListener("click", (e) => { const b = e.target.closest("[data-a]"); if (b) openDrawer(b.dataset.a); });
+
+  /* ---------- drives ---------- */
+  const renderDrives = () => {
+    $("#drivesBody").innerHTML = DR.map(driveHtml).join("") + (ST.next ? `<div class="drive"><h3>${esc(ST.next)}</h3><span class="state next">Next</span></div>` : "");
+  };
+  renderDrives();
+  const addDrive = () => {
+    const was = ST.next; ST.next = "storagedump03@gmail.com";
+    if (!D.some((d) => d.a === ST.next)) D.push({ a:ST.next, l:"Storage 3", p:"Storage", who:"Joshua", junk:"clean", jn:0, logins:["Google Drive"], takes:"Drive space after Overflow 02", never:"Anything that needs answering" });
+    const item = $("#t-drive"); item.dataset.leaving = ""; const gone = setTimeout(() => item.hidden = true, calm ? 0 : 260);
+    renderLanes(ST.next); renderDrives(); syncMd();
+    toast("storagedump03@gmail.com lined up as the next drive", () => { clearTimeout(gone); ST.next = was; D.splice(D.findIndex((d) => d.a === "storagedump03@gmail.com"), 1); item.hidden = false; delete item.dataset.leaving; renderLanes(); renderDrives(); syncMd(); });
+  };
+  $("#addDriveBtn").onclick = addDrive;
+  $("#drivesAdd").onclick = () => { $("#drives").close(); if (ST.next) return toast("A next drive is already lined up"); addDrive(); };
+
+  /* ---------- add form ---------- */
+  $("#fP").innerHTML = P.map((p) => `<option>${esc(p)}</option>`).join("");
+  const addAddress = (rec) => {
+    if (D.some((d) => d.a.toLowerCase() === rec.a.toLowerCase())) { toast(`${rec.a} is already on the desk`); return false; }
+    D.push(rec); if (group === "owner") tab = OWNERS.findIndex((o) => o.n === rec.who);
+    renderLanes(rec.a); syncMd();
+    toast(`Added ${rec.a} · ${rec.p}`, () => { D.splice(D.indexOf(rec), 1); renderLanes(); syncMd(); });
+    return true;
+  };
+  $("#addForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const ok = addAddress({ a:$("#fA").value.trim(), l:$("#fL").value.trim(), p:$("#fP").value, who:$("#fW").value, junk:"clean", jn:0, logins:[], takes:"Set by you", never:$("#fN").value.trim() || "Not set yet" });
+    if (ok) { $("#add").close(); e.target.reset(); }
+  });
+
+  /* ---------- agents.md ---------- */
+  const syncMd = () => {
+    const rows = D.map((d) => `| ${d.a} | ${d.l} | ${d.p} | ${d.who} | ${d.takes} | ${d.never} | ${d.logins.join(", ")} |`);
+    $("#md").textContent = `## Email addresses\nUse the address whose job matches. Never use one listed under "Never".\n\n| Address | Name | Job | Owner | Send here | Never | Signs in to |\n|---|---|---|---|---|---|---|\n${rows.join("\n")}\n`;
+    $("#mdCount").textContent = `${D.length} addresses`;
+  };
+  syncMd();
+  $("#copyMd").onclick = async () => {
+    try { await navigator.clipboard.writeText($("#md").textContent); toast("AGENTS.md block copied"); }
+    catch { const r = document.createRange(); r.selectNodeContents($("#md")); getSelection().removeAllRanges(); getSelection().addRange(r); toast("Selected — press Ctrl C to copy"); }
+  };
+
+  /* ---------- Jarvis ---------- */
+  const log = $("#log");
+  const say = (who, html) => { const m = document.createElement("div"); m.className = "msg " + who; m.innerHTML = who === "bot" ? `<div class="who-l">Jarvis</div>${html}` : html; log.append(m); log.scrollTop = log.scrollHeight; return m; };
+  const chip = (a) => { const d = D.find((x) => x.a === a); return `<button class="chip" type="button" data-chip="${esc(a)}"><span class="who">${face(d)}</span><span style="min-width:0"><b>${esc(d.l)}</b><span class="mono">${esc(d.a)}</span></span><span class="go">Open</span></button>`; };
+  const light = (a, scroll) => {
+    lit = a; $$(".row.lit").forEach((r) => r.classList.remove("lit"));
+    const d = D.find((x) => x.a === a);
+    if (group === "owner") { const i = OWNERS.findIndex((o) => o.n === d.who); if (i !== tab) { tab = i; renderLanes(); } }
+    const row = document.getElementById(slug(a)); row?.classList.add("lit");
+    if (scroll && row && innerWidth > 900) row.scrollIntoView({ behavior: calm ? "auto" : "smooth", block:"center" });
+  };
+  log.addEventListener("click", (e) => { const c = e.target.closest("[data-chip]"); if (c) { light(c.dataset.chip, true); openDrawer(c.dataset.chip); } });
+
+  const ROUTES = [
+    { k:/invoice|supplier|quote|client|print job/i, a:"info@northsideprints.com", why:"Northside Prints' front door: supplier quotes and invoices. Never your personal or banking address." },
+    { k:/broker|statement|withdraw|prop firm|mt4|coinexx|trad/i, a:"jtrades.fx@gmail.com", why:"Trading takes brokers, prop firms and withdrawal alerts. It is a money address — keep signal groups away from it." },
+    { k:/signup|sign up|new app|verify|code|tool|trial/i, a:"signups.joshua@gmail.com", why:"Signups catches app and website signups and verify codes. Never banking, trading or real people." },
+    { k:/brand|sponsor|food|recipe|cook/i, a:"foodchannel.tv@gmail.com", why:"The food channel's platform mail and brand deals go here. Not your personal address, not the gaming channel's." },
+    { k:/gaming|discord|clip|stream/i, a:"gamingclips.yt@gmail.com", why:"Gaming channel: platform mail, sponsors and comments. Never personal mail or banking." },
+    { k:/bank|tax|payout|card|chase|cash app/i, a:"josh.banking@proton.me", why:"Banking takes statements, tax letters and payouts — and nothing else. No signups, ever." },
+    { k:/order|amazon|ebay|tracking|return|deliver/i, a:"shopdeliveries@gmail.com", why:"Shopping: orders, tracking and returns. Keep it off banking." },
+    { k:/licen|insur|landlord|council|legal/i, a:"legal.docs@proton.me", why:"Legal & official: licences, insurance, landlord and council letters." },
+    { k:/deploy|github|vercel|api|error/i, a:"dev.builds@gmail.com", why:"Dev & builds: deploys, API notices and error alerts." },
+    { k:/newsletter|spam|raffle|wifi|once/i, a:"junkdrawer25@gmail.com", why:"The junk drawer: anything you must type an address into once and would never miss." },
+    { k:/instagram|snap|social|tiktok/i, a:"jm.social@outlook.com", why:"Social: your social accounts and their notifications. Nothing a client sees." },
+    { k:/drive|photo|backup|storage|file/i, a:"storagedump02@gmail.com", why:"Overflow 02 is the drive filling now. Overflow 01 is full, so new files go here." },
+    { k:/family|friend|doctor|school|appointment|personal/i, a:"joshua@gmail.com", why:"Your personal address: family and friends, doctors, school and appointments." },
+  ];
+  const propose = (text) => {
+    const a = (text.match(/[\w.+-]+@[\w-]+\.[\w.]+/) || ["foodtv.backup@gmail.com"])[0].toLowerCase();
+    const p = /backup|storage|drive|dump/.test(a + text) ? "Storage" : /sign/.test(a) ? "Logins" : /shop/.test(a) ? "Shopping" : /junk|spam/.test(a) ? "Spam catcher" : "Not sorted yet";
+    const who = /food/.test(a + text) ? "Food channel" : /gam/.test(a + text) ? "Gaming channel" : /print|northside/.test(a + text) ? "Northside Prints" : "Joshua";
+    const nameBase = (who === "Joshua" ? "" : who + " ") + (p === "Storage" ? "backup" : p.toLowerCase());
+    const m = say("bot", `<p>Here's what I'd save. Nothing changes until you press Save.</p>
+      <div class="propose"><b>Proposed change</b>
+        <dl><dt>Address</dt><dd class="mono">${esc(a)}</dd><dt>Job</dt><dd>${p}</dd><dt>Belongs to</dt><dd>${who}</dd>${p === "Storage" ? `<dt>Order</dt><dd>Next drive after Overflow 02</dd>` : ""}</dl>
+        <div class="row2"><button class="btn ink" type="button" data-save>Save</button><button class="btn quiet" type="button" data-skip>Not now</button></div>
+      </div>`);
+    $("[data-save]", m).onclick = () => {
+      const rec = { a, l: nameBase.charAt(0).toUpperCase() + nameBase.slice(1), p, who, junk:"clean", jn:0, logins: p === "Storage" ? ["Google Drive"] : [], takes: p === "Storage" ? "Drive space after Overflow 02" : "Set by you", never:"Anything that needs answering" };
+      if (addAddress(rec)) { $(".row2", m).outerHTML = `<p class="saved">Saved to ${esc(who)}'s lane.</p>`; light(a, false); }
+    };
+    $("[data-skip]", m).onclick = () => { $(".row2", m).outerHTML = `<p style="margin:0;color:var(--ink3)">Left it. Ask again any time.</p>`; };
+  };
+  const answer = (text) => {
+    const t = text.trim(); if (!t) return;
+    say("me", esc(t));
+    if (/^add\b/i.test(t)) return setTimeout(() => propose(t), calm ? 0 : 260);
+    const find = t.match(/^find\s+(.+)/i);
+    setTimeout(() => {
+      if (find) {
+        const q = find[1].toLowerCase(), hits = D.filter((d) => [d.a, d.l, d.p, d.who, d.logins.join(" ")].join(" ").toLowerCase().includes(q));
+        return say("bot", hits.length ? `<p>${hits.length} ${hits.length === 1 ? "address matches" : "addresses match"} “${esc(find[1])}”.</p>${hits.slice(0, 5).map((d) => chip(d.a)).join("")}` : `<p>Nothing on the desk matches “${esc(find[1])}”. Try a login like “GitHub”, or type <b>add</b> and the address.</p>`);
+      }
+      const r = ROUTES.find((x) => x.k.test(t));
+      if (!r) return say("bot", `<p>I'm not sure yet. Tell me who it's from or what it's about — a bank, a client, a signup, a sponsor — and I'll name the address.</p>`);
+      say("bot", `${chip(r.a)}<p>${esc(r.why)}</p>`); light(r.a, true);
+    }, calm ? 0 : 280);
+  };
+  $("#composer").addEventListener("submit", (e) => { e.preventDefault(); answer($("#ask").value); $("#ask").value = ""; });
+  $$("#sugg button").forEach((b) => b.onclick = () => answer(/^add/.test(b.textContent) ? b.textContent : `where should ${b.textContent.toLowerCase()} go?`));
+
+  // pre-seeded exchange — the signature
+  say("me", "where should a supplier invoice go?");
+  say("bot", `${chip("info@northsideprints.com")}<p>Northside Prints' front door: supplier quotes and invoices. Never your personal or banking address.</p>`);
+  lit = "info@northsideprints.com"; renderLanes();
+
+  const openJarvis = (prefill) => {
+    if (innerWidth <= 900) { $("#jarvis").setAttribute("data-on", ""); }
+    if (prefill) $("#ask").value = prefill;
+    setTimeout(() => $("#ask").focus(), innerWidth <= 900 ? 360 : 0);
+  };
+  $("#askbarBtn").onclick = () => openJarvis();
+  $("#railAsk").onclick = () => openJarvis();
+  $("#emptyAsk").onclick = () => openJarvis();
+  $("#findBtn").onclick = () => openJarvis("find ");
+})();
+</script>
+</body>
+</html>

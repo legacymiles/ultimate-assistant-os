@@ -1,0 +1,797 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Email desk · Profiles</title>
+<meta name="mockup-label" content="As asked: three-pane workspace">
+<meta name="mockup-reading" content="Purposes on the left, every address in the middle, the picked address on the right with Jarvis docked under it.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ground:#edf0f2; --pane:#ffffff; --ink:#13221c; --muted:#4c5a54; --line:#dde3e0; --line-2:#e9edeb;
+  --pine:#1d5a44; --pine-ink:#174a38; --pine-soft:#e5efe9; --pine-wash:#f2f7f4;
+  --rust:#a4402a; --rust-soft:#f8ebe6;
+  --r:10px; --sans:"Hanken Grotesk",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
+  --shadow:0 1px 2px rgba(19,40,32,.06),0 6px 18px -8px rgba(19,40,32,.16);
+  --ease:cubic-bezier(.2,.7,.2,1);
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font:400 15px/1.45 var(--sans);color:var(--ink);background:var(--ground);-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+h1,h2,h3,p{margin:0}
+.mono{font-family:var(--mono);font-size:15px;letter-spacing:-.01em}
+[hidden]{display:none!important}
+.vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+:focus-visible{outline:2px solid var(--pine);outline-offset:2px}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:var(--r);border:1px solid var(--line);background:var(--pane);font-weight:600;white-space:nowrap;transition:transform .12s var(--ease),background .15s}
+.btn:hover{background:var(--pine-wash)}
+.btn:active{transform:translateY(1px)}
+.btn.primary{background:var(--pine);border-color:var(--pine);color:#fff}
+.btn.primary:hover{background:var(--pine-ink)}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--pine-ink)}
+.btn.ghost:hover{background:var(--pine-soft)}
+.btn.rust{color:var(--rust);border-color:#e7c9bf}
+.btn.rust:hover{background:var(--rust-soft)}
+kbd{font:500 15px var(--mono);padding:1px 6px;border:1px solid var(--line);border-radius:6px;color:var(--muted);background:var(--pine-wash)}
+.btn.primary kbd{background:transparent;color:#d9ebe2;border-color:#4b8069}
+
+/* page */
+.page{display:flex;flex-direction:column;height:100vh;padding:16px 20px 20px;gap:12px}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.crumb{display:flex;align-items:center;gap:6px;color:var(--muted)}
+.crumb a{color:var(--muted);text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
+.crumb a:hover{color:var(--ink)}
+.title{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+h1{font-size:30px;font-weight:700;letter-spacing:-.02em}
+.sub{color:var(--muted)}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+
+.rail{display:flex;align-items:center;gap:6px;background:var(--pane);border:1px solid var(--line);border-radius:var(--r);padding:4px 6px 4px 14px;overflow-x:auto;scrollbar-width:none}
+.rail::-webkit-scrollbar{display:none}
+.rail h2{font-size:15px;font-weight:600;color:var(--muted);margin-right:8px;white-space:nowrap}
+.rail .btn{border-color:transparent;background:transparent;font-weight:500}
+.rail .btn:hover{background:var(--pine-soft);color:var(--pine-ink)}
+.rail .btn svg{color:var(--pine)}
+
+.app{flex:1;min-height:0;display:grid;grid-template-columns:240px 384px minmax(0,1fr);gap:12px}
+.pane{background:var(--pane);border:1px solid var(--line);border-radius:var(--r);min-height:0}
+
+/* pane 1 */
+.nav{overflow:auto;padding:12px 10px;display:flex;flex-direction:column;gap:2px}
+.nav h3{font-size:15px;font-weight:600;color:var(--muted);padding:14px 10px 6px}
+.nav h3:first-child{padding-top:2px}
+.np{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 10px;border:0;border-radius:8px;background:none;text-align:left;width:100%;color:var(--ink);white-space:nowrap;transition:background .15s}
+.np:hover{background:var(--pine-wash)}
+.np[aria-selected=true]{background:var(--pine-soft);color:var(--pine-ink);font-weight:600}
+.np svg{color:var(--muted)}
+.np[aria-selected=true] svg{color:var(--pine)}
+.np .n{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--muted);font-weight:500}
+.np .warn{color:var(--rust)}
+.np img{width:28px;height:28px;border-radius:50%;object-fit:cover;flex:none}
+.np .lbl{overflow:hidden;text-overflow:ellipsis}
+
+/* pane 2 */
+.list{overflow:auto;display:flex;flex-direction:column}
+.needs{padding:14px 14px 6px}
+.sechead{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:8px}
+.sechead h2{font-size:17px;font-weight:700}
+.sechead .count{color:var(--rust);font-weight:600}
+.need{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 12px;padding:8px 8px 8px 12px;border-radius:var(--r);background:var(--rust-soft);margin-bottom:6px}
+.need.calm{background:var(--pine-wash)}
+.need b{display:block;font-weight:600}
+.need p{color:#5a3a30}
+.need.calm p{color:var(--muted)}
+.need>b{grid-column:1;grid-row:1}.need>p{grid-column:1/span 2;grid-row:2}
+.need .btn{grid-column:2;grid-row:1;background:var(--pane);min-height:44px;padding:0 12px}
+.need[data-leaving]{opacity:0;transform:translateX(12px);transition:opacity .2s,transform .2s}
+.needs[data-component] .need{animation:pop .22s var(--ease) both}
+.needs .need:nth-child(2){animation-delay:.05s}.needs .need:nth-child(3){animation-delay:.1s}.needs .need:nth-child(4){animation-delay:.15s}.needs .need:nth-child(5){animation-delay:.2s}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.allhead{display:flex;align-items:center;justify-content:space-between;padding:14px 14px 4px;position:sticky;top:0;background:var(--pane);z-index:2}
+.allhead h2{font-size:17px;font-weight:700}
+.allhead .filt{color:var(--muted)}
+.group h3{font-size:15px;font-weight:600;color:var(--muted);padding:12px 18px 4px}
+.row{position:relative;display:grid;grid-template-columns:40px minmax(0,1fr) auto;column-gap:12px;align-items:center;width:calc(100% - 16px);margin:0 8px;padding:10px;border:0;border-radius:var(--r);background:none;text-align:left;transition:transform .18s var(--ease),box-shadow .18s var(--ease),background .15s}
+.row{scroll-margin-top:84px;scroll-margin-bottom:8px}
+.row:hover{background:var(--pine-wash)}
+.row[aria-current=true]{background:var(--pine-soft)}
+.row[data-answer]{transform:translateY(-2px);box-shadow:var(--shadow),inset 0 0 0 1.5px var(--pine);background:var(--pine-soft)}
+.row[data-new]{animation:pop .22s var(--ease) both}
+.mark{width:40px;height:40px;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:var(--pine-soft);color:var(--pine);grid-row:1/span 3}
+.mark.sq{border-radius:10px}
+.mark.trouble{background:var(--rust-soft);color:var(--rust)}
+.row .l{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .a{grid-column:2/span 2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
+.row .o{grid-column:2/span 2;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .o .bad{color:var(--rust);font-weight:600}
+.meter{display:flex;gap:3px;align-items:center}
+.meter i{width:9px;height:14px;border-radius:2px;background:var(--line)}
+.meter i.on{background:var(--pine)}
+.meter.hot i.on{background:var(--rust)}
+.empty{padding:24px 18px;color:var(--muted)}
+
+/* pane 3 */
+.right{display:flex;flex-direction:column;min-width:0;overflow:hidden}
+.detail{flex:1;min-height:0;overflow:auto}
+.detail-in{animation:swap .18s var(--ease)}
+@keyframes swap{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.cover{height:132px;overflow:hidden;background:var(--pine-soft)}
+.cover img{width:100%;height:100%;object-fit:cover;display:block}
+.dhead{padding:0 32px;display:flex;align-items:flex-end;gap:16px}
+.dhead .tb{min-width:0;padding-top:12px}
+.dhead .big{width:72px;height:72px;border-radius:14px;border:3px solid var(--pane);object-fit:cover;margin-top:-28px;align-self:flex-start;background:var(--pine-soft);color:var(--pine);display:grid;place-items:center;flex:none}
+.dhead .big svg{width:30px;height:30px}
+.nocover .dhead{padding-top:24px}
+.nocover .dhead .big{margin-top:0}
+.dhead .acts{margin-left:auto;display:flex;gap:6px;align-self:center;padding-top:12px}
+.dbody{padding:8px 32px 28px;max-width:760px}
+.dbody h2{font-size:26px;font-weight:700;letter-spacing:-.015em}
+.addr{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-top:2px}
+.addr .mono{color:var(--muted);font-size:16px}
+.tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.tag{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:var(--pine-wash);border:1px solid var(--line-2);font-weight:500}
+.tag.bad{background:var(--rust-soft);color:var(--rust);border-color:#efd4cb}
+.job{font-size:18px;line-height:1.5;margin-top:14px;max-width:62ch}
+.owner{display:flex;align-items:center;gap:10px;margin-top:14px;color:var(--muted)}
+.owner img,.owner .mk{width:32px;height:32px;border-radius:50%;object-fit:cover}
+.owner b{color:var(--ink)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:22px;padding-top:20px;border-top:1px solid var(--line-2)}
+.cols h3,.dsec h3{font-size:15px;font-weight:700;margin-bottom:8px}
+.cols ul{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px}
+.cols li{display:flex;gap:10px;align-items:flex-start}
+.cols li svg{margin-top:1px}
+.yes svg{color:var(--pine)} .no svg{color:var(--rust)}
+.dsec{margin-top:22px;padding-top:20px;border-top:1px solid var(--line-2)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{padding:8px 12px;border-radius:8px;background:#f1f4f3;font-weight:500}
+
+.drive{border:1px solid var(--line);border-radius:var(--r);padding:18px}
+.drive .top2{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.drive .name{font-size:17px;font-weight:700}
+.state{padding:3px 10px;border-radius:999px;font-weight:600}
+.state.full{background:var(--rust-soft);color:var(--rust)}
+.state.filling{background:var(--pine-soft);color:var(--pine-ink)}
+.fill{display:flex;align-items:center;gap:12px;margin-top:14px}
+.bar{flex:1;height:10px;border-radius:999px;background:#eef1f0;overflow:hidden}
+.bar span{display:block;height:100%;border-radius:999px;background:var(--pine);transform-origin:left;animation:grow .24s var(--ease) both}
+.bar.full span{background:var(--rust)}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.fill .pct{font-weight:700;font-variant-numeric:tabular-nums;min-width:48px;text-align:right}
+.dfacts{display:grid;grid-template-columns:1fr 1fr;gap:12px 24px;margin-top:14px}
+.dfacts dt{color:var(--muted)}
+.dfacts dd{margin:0;font-weight:500}
+.skip{margin-top:14px;padding:10px 12px;border-radius:8px;background:var(--pine-wash);color:var(--ink)}
+.dtable{width:100%;border-collapse:collapse;margin-top:16px}
+.dtable th{font-weight:600;color:var(--muted);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+.dtable td{padding:8px;vertical-align:middle}
+.dtable tr.me td{background:var(--pine-wash)}
+.dtable tr.next td{color:var(--rust)}
+.dtable td:first-child{font-variant-numeric:tabular-nums;width:28px}
+
+/* Jarvis dock */
+.dock{border-top:1px solid var(--line);background:#fbfcfc;padding:10px 20px 12px;display:flex;flex-direction:column;gap:8px}
+.dockhead{display:flex;align-items:center;gap:8px;font-weight:700}
+.dockhead svg{color:var(--pine)}
+.dockhead .live{margin-left:auto;margin-block:-6px}
+.thread{max-height:118px;overflow:auto;display:flex;flex-direction:column;gap:10px;scroll-behavior:smooth;padding-right:4px}
+.msg{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start}
+.msg .who{font-weight:700;min-width:52px}
+.msg.you .who{color:var(--muted)}
+.msg.jv .who{color:var(--pine-ink)}
+.msg .txt .mono{font-weight:500;color:var(--pine-ink)}
+.msg .txt .go{margin-top:2px;margin-left:-16px}
+.msg[data-new]{animation:pop .2s var(--ease) both}
+.prop{border:1px solid var(--line);background:var(--pane);border-radius:var(--r);padding:12px 14px;display:grid;grid-template-columns:1fr auto;gap:8px 14px;align-items:center}
+.prop dl{margin:6px 0 0;display:grid;grid-template-columns:auto 1fr;gap:2px 12px}
+.prop dt{color:var(--muted)} .prop dd{margin:0}
+.prop .btns{display:flex;gap:6px;flex-direction:column}
+.prop[data-done] .btns{display:none}
+.prop .saved{display:none;color:var(--pine-ink);font-weight:600}
+.prop[data-done] .saved{display:block}
+.sugs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}.sugs::-webkit-scrollbar{display:none}
+.sug{flex:none;white-space:nowrap;min-height:44px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--pane);font-weight:500;color:var(--ink)}
+.sug:hover{border-color:var(--pine);color:var(--pine-ink)}
+.composer{position:relative}
+.cbox{display:flex;align-items:center;gap:10px;background:var(--ink);color:#fff;border-radius:12px;padding:6px 6px 6px 14px}
+.cbox svg{color:#9fd0b8}
+.cbox input{flex:1;min-width:0;min-height:44px;border:0;background:transparent;color:#fff;outline:none;font-size:16px}
+.cbox input::placeholder{color:#b9c8c1}
+.cbox kbd{background:transparent;color:#cfdcd6;border-color:#4e5f58}
+.cbox .send{min-height:44px;padding:0 16px;border:0;border-radius:9px;background:#fff;color:var(--ink);font-weight:700}
+.results{position:absolute;left:0;right:0;bottom:calc(100% + 6px);background:var(--pane);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:6px;display:none;z-index:5}
+.results[data-on]{display:block}
+.results h4{margin:0;padding:6px 10px;font-size:15px;color:var(--muted);font-weight:600}
+.res{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:4px 10px;border:0;background:none;border-radius:8px;text-align:left}
+.res:hover,.res[aria-selected=true]{background:var(--pine-soft)}
+.res .mono{color:var(--muted);margin-left:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* dialogs + popover + toast */
+dialog{border:0;border-radius:14px;padding:0;color:var(--ink);box-shadow:0 30px 80px -20px rgba(19,40,32,.4);max-width:min(860px,calc(100vw - 24px));width:100%}
+dialog::backdrop{background:rgba(19,34,28,.36)}
+dialog[open]{animation:pop .2s var(--ease)}
+.dlg-h{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line-2)}
+.dlg-h h2{font-size:20px;font-weight:700}
+.dlg-h .btn:last-child{margin-left:auto}
+.dlg-b{padding:18px 20px;max-height:70vh;overflow:auto}
+.dlg-f{display:flex;justify-content:flex-end;gap:8px;padding:14px 20px;border-top:1px solid var(--line-2)}
+pre.md{margin:0;font:400 15px/1.55 var(--mono);white-space:pre;overflow:auto;background:#f4f6f5;border-radius:var(--r);padding:14px;max-height:52vh}
+.form{display:grid;gap:14px}
+.field{display:grid;gap:6px}
+.field label{font-weight:600}
+.field input,.field select{min-height:44px;border:1px solid #b7c2bd;border-radius:8px;padding:0 12px;background:#fff}
+.field .help{color:var(--muted)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+#add{max-width:560px}
+[popover]{border:1px solid var(--line);border-radius:var(--r);padding:0;box-shadow:var(--shadow);width:300px;margin:0;color:var(--ink);background:var(--pane)}
+.pf h3{font-size:15px;font-weight:700;padding:12px 14px 4px}
+.pf .opts{max-height:300px;overflow:auto;padding:4px 6px}
+.pf label{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 8px;border-radius:8px;cursor:pointer}
+.pf label:hover{background:var(--pine-wash)}
+.pf input{accent-color:var(--pine);width:18px;height:18px}
+.pf .foot{display:flex;gap:6px;justify-content:flex-end;padding:8px 10px;border-top:1px solid var(--line-2)}
+#kit-toast{position:fixed;left:50%;bottom:104px;transform:translate(-50%,12px);opacity:0;pointer-events:none;display:flex;align-items:center;gap:14px;background:var(--ink);color:#fff;padding:6px 6px 6px 16px;border-radius:12px;box-shadow:var(--shadow);transition:opacity .18s,transform .18s var(--ease);z-index:50;max-width:calc(100vw - 24px);min-height:56px}
+#kit-toast[data-on]{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#kit-toast button{min-height:44px;padding:0 14px;border:0;border-radius:9px;background:#fff;color:var(--ink);font-weight:700}
+.flash{animation:flash .5s var(--ease)}
+@keyframes flash{0%{box-shadow:0 0 0 0 rgba(29,90,68,.0)}30%{box-shadow:0 0 0 4px rgba(29,90,68,.35)}100%{box-shadow:0 0 0 0 rgba(29,90,68,0)}}
+.sheet-only{display:none}
+
+/* phone */
+@media (max-width:760px){
+  .page{height:auto;padding:12px 12px 112px;gap:12px}
+  h1{font-size:26px}
+  .actions{width:100%}
+  .actions .btn{flex:1 1 auto}
+  .actions .find{display:none}
+  .app{display:flex;flex-direction:column;gap:12px}
+  .app>.pane.list{display:contents}
+  .needs{order:1;background:var(--pane);border:1px solid var(--line);border-radius:var(--r);padding:12px}
+  .nav{order:2;flex-direction:row;overflow-x:auto;overflow-y:hidden;padding:6px;scrollbar-width:none;gap:4px;min-height:auto}
+  .nav::-webkit-scrollbar{display:none}
+  .nav h3,.nav .owners{display:none}
+  .np{width:auto;flex:none;border:1px solid var(--line-2)}
+  .np .n{margin-left:6px}
+  .all{order:3;background:var(--pane);border:1px solid var(--line);border-radius:var(--r);padding-bottom:8px}
+  .allhead{position:static;border-radius:var(--r)}
+  .right{order:4;background:transparent;border:0;overflow:visible}
+  .right>.detail{display:none}
+  .dock{background:var(--pane);border:1px solid var(--line);border-radius:var(--r);padding:12px}
+  .thread{max-height:260px}
+  .composer{position:fixed;left:0;right:0;bottom:0;padding:10px 12px 12px;background:linear-gradient(transparent,var(--ground) 30%);z-index:20}
+  .results{left:12px;right:12px;bottom:calc(100% - 4px)}
+  .cbox kbd{display:none}
+  .need .btn{padding:0 10px}
+  .dhead,.dbody{padding-left:18px;padding-right:18px}
+  .cols,.dfacts{grid-template-columns:1fr}
+  .dhead .acts{display:none}
+  .sheet-only{display:flex}
+  #sheet{max-width:100vw;width:100vw;height:100dvh;max-height:100dvh;margin:0;border-radius:0}
+  #sheet .dlg-b{padding:0;max-height:none;height:calc(100dvh - 77px)}
+  #kit-toast{bottom:96px}
+  .two{grid-template-columns:1fr}
+  .prop{grid-template-columns:1fr}
+  .prop .btns{flex-direction:row}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="top">
+    <div>
+      <nav class="crumb" aria-label="Breadcrumb"><a href="#">Profiles</a><span aria-hidden="true">›</span><span>Email desk</span></nav>
+      <div class="title"><h1>Email desk</h1><p class="sub"><span data-component="number-flow" data-count="15" id="totalCount">15</span> addresses, each with one job.</p></div>
+    </div>
+    <div class="actions">
+      <button class="btn primary" data-open="add" id="addBtn"><svg class="i"><use href="#i-plus"/></svg>Add an email</button>
+      <button class="btn" data-open="agents"><svg class="i"><use href="#i-copy"/></svg>Copy for AGENTS.md</button>
+      <button class="btn find" id="findBtn"><svg class="i"><use href="#i-search"/></svg>Find <kbd>Ctrl K</kbd></button>
+    </div>
+  </header>
+
+  <nav class="rail" aria-label="Features">
+    <h2>Features</h2>
+    <button class="btn" data-open="add"><svg class="i"><use href="#i-plus"/></svg>Add emails</button>
+    <button class="btn" id="fSort"><svg class="i"><use href="#i-sort"/></svg>Sort by job</button>
+    <button class="btn" id="fDrives"><svg class="i"><use href="#i-cloud"/></svg>Storage drives</button>
+    <button class="btn" id="fAsk"><svg class="i"><use href="#i-spark"/></svg>Ask Jarvis</button>
+    <button class="btn" data-open="agents"><svg class="i"><use href="#i-copy"/></svg>Copy for agents</button>
+  </nav>
+
+  <main class="app">
+    <aside class="pane nav" id="nav" role="tablist" aria-label="Purposes" data-component="cult-ui/direction-aware-tabs"></aside>
+
+    <section class="pane list" id="listPane" aria-label="Addresses">
+      <div class="needs" id="needs" data-component="magicui/animated-list" aria-label="Needs you">
+        <div class="sechead"><h2>Needs you</h2><span class="count"><span id="needCount">4</span> to fix</span></div>
+        <div id="needItems"></div>
+      </div>
+      <div class="all">
+        <div class="allhead"><h2 id="allTitle">All emails</h2><button class="btn ghost" id="clearFilt" hidden>Show all</button></div>
+        <div id="groups"></div>
+      </div>
+    </section>
+
+    <section class="pane right" aria-label="Picked address">
+      <div class="detail" id="detail"></div>
+      <div class="dock" id="dock">
+        <div class="dockhead"><svg class="i"><use href="#i-spark"/></svg>Jarvis<button class="btn ghost live" id="toProp" type="button">1 change to review</button></div>
+        <div class="thread" id="thread" aria-live="polite" data-standout="ask where it goes">
+          <div class="msg jv">
+            <span class="who">Jarvis</span>
+            <div class="txt">
+              <p>Overflow 02 fills in about two months and nothing is lined up after it. I can add one for you:</p>
+              <div class="prop" id="prop" style="margin-top:8px">
+                <div>
+                  <b class="mono" style="color:var(--ink)">foodtv.backup@gmail.com</b>
+                  <dl><dt>Job</dt><dd>Storage</dd><dt>Belongs to</dt><dd>Food channel</dd><dt>Order</dt><dd>Next drive after Overflow 02</dd></dl>
+                </div>
+                <div class="btns"><button class="btn primary" id="propSave">Save</button><button class="btn" id="propEdit">Change first</button></div>
+                <p class="saved">Saved. It is drive 3 now.</p>
+              </div>
+            </div>
+          </div>
+          <div class="msg you"><span class="who">You</span><p class="txt">where should a supplier invoice go?</p></div>
+          <div class="msg jv" id="seedReply"></div>
+        </div>
+        <div class="sugs" id="sugs" aria-label="Try asking"></div>
+        <form class="composer" id="composer" autocomplete="off">
+          <div class="results" id="results" role="listbox" aria-label="Matching addresses"></div>
+          <div class="cbox">
+            <svg class="i"><use href="#i-spark"/></svg>
+            <label for="ask" class="vh">Ask Jarvis</label>
+            <input id="ask" data-command data-component="shadcn/command" placeholder="Add an email, move one, or ask where something goes">
+            <kbd>Ctrl K</kbd>
+            <button class="send" type="submit">Ask</button>
+          </div>
+        </form>
+      </div>
+    </section>
+  </main>
+</div>
+
+<dialog id="sheet" aria-label="Address details">
+  <div class="dlg-h"><button class="btn" data-close><svg class="i"><use href="#i-back"/></svg>Back</button><h2 id="sheetTitle">Address</h2></div>
+  <div class="dlg-b" id="sheetBody"></div>
+</dialog>
+
+<dialog id="agents" aria-labelledby="agTitle">
+  <div class="dlg-h"><h2 id="agTitle">Copy for AGENTS.md</h2><button class="btn" data-close>Close</button></div>
+  <div class="dlg-b"><p style="margin-bottom:12px;color:var(--muted)">Paste this into any AGENTS.md so an agent knows which address does which job.</p><pre class="md" id="md" tabindex="0"></pre></div>
+  <div class="dlg-f"><button class="btn" data-close>Cancel</button><button class="btn primary" id="copyMd"><svg class="i"><use href="#i-copy"/></svg>Copy</button></div>
+</dialog>
+
+<dialog id="add" aria-labelledby="addTitle">
+  <form method="dialog" id="addForm">
+    <div class="dlg-h"><h2 id="addTitle">Add an email</h2><button class="btn" type="button" data-close>Close</button></div>
+    <div class="dlg-b form">
+      <div class="field"><label for="fA">Address</label><input id="fA" class="mono" required placeholder="name@gmail.com"><span class="help">The full address, exactly as you type it to sign in.</span></div>
+      <div class="field"><label for="fL">Name for it</label><input id="fL" required placeholder="Northside quotes"></div>
+      <div class="two">
+        <div class="field"><label for="fP">Its job</label><select id="fP"></select></div>
+        <div class="field"><label for="fW">Belongs to</label><select id="fW"></select></div>
+      </div>
+      <div class="field"><label for="fT">Send here</label><input id="fT" placeholder="Supplier quotes, invoices"></div>
+    </div>
+    <div class="dlg-f"><button class="btn" type="button" data-close>Cancel</button><button class="btn primary" type="submit" value="ok">Save</button></div>
+  </form>
+</dialog>
+
+<div popover id="jobForm" class="pf" data-component="cult-ui/popover-form">
+  <form id="jobF"><h3>Change its job</h3><div class="opts" id="jobOpts"></div>
+    <div class="foot"><button class="btn" type="button" popovertarget="jobForm" popovertargetaction="hide">Cancel</button><button class="btn primary" type="submit">Save</button></div></form>
+</div>
+
+<div id="kit-toast" role="status" data-component="sonner"></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></symbol>
+  <symbol id="i-sort" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></symbol>
+  <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 0 0 .6-8A6 6 0 0 0 6 10.5 3.8 3.8 0 0 0 7 18Z"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6.3 6.3l2.5 2.5M15.2 15.2l2.5 2.5M6.3 17.7l2.5-2.5M15.2 8.8l2.5-2.5"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6.5 8.5 6.5 8.5-6.5"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5"/></symbol>
+  <symbol id="i-brief" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 12h18"/></symbol>
+  <symbol id="i-bank" viewBox="0 0 24 24"><path d="M3 9.5 12 4l9 5.5M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/></symbol>
+  <symbol id="i-trend" viewBox="0 0 24 24"><path d="m3 17 6-6 4 4 8-8M15 7h6v6"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3Z"/></symbol>
+  <symbol id="i-bag" viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6L5 8ZM9 8V6a3 3 0 0 1 6 0v2"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="14" r="4"/><path d="m11 11 8-8M16 6l2 2M14 8l2 2"/></symbol>
+  <symbol id="i-at" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M15.5 12v1.5a2.5 2.5 0 0 0 5 0V12a8.5 8.5 0 1 0-3.5 6.9"/></symbol>
+  <symbol id="i-scale" viewBox="0 0 24 24"><path d="M12 4v16M7 20h10M5 8h14M5 8l-2.5 6a3 3 0 0 0 5 0L5 8ZM19 8l-2.5 6a3 3 0 0 0 5 0L19 8Z"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></symbol>
+  <symbol id="i-tray" viewBox="0 0 24 24"><path d="M3 13h5l1.5 3h5L16 13h5M5 5h14l2 8v6H3v-6l2-8Z"/></symbol>
+  <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="18" cy="12" r="1.2"/></symbol>
+</svg>
+
+<script src="data.js"></script>
+<script>
+(() => {
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" })[c]);
+const clean = (s) => String(s).replace(/\s*[\u2013\u2014]\s*/g, "-");
+const parts = (s) => String(s).split(/\s*·\s*/).filter(Boolean).map((x) => x[0].toUpperCase() + x.slice(1));
+const phone = () => matchMedia("(max-width:760px)").matches;
+const toast = (w, u) => window.kit ? kit.toast(w, u) : null;
+
+const DESK = window.DESK.map((d) => ({ ...d }));
+const DRIVES = window.DRIVES, STORAGE = { ...window.STORAGE };
+
+const OWNERS = {
+  "Joshua":          { img:"img/joshua.jpg" },
+  "Northside Prints":{ img:"img/cover-city.jpg" },
+  "Food channel":    { img:"img/post-ramen.jpg" },
+  "Gaming channel":  { img:"img/post-skate.jpg" },
+};
+const COVER = { "joshua@gmail.com":"img/hero-lake.jpg", "info@northsideprints.com":"img/cover-city.jpg", "orders@northsideprints.com":"img/cover-city.jpg", "foodchannel.tv@gmail.com":"img/post-ramen.jpg", "gamingclips.yt@gmail.com":"img/post-skate.jpg" };
+const ICON = { Personal:"user", Business:"brief", Banking:"bank", Trading:"trend", Channel:"play", Storage:"cloud", Shopping:"bag", Logins:"key", Social:"at", Legal:"scale", Dev:"code", "Spam catcher":"tray", "Not sorted yet":"dots" };
+const SHOWN = { Channel:"Channels", Logins:"Signups and logins" };
+const JUNK = { clean:"Clean", some:"Some junk", heavy:"Heavy junk", drowning:"Drowning in junk" };
+const JOB = {
+  "joshua@gmail.com":"Your own name, for people who know you: family, friends, doctors and school.",
+  "info@northsideprints.com":"Northside Prints' front door, where clients and suppliers write first.",
+  "orders@northsideprints.com":"Catches Shopify orders and job tickets for the print shop. Nobody expects a reply from it.",
+  "josh.banking@proton.me":"Only the bank and the tax office know this one. It has never signed up for anything.",
+  "jtrades.fx@gmail.com":"Brokers, prop firms and withdrawal alerts. Money moves through it, so a buried alert costs money.",
+  "foodchannel.tv@gmail.com":"The food channel's working address: the platform, brand deals and policy notices.",
+  "gamingclips.yt@gmail.com":"The gaming channel's working address: platform mail, sponsors and the community.",
+  "storagedump01@gmail.com":"Holds Google Drive space for phone photos. It is full, and it never needs an answer.",
+  "storagedump02@gmail.com":"The Drive the website backs up to right now. About 5.8 GB of room left.",
+  "shopdeliveries@gmail.com":"Orders, tracking and returns from the shops you buy from.",
+  "signups.joshua@gmail.com":"Every app and website signup lands here, so verify codes are always in one place.",
+  "junkdrawer25@gmail.com":"The address you hand out when a form insists. Nothing you would miss arrives here.",
+  "legal.docs@proton.me":"Licences, insurance, the landlord and the council. Letters you have to keep.",
+  "dev.builds@gmail.com":"Deploys, API notices and error alerts from GitHub, Cloudflare and Vercel.",
+  "jm.social@outlook.com":"Instagram and Snapchat accounts and every notification they send.",
+};
+const WHY = {
+  "info@northsideprints.com":"it is Northside Prints' front door and takes supplier quotes and invoices. Never your personal or banking address.",
+  "jtrades.fx@gmail.com":"it is the trading address, and brokers and prop firms already write there. Never the banking address, that one stays for the bank.",
+  "signups.joshua@gmail.com":"every app and website signup goes there, so the verify code lands with the other 38. Never banking or trading.",
+  "foodchannel.tv@gmail.com":"brand deals for the food channel go to the channel's own address. Never your personal address or the gaming channel's.",
+  "gamingclips.yt@gmail.com":"sponsors and platform mail for the gaming channel go there. Never personal or banking.",
+  "josh.banking@proton.me":"bank and card statements, tax letters and payouts only. Never use it to sign up for anything.",
+  "orders@northsideprints.com":"Shopify orders and job tickets go there. Nothing that needs a person to reply.",
+  "shopdeliveries@gmail.com":"orders, tracking and returns. Never banking, and never anything a person writes.",
+  "legal.docs@proton.me":"licences, insurance, landlord and council letters. Never signups or newsletters.",
+  "dev.builds@gmail.com":"deploys, API notices and error alerts. Never personal mail or banking.",
+  "jm.social@outlook.com":"social accounts and their notifications. Never business or anything a client sees.",
+  "storagedump02@gmail.com":"Overflow 02 is the drive filling now, so new files go there. Never anything that needs answering.",
+  "junkdrawer25@gmail.com":"the junk drawer takes anything you type in once and never want back. Never anything you would miss.",
+  "joshua@gmail.com":"family, friends, doctors and school use your own name. Never signups or newsletters.",
+};
+const ROUTES = [
+  [/broker|prop firm|withdraw|mt4|trading|forex|fx\b|coinexx/, "jtrades.fx@gmail.com"],
+  [/invoice|supplier|quote|client|print job|northside/, "info@northsideprints.com"],
+  [/shopify|order ticket|job ticket/, "orders@northsideprints.com"],
+  [/brand deal|food|recipe|ramen|capcut/, "foodchannel.tv@gmail.com"],
+  [/sponsor|gaming|discord|stream|clips/, "gamingclips.yt@gmail.com"],
+  [/bank|card statement|statement|tax|payout|cash app|chase/, "josh.banking@proton.me"],
+  [/signup|sign up|new app|verify|code|tool|trial/, "signups.joshua@gmail.com"],
+  [/amazon|ebay|tracking|return|delivery|shopping|parcel/, "shopdeliveries@gmail.com"],
+  [/licen|insurance|landlord|council|legal|lease/, "legal.docs@proton.me"],
+  [/deploy|github|cloudflare|vercel|api|error alert/, "dev.builds@gmail.com"],
+  [/instagram|snapchat|social|tiktok/, "jm.social@outlook.com"],
+  [/backup|drive|storage|photo|video file/, "storagedump02@gmail.com"],
+  [/newsletter|coupon|giveaway|wifi|once|raffle/, "junkdrawer25@gmail.com"],
+  [/family|friend|doctor|school|dentist|appointment/, "joshua@gmail.com"],
+];
+const SUGGEST = ["broker statement", "new app signup", "brand deal for the food channel", "Wi-Fi login at a cafe", "insurance renewal"];
+
+const byA = (a) => DESK.find((d) => d.a === a);
+const ownerOf = (who) => OWNERS[who] || { img:null };
+let picked = "info@northsideprints.com", filt = { kind:"all", v:null }, answer = "info@northsideprints.com";
+
+const markHTML = (d, cls = "mark") => {
+  const usePic = d.p === "Personal" || d.p === "Business" || d.p === "Channel";
+  const o = ownerOf(d.who);
+  if (usePic && o.img) return `<img class="${cls}" src="${o.img}" alt="">`;
+  const hot = d.jn >= 4 ? " trouble" : "";
+  return `<span class="${cls} sq${hot}" aria-hidden="true"><svg class="i"><use href="#i-${ICON[d.p] || "mail"}"/></svg></span>`;
+};
+const meter = (d) => `<span class="meter${d.jn >= 3 ? " hot" : ""}" role="img" aria-label="${JUNK[d.junk]}" title="${JUNK[d.junk]}">${[1,2,3,4].map((k) => `<i class="${k <= d.jn ? "on" : ""}"></i>`).join("")}</span>`;
+
+/* ---------- pane 1 ---------- */
+function purposesInUse(){ return window.PURPOSES.filter((p) => DESK.some((d) => d.p === p)); }
+function renderNav(){
+  const nav = $("#nav"), on = (k, v) => filt.kind === k && filt.v === v;
+  let h = `<h3>Purposes</h3><button class="np" role="tab" aria-selected="${on("all", null)}" data-f="all:"><svg class="i"><use href="#i-mail"/></svg><span class="lbl">All emails</span><span class="n" data-component="number-flow">${DESK.length}</span></button>`;
+  for (const p of purposesInUse()) {
+    const list = DESK.filter((d) => d.p === p), bad = list.some((d) => d.jn >= 4);
+    h += `<button class="np" role="tab" aria-selected="${on("p", p)}" data-f="p:${esc(p)}"><svg class="i"><use href="#i-${ICON[p] || "mail"}"/></svg><span class="lbl">${esc(SHOWN[p] || p)}</span><span class="n${bad ? " warn" : ""}" data-component="number-flow">${list.length}</span></button>`;
+  }
+  h += `<h3 class="owners">Owners</h3>`;
+  for (const w of Object.keys(OWNERS)) {
+    const n = DESK.filter((d) => d.who === w).length;
+    h += `<button class="np owners" role="tab" aria-selected="${on("w", w)}" data-f="w:${esc(w)}"><img src="${OWNERS[w].img}" alt=""><span class="lbl">${esc(w)}</span><span class="n" data-component="number-flow">${n}</span></button>`;
+  }
+  nav.innerHTML = h;
+}
+$("#nav").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-f]"); if (!b) return;
+  const [k, ...rest] = b.dataset.f.split(":"); const v = rest.join(":") || null;
+  filt = { kind:k, v }; renderNav(); renderList();
+  if (phone()) $(".all").scrollIntoView({ behavior:"smooth", block:"start" });
+});
+
+/* ---------- pane 2 ---------- */
+function renderNeeds(){
+  const items = [];
+  const trade = byA("jtrades.fx@gmail.com");
+  if (trade && trade.jn >= 4) items.push({ id:"n-trade", a:trade.a, t:"Trading is drowning", p:"A money address. Broker alerts get buried.", b:"Move junk", act:"trade" });
+  const jd = byA("junkdrawer25@gmail.com");
+  if (jd && jd.jn >= 4) items.push({ id:"n-junk", a:jd.a, t:"Junk drawer is drowning", p:"2,318 unread, none you would miss.", b:"Clear old", act:"junk" });
+  if (!STORAGE.next) items.push({ id:"n-drive", a:"storagedump02@gmail.com", t:"No drive after Overflow 02", p:"Overflow 01 is full, 02 is at 61%.", b:"Add drive", act:"drive" });
+  if (STORAGE.twoDrives) items.push({ id:"n-dupe", a:"storagedump01@gmail.com", t:`${STORAGE.twoDrives.files} files in both drives`, p:`beach-2021.jpg and 2 more, ${STORAGE.twoDrives.wastedGb} GB twice.`, b:"Keep one", act:"dupe", calm:true });
+  $("#needCount").textContent = items.length;
+  $("#needItems").innerHTML = items.length ? items.map((n) => `<div class="need${n.calm ? " calm" : ""}" id="${n.id}"><b>${esc(n.t)}</b><p>${esc(n.p)}</p><button class="btn${n.calm ? "" : " rust"}" data-act="${n.act}" data-a="${n.a}">${esc(n.b)}</button></div>`).join("") : `<p class="empty">Nothing needs you. Every address is doing its job.</p>`;
+}
+$("#needItems").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-act]");
+  if (!b) { const n = e.target.closest(".need"); if (n) { const btn = $("[data-a]", n); select(btn.dataset.a, { open:true }); } return; }
+  const act = b.dataset.act;
+  if (act === "trade") {
+    const d = byA("jtrades.fx@gmail.com"), was = [d.jn, d.junk];
+    d.jn = 1; d.junk = "clean"; renderAll(); select(d.a);
+    toast("Moved 41 signal groups and newsletters to the junk drawer", () => { [d.jn, d.junk] = was; renderAll(); select(d.a); });
+  } else if (act === "junk") {
+    const d = byA("junkdrawer25@gmail.com"), was = [d.jn, d.junk];
+    d.jn = 2; d.junk = "some"; renderAll();
+    toast("Cleared 2,104 messages older than 30 days", () => { [d.jn, d.junk] = was; renderAll(); });
+  } else if (act === "drive") { openAdd({ p:"Storage", who:"Joshua" }); }
+  else if (act === "dupe") {
+    const was = STORAGE.twoDrives; STORAGE.twoDrives = null; renderNeeds(); if (picked.startsWith("storagedump")) renderDetail();
+    toast("Kept the copies in Overflow 01. 1.4 GB freed in Overflow 02", () => { STORAGE.twoDrives = was; renderNeeds(); if (picked.startsWith("storagedump")) renderDetail(); });
+  }
+});
+
+function renderList(){
+  const groups = $("#groups"); let shown = DESK;
+  if (filt.kind === "p") shown = DESK.filter((d) => d.p === filt.v);
+  if (filt.kind === "w") shown = DESK.filter((d) => d.who === filt.v);
+  $("#allTitle").textContent = filt.kind === "all" ? "All emails" : filt.kind === "p" ? (SHOWN[filt.v] || filt.v) : `${filt.v}'s emails`;
+  $("#clearFilt").hidden = filt.kind === "all";
+  let h = "";
+  for (const p of window.PURPOSES) {
+    const list = shown.filter((d) => d.p === p); if (!list.length) continue;
+    h += `<div class="group"><h3>${esc(SHOWN[p] || p)}</h3>`;
+    for (const d of list) {
+      const j = JUNK[d.junk];
+      h += `<button class="row" data-a="${d.a}" aria-current="${d.a === picked}"${d.a === answer ? " data-answer" : ""}${d.isNew ? " data-new" : ""}>
+        ${markHTML(d)}<span class="l">${esc(d.l)}</span>${meter(d)}
+        <span class="a mono">${esc(d.a)}</span>
+        <span class="o">${esc(d.who)} · <span class="${d.jn >= 3 ? "bad" : ""}">${j}</span></span></button>`;
+    }
+    h += `</div>`;
+  }
+  groups.innerHTML = h || `<p class="empty">No addresses here yet. Add one with Add an email.</p>`;
+}
+$("#clearFilt").onclick = () => { filt = { kind:"all", v:null }; renderNav(); renderList(); };
+$("#groups").addEventListener("click", (e) => { const r = e.target.closest(".row"); if (r) { answer = null; select(r.dataset.a, { open:true }); } });
+
+/* ---------- pane 3 ---------- */
+function driveHTML(d){
+  const dr = DRIVES.find((x) => x.a === d.a); if (!dr) return "";
+  const full = dr.state === "Full";
+  const date = new Date(dr.last + "T12:00").toLocaleDateString("en-GB", { day:"numeric", month:"short", year:"numeric" });
+  let rows = DRIVES.map((x) => `<tr class="${x.a === d.a ? "me" : ""}"><td>${x.order}</td><td>${esc(x.name.split(" · ")[0])}</td><td><span class="state ${x.state === "Full" ? "full" : "filling"}">${x.state}</span></td><td>${x.used} of ${x.limit} GB</td></tr>`).join("");
+  rows += STORAGE.next
+    ? `<tr><td>3</td><td class="mono">${esc(STORAGE.next)}</td><td><span class="state filling">Next</span></td><td>0 of 15 GB</td></tr>`
+    : `<tr class="next"><td>3</td><td colspan="2">Nothing lined up after Overflow 02</td><td><button class="btn" data-act2="next">Add the next drive</button></td></tr>`;
+  return `<div class="dsec" id="driveSec"><h3>Storage drive</h3><div class="drive">
+    <div class="top2"><span class="name">${esc(dr.name)}</span><span class="state ${full ? "full" : "filling"}">${dr.state}</span></div>
+    <div class="fill"><div class="bar${full ? " full" : ""}" role="img" aria-label="${dr.pct}% used"><span style="width:${dr.pct}%"></span></div><span class="pct">${dr.pct}%</span></div>
+    <dl class="dfacts"><div><dt>Used</dt><dd>${dr.used} of ${dr.limit} GB, ${dr.files.toLocaleString()} files</dd></div><div><dt>Holds</dt><dd>${dr.holds.map((x) => esc(clean(x))).join(", ")}</dd></div>
+    <div><dt>Last backup</dt><dd>${date}</dd></div><div><dt>Came from</dt><dd>${esc(dr.lastFrom[0].toUpperCase() + dr.lastFrom.slice(1))}</dd></div></dl>
+    ${dr.site ? `<p class="skip">${STORAGE.skipped.files} files skipped because Overflow 01 already has them.</p>` : ""}
+    ${STORAGE.twoDrives ? `<p class="skip" style="background:var(--rust-soft)">${STORAGE.twoDrives.files} files sit in both drives, ${STORAGE.twoDrives.wastedGb} GB twice. <button class="btn ghost" data-act2="dupe">Keep one copy</button></p>` : ""}
+    <table class="dtable"><thead><tr><th>#</th><th>Drive</th><th>State</th><th>Space</th></tr></thead><tbody>${rows}</tbody></table>
+  </div></div>`;
+}
+function detailHTML(d){
+  const cov = COVER[d.a], o = ownerOf(d.who);
+  const head = cov ? `<div class="cover"><img src="${cov}" alt=""></div>` : "";
+  const big = cov && o.img && o.img !== cov ? `<img class="big" src="${o.img}" alt="">` : `<span class="big" aria-hidden="true"><svg class="i"><use href="#i-${ICON[d.p] || "mail"}"/></svg></span>`;
+  const logins = d.logins.filter((x) => !/^[\u2013\u2014-]$/.test(x));
+  const tags = [`<span class="tag">${esc(SHOWN[d.p] || d.p)}</span>`, `<span class="tag${d.jn >= 3 ? " bad" : ""}">${JUNK[d.junk]}</span>`];
+  if (d.critical) tags.push(`<span class="tag">Money or official, keep it clean</span>`);
+  if (d.alias) tags.push(`<span class="tag">Alias</span>`);
+  return `<div class="detail-in ${cov ? "" : "nocover"}">${head}
+    <div class="dhead">${big}<div class="tb"><h2>${esc(d.l)}</h2>
+      <div class="addr"><span class="mono">${esc(d.a)}</span><button class="btn ghost" data-copy="${d.a}"><svg class="i"><use href="#i-copy"/></svg>Copy</button></div></div><div class="acts"><button class="btn" data-job>Change its job</button></div></div>
+    <div class="dbody">
+      <div class="tags">${tags.join("")}</div>
+      <p class="job">${esc(JOB[d.a] || d.job || `Takes ${parts(d.takes).join(", ").toLowerCase()}.`)}</p>
+      <div class="owner">${o.img ? `<img src="${o.img}" alt="">` : ""}<span>Belongs to <b>${esc(d.who)}</b></span></div>
+      ${d.flag ? `<p class="skip" style="background:var(--rust-soft);color:#6b2a1b;margin-top:14px">This address is ${esc(d.flag)}. <button class="btn ghost" data-act2="trade">Move the junk</button></p>` : ""}
+      <div class="cols"><div class="yes"><h3>Send here</h3><ul>${parts(d.takes).map((x) => `<li><svg class="i"><use href="#i-check"/></svg>${esc(x)}</li>`).join("")}</ul></div>
+        <div class="no"><h3>Never here</h3><ul>${parts(d.never).map((x) => `<li><svg class="i"><use href="#i-x"/></svg>${esc(x)}</li>`).join("")}</ul></div></div>
+      <div class="dsec"><h3>Signs in to</h3><div class="chips">${logins.length ? logins.map((x) => `<span class="chip">${esc(x)}</span>`).join("") : `<span style="color:var(--muted)">Nothing. It never signs in anywhere.</span>`}</div></div>
+      ${driveHTML(d)}
+      <div class="dsec sheet-only" style="gap:8px;flex-wrap:wrap"><button class="btn" data-job>Change its job</button><button class="btn" data-ask="${d.a}">Ask Jarvis about it</button></div>
+    </div></div>`;
+}
+let jobTarget = null;
+function wireDetail(root){
+  root.onclick = (e) => {
+    const c = e.target.closest("[data-copy]"); if (c) return copy(c.dataset.copy, "Address copied");
+    const j = e.target.closest("[data-job]"); if (j) return openJob(j);
+    const a = e.target.closest("[data-act2]");
+    if (a) { const k = a.dataset.act2; if (k === "next") openAdd({ p:"Storage", who:"Joshua" }); else $(`#needItems [data-act="${k}"]`)?.click(); return; }
+    const q = e.target.closest("[data-ask]"); if (q) { $("#sheet").close(); $("#ask").value = "what else goes to " + q.dataset.ask + "?"; $("#ask").focus(); }
+  };
+}
+function renderDetail(){
+  const d = byA(picked); if (!d) return;
+  $("#detail").innerHTML = detailHTML(d); $("#detail").scrollTop = 0;
+  if ($("#sheet").open) { $("#sheetBody").innerHTML = detailHTML(d); $("#sheetTitle").textContent = d.l; }
+}
+wireDetail($("#detail")); wireDetail($("#sheetBody"));
+
+function select(a, { open = false } = {}){
+  picked = a; renderList(); renderDetail();
+  const row = $(`.row[data-a="${CSS.escape(a)}"]`);
+  if (row && !phone()) row.scrollIntoView({ block:"nearest", behavior:"smooth" });
+  if (open && phone()) { const d = byA(a); $("#sheetBody").innerHTML = detailHTML(d); $("#sheetTitle").textContent = d.l; $("#sheet").showModal(); $("#sheetBody").scrollTop = 0; }
+}
+
+/* change its job popover */
+function openJob(btn){
+  const d = byA(picked); jobTarget = d;
+  $("#jobOpts").innerHTML = window.PURPOSES.map((p) => `<label><input type="radio" name="job" value="${esc(p)}"${p === d.p ? " checked" : ""}>${esc(SHOWN[p] || p)}</label>`).join("");
+  const pop = $("#jobForm");
+  if (btn.closest("dialog")) btn.closest("dialog").append(pop); else document.body.append(pop);
+  pop.showPopover();
+  const r = btn.getBoundingClientRect(), w = pop.offsetWidth, hgt = pop.offsetHeight;
+  const left = Math.max(8, Math.min(innerWidth - w - 8, r.right - w));
+  const top = r.bottom + 6 + hgt < innerHeight ? r.bottom + 6 : Math.max(8, r.top - hgt - 6);
+  Object.assign(pop.style, { position:"fixed", left:left + "px", top:top + "px" });
+  pop.querySelector("input:checked")?.focus();
+}
+$("#jobF").onsubmit = (e) => {
+  e.preventDefault(); const d = jobTarget, v = $("#jobF input:checked")?.value; $("#jobForm").hidePopover();
+  if (!d || !v || v === d.p) return;
+  const was = d.p; d.p = v; renderAll();
+  toast(`${d.l} now does ${SHOWN[v] || v}`, () => { d.p = was; renderAll(); });
+};
+
+/* ---------- Jarvis ---------- */
+function route(q){
+  const t = q.toLowerCase();
+  const em = q.match(/[\w.+-]+@[\w-]+\.[\w.]+/);
+  if (em && /\badd|new\b/.test(t) && !byA(em[0])) return { add: em[0] };
+  if (em && byA(em[0])) return { a: em[0], about:true };
+  for (const [re, a] of ROUTES) if (re.test(t)) return { a };
+  return null;
+}
+function reply(q){
+  const r = route(q), m = document.createElement("div"); m.className = "msg jv"; m.dataset.new = "";
+  if (!r) m.innerHTML = `<span class="who">Jarvis</span><div class="txt"><p>I could not place that one. Tell me who sends it, a shop, a bank, a client or a platform, and I will name the address.</p></div>`;
+  else if (r.add) { m.innerHTML = `<span class="who">Jarvis</span><div class="txt"><p>I have not seen <span class="mono">${esc(r.add)}</span> before. Tell me its job and I will add it.</p><button class="btn go" data-addq="${esc(r.add)}">Add it</button></div>`; }
+  else {
+    const d = byA(r.a), why = r.about ? `it is ${d.l}. ${JOB[d.a] || ""}` : (WHY[d.a] || JOB[d.a]);
+    m.innerHTML = `<span class="who">Jarvis</span><div class="txt"><p><span class="mono">${esc(d.a)}</span>: ${esc(why)}</p><button class="btn ghost go" data-opena="${d.a}">Open ${esc(d.l)}</button></div>`;
+    answer = d.a; select(d.a);
+  }
+  return m;
+}
+function ask(q){
+  q = q.trim(); if (!q) return;
+  const you = document.createElement("div"); you.className = "msg you"; you.dataset.new = "";
+  you.innerHTML = `<span class="who">You</span><p class="txt">${esc(q)}</p>`;
+  const th = $("#thread"); th.append(you, reply(q)); th.scrollTop = th.scrollHeight;
+  if (phone()) $("#dock").scrollIntoView({ behavior:"smooth", block:"end" });
+}
+$("#thread").addEventListener("click", (e) => {
+  const o = e.target.closest("[data-opena]"); if (o) { select(o.dataset.opena, { open:true }); return; }
+  const a = e.target.closest("[data-addq]"); if (a) openAdd({ a:a.dataset.addq });
+});
+$("#sugs").innerHTML = SUGGEST.map((s) => `<button class="sug" type="button">${esc(s)}</button>`).join("");
+$("#sugs").onclick = (e) => { const b = e.target.closest(".sug"); if (b) ask(b.textContent); };
+$("#seedReply").innerHTML = `<span class="who">Jarvis</span><div class="txt"><p><span class="mono">info@northsideprints.com</span>: ${esc(WHY["info@northsideprints.com"])}</p><button class="btn ghost go" data-opena="info@northsideprints.com">Open Northside front door</button></div>`;
+
+/* command results */
+const input = $("#ask"), res = $("#results"); let resSel = -1;
+function showResults(){
+  const q = input.value.trim().toLowerCase();
+  if (!q) { res.removeAttribute("data-on"); return; }
+  const hits = DESK.filter((d) => [d.a, d.l, d.p, d.who, d.takes].join(" ").toLowerCase().includes(q)).slice(0, 5);
+  if (!hits.length) { res.removeAttribute("data-on"); return; }
+  resSel = -1;
+  res.innerHTML = `<h4>Addresses</h4>` + hits.map((d, i) => `<button type="button" class="res" role="option" data-a="${d.a}" aria-selected="false">${markHTML(d, "mark")}<b>${esc(d.l)}</b><span class="mono">${esc(d.a)}</span></button>`).join("");
+  $$(".res .mark", res).forEach((m) => { m.style.width = m.style.height = "28px"; });
+  res.dataset.on = "";
+}
+input.addEventListener("input", showResults);
+input.addEventListener("keydown", (e) => {
+  const items = $$(".res", res); if (!items.length || !res.hasAttribute("data-on")) return;
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); resSel = (resSel + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length; items.forEach((x, i) => x.setAttribute("aria-selected", i === resSel)); }
+  if (e.key === "Escape") res.removeAttribute("data-on");
+  if (e.key === "Enter" && resSel >= 0) { e.preventDefault(); items[resSel].click(); }
+});
+res.addEventListener("click", (e) => { const b = e.target.closest(".res"); if (b) { answer = null; select(b.dataset.a, { open:true }); input.value = ""; res.removeAttribute("data-on"); } });
+document.addEventListener("click", (e) => { if (!e.target.closest(".composer")) res.removeAttribute("data-on"); });
+$("#composer").onsubmit = (e) => { e.preventDefault(); res.removeAttribute("data-on"); ask(input.value); input.value = ""; };
+
+/* proposal */
+$("#propSave").onclick = () => {
+  const n = { a:"foodtv.backup@gmail.com", l:"Storage 3", p:"Storage", who:"Food channel", junk:"clean", jn:0, logins:["Google Drive"], takes:"Drive space after Overflow 02 · food channel footage", never:"Anything that needs answering", isNew:true };
+  DESK.push(n); STORAGE.next = n.a; JOB[n.a] = "The next Drive after Overflow 02. It takes over when Overflow 02 is full.";
+  $("#prop").dataset.done = ""; $("#toProp").hidden = true; renderAll();
+  toast("Saved foodtv.backup@gmail.com as drive 3", () => {
+    DESK.splice(DESK.indexOf(n), 1); STORAGE.next = null; delete $("#prop").dataset.done; $("#toProp").hidden = false; if (picked === n.a) picked = "storagedump02@gmail.com"; renderAll();
+  });
+};
+$("#toProp").onclick = () => { const p = $("#prop"); const th = $("#thread"); th.scrollTop += p.getBoundingClientRect().top - th.getBoundingClientRect().top - 40; p.classList.remove("flash"); void p.offsetWidth; p.classList.add("flash"); $("#propSave").focus({ preventScroll:true }); };
+$("#propEdit").onclick = () => openAdd({ a:"foodtv.backup@gmail.com", l:"Storage 3", p:"Storage", who:"Food channel", t:"Drive space after Overflow 02" });
+
+/* add dialog */
+$("#fP").innerHTML = window.PURPOSES.map((p) => `<option value="${esc(p)}">${esc(SHOWN[p] || p)}</option>`).join("");
+$("#fW").innerHTML = Object.keys(OWNERS).map((w) => `<option>${esc(w)}</option>`).join("");
+function openAdd(pre = {}){
+  $("#fA").value = pre.a || ""; $("#fL").value = pre.l || ""; $("#fP").value = pre.p || "Not sorted yet"; $("#fW").value = pre.who || "Joshua"; $("#fT").value = pre.t || "";
+  $("#sheet").open && $("#sheet").close(); $("#add").showModal(); $("#fA").focus();
+}
+$("#addBtn").addEventListener("click", (e) => { e.stopPropagation(); openAdd(); }, true);
+$$('[data-open="add"]').forEach((b) => b.addEventListener("click", (e) => { e.stopImmediatePropagation(); openAdd(); }));
+$("#addForm").addEventListener("submit", (e) => {
+  const a = $("#fA").value.trim();
+  if (!/^[\w.+-]+@[\w-]+\.[\w.]+$/.test(a)) { e.preventDefault(); $("#fA").setCustomValidity("Type a full address, like name@gmail.com"); $("#fA").reportValidity(); return; }
+  if (byA(a)) { e.preventDefault(); $("#fA").setCustomValidity("That address is already on the desk"); $("#fA").reportValidity(); return; }
+  const p = $("#fP").value;
+  const n = { a, l:$("#fL").value.trim() || a.split("@")[0], p, who:$("#fW").value, junk:"clean", jn:0, logins:[], takes:$("#fT").value.trim() || "Not decided yet", never:"Anything outside its job", isNew:true };
+  DESK.push(n);
+  const wasNext = STORAGE.next; if (p === "Storage" && !STORAGE.next) STORAGE.next = a;
+  if (a === "foodtv.backup@gmail.com") $("#prop").dataset.done = "";
+  filt = { kind:"all", v:null }; picked = a; renderAll();
+  toast(`Added ${a}`, () => { DESK.splice(DESK.indexOf(n), 1); STORAGE.next = wasNext; if (a === "foodtv.backup@gmail.com") delete $("#prop").dataset.done; picked = "info@northsideprints.com"; renderAll(); });
+});
+$("#fA").addEventListener("input", () => $("#fA").setCustomValidity(""));
+
+/* AGENTS.md */
+function md(){
+  const pad = (s, n) => s + " ".repeat(Math.max(0, n - s.length));
+  const rows = DESK.map((d) => [d.a, SHOWN[d.p] || d.p, d.who, parts(d.takes).join(", "), parts(d.never).join(", ")]);
+  const head = ["Address", "Purpose", "Owner", "Send here", "Never here"];
+  const w = head.map((h, i) => Math.max(h.length, ...rows.map((r) => r[i].length)));
+  const line = (r) => "| " + r.map((c, i) => pad(c, w[i])).join(" | ") + " |";
+  return ["## Email addresses", "", "Each address has one job. Send mail only where its job says.", "", line(head), "| " + w.map((n) => "-".repeat(n)).join(" | ") + " |", ...rows.map(line), "",
+    `Storage order: ${DRIVES.map((d) => d.name.split(" · ")[0] + " (" + d.state + ")").join(", ")}${STORAGE.next ? ", then " + STORAGE.next : ", nothing after Overflow 02 yet"}.`].join("\n");
+}
+$$('[data-open="agents"]').forEach((b) => b.addEventListener("click", () => { $("#md").textContent = md(); }, true));
+$("#copyMd").onclick = () => copy(md(), "Copied the AGENTS.md block, " + DESK.length + " addresses");
+function copy(text, words){
+  const done = () => toast(words);
+  if (navigator.clipboard && isSecureContext) navigator.clipboard.writeText(text).then(done, fallback); else fallback();
+  function fallback(){ const t = document.createElement("textarea"); t.value = text; t.style.position = "fixed"; t.style.opacity = "0"; document.body.append(t); t.select(); try { document.execCommand("copy"); } catch {} t.remove(); done(); }
+}
+
+/* feature rail + header */
+const focusAsk = () => { $("#ask").focus(); $(".cbox").classList.remove("flash"); void $(".cbox").offsetWidth; $(".cbox").classList.add("flash"); };
+$("#findBtn").onclick = focusAsk; $("#fAsk").onclick = focusAsk;
+$("#fSort").onclick = () => { const n = $("#nav"); n.scrollIntoView({ behavior:"smooth", block:"nearest" }); n.classList.remove("flash"); void n.offsetWidth; n.classList.add("flash"); $("#nav [aria-selected=true]")?.focus(); };
+$("#fDrives").onclick = () => { answer = null; filt = { kind:"p", v:"Storage" }; renderNav(); select("storagedump02@gmail.com", { open:true });
+  const s = phone() ? $("#sheet #driveSec") : $("#detail #driveSec"); s?.scrollIntoView({ behavior:"smooth", block:"start" }); };
+
+if (phone()) $("#ask").placeholder = "Ask where something goes";
+function renderAll(){ renderNav(); renderNeeds(); renderList(); renderDetail(); $("#totalCount").textContent = DESK.length; }
+renderNav(); renderNeeds(); renderList(); renderDetail();
+requestAnimationFrame(() => { const th = $("#thread"); th.scrollTop = th.scrollHeight; });
+})();
+</script>
+<script src="kit.js" defer></script>
+</body>
+</html>

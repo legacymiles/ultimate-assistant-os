@@ -1,0 +1,9 @@
+{
+ "deliveries": [
+  {
+   "at": "2026-12-31T15:27:09.970Z",
+   "how": "SendUserFile: round 3 A/B/C full-page at 1440 and 390 (cloud session)",
+   "screens": 3
+  }
+ ]
+}

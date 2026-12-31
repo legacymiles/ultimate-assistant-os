@@ -1,0 +1,196 @@
+{
+  "app": "Email desk (inside Profiles)",
+  "request": "i need my emails organized . i need them to have purpose \u2026 i need a app to show my emails and there purpose \u2026 u can put this email management in my profiles app. make sure that there is a ai jarvis chat harness so users can talk to the agent about there emails, add new emails etc.",
+  "purpose": {
+    "kind": "email-productivity",
+    "said": "i need my emails organized . i need them to have purpose \u2026 i need a app to show my emails and there purpose",
+    "not": "not Gmail or Superhuman: it does not read mail. It organises the ~15 ADDRESSES Joshua owns and says what each is for, who owns it and what must never go there",
+    "job": "know what each of my addresses is for, who it belongs to, what never goes there, and which drive my files are on",
+    "first_screen": "every address with its job and owner, the ones in trouble marked first, and a box to ask Jarvis where something goes",
+    "needs": {
+      "triage": "addresses drowning in junk on money accounts, a full drive and a late backup come first, each with its reason and one fix button",
+      "list": "all fifteen addresses with owner face or brand mark, purpose, junk level and logins, readable at 16px",
+      "detail": "the address opens beside the list: job, owner, send here, never here, signs in to, storage drive state",
+      "organise": "thirteen purposes with counts, grouped by owner (Joshua, Northside Prints, the channels); Change its job on every row",
+      "command": "find by address, login or person; Ctrl K types an instruction",
+      "ai": "the Profiles Jarvis chat: add an address, move one, ask where something goes; shows the change, Save, then Undo"
+    }
+  },
+  "level": "professional-saas",
+  "_levels": {
+    "professional-saas": "software people work in: the real product UI is the hero, calm neutrals, one accent, perfect type and spacing, fast small motion",
+    "luxury-editorial": "premium brands and portfolios: large photography, a serif or a refined grotesk with room around it, slow reveals, few words",
+    "futuristic-cinematic": "AI, technology, launches: light and depth, a 3D or video hero, scroll-driven scenes, precise type",
+    "experimental-artistic": "sites that must stand out: one invented mechanic, kinetic type or WebGL, rules broken on purpose"
+  },
+  "study": [
+    {
+      "url": "https://superhuman.com",
+      "feel": "fast, exact, product first",
+      "took": "the real product is the hero and one next action is obvious"
+    },
+    {
+      "url": "https://www.shortwave.com",
+      "feel": "calm, AI in plain words",
+      "took": "the AI box sits beside the list and answers with the thing itself"
+    },
+    {
+      "url": "https://www.hey.com",
+      "feel": "opinionated, sorted by what mail is for",
+      "took": "group by purpose, not by date; screen what does not belong"
+    },
+    {
+      "url": "https://www.notion.com/product/mail",
+      "feel": "quiet, familiar, nothing shouting",
+      "took": "layout: labels with counts in a quiet left column beside a plain list; pace: nothing animates unless it changed"
+    },
+    {
+      "url": "https://missiveapp.com",
+      "feel": "dense but readable",
+      "took": "panes that never lose your place"
+    }
+  ],
+  "personality": {
+    "for": "Joshua: one person running ~15 addresses for home, a print business, money, trading and two content channels",
+    "feeling": [
+      "on top of it",
+      "unhurried",
+      "trusted with money"
+    ],
+    "voice": "a good assistant: says what it is, why it matters, what to press"
+  },
+  "lead": {
+    "skill": "taste-skill",
+    "why": "software people work in all day: the product screen is the hero, plain copy, one system, one accent"
+  },
+  "specialists": [
+    "animate",
+    "dataviz"
+  ],
+  "layout": "three-pane-workspace",
+  "directions": [
+    {
+      "name": "As asked",
+      "layout": "three-pane-workspace",
+      "lead": "taste-skill"
+    },
+    {
+      "name": "Polished",
+      "layout": "command-first",
+      "lead": "minimalist-skill"
+    },
+    {
+      "name": "Bold",
+      "layout": "triage-stream",
+      "lead": "interactive-web-studio"
+    }
+  ],
+  "references": [
+    {
+      "url": "https://refero.design",
+      "took": "row height and reading width of real list screens"
+    },
+    {
+      "url": "https://www.cult-ui.com",
+      "took": "tabs that slide toward the one picked"
+    }
+  ],
+  "_wrong": "envelopes, paper, stamps, wallets, islands: the owner turned these down as childish",
+  "media": [
+    {
+      "slot": "owner",
+      "type": "image",
+      "count": 4,
+      "skill": "jarvis-flow",
+      "shows": "Joshua's portrait, the Northside Prints storefront mark, the food channel's bowl of ramen, the gaming channel's cover"
+    },
+    {
+      "slot": "channel-cover",
+      "type": "image",
+      "count": 2,
+      "skill": "jarvis-flow",
+      "shows": "a full-width cover for each channel address: steaming ramen, a skater mid-trick"
+    },
+    {
+      "slot": "cover-loop",
+      "type": "video",
+      "count": 1,
+      "skill": "h3-render",
+      "shows": "steam rising off the ramen bowl, camera locked, five seconds, loops, still under reduced motion"
+    }
+  ],
+  "motion": [
+    {
+      "tool": "motion",
+      "does": "an address slides to its new group when its job changes; the routed address lifts and its row highlights when Jarvis answers"
+    },
+    {
+      "tool": "gsap",
+      "does": "the storage fill bar and junk meters count up once on first view"
+    }
+  ],
+  "finish": {
+    "nav": "Profiles breadcrumb, purposes with counts on the left (a swipe row on a phone)",
+    "footer": "no footer inside the app; the Profiles shell carries privacy and help",
+    "loading": "rows keep their height while loading; an empty purpose says how to add one with a button"
+  },
+  "assets": [
+    {
+      "skill": "jarvis-flow",
+      "makes": "owner portraits and channel covers (proof pictures in docs/mockups/purpose-first/img until drawn)"
+    }
+  ],
+  "signature": "ask Jarvis where a supplier invoice or a broker statement goes and the right address opens with the reason",
+  "components": [
+    {
+      "name": "Command menu",
+      "registry": "shadcn",
+      "job": "command"
+    },
+    {
+      "name": "Direction Aware Tabs",
+      "registry": "cult-ui",
+      "job": "tabs"
+    },
+    {
+      "name": "Popover Form",
+      "registry": "cult-ui",
+      "job": "menu"
+    },
+    {
+      "name": "Animated List",
+      "registry": "magicui",
+      "job": "list"
+    },
+    {
+      "name": "Number Flow",
+      "registry": "number-flow",
+      "job": "text"
+    },
+    {
+      "name": "Sonner undo toast",
+      "registry": "sonner",
+      "job": "feedback"
+    }
+  ],
+  "_components_that_fit": [
+    "Command menu (cmdk)",
+    "Direction Aware Tabs (Cult UI)",
+    "Animated List (Magic UI)",
+    "Resizable panels (shadcn)",
+    "Popover Form (Cult UI)",
+    "Sonner undo toast"
+  ],
+  "axes": {
+    "ground": "white panes on cool pale grey",
+    "palette": "green-black ink, one pine accent, rust only for trouble",
+    "type": "one humanist grotesk 16px+, mono for addresses",
+    "layout": "three panes, detail widest",
+    "hero": "the picked address with its owner and job",
+    "signature": "ask where it goes and the address opens",
+    "imagery": "real owner faces and channel covers, plain marks for the rest",
+    "motion": "short and exact, under 250ms"
+  },
+  "dir": "/home/user/ultimate-assistant-os/docs/project/email-desk/r3",
+  "_study_note": "Photographed on the PC on 2026-12-30 (docs/mockups/purpose-first/email/study/contact.jpg); the cloud session's network blocks these sites, so that contact sheet was read instead."
+}
