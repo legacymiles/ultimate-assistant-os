@@ -5,7 +5,7 @@ const { chromium } = createRequire(path.join(os.homedir(), ".claude/tools/dev-te
 const argv = process.argv.slice(2), opt = (n, d) => { const i = argv.indexOf(n); return i < 0 ? d : argv.splice(i, 2)[1]; };
 const base = opt("--base", "http://localhost:3467"), out = path.resolve(opt("--out", ".next-preview-shots")); fs.mkdirSync(out, { recursive: true });
 const url = (p) => base + (p === "home" ? "/apps/business-phone" : p.startsWith("admin") ? "/apps/business-phone-admin" + p.slice(5) : "/apps/business-phone/" + p);
-let b; for (const channel of ["chrome", "msedge"]) try { b = await chromium.launch({ channel }); break; } catch (e) { if (channel === "msedge") throw e; }
+let b; if (process.env.CHROME_PATH) b = await chromium.launch({ executablePath: process.env.CHROME_PATH }); else for (const channel of ["chrome", "msedge"]) try { b = await chromium.launch({ channel }); break; } catch (e) { if (channel === "msedge") throw e; }
 let bad = 0; const say = (p, w, m) => { bad++; console.log(`FAIL ${p} @${w}: ${m}`); };
 for (const p of argv) {
   await fetch(url(p)).catch(() => 0); // compile first
@@ -23,13 +23,16 @@ for (const p of argv) {
         for (const e of root.querySelectorAll("main *")) { if (!vis(e) || ![...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue; const s = getComputedStyle(e); if (parseFloat(s.fontSize) < 15.9) o.push("text under 16px: " + name(e)); if (e.scrollWidth > e.clientWidth + 2 && s.overflow === "hidden" && s.textOverflow !== "ellipsis") o.push("cut text: " + name(e)); }
         for (const e of root.querySelectorAll("input,select,textarea")) if (vis(e) && !e.labels?.length && !e.getAttribute("aria-label")) o.push("no label: " + name(e));
         for (const i of document.images) if (i.src && !i.naturalWidth && i.loading !== "lazy") o.push("broken picture " + i.src);
-        if ([...document.querySelectorAll("h1")].filter(vis).length !== 1) o.push("needs exactly one h1");
+        if ([...document.querySelectorAll("h1")].filter((e) => e.getClientRects().length && !e.closest("[hidden],[inert],dialog:not([open])")).length !== 1) o.push("needs exactly one h1");
         const txt = root.innerText; if (/—/.test(txt)) o.push("em dash in the copy"); if (/telnyx|twilio/i.test(txt) && !location.pathname.includes("-admin")) o.push("provider name shown to a customer"); if (/\bbooked\b/i.test(txt)) o.push("says booked"); if (/undefined|NaN|\[object|Invalid Date/.test(txt)) o.push("broken value on the page"); if (/mockup/i.test(txt)) o.push("mentions a mockup");
         if (!root.querySelector("[data-standout]")) o.push("no data-standout"); if (!root.querySelector("[data-component]")) o.push("no data-component");
         for (const a of root.querySelectorAll("a[href]")) if (/^(#|javascript:.*)$/.test(a.getAttribute("href")) || a.getAttribute("href") === "") o.push("dead link: " + name(a));
         return [...new Set(o)].slice(0, 14); });
       r.forEach((m) => say(p, w, m));
-      await t.screenshot({ path: path.join(out, `${p.replace(/\W+/g, "-")}-${w}.png`), fullPage: true });
+      // Pictures below the fold load when they are reached, so walk down once before the photograph.
+      await t.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += innerHeight / 2) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 60)); } await Promise.all([...document.images].map((i) => i.complete || new Promise((r) => { i.onload = i.onerror = r; setTimeout(r, 5000); }))); scrollTo(0, 0); });
+      await t.addStyleTag({ content: "nextjs-portal{display:none}" }); await t.waitForTimeout(300);
+      await t.screenshot({ path: path.join(out, `${p.replace(/\?.*/, "-open").replace(/\W+/g, "-")}-${w}.png`), fullPage: true });
     } catch (e) { say(p, w, e.message.slice(0, 200)); }
     await c.close();
   }));

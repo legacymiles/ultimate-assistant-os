@@ -3,7 +3,7 @@
 // and has no idea; no real number is bought and no real card is charged. Refuses in production.
 import http from "node:http"; import https from "node:https"; import { syncBuiltinESMExports } from "node:module";
 if (process.env.NODE_ENV === "production") throw new Error("The stand-in is for local tests only.");
-const PORT = 3990, real = globalThis.fetch;
+const PORT = Number(process.env.BP_STANDIN_PORT || 3990), real = globalThis.fetch;
 globalThis.fetch = (input, init) => {
   const u = new URL(typeof input === "string" || input instanceof URL ? input : input.url);
   if (u.host !== "api.telnyx.com" && u.host !== "stand-in.test") return real(input, init);

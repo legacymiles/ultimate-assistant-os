@@ -61,3 +61,5 @@
 @media(max-width:760px){.bp :where(.pg-start) .finder .tabs{margin:0;padding:0}.bp :where(.pg-start) .theirs.mailto{font-size:1.9rem}}
 .bp :where(.pg-start) :is(.have,.why,.agree) a{text-decoration:underline}
 .bp :where(.pg-start) .body form>.acts{margin-top:26px}
+/* On a phone five names do not fit on the line, so it says which step this is. */
+@media(max-width:760px){.bp :where(.pg-start) .sta[data-step]{left:28px!important;transform:none;text-align:left;white-space:nowrap}.bp :where(.pg-start) .sta[data-step]:not([aria-current]){display:none}.bp :where(.pg-start) .sta[data-step]::before{content:attr(data-step)}}

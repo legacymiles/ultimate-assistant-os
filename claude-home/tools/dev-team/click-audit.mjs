@@ -60,7 +60,7 @@ for (const [vpBase, mode] of passes) {
     const u = r.url();
     if (u.startsWith(origin) && r.status() >= 400 && !/favicon\.ico$/.test(u)) add(vpName, current, "fail", "http-error", `${r.status()} ${u.replace(origin, "")}`);
   });
-  page.on("dialog", (d) => d.dismiss().catch(() => {}));
+  page.on("dialog", (d) => (d.type() === "beforeunload" ? d.accept() : d.dismiss()).catch(() => {})); // "unsaved changes" must not trap the crawl
 
   if (mode === "user") {
     const [setup] = await loadJourneys([args.setup]);

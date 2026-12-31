@@ -133,16 +133,17 @@ export function AdminConnections() {
 
   const row = (x: Item) => {
     const s = state(x), r = res[x.id], set = x.id === "profiles", miss = set ? LIST.filter((y) => ["origin", "telnyx", "telnyx_key"].includes(y.id) && !saved(y)) : [], hook = x.hook && d?.webhooks[x.hook];
+    const how = x.how && <details open={s !== "wait"}><summary>{s === "on" ? "Where to find it" : "How to add it"}</summary><ol>{x.how.map((h, i) => <li key={i}>{h}</li>)}<li>Save it on the server under {x.keys.length > 1 ? "these names" : "this name"}, then press Test.</li></ol>{x.keys.map((k) => <CopyBox key={k} text={k} name={k} />)}
+        {x.id === "origin" && here && <><p style={{ marginTop: 10, fontWeight: 600 }}>This page is open at</p><CopyBox text={here} name="this address" /></>}
+        <span className="acts">{x.id === "database" && <a className="btn quiet small" href={project ? `${supabase}/sql/new` : supabase} target="_blank" rel="noopener">Open the SQL Editor</a>}{x.link && <a className="btn quiet small" href={x.link[0]} target="_blank" rel="noopener">{x.link[1]}</a>}</span></details>;
+    const hooks = x.hook && <><p style={{ marginTop: 8, fontWeight: 600 }}>{x.hookName}</p>{hook?.startsWith("https://") ? <CopyBox text={hook} name={x.hookName ?? ""} /> : <p style={{ color: "var(--ink-2)" }}>It appears here once the site address is saved.</p>}</>;
     return <section className="con" id={`con-${x.id}`} data-off={s === "on" ? undefined : ""}><div className="hd"><h2>{x.name}</h2><St kind={s === "on" ? "" : s === "bad" ? "bad" : s === "wait" ? "warn" : "off"}>{s === "on" ? "Connected" : s === "bad" ? "Failed" : s === "wait" ? "Checking" : "Not connected"}</St>
       <span className="acts">{set && <Go type="button" className={`btn small ${s === "on" ? "quiet" : "teal"}`} busy={busy.has(x.id)} disabled={miss.length > 0} onClick={() => void setup()}>{s === "on" || d?.moved ? "Set up again" : "Set up"}</Go>}<Go type="button" className="btn line small" aria-label={`Test ${x.name}`} busy={!set && busy.has(x.id)} disabled={busy.has(x.id)} onClick={() => void conn.reload().then(() => test(x.id))}>Test</Go></span>
-      <p>{x.on} {s === "on" ? null : <b>{x.without}</b>}</p></div>
+      {s !== "on" && <p>{x.on} <b>{x.without}</b></p>}</div>
       <p className={`res ${r?.ok ? "t" : "c"}`} role="status">{busy.has(x.id) ? "" : r?.message}</p>
       {x.id === "stripe" && s === "on" && d?.stripeTest && <p style={{ marginTop: 6 }}>Swap in the live key and its own webhook secret before you sell.</p>}
       {miss.length > 0 && <p className="c" style={{ marginTop: 6 }}>First connect: {miss.map((m) => m.name).join(", ")}.</p>}
-      {x.how && <details open={s === "off" || s === "bad"}><summary>{s === "on" ? "Where to find it" : "How to add it"}</summary><ol>{x.how.map((h, i) => <li key={i}>{h}</li>)}<li>Save it on the server under {x.keys.length > 1 ? "these names" : "this name"}, then press Test.</li></ol>{x.keys.map((k) => <CopyBox key={k} text={k} name={k} />)}
-        {x.id === "origin" && here && <><p style={{ marginTop: 10, fontWeight: 600 }}>This page is open at</p><CopyBox text={here} name="this address" /></>}
-        <span className="acts">{x.id === "database" && <a className="btn quiet small" href={project ? `${supabase}/sql/new` : supabase} target="_blank" rel="noopener">Open the SQL Editor</a>}{x.link && <a className="btn quiet small" href={x.link[0]} target="_blank" rel="noopener">{x.link[1]}</a>}</span></details>}
-      {x.hook && <><p style={{ marginTop: 8, fontWeight: 600 }}>{x.hookName}</p>{hook?.startsWith("https://") ? <CopyBox text={hook} name={x.hookName ?? ""} /> : <p style={{ color: "var(--ink-2)" }}>It appears here once the site address is saved.</p>}</>}</section>;
+      {s === "on" ? <details key="on"><summary aria-label={`Details of ${x.name}`}>Details</summary><p>{x.on}</p>{how}{hooks}</details> : <>{how}{hooks}</>}</section>;
   };
 
   const groups = [...new Set(LIST.map((x) => x.group))];

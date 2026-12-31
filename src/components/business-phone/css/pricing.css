@@ -52,8 +52,8 @@
 .bp :where(.pg-pricing) .endcta .voice{height:clamp(120px,13vw,190px);margin-bottom:30px}
 @media(max-width:1100px){.bp :where(.pg-pricing) .sum2{grid-template-columns:minmax(0,1fr)}.bp :where(.pg-pricing) .cmp .btn{padding:8px 14px;white-space:normal;text-align:center;line-height:1.15;border-radius:24px}.bp :where(.pg-pricing) .cmp .ai{padding-left:18px;padding-right:12px}}
 @media(max-width:760px){
- .bp :where(.pg-pricing) .ask{font-size:1.52rem;line-height:2.25}.bp :where(.pg-pricing) .stp button{width:44px;height:44px}.bp :where(.pg-pricing) .stp input{height:44px;font-size:1.45rem}.bp :where(.pg-pricing) .who4{display:flex;margin:6px 0 0}.bp :where(.pg-pricing) .who4 button{font-size:17px;padding:0 16px}
- .bp :where(.pg-pricing) .mline{height:250px}.bp :where(.pg-pricing) .tick span{left:7px}.bp :where(.pg-pricing) .tot{font-size:31vw}
+ .bp :where(.pg-pricing) .ask{font-size:1.52rem;line-height:2.65}.bp :where(.pg-pricing) .stp button{width:44px;height:44px}.bp :where(.pg-pricing) .stp input{height:44px;font-size:1.45rem}.bp :where(.pg-pricing) .who4{display:flex;margin:6px 0 0}.bp :where(.pg-pricing) .who4 button{font-size:17px;padding:0 16px}
+ .bp :where(.pg-pricing) .mline{height:250px;margin-bottom:34px}.bp :where(.pg-pricing) .tick span{left:0;bottom:-46px}.bp :where(.pg-pricing) .tot{font-size:31vw}
  .bp :where(.pg-pricing) .capt,.bp :where(.pg-pricing) .qa{grid-template-columns:minmax(0,1fr)}
  .bp :where(.pg-pricing) .pickp{display:grid;grid-template-columns:repeat(3,1fr);gap:0;position:sticky;top:68px;z-index:6;background:var(--paper);padding:10px 0;margin-bottom:10px}
  .bp :where(.pg-pricing) .pickp button{min-height:50px;padding:4px 6px;text-align:center;font-weight:600;font-size:16px;line-height:1.1;border-radius:999px}.bp :where(.pg-pricing) .pickp button:hover{background:#15180e12}.bp :where(.pg-pricing) .pickp [aria-pressed=true]{background:var(--ink);color:#fff}

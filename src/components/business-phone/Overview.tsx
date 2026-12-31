@@ -38,8 +38,8 @@ export function Overview() {
       {missed ? <button type="button" className="btn teal small" onClick={() => text(missed.who)}>Reply to missed call</button> : <button type="button" className="btn teal small" onClick={() => call()}>Make a call</button>}</div>
     <Loaded from={over} rows={4}>{(s) => {
       const open = s.recent.find((r) => r.id === picked) ?? s.recent.find((r) => r.kind === "call") ?? s.recent[0];
-      return <><Figures s={s} />
-        {s.requests.length > 0 && <Requests list={s.requests} calls={log.data?.calls ?? []} changed={() => void over.reload()} aiName={aiName} />}
+      return <>{s.requests.length > 0 && <Requests list={s.requests} calls={log.data?.calls ?? []} changed={() => void over.reload()} aiName={aiName} />}
+        <Figures s={s} />
         {open ? <div className="work"><section className="box" style={{ paddingBottom: 12 }}><div className="bh"><h2>Recent activity</h2><Link href={to("dashboard/calls")}>All calls</Link></div>
           <ul className="acti" data-component="animated-list">{s.recent.map((r) => <Activity key={r.id} r={r} on={r.id === open.id} pick={() => pick(r.id)} detail={log.data?.calls.find((c) => c.id === r.id)} aiName={aiName} />)}</ul></section>
           <section className="box rec" data-standout="open-call" ref={panel} aria-label={open.kind === "call" ? "Open call" : "Open message"}>{open.kind === "call" ? <OpenCall key={open.id} r={open} c={log.data?.calls.find((c) => c.id === open.id)} aiName={aiName} failed={Boolean(log.error)} retry={() => void log.reload()} /> : <OpenText r={open} />}</section></div>

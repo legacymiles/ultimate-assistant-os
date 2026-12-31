@@ -2,7 +2,7 @@
 
 Route: `/apps/business-phone` · Category: Apps · Live
 
-Record reviewed: 2026-12-30
+Record reviewed: 2026-12-31
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -35,6 +35,9 @@ A complete business phone company in one site. The public pages sell monthly pla
 - Appointments are requests that the business confirms. The site never says a time is booked.
 - Reviews stay empty until the owner adds a real one.
 - Recording is off until switched on, and callers are told.
+- On the owner's Overview, what needs the owner comes before the money picture.
+- On a phone the call list opens with every call closed, and every filter is on the screen without sliding.
+- On Connections a finished step is one short row, with its instructions behind Details.
 
 ## Data
 
@@ -43,7 +46,7 @@ The list below cannot see this app's tables, because every read goes through `sr
 ## How to test it
 
 - `npx vitest run src/lib/business-phone`
-- `node docs/superpowers/specs/business-phone/tests/run.mjs desktop` (and `phone`): every journey in a real browser, with Telnyx and Stripe replaced by a local stand-in and a throwaway database.
+- `node docs/superpowers/specs/business-phone/tests/run.mjs desktop` (and `phone`, both can run at once): every journey in a real browser, with Telnyx and Stripe replaced by a local stand-in and a throwaway database. Add `--pages` to click through chosen pages, or `--look` to photograph them at both sizes.
 - `node docs/superpowers/specs/business-phone/check-live.mjs home dashboard/calls admin/plans`: layout faults at 1440 and 390.
 - `node scripts/business-phone-dev-seed.mjs`: example data for a local server.
 

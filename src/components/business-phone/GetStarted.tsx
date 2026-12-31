@@ -64,7 +64,7 @@ function Track({ labels, done, now, bad = -1, order }: { labels: string[]; done:
   const key = `${done}${now}${bad}`;
   useEffect(() => wake(order ? 6000 : 2200), [key, order, wake]);
   return <div className="track" data-standout="order-on-the-line" data-component="timeline"><canvas ref={ref} aria-hidden="true" />
-    {labels.map((l, i) => <span key={l} className={`sta ${done[i] || i === now ? "on" : ""} ${bad === i ? "bad" : ""}`} style={{ left: `${(0.02 + ((i + 0.5) * 0.96) / n) * 100}%` }} aria-current={i === now ? "step" : undefined}>{l}</span>)}</div>;
+    {labels.map((l, i) => <span key={l} className={`sta ${done[i] || i === now ? "on" : ""} ${bad === i ? "bad" : ""}`} style={{ left: `${(0.02 + ((i + 0.5) * 0.96) / n) * 100}%` }} aria-current={i === now ? "step" : undefined} data-step={order ? undefined : `Step ${i + 1} of ${n}: `}>{l}</span>)}</div>;
 }
 function Top({ title, sub, side, children }: { title: string; sub: ReactNode; side?: ReactNode; children?: ReactNode }) {
   return <section className="buy"><div className="in"><h1>{title}</h1><p className="lead sub2">{sub}</p>{side && <p className="have">{side}</p>}</div>{children}</section>;
@@ -205,9 +205,9 @@ function Buy({ plans, over, canSearch, canBuy, query }: Props) {
     <Top title="Get your business number." sub={shut ? `${CLOSED} You can set up your account now and nothing is charged.` : "Five short steps. You pay at the end."}
       side={!who && <>Already with us? <Link href={to("login") + (query.next ? `?next=${encodeURIComponent(query.next)}` : "")}>Sign in</Link></>}><Track labels={BUY} done={complete} now={open} /></Top>
     <section className="steps"><div className="in" ref={steps}>
-      <Step title="Your number" why="Pick the number customers will call and text. You can add more once you are in." open={open === 0} done={complete[0]} got={num ? pretty(num.e164) : "Choose later"} small={num ? kindWords(num) : "Numbers are not on sale yet"} change={{ words: "Change", run: () => go(0) }}>
-        {said}{!canSearch ? <Tell>{CLOSED} We are still connecting the phone service, so there is nothing to search yet.</Tell> : <Finder key={num?.e164 ?? "new"} start={num && num.type === "local" ? num.e164.slice(2, 5) : areaCode(query.area ?? "") ?? query.area ?? ""} type={num?.type ?? typeOf(query.area ?? "", query.type)} onClosed={close} onChoose={(n) => { setNum(n); go(null); }} />}
-        {shut && <div className="acts"><button type="button" className="btn fill" onClick={() => { setSkip(true); go(null); }}>Go on without a number</button></div>}
+      <Step title="Your number" why={shut ? "The number customers will call and text." : "Pick the number customers will call and text. You can add more once you are in."} open={open === 0} done={complete[0]} got={num ? pretty(num.e164) : "Choose later"} small={num ? kindWords(num) : "Numbers are not on sale yet"} change={{ words: "Change", run: () => go(0) }}>
+        {said}{shut || !canSearch ? <Tell>{CLOSED} Set up your account now, and choose your number as soon as they are.</Tell> : <Finder key={num?.e164 ?? "new"} start={num && num.type === "local" ? num.e164.slice(2, 5) : areaCode(query.area ?? "") ?? query.area ?? ""} type={num?.type ?? typeOf(query.area ?? "", query.type)} onClosed={close} onChoose={(n) => { setNum(n); go(null); }} />}
+        {shut && <div className="acts"><button type="button" className="btn fill" onClick={() => { setSkip(true); go(null); }}>Set up my account</button></div>}
         {!shut && canSearch && <p className="note">Every number here is open right now. We check it again before you pay.</p>}
       </Step>
       <Step title="Your plan" why={<>Change it whenever you like. <Link href={to("pricing")}>Work out your monthly bill</Link></>} open={open === 1} done={complete[1]} got={plan && `${plan.name}, ${price(plan.price_cents)} a month`} small={plan && about(plan)} change={{ words: "Change", run: () => go(1) }}>

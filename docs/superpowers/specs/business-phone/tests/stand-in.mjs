@@ -6,7 +6,7 @@
 // Events are signed the way the real services sign them, so the app's checks really run.
 //   node stand-in.mjs http://localhost:3468
 import http from "node:http"; import { createHmac } from "node:crypto"; import { writeFileSync } from "node:fs";
-const app = process.argv[2] ?? "http://localhost:3468", keysFile = process.argv[3], WH = "whsec_standin";
+const SP = Number(process.env.BP_STANDIN_PORT || 3990), app = process.argv[2] ?? "http://localhost:3468", keysFile = process.argv[3], WH = "whsec_standin";
 const pair = await crypto.subtle.generateKey({ name: "Ed25519" }, true, ["sign", "verify"]), b64 = (b) => Buffer.from(b).toString("base64");
 const publicKey = b64(await crypto.subtle.exportKey("raw", pair.publicKey)); if (keysFile) writeFileSync(keysFile, publicKey);
 const sent = [], owned = [], orders = [], prices = [], subs = {}, sessions = {}, invoices = []; let n = 0; const id = (p) => `${p}_${++n}`;
@@ -15,7 +15,7 @@ const telnyxEvent = async (event_type, payload) => { const raw = JSON.stringify(
 const stripeEvent = async (type, object) => { const raw = JSON.stringify({ id: id("evt"), object: "event", type, api_version: "2025-08-27.basil", created: now(), data: { object } }), t = now(); const r = await fetch(`${app}/api/business-phone/webhooks/stripe`, { method: "POST", body: raw, headers: { "content-type": "application/json", "stripe-signature": `t=${t},v1=${createHmac("sha256", WH).update(`${t}.${raw}`).digest("hex")}` } }); return r.status; };
 const form = (raw) => { const out = {}; for (const [k, v] of new URLSearchParams(raw)) { const keys = k.replace(/\]/g, "").split("["); let o = out; keys.forEach((x, i) => { if (i === keys.length - 1) o[x] = v; else o = o[x] ??= {}; }); } return out; };
 const item = (price, quantity) => ({ id: id("si"), quantity: Number(quantity ?? 1), price: prices.find((p) => p.id === price), current_period_start: now() - 60, current_period_end: now() + 30 * 86400 });
-const invoice = (sub, status) => { const cents = sub.items.data.reduce((a, i) => a + i.price.unit_amount * i.quantity, 0), v = { id: id("in"), object: "invoice", number: `TEST-${n}`, status: status === "paid" ? "paid" : "open", total: cents, amount_paid: status === "paid" ? cents : 0, amount_due: cents, created: now(), customer: sub.customer, billing_reason: "subscription_create", hosted_invoice_url: `http://127.0.0.1:3990/invoice`, parent: { subscription_details: { subscription: sub.id } } }; invoices.unshift(v); return v; };
+const invoice = (sub, status) => { const cents = sub.items.data.reduce((a, i) => a + i.price.unit_amount * i.quantity, 0), v = { id: id("in"), object: "invoice", number: `TEST-${n}`, status: status === "paid" ? "paid" : "open", total: cents, amount_paid: status === "paid" ? cents : 0, amount_due: cents, created: now(), customer: sub.customer, billing_reason: "subscription_create", hosted_invoice_url: `http://127.0.0.1:${SP}/invoice`, parent: { subscription_details: { subscription: sub.id } } }; invoices.unshift(v); return v; };
 
 function telnyx(method, path, q, body) {
   if (path === "/available_phone_numbers") { const area = q.get("filter[national_destination_code]"), exact = q.get("filter[phone_number][contains]"), free = q.get("filter[phone_number_type]") === "toll_free"; if (area === "212") return []; return (exact ? [exact] : [0, 1, 2, 3, 4, 5, 6, 7].map((i) => `${free ? "833" : area ?? "937"}55501${10 + i * 11}`)).filter((x) => !owned.some((o) => o.phone_number === `+1${x}`)).map((x) => ({ phone_number: `+1${x}`, region_information: [{ region_type: "rate_center", region_name: "DAYTON" }, { region_type: "state", region_name: "OH" }], cost_information: { monthly_cost: "1.00", upfront_cost: "1.00" }, features: [{ name: "sms" }, { name: "voice" }] })); }
@@ -30,8 +30,8 @@ function stripe(method, path, q, b) {
   if (P[0] === "prices") { if (method === "GET") return list(prices.filter((p) => !q.get("lookup_keys[0]") || p.lookup_key === q.get("lookup_keys[0]"))); const p = { id: id("price"), object: "price", unit_amount: Number(b.unit_amount), lookup_key: b.lookup_key, metadata: b.metadata, active: true }; prices.push(p); return p; }
   if (P[0] === "customers") return { id: id("cus"), object: "customer" };
   if (P[0] === "checkout" && P[2]) { const s = sessions[P[2]]; if (P[3] === "expire") s.status = "expired"; return s; }
-  if (P[0] === "checkout") { const s = { status: "open", id: id("cs_test"), object: "checkout.session", metadata: b.metadata, customer: b.customer, success_url: b.success_url, cancel_url: b.cancel_url, price: b.line_items[0].price }; sessions[s.id] = s; return { ...s, url: `http://127.0.0.1:3990/pay?s=${s.id}` }; }
-  if (P[0] === "billing_portal") return { id: id("bps"), url: `http://127.0.0.1:3990/portal?back=${encodeURIComponent(b.return_url)}` };
+  if (P[0] === "checkout") { const s = { status: "open", id: id("cs_test"), object: "checkout.session", metadata: b.metadata, customer: b.customer, success_url: b.success_url, cancel_url: b.cancel_url, price: b.line_items[0].price }; sessions[s.id] = s; return { ...s, url: `http://127.0.0.1:${SP}/pay?s=${s.id}` }; }
+  if (P[0] === "billing_portal") return { id: id("bps"), url: `http://127.0.0.1:${SP}/portal?back=${encodeURIComponent(b.return_url)}` };
   if (P[0] === "invoices") return list(invoices);
   if (P[0] === "invoiceitems") return { id: id("ii") };
   if (P[0] === "subscriptions") { const s = subs[P[1]]; if (method === "POST") { if (b.cancel_at_period_end !== undefined) s.cancel_at_period_end = b.cancel_at_period_end === "true"; if (b.pause_collection !== undefined) s.pause_collection = b.pause_collection || null; for (const x of Object.values(b.items ?? {})) { const had = s.items.data.find((i) => i.id === x.id); if (!had) s.items.data.push(item(x.price, x.quantity)); else if (x.deleted) s.items.data = s.items.data.filter((i) => i !== had); else { if (x.price) had.price = prices.find((p) => p.id === x.price); if (x.quantity) had.quantity = Number(x.quantity); } } } return s; }
@@ -69,4 +69,4 @@ http.createServer(async (req, res) => {
     if (u.pathname.startsWith("/do/")) return out(200, await act(u.pathname.slice(4), raw ? JSON.parse(raw) : {}));
     out(404, { error: "nothing here" });
   } catch (e) { console.error(e); if (!res.headersSent) out(500, { error: { message: String(e) } }); }
-}).listen(3990, "127.0.0.1", () => console.log("stand-in ready on 3990"));
+}).listen(SP, "127.0.0.1", () => console.log("stand-in ready on", SP));

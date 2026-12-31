@@ -45,7 +45,7 @@
 @media(max-width:1000px){.bp :where(.pg-messages) .dbar .btn{width:100%}.bp :where(.pg-messages) .desk{grid-template-columns:minmax(0,1fr);margin:0 -16px;border-radius:0;height:auto}.bp :where(.pg-messages) .desk>*+*{border-left:0}
 .bp :where(.pg-messages) .desk:not(.in-t) .conv{display:none}.bp :where(.pg-messages) .desk.in-t .thr{display:none}.bp :where(.pg-messages) .desk.in-t .conv{height:calc(100dvh - 76px);min-height:560px}.bp :where(.pg-messages) .desk.in-t .who2{height:auto}
 .bp :where(.pg-messages) .desk.info>:not(.who2){height:auto}.bp :where(.pg-messages) .bk{display:inline-flex}.bp :where(.pg-messages) .th{flex-wrap:wrap;padding:10px 16px}.bp :where(.pg-messages) .th h2{order:3;width:100%}.bp :where(.pg-messages) .th .bk{margin-right:auto}.bp :where(.pg-messages) .m{max-width:88%}.bp :where(.pg-messages) .write select{max-width:178px}.bp :where(.pg-messages) .thr li button{min-height:78px}.bp :where(.pg-messages) .ev{grid-template-columns:minmax(0,1fr) auto}.bp :where(.pg-messages) .ev .voice{grid-column:1/-1;grid-row:1;height:46px;margin-top:8px}.bp :where(.pg-messages) .ev{padding-bottom:10px}
-.bp:has(.in-t) .dbar,.bp:has(.in-t) .reg{display:none}}
+.bp:has(.in-t) .reg,.bp:has(.in-t) .dbar .btn{display:none}.bp:has(.in-t) .dbar{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 
 /* what the real page adds */
 .bp :where(.pg-messages) .hid{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -56,3 +56,4 @@
 .bp :where(.pg-messages) .flow .stack{margin-top:auto}
 @media(max-width:1000px){.bp:has(.in-t) .notes{display:none}}
 @media(min-width:761px) and (max-width:1000px){.bp :where(.pg-messages) .dbar .btn{width:auto}.bp :where(.pg-messages) .desk{margin:0;border-radius:22px}}
+.bp :where(.pg-messages) .write .off{display:block;font-size:16px;color:var(--ink-2)}

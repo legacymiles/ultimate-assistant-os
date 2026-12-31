@@ -1,6 +1,7 @@
 // One story, in order, on a throwaway server (see run.mjs). Each step reads what the step before left behind.
 const B = "/apps/business-phone", D = B + "/dashboard", A = "/apps/business-phone-admin", CALLER = "+19375550163", PRETTY = "(937) 555-0163";
-const act = async (what, body) => (await fetch(`http://127.0.0.1:3990/do/${what}`, { method: "POST", body: JSON.stringify(body ?? {}) })).json();
+const SP = process.env.BP_STANDIN_PORT || "3990";
+const act = async (what, body) => (await fetch(`http://127.0.0.1:${SP}/do/${what}`, { method: "POST", body: JSON.stringify(body ?? {}) })).json();
 const go = async (page, url) => { await page.goto(url, { waitUntil: "load", timeout: 120000 }); await page.waitForFunction(() => !document.querySelector(".wait-line"), null, { timeout: 60000 }); };
 const btn = (page, name, exact = false) => page.locator("button:visible, a:visible").filter({ hasText: exact ? new RegExp(`^\\s*${name}\\s*$`) : name }).first();
 const me = async (page, path, method = "GET", data) => { const r = await page.request.fetch(`/api/business-phone/${path}`.replace(/^/, new URL(page.url()).origin), { method, ...(data ? { data } : {}) }); return { status: r.status(), body: await r.json().catch(() => null) }; };
@@ -23,9 +24,9 @@ export default [
     await step("pick a plan", async () => { await page.locator("input[name=plan][value=business]").check(); await btn(page, "Use this plan").click(); });
     await step("business name is required", async () => { await btn(page, "Use this name").click(LONG); await seen(page, "Type the name of your business."); await page.locator("input[name=business]").fill("Test Plumbing"); await btn(page, "Use this name").click(); });
     await step("terms are required", async () => { await btn(page, "Go to secure payment").click(LONG); await seen(page, /Tick the box/); });
-    await step("pay", async () => { await page.locator("input[name=agree]").check(); await btn(page, "Go to secure payment").click(); await page.waitForURL(/3990\/pay/, LONG); });
+    await step("pay", async () => { await page.locator("input[name=agree]").check(); await btn(page, "Go to secure payment").click(); await page.waitForURL(/399\d\/pay/, LONG); });
     await step("backing out charges nothing", async () => { await page.getByText("Go back").click(); await seen(page, /Nothing was charged/, LONG); await page.waitForLoadState("networkidle"); await page.waitForTimeout(1000); /* a picture taken before the page wakes leaves an empty style on the box */ });
-    await step("pay again and the number goes live", async () => { await page.locator("input[name=agree]").check(LONG); await btn(page, "Go to secure payment").click(); await page.waitForURL(/3990\/pay/, LONG); await page.getByText("Pay now").click(); await page.waitForURL(/order=/, { ...LONG, waitUntil: "commit" }); for (let i = 0; i < 40; i++) { const r = await me(page, "me/numbers"); if (r.body?.numbers?.length) return; await page.waitForTimeout(500); } throw new Error("the number never became active"); });
+    await step("pay again and the number goes live", async () => { await page.locator("input[name=agree]").check(LONG); await btn(page, "Go to secure payment").click(); await page.waitForURL(/399\d\/pay/, LONG); await page.getByText("Pay now").click(); await page.waitForURL(/order=/, { ...LONG, waitUntil: "commit" }); for (let i = 0; i < 40; i++) { const r = await me(page, "me/numbers"); if (r.body?.numbers?.length) return; await page.waitForTimeout(500); } throw new Error("the number never became active"); });
     await step("the page says it is ready", async () => { await btn(page, "dashboard").waitFor(LONG); await seen(page, /ready|yours|live/i, LONG); });
     await step("bought once, paid once", async () => { const s = await act("sent"); t.eq(s.filter((x) => x.path === "/number_orders" && x.method === "POST").length, 1); });
     await step("dashboard shows it after reload", async () => { await go(page, `${base}${D}/numbers`); await page.reload(); await seen(page, /\(937\) 555-01\d\d/, LONG); });

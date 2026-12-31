@@ -12,7 +12,7 @@
 .bp :where(.pg-overview) .hits a{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0 14px;min-height:50px;padding:6px 14px;border-radius:14px;text-decoration:none;font-size:16.5px}.bp :where(.pg-overview) .hits a:is(:hover,:focus-visible){background:var(--citron-2)}
 .bp :where(.pg-overview) .hits b{font-weight:600;overflow-wrap:anywhere}.bp :where(.pg-overview) .hits span{color:var(--ink-2);font-size:16px}.bp :where(.pg-overview) .hits p{padding:8px 14px;color:var(--ink-2);font-size:16px}
 /* what callers asked for */
-.bp :where(.pg-overview) .asks{margin-top:20px;background:linear-gradient(100deg,var(--citron-2),#f1f8d8 45%,var(--teal-soft));padding-bottom:10px}
+.bp :where(.pg-overview) .asks{margin-bottom:20px;background:linear-gradient(100deg,var(--citron-2),#f1f8d8 45%,var(--teal-soft));padding-bottom:10px}
 .bp :where(.pg-overview) .asks .bh>span{font-size:16px;color:var(--ink-2)}
 .bp :where(.pg-overview) .asks li{display:grid;grid-template-columns:250px minmax(0,1fr) auto;gap:8px 24px;align-items:center;padding:14px 0;border-top:1px solid var(--rule)}
 .bp :where(.pg-overview) .asks b{font-weight:600;font-size:18px;letter-spacing:-.01em}.bp :where(.pg-overview) .asks small{display:block;font-size:16px;color:var(--ink-2)}.bp :where(.pg-overview) .asks p{overflow-wrap:anywhere}

@@ -77,6 +77,7 @@ export function DashFrame({ children }: { children: ReactNode }) {
   const numbers = useApi<Numbers>(on ? "me/numbers" : null), contacts = useApi<{ contacts: Contact[] }>(on ? "me/contacts" : null);
   const [open, setOpen] = useState<{ kind: "call" | "text"; to: string; from?: string; onSent?: () => void } | null>(null);
   useGoToLogin(me.data);
+  const path = usePathname();
   const people = useMemo(() => new Map((contacts.data?.contacts ?? []).map((c) => [c.e164, c])), [contacts.data]);
   const call = useCallback((who = "", from?: string) => setOpen({ kind: "call", to: who, from }), []);
   const text = useCallback((who = "", from?: string, onSent?: () => void) => setOpen({ kind: "text", to: who, from, onSent }), []);
@@ -94,7 +95,7 @@ export function DashFrame({ children }: { children: ReactNode }) {
       {b.status === "suspended" && <div className="tell bad"><span>This account is paused. Calls to your numbers are not answered. Contact support to turn it back on.</span><Link className="btn line small" href={to("dashboard/support")}>Contact support</Link></div>}
       {b.status === "active" && !m.limits && <div className="tell bad"><span>{m.subscription ? "Your plan has ended, so calls to your numbers are not answered." : "You have no plan yet, so calls and texts are off."}</span><Link className="btn line small" href={to(m.subscription ? "dashboard/billing" : "get-started")}>Choose a plan</Link></div>}
       {m.subscription?.status === "past_due" && <div className="tell bad"><span>Your last payment did not go through. Everything still works while we try the card again.</span><Link className="btn line small" href={to("dashboard/billing")}>Update the card</Link></div>}
-      {!m.connected.phone && <div className="tell"><span>Phone service is not connected yet. You can set everything up now, and calls and texts start once it is.</span>{m.admin ? <Link className="btn line small" href={admin("connections")}>Open Connections</Link> : <Link className="btn line small" href={to("dashboard/support")}>Ask support</Link>}</div>}
+      {!m.connected.phone && <div className={`tell ${path === to("dashboard") ? "" : "slim"}`}><span>Phone service is not connected yet.<i> You can set everything up now, and calls and texts start once it is.</i></span>{m.admin ? <Link className="btn line small" href={admin("connections")}>Open Connections</Link> : <Link className="btn line small" href={to("dashboard/support")}>Ask support</Link>}</div>}
     </div>{children}</Frame>
     {open?.kind === "call" && <CallSheet to={open.to} from={open.from} onClose={() => setOpen(null)} />}
     {open?.kind === "text" && <TextSheet to={open.to} from={open.from} onSent={open.onSent} onClose={() => setOpen(null)} />}

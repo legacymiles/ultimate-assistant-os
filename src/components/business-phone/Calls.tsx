@@ -35,8 +35,8 @@ export function Calls() {
   }, [path]);
   // Typing waits a moment before it searches.
   useEffect(() => { const t = setTimeout(() => { if (typed.trim() !== (new URLSearchParams(location.search).get("q") ?? "")) { setAuto(""); url({ q: typed.trim(), open: "" }); } }, 300); return () => clearTimeout(t); }, [typed, url]);
-  // The newest call is open to begin with, so the page is never just a list.
-  useEffect(() => { if (auto === null && log.data) setAuto(!show && !q && !number ? log.data.calls[0]?.id ?? "" : ""); }, [auto, log.data, show, q, number]);
+  // The newest call is open to begin with, except on a phone, where it would push the list off the screen.
+  useEffect(() => { if (auto === null && log.data) setAuto(!show && !q && !number && innerWidth > 760 ? log.data.calls[0]?.id ?? "" : ""); }, [auto, log.data, show, q, number]);
   const openId = asked ?? auto ?? "", open = calls.find((c) => c.id === openId);
   const days = useMemo(() => { const m = new Map<string, CallRow[]>(); calls.forEach((c) => { const k = dayKey(c.at, tz); m.set(k, [...(m.get(k) ?? []), c]); }); return [...m]; }, [calls, tz]);
   const di = Math.max(0, days.findIndex(([k]) => k === (dayAt || (open ? dayKey(open.at, tz) : "")))), more = Boolean(log.data?.more), partial = more && di === days.length - 1;

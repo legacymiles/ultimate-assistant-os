@@ -62,7 +62,7 @@ function Row({ t, on, go, tz }: { t: Thread; on: boolean; go: () => void; tz: st
 }
 
 function Conversation({ who, info, setInfo, back, draft, setDraft, changed, read, unread }: { who: string; info: boolean; setInfo: (v: boolean) => void; back: () => void; draft: string; setDraft: (v: string) => void; changed: () => void; read: () => void; unread: number }) {
-  const { numbers, tz, nameOf, lineName, call } = useDash(), { busy, run } = useDo();
+  const { me, numbers, tz, nameOf, lineName, call } = useDash(), { busy, run } = useDo();
   const thread = useApi<Open>(`me/messages?with=${encodeURIComponent(who)}`, 10), calls = useApi<CallPage>(`me/calls?q=${digits(who)}`, 30);
   const [from, setFrom] = useState(""), [wrong, setWrong] = useState(""), flow = useRef<HTMLDivElement>(null), low = useRef(true), panel = useRef<HTMLElement>(null), box = useRef<HTMLTextAreaElement>(null);
   const got = thread.data, mine = numbers.data?.numbers ?? [], msgs = got?.messages;
@@ -100,7 +100,8 @@ function Conversation({ who, info, setInfo, back, draft, setDraft, changed, read
       : numbers.data && !mine.length ? <div className="stopd plainer"><p><b>You need a business number to text from.</b> <Link href={to("dashboard/numbers")}>Get a number</Link></p></div>
       : <form className="write" noValidate onSubmit={submit}><textarea ref={box} name="body" maxLength={1600} rows={1} placeholder={`Write to ${name}`} aria-label={`Write to ${name}`} aria-invalid={Boolean(wrong)} value={draft} onChange={(e) => { setDraft(e.target.value); setWrong(""); }} onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) e.currentTarget.form?.requestSubmit(); }} />
         <span className="num" aria-live="polite">{draft && textCount(draft)}</span><span className="err" role="alert">{wrong}</span>
-        <div className="wr"><label>From <select name="from" aria-label="Send from" value={line?.id ?? ""} onChange={(e) => setFrom(e.target.value)}>{mine.map((n) => <option key={n.id} value={n.id}>{n.label ? `${n.label}, ` : ""}{pretty(n.e164)}</option>)}</select></label><Go className="btn teal small" busy={busy === "send"} disabled={!line}>Send text</Go></div></form>}
+        {!me.connected.phone && <span className="off">Texts do not go out until phone service is connected.</span>}
+        <div className="wr"><label>From <select name="from" aria-label="Send from" value={line?.id ?? ""} onChange={(e) => setFrom(e.target.value)}>{mine.map((n) => <option key={n.id} value={n.id}>{n.label || pretty(n.e164)}</option>)}</select></label><Go className="btn teal small" busy={busy === "send"} disabled={!line}>Send text</Go></div></form>}
   </section>
   <section className="who2" aria-label="Contact" ref={panel}>{got ? <Person key={who} who={who} contact={got.contact} calls={calls.data} saved={(contact) => { thread.set((d) => ({ ...d, contact })); changed(); }} /> : null}</section></>;
 }

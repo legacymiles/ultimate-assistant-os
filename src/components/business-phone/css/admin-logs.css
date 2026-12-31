@@ -7,6 +7,7 @@
 .bp :where(.pg-admin-logs) .det{position:sticky;top:20px}.bp :where(.pg-admin-logs) .det h2{font-size:25px;letter-spacing:-.03em;font-weight:600;overflow-wrap:anywhere;margin:6px 0 10px}.bp :where(.pg-admin-logs) .det .li{border-color:var(--rule);padding:12px 0}.bp :where(.pg-admin-logs) .det .li>.num{text-align:right;overflow-wrap:anywhere;min-width:0}.bp :where(.pg-admin-logs) .det .li{grid-template-columns:auto minmax(0,1fr)}
 .bp :where(.pg-admin-logs) .sel{min-height:46px;border-radius:14px;border:1.5px solid #15180e80;background:#fff;padding:0 14px;font:inherit;font-size:16px}
 .bp :where(.pg-admin-logs) .det .tell{margin:14px 0 6px;font-weight:400}.bp :where(.pg-admin-logs) .det .acts{margin-top:16px}
-@media(max-width:1000px){.bp :where(.pg-admin-logs) .two2{grid-template-columns:minmax(0,1fr)}.bp :where(.pg-admin-logs) .det{position:static;order:-1}}
+@media(max-width:1000px){.bp :where(.pg-admin-logs) .two2{grid-template-columns:minmax(0,1fr)}.bp :where(.pg-admin-logs) .det{position:static;order:-1}.bp :where(.pg-admin-logs) .det.wide-only{display:none}.bp :where(.pg-admin-logs) .ev li{scroll-margin-top:84px}.bp :where(.pg-admin-logs) .det.phone-only{padding:6px 0 20px}}
+@media(min-width:1001px){.bp :where(.pg-admin-logs) .det.phone-only{display:none}}
 @media(max-width:760px){.bp :where(.pg-admin-logs) .ev button{grid-template-columns:minmax(0,1fr) auto}.bp :where(.pg-admin-logs) .ev time{grid-row:2;grid-column:1}.bp :where(.pg-admin-logs) .ev small{grid-column:1/-1}.bp :where(.pg-admin-logs) .beat canvas{height:150px}.bp :where(.pg-admin-logs) .sel{flex:1}}
 @media(max-width:760px){.bp :where(.pg-admin-logs) .xax span:nth-child(even){display:none}}
