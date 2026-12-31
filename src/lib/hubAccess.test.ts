@@ -44,6 +44,15 @@ describe("routeAccess", () => {
   });
 
   it("opens the legal pages platforms require, and only those", () => {
+    expect(routeAccess("/legal", TOKEN)).toBe("public");
+    expect(routeAccess("/about", TOKEN)).toBe("public");
+    expect(routeAccess("/about/anything", TOKEN)).toBe("owner");
+    // `/` was owner-only when this test was written, and was asserted here to
+    // show that opening /about had not opened the root with it. The front page
+    // is public in its own right now (2026-12-30), so the root no longer makes
+    // that point — /about/anything above does, and the front page has its own
+    // test below.
+    expect(routeAccess("/", TOKEN)).toBe("public");
     expect(routeAccess("/legal/privacy", TOKEN)).toBe("public");
     expect(routeAccess("/legal/terms", TOKEN)).toBe("public");
     expect(routeAccess("/legal/data-deletion", TOKEN)).toBe("public");
@@ -96,9 +105,19 @@ describe("routeAccess", () => {
   });
 
   it("makes everything else owner-only", () => {
-    for (const p of ["/", "/apps/jarvis", "/apps/dashboard", "/api/skills/scan", "/api/ai/chat"]) {
+    for (const p of ["/apps/jarvis", "/apps/dashboard", "/api/skills/scan", "/api/ai/chat"]) {
       expect(routeAccess(p, TOKEN)).toBe("owner");
     }
+  });
+
+  it("lets a stranger see the front page, and nothing under it", () => {
+    // `/` is exact, not a prefix. If it were a prefix every path on the site
+    // would begin with it and the whole hub would be public — which is the
+    // one way this change could have gone catastrophically wrong.
+    expect(routeAccess("/", TOKEN)).toBe("public");
+    expect(routeAccess("/apps", TOKEN)).toBe("owner");
+    expect(routeAccess("/apps/jarvis", TOKEN)).toBe("owner");
+    expect(routeAccess("/api/ai/chat", TOKEN)).toBe("owner");
   });
 
   it("exposes the public home path", () => {
