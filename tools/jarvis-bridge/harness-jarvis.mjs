@@ -75,9 +75,30 @@ export function modelLadder(model = "") {
 
 const SECRET_NAME = /(KEY|TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIAL|DATABASE_URL|COOKIES)/i;
 
+/**
+ * Git reads config out of the environment as a SET: GIT_CONFIG_COUNT says how
+ * many pairs follow, then GIT_CONFIG_KEY_<n> / GIT_CONFIG_VALUE_<n>. Container
+ * hosts use it to inject a proxy, and the VALUE is where its credential sits —
+ * so the set is both a key to drop and a thing that only works whole:
+ *
+ *   * SECRET_NAME matches GIT_CONFIG_KEY_<n> (it says KEY) and drops it, but
+ *     matches neither the COUNT nor the VALUE. Left that way, git starts with a
+ *     count and no keys and dies on "missing config key GIT_CONFIG_KEY_0"
+ *     before it does anything — and the credential in the VALUE is handed to
+ *     every command the harness runs.
+ *   * So the three go together, always. Git then reads its config from the
+ *     files, which is where the owner's own config lives.
+ *
+ * The owner's PC sets none of these, which is why this never bit there and bit
+ * at once in a cloud container.
+ */
+const GIT_ENV_CONFIG = /^GIT_CONFIG_(COUNT|KEY_\d+|VALUE_\d+)$/i;
+
 /** The environment a command runs in: everything but the keys. */
 export function safeEnv(env = process.env) {
-  return Object.fromEntries(Object.entries(env).filter(([k]) => !SECRET_NAME.test(k)));
+  return Object.fromEntries(
+    Object.entries(env).filter(([k]) => !SECRET_NAME.test(k) && !GIT_ENV_CONFIG.test(k)),
+  );
 }
 
 /** Blanks every key value the bridge knows out of a text. */

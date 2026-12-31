@@ -111,6 +111,20 @@ describe("keys", () => {
     expect(safeEnv({ PATH: "p", GH_TOKEN: "t", OPENROUTER_API_KEY: "k" })).toEqual({ PATH: "p" });
     expect(makeScrubber({ A_KEY: "abcdefghijklmnop" })("x abcdefghijklmnop y")).toBe("x [hidden key] y");
   });
+
+  it("git's env config leaves whole, so git never dies on a count with no keys", () => {
+    // A container host injects its proxy this way. The VALUEs are credentials,
+    // so they go; the COUNT must go with them or git refuses to start at all.
+    const out = safeEnv({
+      PATH: "p",
+      GIT_CONFIG_COUNT: "1",
+      GIT_CONFIG_KEY_0: "http.proxy",
+      GIT_CONFIG_VALUE_0: "http://user:pw@proxy",
+    });
+    // All three leave: the credential does not reach a command, and git is not
+    // left with a count it cannot satisfy.
+    expect(out).toEqual({ PATH: "p" });
+  });
 });
 
 describe("tools", () => {
