@@ -66,7 +66,8 @@ export async function handleTelnyx(ev: { id: string; event_type: string; payload
   if (type.startsWith("call.")) return onCall(ev.id, type, p);
   if (type.startsWith("message.")) return onMessage(type, p);
   if (type.startsWith("number_order.")) {
-    const o = p.customer_reference ? await rootDb().one<NumberOrder>("bp_number_orders", { id: String(p.customer_reference) }).catch(() => null) : null;
+    // Orders placed by hand at Telnyx carry their own reference. A database failure is thrown, so the event is sent again.
+    const ref = String(p.customer_reference ?? ""), o = /^[0-9a-f-]{36}$/i.test(ref) ? await rootDb().one<NumberOrder>("bp_number_orders", { id: ref }) : null;
     if (o?.status === "ordered") await finish(o);
     return { tenantId: o?.tenant_id ?? null, ours: Boolean(o) };
   }

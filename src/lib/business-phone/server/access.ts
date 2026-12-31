@@ -101,7 +101,7 @@ export function route<A extends unknown[]>(area: Area, fn: (...a: A) => Promise<
 }
 
 export async function body(req: Request): Promise<Record<string, unknown>> {
-  const j: unknown = await req.json().catch(() => null);
+  const j: unknown = await req.json().catch(() => null /* unreadable JSON gets the plain 400 below */);
   if (!j || typeof j !== "object" || Array.isArray(j)) throw new HttpError(400, "That request could not be read.");
   return j as Record<string, unknown>;
 }
