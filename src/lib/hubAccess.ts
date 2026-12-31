@@ -240,7 +240,13 @@ export const INSTALL_PUBLIC = [
   "/baby-no-scroll-sw.js",
 ];
 
-const PUBLIC_EXACT = [ERROR_SCRIPT, ...INSTALL_PUBLIC, ...SEARCH_MEMBER_PUBLIC];
+/**
+ * What the app is, for people who are not signed in. Google's branding check
+ * refuses a home page behind a login, and `/` is one. Static text, no data.
+ */
+export const ABOUT_PAGE = "/about";
+
+const PUBLIC_EXACT = [ERROR_SCRIPT, ABOUT_PAGE, ...INSTALL_PUBLIC, ...SEARCH_MEMBER_PUBLIC];
 const AUTH_PREFIXES = ["/login", "/auth"];
 
 function underPrefix(path: string, prefix: string): boolean {
