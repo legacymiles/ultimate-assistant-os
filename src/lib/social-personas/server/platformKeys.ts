@@ -74,6 +74,9 @@ export async function verifyKey(
     if (p === "facebook" || p === "instagram") {
       const url = `https://graph.facebook.com/v23.0/oauth/access_token?grant_type=client_credentials&client_id=${encodeURIComponent(id)}&client_secret=${encodeURIComponent(secret)}`;
       const res = await fetch(url, { signal: AbortSignal.timeout(12_000) });
+      // A body that is not JSON is not lost: `data` falls to null and the lines
+      // below answer from res.status instead, in the owner's own words, with the
+      // field to re-copy. Reading the raw body would add nothing Meta did not say.
       const data = (await res.json().catch(() => null)) as { access_token?: string; error?: { message?: string; code?: number } } | null;
       if (data?.access_token) return { ok: true };
       const why = data?.error?.message ?? `Meta answered ${res.status}`;
@@ -97,6 +100,9 @@ export async function verifyKey(
         body: new URLSearchParams({ client_key: id, client_secret: secret, grant_type: "client_credentials" }),
         signal: AbortSignal.timeout(12_000),
       });
+      // Same as Meta above: a non-JSON body leaves `data` null and the status
+      // branch below still tells the owner whether the pair was refused or
+      // TikTok was simply unreachable, so nothing is thrown away here.
       const data = (await res.json().catch(() => null)) as { access_token?: string; error?: string; error_description?: string } | null;
       if (data?.access_token) return { ok: true };
       const why = data?.error_description ?? data?.error ?? `TikTok answered ${res.status}`;
