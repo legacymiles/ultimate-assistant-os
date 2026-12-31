@@ -55,6 +55,7 @@ const FONTS = [
   { file: "syne-variable.woff2", family: "Syne", axis: "400..800", weight: "400 800" },
   { file: "inter-variable.woff2", family: "Inter", axis: "100..900", weight: "100 900" },
   { file: "space-grotesk-variable.woff2", family: "Space Grotesk", axis: "300..700", weight: "300 700" },
+  { file: "host-grotesk-variable.woff2", family: "Host Grotesk", axis: "300..800", weight: "300 800" },
   { file: "inter-tight-variable.woff2", family: "Inter Tight", axis: "100..900", weight: "100 900" },
 
   // Static only upstream. Chakra Petch is used at 500/600/700, so three files.

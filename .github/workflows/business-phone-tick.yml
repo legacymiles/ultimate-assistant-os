@@ -1,0 +1,22 @@
+# Legacy Line: finishes number orders that stalled between payment and activation.
+# Every 10 minutes GitHub pings the live site, which picks up any order left
+# waiting and carries on from the step it stopped at. Needs the
+# BUSINESS_PHONE_TICK_SECRET secret here, the same value as on the site; until
+# it is set this does nothing.
+name: business-phone-tick
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch: {}
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Finish stalled number orders
+        env:
+          SECRET: ${{ secrets.BUSINESS_PHONE_TICK_SECRET }}
+          SITE: ${{ vars.BUSINESS_PHONE_SITE_URL || 'https://bighomieai.com' }}
+        run: |
+          if [ -z "$SECRET" ]; then echo "BUSINESS_PHONE_TICK_SECRET is not set yet, so there is nothing to do."; exit 0; fi
+          curl -fsS --max-time 120 -X POST -H "Authorization: Bearer $SECRET" "$SITE/api/business-phone/webhooks/tick"

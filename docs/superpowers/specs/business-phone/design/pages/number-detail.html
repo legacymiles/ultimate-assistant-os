@@ -1,0 +1,27 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Main line, Legacy Line</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@300..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="ui.css"><script src="kit.js" defer></script><script src="shell.js" defer></script><script src="phone-parts.js" defer></script><script src="number-detail.js" defer></script>
+<style>
+.back{display:inline-flex;align-items:center;min-height:44px;font-weight:600;color:var(--teal);text-decoration:none;font-size:16.5px}.back:hover{text-decoration:underline;text-underline-offset:5px}
+.top1{display:flex;flex-wrap:wrap;align-items:end;gap:10px 28px;margin:4px 0 22px}
+.top1 h1{font-size:clamp(2.6rem,7.6vw,8.2rem);letter-spacing:-.06em;line-height:.95;white-space:nowrap}
+.top1 .f{flex:1 1 180px;max-width:270px;margin-left:auto}.top1 .f+.f{margin-left:0}
+.route{border-radius:28px;background:linear-gradient(100deg,var(--citron-2),#eaf6e4 60%,var(--teal-soft));padding:22px clamp(18px,2.6vw,36px) 28px;margin-bottom:20px}
+.route .rh{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}.route h2{font-size:28px;letter-spacing:-.035em;margin-right:auto;line-height:1.15}
+.route .voice{height:150px;margin:6px 0 2px}
+.stops{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:20px}
+.stops b{display:block;font-size:clamp(1.3rem,2.1vw,2rem);font-weight:500;letter-spacing:-.035em;line-height:1.1}
+.stops span{display:block;margin-top:6px;color:var(--ink-2);font-size:16.5px;line-height:1.35}
+.form>fieldset{padding:22px 0}.form>fieldset+fieldset{border-top:1px solid var(--rule)}.form>fieldset:first-child{padding-top:0}
+.form legend{padding:0;float:left;width:100%;font-size:21px;font-weight:600;letter-spacing:-.025em}.form legend+*{clear:both}
+.form .radio{min-height:52px;margin:0}.form .tri{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding-top:8px}.form .tri.duo{grid-template-columns:repeat(2,minmax(0,1fr))}
+.form .fg{padding-top:12px}
+.hrs{display:grid;grid-template-columns:auto 1fr;gap:4px 20px;margin-top:10px}
+.mini-list a{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:12px;align-items:center;min-height:58px;text-decoration:none;border-top:1px solid var(--rule-2);margin:0 -10px;padding:0 10px;border-radius:10px}.mini-list a:hover{background:#f5f8df}
+.mini-list b{display:block;font-weight:600}.mini-list span span{color:var(--ink-2);font-size:16px}.mini-list time{color:var(--ink-2);font-size:16px}
+.bh a{display:inline-flex;align-items:center;min-height:44px;padding:0 8px;font-weight:600;font-size:16px;color:var(--teal);text-decoration:none;border-radius:10px}.bh a:hover{background:var(--teal-soft)}
+.savebar{margin-top:20px}
+@media(max-width:760px){.top1 h1{font-size:12.4vw}.top1 .f{flex-basis:100%;max-width:none}.route{margin:0 -16px 20px;border-radius:0;padding:20px 16px 24px}.route .voice{height:110px}.stops{gap:12px}.stops b{font-size:1.2rem}.stops span{font-size:16px;overflow-wrap:break-word}.form .tri,.form .tri.duo{grid-template-columns:minmax(0,1fr)}.route .tabs{margin:0;padding:0}}
+</style></head><body data-shell="app" data-page="number-detail" data-nav="numbers"><main><div id="body"></div></main></body></html>

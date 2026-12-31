@@ -1,0 +1,79 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Get Started, Legacy Line</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@300..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="ui.css"><script src="kit.js" defer></script><script src="shell.js" defer></script><script src="trace.js" defer></script><script src="start.js" defer></script>
+<style>
+.buy{background:linear-gradient(180deg,var(--citron) 0,var(--citron) 55%,var(--citron-2) 100%);padding:clamp(26px,3.4vw,50px) 0 0;position:relative}
+.buy .in{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 40px;align-items:end}
+.buy h1{font-size:clamp(3rem,7.4vw,8.2rem);grid-column:1/-1;outline:0}
+.buy .have{font-size:18px}.buy .have a{font-weight:600;text-underline-offset:5px}
+.lead.sub2{margin-top:10px;max-width:34em}
+.track{position:relative;height:clamp(190px,17vw,250px);margin-top:clamp(12px,1.6vw,24px)}
+.track canvas{position:absolute;inset:0;width:100%;height:100%}
+.sta{position:absolute;top:50%;transform:translateX(-50%);padding-top:clamp(56px,6.1vw,86px);font-size:18px;font-weight:600;text-align:center;line-height:1.2;white-space:nowrap;color:var(--ink-2)}
+.sta.on{color:var(--ink)}.sta.bad{color:var(--coral-ink)}
+.steps{padding:0 0 clamp(60px,7vw,100px);background:linear-gradient(180deg,var(--citron-2),#fbfde2 260px,var(--paper) 620px)}
+.step{display:grid;grid-template-columns:minmax(0,.62fr) minmax(0,1.38fr);gap:20px clamp(30px,5vw,80px);padding:26px 0;border-top:1px solid #15180e3d;align-items:baseline}
+.step:first-child{border-top:2px solid var(--ink)}.step:last-child{border-bottom:1px solid #15180e3d}
+.step h2{font-size:clamp(1.5rem,2.2vw,2.1rem);letter-spacing:-.035em;margin:0;outline:0;line-height:1.1}
+.step.open{padding:clamp(34px,4vw,60px) 0 clamp(44px,5vw,72px)}.step.open h2{font-size:clamp(2.4rem,4.2vw,4.3rem);letter-spacing:-.045em;line-height:1}
+.step .why{color:var(--ink-2);margin-top:14px;max-width:20em}
+.step:not(.open) .why,.step:not(.open) .body,.step.open .got,.step.todo .got{display:none}
+.step.todo h2{color:var(--ink-2)}
+.got{display:flex;align-items:center;gap:16px;font-size:clamp(1.5rem,2.2vw,2.1rem);letter-spacing:-.035em;font-weight:500;line-height:1.15}
+.got span{margin-right:auto;min-width:0;overflow-wrap:anywhere}.got small{display:block;font-size:17px;letter-spacing:0;color:var(--ink-2);font-weight:400;line-height:1.35;margin-top:4px}
+.finder{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:end}.finder .area{flex:1 1 300px}.finder .area input{height:78px;font-size:clamp(2.2rem,4vw,3.4rem)}
+.finder .tabs button{background:#fff;box-shadow:inset 0 0 0 1.5px var(--rule)}.finder .tabs [aria-pressed=true]{background:var(--ink);box-shadow:none}
+.body .rows{margin-top:22px;min-height:0}.body .rows li{min-height:86px}.body .rows .n{font-size:clamp(1.7rem,3vw,2.8rem)}
+.rows li.none{display:grid;grid-template-columns:minmax(0,1fr);padding:34px 0}.rows li.none:hover{background:none;padding:34px 0}
+.opt{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 20px;align-items:center;padding:22px 24px;border-radius:24px;cursor:pointer;transition:background .2s,box-shadow .2s;box-shadow:inset 0 0 0 1.5px var(--rule);background:#fff}.opt+.opt{margin-top:10px}
+.opt:hover{box-shadow:inset 0 0 0 2px var(--ink)}.opt:has(:checked){background:var(--teal);color:#fff;box-shadow:none}.opt:has(:focus-visible){outline:3px solid var(--ink);outline-offset:3px}
+.opt input{width:26px;height:26px;accent-color:var(--citron);outline:0}.opt b{font-size:clamp(1.35rem,2vw,1.8rem);letter-spacing:-.03em;font-weight:500;line-height:1.15}.opt em{font-style:normal;font-size:clamp(2rem,3.4vw,3.3rem);letter-spacing:-.055em;font-weight:500;line-height:1;grid-row:1/3;grid-column:3}
+.opt p{grid-column:2;color:var(--ink-2);line-height:1.4}.opt:has(:checked) p{color:#d4ede6}
+.bigf{display:block;font-weight:600}.bigf input{display:block;width:100%;border:0;border-bottom:3px solid var(--ink);background:none;height:84px;font-size:clamp(2rem,4vw,3.6rem);letter-spacing:-.045em;font-weight:500;outline:0;border-radius:0}.bigf input:focus{border-color:var(--teal);box-shadow:0 3px 0 var(--teal)}.bigf input::placeholder{color:#15180e59}
+.hear{margin-top:20px;color:var(--ink-2)}.hear q{display:block;color:var(--teal-ink);font-size:clamp(1.25rem,1.9vw,1.7rem);line-height:1.25;letter-spacing:-.022em;font-weight:500;margin-top:4px;quotes:"“" "”"}
+.goog{background:#fff;box-shadow:inset 0 0 0 2px var(--ink)}.goog:hover{background:var(--ink);color:#fff}
+.goog svg{width:22px;height:22px}.or{margin:20px 0;color:var(--ink-2)}
+.pw{position:relative}.pw input{padding-right:92px!important}.pw button{position:absolute;right:7px;bottom:4px;min-height:44px;min-width:68px;text-align:center;border-radius:10px;font-weight:600;font-size:16px;color:var(--teal)}.pw button:hover{background:var(--teal-soft)}
+.body .err{min-height:0;margin-top:8px}.body .err:empty{display:none}
+.body>.acts{margin-top:26px}
+.due{display:flex;align-items:baseline;gap:16px;justify-content:space-between;border-top:2px solid var(--ink);padding-top:20px}.due b{font-size:clamp(4rem,8vw,8rem);line-height:.85;letter-spacing:-.07em;font-weight:500}.due i{font-style:normal;color:var(--ink-2)}
+.body .li{border-color:var(--rule)}
+.agree{display:flex;gap:16px;align-items:flex-start;padding:18px 0;cursor:pointer;min-height:48px}.agree input{width:28px;height:28px;flex:none;accent-color:var(--teal);margin-top:1px}
+.agree a{font-weight:600;text-underline-offset:4px}
+.after .in{padding-top:clamp(30px,4vw,60px)}
+.theirs{font-size:clamp(3.2rem,11.4vw,12.4rem);letter-spacing:-.065em;line-height:.9;font-weight:500;white-space:nowrap;margin-left:-.03em}
+.grid2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:34px clamp(40px,7vw,120px);margin-top:clamp(28px,3.4vw,50px);align-items:start}
+.log li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:center;min-height:74px;padding:12px 0;border-top:1px solid var(--rule);font-size:clamp(1.2rem,1.7vw,1.5rem);letter-spacing:-.02em;font-weight:500;color:var(--ink-2)}.log li:first-child{border-top:2px solid var(--ink)}
+.log li.on,.log li.now{color:var(--ink)}.log li small{display:block;font-size:17px;letter-spacing:0;font-weight:400;color:var(--ink-2)}
+.grid2 .lead{margin-bottom:22px}
+.swap{margin-top:clamp(36px,4vw,64px)}.swap h2{font-size:clamp(2.2rem,4.2vw,4.3rem);letter-spacing:-.045em;margin:0 0 20px}
+.mock{background:var(--paper);padding:0 0 60px}.mock .in{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px}.mock p{font-size:16px;color:var(--ink-2)}
+@media(max-width:1000px){.step.open{grid-template-columns:minmax(0,1fr)}.grid2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.buy .in{grid-template-columns:minmax(0,1fr)}.buy h1{font-size:3.3rem}.track{height:176px}.theirs{font-size:11.8vw}.sta{font-size:16px;padding-top:58px;font-weight:500}.sta.on{font-weight:600}
+ .step:not(.open){grid-template-columns:minmax(0,1fr);gap:6px;padding:18px 0}.step:not(.open) h2{font-size:1.15rem;letter-spacing:-.01em}.step.todo h2{font-size:1.45rem!important}
+ .opt{padding:18px;gap:2px 14px}.opt p{font-size:16px}.body>.acts .btn,.grid2 .acts .btn{flex:1 1 100%}.finder .area{flex-basis:100%}.log li{gap:12px}}
+</style></head><body data-shell="site" data-page="start"><main>
+<section class="buy"><div class="in"><h1 id="h" tabindex="-1">Get your business number.</h1><p class="lead sub2" id="sub">Five short steps. You pay at the end.</p><p class="have" id="have">Already with us? <a href="login.html">Sign in</a></p></div>
+ <div class="track" id="track" data-standout="order-on-the-line" data-component="timeline"></div></section>
+<section class="steps" id="choose"><div class="in">
+ <div class="step" data-k="number"><div><h2 tabindex="-1">Your number</h2><p class="why">Pick the number customers will call and text. You can add more once you are in.</p></div><div class="got"></div>
+  <div class="body"><div class="finder"><label class="area">Area code or city<input id="q" autocomplete="off" maxlength="24" placeholder="937"></label><div class="tabs" role="group" aria-label="Kind of number" id="kind"><button type="button" data-t="local" aria-pressed="true">Local</button><button type="button" data-t="toll" aria-pressed="false">Toll-free</button></div></div>
+  <ul class="rows" id="list" aria-live="polite"></ul><p class="note">These numbers are examples. The finished site shows only numbers you can really buy.</p></div></div>
+ <div class="step" data-k="plan"><div><h2 tabindex="-1">Your plan</h2><p class="why">Change it whenever you like. <a href="pricing.html">Work out your monthly bill</a></p></div><div class="got"></div>
+  <div class="body"><div id="plans" role="radiogroup" aria-label="Plan"></div><div class="acts"><button class="btn fill" data-next>Use this plan</button></div></div></div>
+ <div class="step" data-k="biz"><div><h2 tabindex="-1">Your business</h2><p class="why">The name callers hear when the phone is answered for you.</p></div><div class="got"></div>
+  <form class="body" novalidate><label class="bigf">Business name<input id="biz" autocomplete="organization" maxlength="60" placeholder="Harbor Plumbing" aria-describedby="bizE"></label><p class="err" id="bizE" role="alert"></p><p class="hear"><span id="hl">Callers will hear</span><q id="hear"></q></p><div class="acts"><button class="btn fill">Use this name</button></div></form></div>
+ <div class="step" data-k="acct"><div><h2 tabindex="-1">Your account</h2><p class="why">This is how you sign in to see calls and texts.</p></div><div class="got"></div>
+  <form class="body" novalidate><button type="button" class="btn goog" id="goog"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285f4" d="M23 12.300c0-.8-.1-1.600-.2-2.300H12v4.400h6.200a5.300 5.300 0 0 1-2.300 3.500v2.900h3.700c2.200-2 3.400-5 3.400-8.500z"/><path fill="#34a853" d="M12 23.500c3.100 0 5.700-1 7.600-2.800l-3.700-2.900c-1 .7-2.300 1.100-3.900 1.100-3 0-5.500-2-6.400-4.700H1.800v3A11.500 11.500 0 0 0 12 23.500z"/><path fill="#fbbc05" d="M5.600 14.200a6.900 6.900 0 0 1 0-4.400v-3H1.800a11.500 11.500 0 0 0 0 10.400z"/><path fill="#ea4335" d="M12 5.100c1.700 0 3.200.6 4.400 1.700L19.700 3.500A11.500 11.500 0 0 0 1.800 6.800l3.800 3C6.500 7.100 9 5.100 12 5.100z"/></svg>Continue with Google</button><p class="or">or use your email</p>
+   <div class="fg two-up"><div><label class="f">Email<input id="em" type="email" autocomplete="email" aria-describedby="emE"></label><p class="err" id="emE" role="alert"></p></div><div><div class="pw"><label class="f">Password<input id="pw" type="password" autocomplete="new-password" aria-describedby="pwE pwH"></label><button type="button" id="show" aria-label="Show password" aria-pressed="false">Show</button></div><p class="err" id="pwE" role="alert"></p><p class="note" id="pwH" style="margin-top:8px">At least 8 characters.</p></div></div><div class="acts"><button class="btn fill">Create account</button></div></form></div>
+ <div class="step" data-k="pay"><div><h2 tabindex="-1">Check and pay</h2><p class="why">You type your card on Stripe’s secure page. We never see the card number.</p></div><div class="got"></div>
+  <form class="body" novalidate><div id="rev"></div><div class="due"><span>Due today<br><i>before tax</i></span><b class="num" id="due"></b></div>
+   <label class="agree"><input type="checkbox" id="ok"><span>I agree to the <a href="legal.html#terms">Terms</a> and will only text people who said yes, as the <a href="legal.html#texting">Texting consent policy</a> explains.</span></label><p class="err" id="okE" role="alert"></p>
+   <div class="acts"><button class="btn teal">Go to secure payment</button></div><p class="note" id="regn"></p></form></div>
+</div></section>
+<section class="steps after" id="after" hidden><div class="in"><p class="theirs num" id="big"></p><div class="grid2"><ul class="log" id="log" aria-live="polite"></ul><div id="say"></div></div><div class="swap" id="swap" hidden><h2>Pick another number</h2><ul class="rows" id="alts" style="min-height:0;margin-top:0"></ul></div></div></section>
+<section class="mock" aria-label="Mockup view"><div class="in"><p>Mockup view</p><div class="tabs" data-states role="group"></div></div></section>
+<dialog class="sheet" id="stripe" aria-labelledby="sT"><button class="x" data-close>Close</button><h2 id="sT">Stripe’s payment page opens here</h2><p>You type your card there, not on this site. When you finish, Stripe sends you back.</p><p class="note">This is a mockup, so nothing is charged. Choose how the payment went.</p><div class="acts"><button class="btn teal" data-go="setup">Payment went through</button><button class="btn line" data-go="failed">Card was declined</button><button class="btn line" data-go="back">Left without paying</button></div></dialog>
+</main></body></html>

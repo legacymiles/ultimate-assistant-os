@@ -1,0 +1,72 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Receptionist, Legacy Line</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@300..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="ui.css"><script src="kit.js" defer></script><script src="shell.js" defer></script><script src="desk.js" defer></script><script src="riley.js" defer></script>
+<style>
+.lines{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#fff;border-radius:22px;box-shadow:0 0 0 1px var(--rule-2);overflow:hidden;margin-bottom:20px}
+.lines button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:16px 20px 15px;border-left:1px solid var(--rule-2);transition:background .2s}
+.lines button:first-child{border:0}
+.lines b{grid-column:1/-1;font-size:27px;font-weight:500;letter-spacing:-.04em;line-height:1.15}
+.lines small{font-size:16px;color:var(--ink-2)}
+.lines button:hover{background:var(--teal-soft)}.lines [aria-selected=true]{background:var(--citron)!important}.lines [aria-selected=true] small{color:var(--ink)}
+.rl{display:grid;grid-template-columns:minmax(0,1.62fr) minmax(0,1fr);grid-template-rows:auto 1fr;gap:20px;align-items:start}.rl .reh{grid-column:2;grid-row:1/3}
+.setup{background:#fff;border-radius:22px;box-shadow:0 0 0 1px var(--rule-2);padding:8px 12px 12px}
+.setup>.sw{padding:6px 12px 8px;min-height:74px;border-bottom:1px solid var(--rule)}
+.setup>.sw>span{font-size:20px;letter-spacing:-.02em}
+.ed{display:grid;grid-template-columns:208px minmax(0,1fr);grid-template-rows:repeat(10,auto) 1fr;column-gap:28px;padding-top:10px}
+.ed>button{grid-column:1;padding:8px 12px;border-radius:14px;min-height:58px;line-height:1.3;transition:background .15s;min-width:0}
+.ed>button b{display:block;font-weight:600}.ed>button span{display:block;font-size:16px;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ed>button:hover{background:#f5f8df}.ed>button[aria-expanded=true]{background:var(--teal-soft)}
+.ed>section{grid-column:2;grid-row:1/12;padding:8px 12px 16px 0;display:grid;gap:18px;align-content:start;min-width:0}
+.ed h2{font-size:26px;letter-spacing:-.03em;line-height:1.1;font-weight:600}
+.ed section>p{color:var(--ink-2);margin-top:-10px}
+.pick{display:flex;flex-wrap:wrap;gap:8px}
+.pick button{min-height:46px;padding:0 17px;border-radius:999px;font-weight:600;font-size:16px;box-shadow:inset 0 0 0 1.5px var(--rule);transition:.2s}
+.pick button:hover{box-shadow:inset 0 0 0 2px var(--ink)}.pick [aria-pressed=true]{background:var(--teal);color:#fff;box-shadow:none}
+.lab{font-weight:600;font-size:16.5px;margin-bottom:8px}
+.voices .radio{min-height:62px;line-height:1.25}
+.voices .radio small{display:block;font-size:16px;font-weight:400;color:var(--ink-2)}.voices .radio b{font-weight:600}
+.rowx{border-top:1px solid var(--rule)}.rowx:last-of-type{border-bottom:1px solid var(--rule)}
+.rowx>button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;min-height:62px;padding:10px 0}
+.rowx>button b{display:block;font-weight:600}.rowx>button span span{display:block;font-size:16px;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rowx>button i{font-style:normal;font-weight:600;font-size:16px;color:var(--teal)}.rowx>button:hover b{color:var(--teal)}
+.rowx>div{display:grid;gap:14px;padding:4px 0 18px}
+.ask{display:grid;grid-template-columns:1fr 1fr;gap:0 20px}
+.ask label{display:flex;align-items:center;gap:12px;min-height:48px;font-weight:500;cursor:pointer}.ask input{width:22px;height:22px;accent-color:var(--teal);flex:none}
+.count{font-weight:400;color:var(--ink-2);float:right}
+.reh{position:sticky;top:16px;background:var(--teal-soft);border-radius:22px;padding:20px 18px 18px}
+.reh h2{font-size:26px;letter-spacing:-.035em;font-weight:600;line-height:1.1}
+.reh .pick{margin:12px 0 14px;gap:6px}.reh .pick button{background:#fff;box-shadow:none;padding:0 14px}.reh .pick [aria-pressed=true]{background:var(--ink)}
+.reh .scrub{background:#fff;height:128px}
+.reh .script button{padding:6px 10px;grid-template-columns:62px 1fr;min-height:44px}.reh .script .now{background:#fff}.reh .script i{overflow:hidden;text-overflow:ellipsis}
+.got{padding:16px 22px 20px}.got h2{font-size:21px}
+.after{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px 28px;margin-top:12px}
+.after li{animation:rise .4s var(--spring)}.after b{color:var(--teal-ink);font-weight:600}
+.after .bub{background:var(--teal);color:#fff;max-width:100%;margin-top:6px;border-bottom-right-radius:5px}.after li:has(.bub){grid-column:span 2}
+.nope{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(24px,4vw,60px);align-items:start}
+.nope>div>h2{font-size:clamp(2.3rem,4.4vw,4rem)}.nope .price{font-size:5.4rem;letter-spacing:-.065em;line-height:1;margin:26px 0 6px}
+.nope .acts{margin-top:26px}
+@media(max-width:1240px){.rl,.nope{grid-template-columns:minmax(0,1fr)}.rl .reh{position:static;grid-area:auto}}
+@media(max-width:760px){
+ .lines{grid-template-columns:minmax(0,1fr)}.lines button{border-left:0;border-top:1px solid var(--rule-2);padding:12px 16px}.lines b{font-size:24px}
+ .ed{display:block}.ed>button{display:block;width:100%;border-radius:0;border-top:1px solid var(--rule-2)}.ed>button[aria-expanded=true]{border-radius:14px}
+ .ed>section{padding:16px 4px 26px}.ask{grid-template-columns:1fr}.after{grid-template-columns:1fr}.after li:has(.bub){grid-column:auto}
+}
+</style></head><body data-shell="app" data-page="riley"><main>
+<div class="dbar"><h1>AI Receptionist<small>Each phone number has its own receptionist and its own answers.</small></h1><a class="btn line small" href="calls.html?by=riley">Recent Riley calls</a></div>
+<div id="on">
+  <div class="lines" id="lines" role="tablist" aria-label="Choose a phone number"></div>
+  <div id="tell" aria-live="polite"></div>
+  <div class="rl">
+    <div class="setup" id="setup" role="tabpanel" aria-label="Receptionist setup"><label class="sw"><span><b id="swT"></b><small id="swS"></small></span><input type="checkbox" id="swI"></label><div class="ed" id="ed"></div></div>
+    <aside class="reh" id="reh" data-standout="rehearsal-call" aria-label="Rehearsal call"><h2>Rehearsal call</h2><div class="pick" id="scenes" role="group" aria-label="What the caller wants"></div><div id="pl"></div><p class="note" style="font-size:16px;margin-top:14px">An example, played as text. It changes as you edit.</p></aside>
+    <section class="box got"><h2>What you get after this call</h2><ul class="after" id="after" data-component="animated-list" aria-live="polite"></ul></section>
+  </div>
+  <div class="savebar" id="bar" hidden style="margin-top:20px"><b id="barT"></b><button class="btn line small" id="undo">Undo changes</button><button class="btn teal small" id="save">Save changes</button></div>
+</div>
+<div id="nope" class="nope" hidden><div><h2>Riley is on the AI Receptionist plan</h2><p class="price num">$99</p><p>a month, $60 more than your Business plan</p>
+<div style="margin-top:22px"><div class="li"><span>300 AI minutes a month</span><small>Then you choose: stop Riley, or keep going at $0.25 a minute.</small></div><div class="li"><span>Every call written down</span><small>Who called, what they need, and the full conversation.</small></div><div class="li"><span>Appointment requests</span><small>Riley takes the time the caller wants. You confirm it.</small></div></div>
+<div class="acts"><a class="btn teal" href="billing.html?view=business#plans">Upgrade to AI Receptionist</a><a class="btn line" href="receptionist.html">See what Riley does</a></div></div><div id="nopeR"></div></div>
+<div class="tabs" data-states></div>
+</main></body></html>

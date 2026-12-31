@@ -1,0 +1,59 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Contacts, Legacy Line</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@300..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="ui.css"><script src="kit.js" defer></script><script src="shell.js" defer></script><script src="desk.js" defer></script><script src="contacts.js" defer></script>
+<style>
+.reqs{background:var(--citron);border-radius:22px;padding:18px 24px 20px;margin-bottom:22px;scroll-margin-top:20px}
+.reqs>h2{font-size:21px;letter-spacing:-.025em;font-weight:600;line-height:1.2}
+.reqs ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));margin-top:12px}
+.reqs li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 24px;align-items:start;padding-right:24px}
+.reqs li+li{padding-left:28px;border-left:1px solid #15180e33}
+.reqs .w{font-size:58px;letter-spacing:-.06em;font-weight:500;line-height:.95;white-space:nowrap}.reqs .w small{display:block;font-size:17px;letter-spacing:0;line-height:1.3;margin-top:6px}
+.reqs .who2{font-weight:600;font-size:19px;min-height:44px;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:4px;margin-top:-8px}.reqs .who2:hover{color:var(--teal)}
+.reqs .acts{grid-column:1/-1;margin-top:12px}
+@media(min-width:761px){.reqs li:only-child{grid-column:1/-1;grid-template-columns:auto minmax(0,1fr) auto;padding:0}.reqs li:only-child .acts{grid-column:3;align-self:center;margin:0}}
+.bookc{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:20px;align-items:start}
+.cl li+li{border-top:1px solid var(--rule-2)}
+.cl button[data-id]{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:0 12px;align-items:center;width:calc(100% + 24px);margin:0 -12px;padding:10px 12px;border-radius:14px;min-height:66px;transition:background .15s}
+.cl button[data-id]:hover{background:#f5f8df}.cl [aria-current]{background:var(--teal-soft)!important}
+.cl svg{width:34px;height:20px}.cl b{display:block;font-weight:600}.cl span span{display:block;font-size:16px;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cl time{font-size:16px;color:var(--ink-2);align-self:start;padding-top:1px}
+.cl .want{color:var(--teal-ink)!important;font-weight:500}
+.one h2{font-size:34px;letter-spacing:-.04em;font-weight:600;line-height:1.05}
+.one .rec-top .no{color:var(--ink);font-size:22px;letter-spacing:-.025em;margin-top:6px}
+.one .acts{margin:16px 0 0}
+.hl{position:relative;height:132px;margin:20px -8px 0;border-radius:16px;background:linear-gradient(90deg,#fbfde6,#eef8f1)}
+.hl canvas{position:absolute;inset:0;z-index:1;pointer-events:none;width:100%;height:100%}
+.hl div{position:absolute;inset:0;display:flex}
+.hl button{flex:1;min-width:0;display:flex;align-items:flex-end;justify-content:center;padding-bottom:7px;font-size:16px;color:var(--ink-2);border-radius:16px;transition:background .15s;white-space:nowrap}
+.hl button:hover{background:#e3f24f4d}.hl [aria-pressed=true]{color:var(--ink);font-weight:600;background:#e3f24f80}
+.tl{position:relative;margin-top:16px;padding-left:30px}
+.tl::before{content:"";position:absolute;left:8px;top:16px;bottom:20px;width:2px;background:var(--rule)}
+.tl li{position:relative;padding:9px 12px;border-radius:14px;margin-left:-6px;transition:background .2s}
+.tl li::before{content:"";position:absolute;left:-21px;top:16px;width:12px;height:12px;border-radius:50%;background:#8b9465;box-shadow:0 0 0 4px #fff}
+.tl .riley::before{background:var(--teal)}.tl .miss::before{background:var(--coral)}
+.tl li[aria-current]{background:var(--teal-soft)}
+.tl p{display:flex;gap:12px;justify-content:space-between;font-weight:600}.tl p time{font-weight:400;font-size:16px;color:var(--ink-2);white-space:nowrap}
+.tl .bub{display:block;padding:9px 15px;margin:5px 0 0;border-radius:18px 18px 18px 5px;background:#15180e0d}.tl .bub.me{background:var(--teal);border-radius:18px 18px 5px 18px}
+.tl small{display:block;font-size:16px;color:var(--ink-2);margin-top:2px}
+.notes{margin-top:18px;padding-top:16px;border-top:1px solid var(--rule)}
+.back{display:none}
+.wk{margin-top:14px;display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--rule);padding-top:10px;flex-wrap:wrap}
+@media(max-width:1240px) and (min-width:761px){.bookc{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}}
+@media(max-width:760px){
+ .bookc{display:block}.one{display:none}.open .one{display:block}.open .left{display:none}.back{display:inline-flex}
+ .reqs{padding:16px 18px 18px}.reqs li{padding:0;gap:4px 18px}.reqs li+li{padding:16px 0 0;border-left:0;border-top:1px solid #15180e33;margin-top:18px}.reqs .w{font-size:46px}
+
+ main:has(.open) :is(.reqs,.tools,.dbar){display:none}.hl button{letter-spacing:-.03em}.tl p{display:block}.tl p time{display:block}
+}
+</style></head><body data-shell="app" data-page="contacts"><main>
+<div class="dbar"><h1>Contacts<small id="sub"></small></h1><label class="seek"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M9 15A6 6 0 1 0 9 3a6 6 0 0 0 0 12zm4.5-1.500L18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="q" data-command placeholder="Name, number or note" aria-label="Find a contact"><kbd>Ctrl K</kbd></label><button class="btn teal small" id="add">Add a contact</button></div>
+<div id="tell"></div>
+<section class="reqs" id="requests" aria-label="Appointment requests"></section>
+<div class="tools"><div class="tabs" id="tabs" role="group" aria-label="Show"></div></div>
+<div class="bookc" id="bk"><section class="box left"><ul class="cl" id="list" aria-live="polite"></ul></section><section class="box one" id="one" aria-label="Contact"></section></div>
+<div class="tabs" data-states></div>
+<dialog class="sheet" id="edit" aria-labelledby="eh"><button class="x" data-close>Close</button><h2 id="eh"></h2><form class="fg" id="ef" novalidate><label class="f">Name<input id="en" autocomplete="off" maxlength="80"></label><label class="f">Phone number<input id="ep" inputmode="tel" autocomplete="off" placeholder="(937) 555-0100"></label><label class="f">Email<span>Leave empty if you don’t have one.</span><input id="ee" type="email" autocomplete="off"></label><label class="f">Notes<textarea id="eo"></textarea></label><div class="acts"><button class="btn teal">Save contact</button><button type="button" class="btn quiet" id="ed" hidden style="color:var(--coral-ink)">Delete contact</button></div></form></dialog>
+<dialog class="sheet" id="act" aria-labelledby="ah"><button class="x" data-close>Close</button><h2 id="ah"></h2><form class="fg" id="af" novalidate></form></dialog>
+</main></body></html>

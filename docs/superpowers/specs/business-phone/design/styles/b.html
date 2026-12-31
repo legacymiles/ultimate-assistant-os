@@ -1,0 +1,802 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Legacy Line: business phone numbers, answered</title>
+<meta name="mockup-label" content="Polished">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='10' fill='%2312291f'/%3E%3Cpath d='M10 8v16h12' fill='none' stroke='%23f7f9f5' stroke-width='2.5'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400..700&family=Newsreader:ital,opsz,wght@0,6..72,300..500;1,6..72,300..500&display=swap" rel="stylesheet">
+<script>document.documentElement.classList.add("js")</script>
+<style>
+:root{
+  --stone:#dbe4da; --stone-2:#cbd8cc; --mist:#e9efe7; --sheet:#f8faf6;
+  --ink:#0f211a; --ink-2:#41544a; --deep:#12291f; --deep-2:#1c3a2d;
+  --act:#c43d15; --act-hi:#a93210; --act-soft:#f6a381; --act-wash:#f3dfd4;
+  --line:rgba(15,33,26,.14); --line-2:rgba(15,33,26,.08); --line-d:rgba(233,239,231,.17);
+  --serif:"Newsreader",Georgia,serif; --sans:"Hanken Grotesk","Segoe UI",sans-serif;
+  --slow:cubic-bezier(.22,.8,.2,1); --quick:cubic-bezier(.32,.72,0,1);
+  --deepshadow:0 1px 1px rgba(18,41,31,.05),0 14px 28px -14px rgba(18,41,31,.18),0 50px 90px -40px rgba(18,41,31,.35);
+  --wrap:min(1320px,calc(100vw - 96px));
+}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth;scroll-padding-top:110px;-webkit-text-size-adjust:100%}
+body{font:400 17px/1.6 var(--sans);color:var(--ink);background:var(--stone);-webkit-font-smoothing:antialiased;padding-bottom:0}
+img{display:block;max-width:100%}
+button,input,textarea{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer;text-align:inherit;padding:0}
+a{color:inherit;text-decoration:none}
+ul,ol{list-style:none;padding:0}
+h1,h2,h3,.serif{font-family:var(--serif);font-weight:400;letter-spacing:-.028em;line-height:1.02;text-wrap:balance}
+h2{font-size:clamp(2.5rem,4.7vw,4.35rem)}
+p{text-wrap:pretty}
+.num{font-variant-numeric:tabular-nums lining-nums}
+.wrap{width:var(--wrap);margin-inline:auto}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--act);outline-offset:3px}
+.ondeep :focus-visible{outline-color:var(--act-soft)}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:14px;min-height:56px;padding:0 26px;border-radius:99px;font-weight:600;white-space:nowrap;transition:background .4s var(--quick),transform .4s var(--quick),box-shadow .4s var(--quick)}
+.btn:active{transform:scale(.975)}
+.btn.act{background:var(--act);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 16px 30px -16px rgba(196,61,21,.75)}
+.btn.act:hover{background:var(--act-hi)}
+.btn.line{box-shadow:inset 0 0 0 1px rgba(15,33,26,.3)}
+.btn.line:hover{background:var(--ink);color:var(--sheet)}
+.btn.pale{background:var(--sheet);color:var(--ink)}.btn.pale:hover{background:#fff}
+.btn .orb{width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.17);display:grid;place-items:center;margin-right:-16px;transition:transform .5s var(--quick)}
+.btn:hover .orb{transform:translateX(3px)}
+.link{display:inline-flex;align-items:center;min-height:44px;font-weight:600;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:6px;text-decoration-color:rgba(15,33,26,.35);transition:text-decoration-color .3s}
+.link:hover{text-decoration-color:var(--act)}
+
+/* nav */
+#site{background:radial-gradient(1100px 760px at 92% -6%,#efe5d8 0,rgba(239,229,216,0) 68%),radial-gradient(1000px 900px at -8% 12%,#c5d8ca 0,rgba(197,216,202,0) 70%),var(--stone)}
+.nav{position:sticky;top:14px;z-index:20;width:var(--wrap);margin:14px auto 0;height:68px;display:flex;align-items:center;gap:6px;padding:0 8px 0 24px;border-radius:99px;background:rgba(240,245,238,.82);backdrop-filter:blur(18px) saturate(140%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.55),0 12px 34px -20px rgba(18,41,31,.45)}
+.brand{font:400 27px/1 var(--serif);letter-spacing:-.03em;min-height:44px;display:flex;align-items:center;margin-right:auto;white-space:nowrap}
+.nav nav{display:flex;align-items:center}
+.nav nav a,.nav nav button{min-height:46px;padding:0 15px;display:flex;align-items:center;border-radius:99px;font-weight:500;white-space:nowrap;transition:background .3s}
+.nav nav a:hover,.nav nav button:hover{background:rgba(15,33,26,.08)}
+.nav nav .btn.act{min-height:52px;padding:0 24px;margin-left:8px;font-weight:600}
+.nav nav .btn.act:hover{background:var(--act-hi)}
+.menubtn{display:none}
+
+/* hero: the command box */
+.hero{padding:30px 0 0}
+.shell{padding:10px;border-radius:44px;background:rgba(18,41,31,.075);box-shadow:inset 0 0 0 1px rgba(18,41,31,.06),0 70px 110px -70px rgba(18,41,31,.55)}
+.command{background:var(--sheet);border-radius:34px;box-shadow:inset 0 1px 0 #fff,0 1px 2px rgba(18,41,31,.08);overflow:hidden;transition:box-shadow .5s var(--quick)}
+.command:focus-within{box-shadow:inset 0 0 0 2px var(--ink)}
+.ask{display:flex;align-items:center;gap:20px;padding:20px 30px 20px 40px;position:relative}
+.ask input{flex:1;min-width:0;width:100%;border:0;background:none;outline:0;font:300 clamp(2.35rem,6.6vw,6rem)/1.15 var(--serif);letter-spacing:-.04em;height:1.35em;caret-color:var(--act);padding:0;font-variant-numeric:lining-nums}
+.ask input::placeholder{color:var(--ink);opacity:1;transition:opacity .4s}
+.ask input:focus::placeholder{opacity:.38}
+.ask .btn{min-height:72px;padding:0 32px;font-size:19px}
+.ask .orb{width:46px;height:46px;margin-right:-20px}
+.err{padding:0 40px 18px;color:var(--act-hi);font-weight:600}
+.strip{display:grid;grid-template-columns:240px repeat(4,1fr);border-top:1px solid var(--line-2);background:linear-gradient(#eef3ec,#f3f6f1)}
+.strip>div{padding:18px 20px 18px 40px;line-height:1.35;color:var(--ink-2)}
+.strip b{display:block;color:var(--ink);font-weight:600}
+.pick{padding:18px 22px;border-left:1px solid var(--line-2);display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:86px;transition:background .4s var(--quick),color .4s}
+.pick .num{font-size:20px;font-weight:600;letter-spacing:-.01em;white-space:nowrap}
+.pick small{font-size:16px;color:var(--act-hi);font-weight:600;transition:color .4s}
+.pick:hover,.pick:active{background:var(--deep);color:#fff}.pick:hover small{color:var(--act-soft)}
+.pick:focus-visible{outline-offset:-4px}
+.js .pick.fresh{animation:rise .8s var(--slow) backwards;animation-delay:calc(var(--n)*70ms)}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}}
+
+.opening{display:grid;grid-template-columns:minmax(0,5.6fr) minmax(0,6.4fr);gap:56px;align-items:start;padding-top:48px}
+.opening h1{font-size:clamp(3.25rem,5.3vw,5.1rem);line-height:.98}
+.opening .say{font-size:20px;color:var(--ink-2);max-width:31em;margin:22px 0 22px}
+.photo{position:relative;overflow:hidden;border-radius:36px;background:var(--deep);color:var(--mist)}
+.photo img{width:100%;height:100%;object-fit:cover}
+.js .photo img{transform:scale(1.07);transition:transform 2.6s var(--slow)}
+.js .photo[data-seen] img{transform:none}
+.opening .photo{height:560px}
+.ringcard{position:absolute;left:24px;bottom:24px;width:min(400px,calc(100% - 48px));background:var(--sheet);color:var(--ink);border-radius:26px;padding:20px 22px;box-shadow:var(--deepshadow);display:grid;grid-template-columns:52px 1fr;gap:4px 16px;align-items:center}
+.ringcard .disc{grid-row:span 2}
+.disc{width:52px;height:52px;border-radius:50%;background:var(--act);color:#fff;display:grid;place-items:center;flex:none}
+.disc.calm{background:var(--stone-2);color:var(--ink)}
+.disc.dark{background:var(--deep);color:var(--mist)}
+.ringcard b{font-size:18px;line-height:1.3}.ringcard span:not(.disc){color:var(--ink-2);line-height:1.4}
+
+section{padding:150px 0}
+.js [data-in]:not(.photo){opacity:0;transform:translateY(38px);transition:opacity 1.1s var(--slow),transform 1.1s var(--slow)}
+.js [data-in][data-seen]:not(.photo){opacity:1;transform:none}
+
+/* features */
+.feat{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:84px;align-items:center}
+.feat h2{margin-bottom:38px}
+.ftab{display:block;width:100%;padding:17px 0;border-top:1px solid var(--line);transition:padding .6s var(--slow)}
+.ftab:last-child{border-bottom:1px solid var(--line)}
+.ftab .serif{font-size:32px;line-height:1.15;color:var(--ink-2);display:flex;justify-content:space-between;align-items:center;transition:color .3s}
+.ftab svg{opacity:0;transform:translateX(-10px);transition:.5s var(--quick);color:var(--act)}
+.ftab p{color:var(--ink-2);display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .6s var(--slow),opacity .5s}
+.ftab p span{overflow:hidden}
+.ftab:hover .serif,.ftab[aria-selected=true] .serif{color:var(--ink)}
+.ftab[aria-selected=true] p{grid-template-rows:1fr;opacity:1}
+.ftab[aria-selected=true] svg,.ftab:hover svg{opacity:1;transform:none}
+.stagebox{height:600px;border-radius:44px;background:linear-gradient(155deg,#b4cbb9,#d9dccb 62%,#ead8c5);padding:52px;display:grid;place-items:center;position:relative;overflow:hidden}
+.stagebox>[data-panel]{width:100%;max-width:520px}
+.js .stagebox>[data-panel]{animation:rise .9s var(--slow)}
+.slab{background:var(--sheet);border-radius:28px;box-shadow:var(--deepshadow);padding:28px;color:var(--ink)}
+.slab+.slab{margin-top:14px}
+.row{display:flex;align-items:center;gap:16px;padding:14px 0;border-top:1px solid var(--line-2);line-height:1.4}
+.row:first-child{border-top:0}
+.row>span:nth-child(2){flex:1;min-width:0}.row small{display:block;font-size:16px;color:var(--ink-2)}
+.row b{font-weight:600}
+.bub{max-width:84%;width:fit-content;padding:13px 18px;border-radius:22px;background:var(--stone);margin-bottom:10px;line-height:1.45}
+.bub.me{background:var(--deep);color:#fff;margin-left:auto}
+.wave{display:flex;align-items:center;gap:3px;height:52px;flex:1;min-width:0}
+.wave i{flex:1;max-width:5px;border-radius:9px;background:currentColor;opacity:.24;height:calc(var(--h)*1%);transition:opacity .5s}
+.wave i.on{opacity:1}
+.hours{display:grid;grid-template-columns:auto 1fr auto;gap:12px 18px;align-items:center}
+.hours .bar{height:12px;border-radius:9px;background:var(--stone);position:relative}
+.hours .bar i{position:absolute;inset:0 var(--r) 0 var(--l);border-radius:9px;background:var(--deep)}
+
+/* receptionist */
+.recep{background:radial-gradient(900px 700px at 85% 110%,#4a3020 0,rgba(74,48,32,0) 70%),radial-gradient(900px 700px at 0 0,#234a39 0,rgba(35,74,57,0) 70%),var(--deep);color:var(--mist);border-radius:56px;margin-inline:16px}
+.demo{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:84px}
+.demo .lead{font-size:19px;color:#b9cabe;margin:24px 0 44px;max-width:28em}
+.trade{display:flex;align-items:center;gap:18px;width:100%;min-height:78px;border-top:1px solid var(--line-d);font:300 clamp(2rem,3.2vw,2.9rem)/1 var(--serif);letter-spacing:-.03em;color:#9db3a5;transition:color .4s,padding .6s var(--slow)}
+.trade:last-child{border-bottom:1px solid var(--line-d)}
+.trade::before{content:"";width:12px;height:12px;border-radius:50%;box-shadow:inset 0 0 0 1.5px currentColor;transition:.4s}
+.trade:hover{color:#fff}.trade[aria-checked=true]{color:#fff;padding-left:12px}
+.trade[aria-checked=true]::before{background:var(--act-soft);box-shadow:none;transform:scale(1.25)}
+.callsheet{background:rgba(233,239,231,.09);border-radius:44px;padding:10px;box-shadow:inset 0 0 0 1px var(--line-d)}
+.callsheet .in{background:var(--sheet);color:var(--ink);border-radius:34px;height:650px;display:flex;flex-direction:column;overflow:hidden}
+.chead{display:flex;gap:16px;align-items:center;padding:24px 28px;border-bottom:1px solid var(--line-2);line-height:1.4}
+.chead div span{color:var(--ink-2);display:block}.chead b{font-size:19px;font-weight:600}
+.lines{flex:1;overflow:auto;padding:26px 28px 8px;scrollbar-width:thin;scroll-behavior:smooth}
+.idle{height:100%;display:grid;align-content:center;gap:10px;color:var(--ink-2);max-width:23em}
+.idle .serif{font-size:42px;color:var(--ink)}
+.ln{margin-bottom:16px;max-width:88%}
+.ln small{display:block;font-size:16px;color:var(--ink-2);margin-bottom:2px}
+.ln p{font:400 23px/1.32 var(--serif);letter-spacing:-.012em}
+.ln.them{margin-left:auto;text-align:right}.ln.them p{font-style:italic}
+.js .ln,.js .outcome{animation:rise .8s var(--slow)}
+.outcome{background:var(--act-wash);border-radius:22px;padding:20px 22px;margin:22px 0 14px}
+.outcome b{display:block;font-weight:600}
+.cbar{display:flex;align-items:center;gap:18px;padding:18px 22px;border-top:1px solid var(--line-2);background:#eff4ed}
+.cbar .btn{min-width:180px;gap:10px;padding:0 22px}
+.replay{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;box-shadow:inset 0 0 0 1px var(--line);transition:.4s var(--quick)}
+.replay:hover{background:var(--ink);color:#fff;transform:rotate(-30deg)}
+
+/* use cases */
+.cases .head{display:flex;justify-content:space-between;align-items:end;gap:60px;margin-bottom:72px}
+.cases .head p{max-width:25em;font-size:19px;color:var(--ink-2)}
+.case h3{font-size:clamp(2rem,2.8vw,2.7rem);margin-bottom:14px;line-height:1.08}
+.case p{color:var(--ink-2);max-width:29em}
+.case .uses{color:var(--ink);font-weight:600;margin-top:16px}
+.c1{display:grid;grid-template-columns:8fr 4fr;gap:56px;align-items:end}
+.c1 .photo{height:600px}
+.c2{display:grid;grid-template-columns:5fr 7fr;gap:56px;align-items:start;margin-top:88px}
+.c2 .photo{height:520px;margin-top:0}
+.c2 .side{display:flex;flex-direction:column;gap:76px;padding-top:16px}
+.comp{height:100%;padding:44px;display:flex;flex-direction:column;justify-content:space-between;background:radial-gradient(600px 460px at 85% 20%,#3c6350 0,transparent 75%),radial-gradient(520px 420px at 5% 100%,#6f3e26 0,transparent 75%),var(--deep)}
+.comp .serif{font-size:clamp(3.4rem,8vw,7.6rem);font-weight:300}
+
+/* pricing */
+.price{background:var(--mist);border-radius:56px;margin-inline:16px;padding-bottom:110px}
+.plan{display:grid;grid-template-columns:3fr 2.9fr 4.4fr 250px;gap:36px;align-items:center;padding:40px 36px;border-top:1px solid var(--line);transition:background .6s var(--slow)}
+.plan h3{font-size:clamp(2rem,2.9vw,2.65rem)}
+.plan .cost{font:300 clamp(3.6rem,5.4vw,5rem)/.9 var(--serif);letter-spacing:-.05em}
+.plan .cost small{font:400 17px var(--sans);letter-spacing:0;color:var(--ink-2);margin-left:8px}
+.plan p{color:var(--ink-2)}
+.plan:not(.full):hover{background:rgba(255,255,255,.55)}
+.plan .cost{white-space:nowrap}.plan .btn{width:100%}
+.plan.full{background:radial-gradient(600px 300px at 90% 120%,#4a3020 0,transparent 75%),var(--deep);color:#fff;border-radius:34px;border:0;padding-block:52px;margin-top:8px}
+.plan.full p,.plan.full .cost small{color:#bccdc1}
+
+/* faq */
+.faq{display:grid;grid-template-columns:4fr 8fr;gap:84px}
+.faq details{border-top:1px solid var(--line)}.faq details:last-child{border-bottom:1px solid var(--line)}
+.faq summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:24px;min-height:88px;padding:18px 0;font:400 28px/1.2 var(--serif);letter-spacing:-.018em}
+.faq summary::-webkit-details-marker{display:none}
+.plus{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;flex:none;box-shadow:inset 0 0 0 1px var(--line);transition:.5s var(--quick)}
+summary:hover .plus{background:var(--deep);color:#fff}
+details[open] .plus{transform:rotate(45deg);background:var(--deep);color:#fff}
+.faq details p{padding:0 80px 30px 0;color:var(--ink-2);font-size:18px;max-width:44em}
+.js details[open] p{animation:rise .6s var(--slow)}
+
+footer{background:radial-gradient(1000px 560px at 88% 0,#2b4f3e 0,transparent 72%),radial-gradient(800px 460px at 0 100%,#4a3020 0,transparent 70%),var(--deep);color:var(--mist);padding:110px 0 130px;border-radius:56px 56px 0 0}
+.ftop{display:flex;justify-content:space-between;align-items:end;gap:60px;padding-bottom:76px;border-bottom:1px solid var(--line-d)}
+.ftop h2{max-width:11em}
+.fcols{display:grid;grid-template-columns:4fr 2fr 2fr 2.4fr;gap:40px;padding-top:56px}
+.fcols .brand{font-size:42px;margin:0}
+.fcols p{color:#b3c6b9;max-width:22em;margin-top:8px}
+.fcols h3{font:600 17px var(--sans);letter-spacing:0;color:#b3c6b9;margin-bottom:8px}
+.fcols li a,.fcols li button{min-height:44px;min-width:44px;display:inline-flex;align-items:center;transition:color .3s;text-align:left}
+.fcols li a:hover,.fcols li button:hover{color:var(--act-soft);text-decoration:underline;text-underline-offset:5px}
+
+/* dialogs */
+dialog{border:0;padding:0;margin:auto;color:var(--ink);background:none;max-width:none;max-height:none}
+dialog::backdrop{background:rgba(15,33,26,.5);backdrop-filter:blur(6px)}
+.js dialog[open]>.box{animation:rise .6s var(--slow)}
+.box{background:var(--sheet);border-radius:36px;padding:40px;width:min(620px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;position:relative}
+.x{position:absolute;right:20px;top:20px;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:var(--mist);transition:.4s;z-index:2}
+.x:hover{background:var(--ink);color:#fff}
+.box h2{font-size:44px;padding-right:56px}
+.chosen{font:300 clamp(2.4rem,7vw,3.6rem)/1 var(--serif);letter-spacing:-.04em;margin:18px 0 24px}
+.opt{display:flex;align-items:center;gap:14px;min-height:62px;padding:8px 18px;border-radius:18px;box-shadow:inset 0 0 0 1px var(--line);margin-bottom:8px;cursor:pointer;transition:.3s}
+.opt:hover{background:var(--mist)}.opt:has(:checked){box-shadow:inset 0 0 0 2px var(--ink);background:var(--mist)}
+.opt input{accent-color:var(--act);width:20px;height:20px}.opt b{margin-left:auto}
+.field{display:block;margin-top:16px;font-weight:600}
+.field input,textarea{display:block;width:100%;min-height:56px;margin-top:6px;padding:12px 18px;border:0;border-radius:18px;background:#fff;box-shadow:inset 0 0 0 1px rgba(15,33,26,.4);font-weight:400}
+.field input:focus,textarea:focus{outline:3px solid var(--act);outline-offset:1px}
+.field em{font-style:normal;color:var(--act-hi)}
+dialog:focus,dialog:focus-visible{outline:0}
+#menu,#dmenu{width:100vw;height:100dvh}
+.sheetmenu{width:100%;height:100%;background:radial-gradient(500px 500px at 100% 100%,#4a3020 0,transparent 75%),var(--deep);color:var(--mist);padding:24px 24px 90px;overflow:auto;display:flex;flex-direction:column}
+.sheetmenu>a,.sheetmenu>button:not(.x):not(.btn){min-height:62px;display:flex;align-items:center;font:300 34px/1.1 var(--serif);letter-spacing:-.025em;border-bottom:1px solid var(--line-d);width:100%}
+.js dialog[open] .sheetmenu>*{animation:rise .7s var(--slow) backwards}
+.sheetmenu>:nth-child(4){animation-delay:.06s!important}.sheetmenu>:nth-child(5){animation-delay:.1s!important}.sheetmenu>:nth-child(6){animation-delay:.14s!important}.sheetmenu>:nth-child(7){animation-delay:.18s!important}
+.sheetmenu .btn{margin-top:26px}
+.sheetmenu .x{background:rgba(233,239,231,.14)}
+.sheetmenu .brand{margin:0 0 20px}
+#kit-toast{position:fixed;left:50%;bottom:88px;transform:translate(-50%,30px);opacity:0;pointer-events:none;background:var(--ink);color:#fff;border-radius:99px;padding:14px 26px;z-index:60;transition:.5s var(--quick);display:flex;gap:16px;width:max-content;max-width:calc(100vw - 32px);line-height:1.4}
+#kit-toast[data-on]{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+
+/* view switch */
+.switch{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:50;background:var(--ink);border-radius:99px;padding:4px;display:flex;box-shadow:0 0 0 1px rgba(255,255,255,.2),0 14px 34px -12px rgba(0,0,0,.6)}
+.switch button{min-height:44px;padding:0 20px;border-radius:99px;color:#c9d6cd;font-size:16px;font-weight:600;transition:.4s var(--quick)}
+.switch button:hover{color:#fff}
+.switch button[aria-pressed=true]{background:var(--sheet);color:var(--ink)}
+.switch :focus-visible{outline-color:var(--act-soft)}
+
+/* dashboard */
+#app{min-height:100dvh;display:grid;grid-template-columns:268px minmax(0,1fr);background:radial-gradient(900px 600px at 100% 0,#eee5d9 0,transparent 70%),radial-gradient(900px 900px at 22% 100%,#c8d9cc 0,transparent 70%),var(--stone)}
+.side-nav{position:sticky;top:0;height:100dvh;padding:26px 16px 20px;display:flex;flex-direction:column;background:var(--deep);color:var(--mist);overflow:auto}
+.side-nav .brand{padding:0 14px;margin:0 0 20px;font-size:28px}
+.snav{display:flex;align-items:center;gap:14px;width:100%;min-height:50px;padding:0 14px;border-radius:16px;color:#c3d2c7;font-weight:500;transition:.35s var(--quick);margin-bottom:2px}
+.snav:hover{background:rgba(233,239,231,.1);color:#fff}
+.snav[aria-current]{background:var(--sheet);color:var(--ink)}
+.snav em{margin-left:auto;font-style:normal;font-weight:600}
+.who{margin-top:auto;padding:16px 14px 0;line-height:1.4;color:#c3d2c7}.who b{display:block;color:#fff;font-weight:600}
+.main{padding:22px 44px 120px;min-width:0;max-width:1360px;width:100%;margin-inline:auto}
+.dtop{display:none}
+.dcmd{position:relative;z-index:8}
+.dcmd .shell{padding:7px;border-radius:32px}
+.dcmd .bar{display:flex;align-items:center;gap:16px;background:var(--sheet);border-radius:25px;padding:0 24px;height:74px;box-shadow:inset 0 1px 0 #fff}
+.dcmd .bar:focus-within{box-shadow:inset 0 0 0 2px var(--ink)}
+.dcmd input{flex:1;min-width:0;border:0;outline:0;background:none;font:400 28px/1.2 var(--serif);letter-spacing:-.02em;height:60px}
+.dcmd input::placeholder{color:var(--ink-2);opacity:1}
+.key{font-size:16px;color:var(--ink-2);white-space:nowrap}
+.pop{position:absolute;left:7px;right:7px;top:calc(100% + 4px);background:var(--sheet);border-radius:26px;box-shadow:var(--deepshadow),0 0 0 1px var(--line-2);padding:12px;max-height:470px;overflow:auto}
+.pop button{display:flex;align-items:center;gap:16px;width:100%;min-height:58px;padding:6px 16px;border-radius:16px;line-height:1.35}
+.pop button[aria-selected=true],.pop button:hover{background:var(--stone)}
+.pop small{font-size:16px;color:var(--ink-2);margin-left:auto;text-align:right}
+.pop p{padding:20px 16px}
+.dh{display:flex;justify-content:space-between;align-items:end;gap:24px;margin:38px 0 26px}
+.dh h1{font-size:clamp(2.5rem,4vw,3.5rem)}
+.dh p{color:var(--ink-2)}
+.figs{padding-top:22px;display:grid;grid-template-columns:minmax(290px,4fr) 8fr;gap:52px;padding-bottom:42px}
+.big .serif{font-size:clamp(6rem,10.5vw,9.6rem);font-weight:300;line-height:.78;letter-spacing:-.06em;font-variant-numeric:proportional-nums lining-nums;margin-left:-.05em}
+.big span{display:block;font-size:19px;font-weight:600;margin-top:14px}
+.figs dl{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:22px 28px;align-content:space-between}
+.figs dl div{display:flex;flex-direction:column-reverse;justify-content:flex-end}
+.figs dt{line-height:1.35;color:var(--ink-2)}
+.figs dd{font:300 48px/1 var(--serif);letter-spacing:-.04em}
+.figs .miss dd{color:var(--act)}
+.work{display:grid;grid-template-columns:minmax(0,5.5fr) minmax(0,6.5fr);background:var(--sheet);border-radius:34px;box-shadow:var(--deepshadow);overflow:hidden}
+.feed{display:flex;flex-direction:column;border-right:1px solid var(--line-2);padding:26px 14px 18px}
+.feed h2,.usage h2{font-size:31px;line-height:1.15}
+.feed h2{padding:0 14px}
+.filters{display:flex;gap:4px;padding:12px 8px;flex-wrap:wrap}
+.filters button{min-height:44px;padding:0 15px;border-radius:99px;font-weight:500;transition:.3s}
+.filters button:hover{background:var(--mist)}.filters button[aria-pressed=true]{background:var(--ink);color:#fff}
+.act-row{display:grid;grid-template-columns:44px 1fr auto;gap:2px 14px;align-items:center;width:100%;padding:13px 14px;border-radius:20px;line-height:1.4;transition:background .35s var(--quick)}
+.act-row:hover{background:var(--mist)}.act-row[aria-pressed=true]{background:var(--stone)}
+.act-row .disc{width:44px;height:44px}
+.act-row b{font-weight:600}.act-row small{font-size:16px;color:var(--ink-2);display:block}
+.act-row time{color:var(--ink-2);font-size:16px;align-self:start;white-space:nowrap}
+.todo{margin:auto 14px 10px;padding:20px;border-radius:22px;background:var(--mist);display:flex;gap:16px;align-items:center;justify-content:space-between;line-height:1.4}.todo b{display:block;font-weight:600}.todo .btn{min-height:50px;padding:0 22px}
+.rec{padding:30px 32px 32px}
+.rec .top{display:flex;gap:16px;align-items:flex-start;justify-content:space-between}
+.rec h2{font-size:42px}
+.rec .meta{color:var(--ink-2);margin-top:8px}
+.rec .sum{background:var(--act-wash);border-radius:22px;padding:18px 22px;margin:22px 0}
+.rec .sum b{display:block;font-weight:600}
+.rec .player{display:flex;align-items:center;gap:16px;margin-bottom:12px}
+.round{width:56px;height:56px;border-radius:50%;background:var(--deep);color:#fff;display:grid;place-items:center;flex:none;transition:.4s var(--quick)}
+.round:hover{background:var(--deep-2);transform:scale(1.05)}
+.tr{display:grid;grid-template-columns:62px 1fr;gap:12px;padding:7px 10px;border-radius:12px;line-height:1.45;transition:background .4s}
+.tr span{color:var(--ink-2)}.tr.on{background:var(--stone)}
+.rec .do{display:flex;gap:10px;margin-top:22px;flex-wrap:wrap}
+.rec .do .btn{flex:1}
+.usage{display:grid;grid-template-columns:7fr 5fr;gap:64px;margin-top:64px}
+.read{color:var(--ink-2);margin:6px 0 22px;min-height:1.6em}
+.chart{height:240px;display:flex;align-items:flex-end;gap:5px;border-bottom:1px solid rgba(15,33,26,.4);position:relative;border-radius:6px 6px 0 0;padding-left:28px;touch-action:pan-y}
+.chart .g{position:absolute;left:0;right:0;border-top:1px solid var(--line-2);font-size:16px;line-height:1;color:var(--ink-2);pointer-events:none}
+.chart .g span{position:absolute;top:-8px;left:0;background:var(--stone);padding-right:6px}
+.col{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;position:relative;opacity:.86;transition:opacity .25s}
+.col i{display:block;background:var(--deep);border-radius:2px}.col i:first-child{border-radius:7px 7px 2px 2px}
+.col i.m{background:var(--act)}
+.chart.hot .col{opacity:.35}.chart .col.on{opacity:1!important}
+.xax{display:flex;justify-content:space-between;padding:8px 0 0 28px;color:var(--ink-2);font-size:16px}
+.key2{display:flex;gap:22px;margin-top:12px;color:var(--ink-2)}
+.key2 span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--c);margin-right:8px}
+.meter{padding:15px 0;border-top:1px solid var(--line)}
+.meter div{display:flex;justify-content:space-between;gap:12px}
+.meter u{display:block;height:8px;border-radius:9px;background:rgba(15,33,26,.12);margin-top:9px;overflow:hidden;text-decoration:none}
+.meter u i{display:block;height:100%;width:calc(var(--v)*1%);background:var(--deep);border-radius:9px}
+.simple{background:var(--sheet);border-radius:34px;padding:16px 32px;box-shadow:var(--deepshadow)}
+.simple .row{min-height:80px}
+.simple .btn{min-height:48px;padding:0 20px}
+.tog{width:64px;height:44px;display:grid;place-items:center}
+.tog::before{content:"";width:58px;height:34px;border-radius:99px;background:radial-gradient(circle at 17px 50%,#fff 12px,transparent 13px),#75877c;transition:.4s}
+.tog[aria-checked=true]::before{background:radial-gradient(circle at 41px 50%,#fff 12px,transparent 13px),var(--deep)}
+#drawer .rec{padding:28px 0 0}
+
+@media(min-width:981px){#app{background:linear-gradient(90deg,var(--deep) 268px,transparent 268px),radial-gradient(900px 600px at 100% 0,#eee5d9 0,transparent 70%),radial-gradient(900px 900px at 22% 100%,#c8d9cc 0,transparent 70%),var(--stone)}.switch{left:auto;right:24px;transform:none}}
+@media(max-width:1180px){
+  .todo{margin-top:14px}.plan .btn{width:auto;min-width:190px}
+  .nav nav{display:none}.menubtn{display:inline-flex!important;min-height:52px;padding:0 22px}
+  .strip{grid-template-columns:1fr 1fr}.strip>div{grid-column:1/-1;padding-bottom:12px}.pick{border-top:1px solid var(--line-2)}
+  .feat,.demo,.faq{gap:48px;grid-template-columns:1fr}
+  .plan{grid-template-columns:1fr 1fr;gap:18px 30px}.plan .btn{justify-self:end}
+  .figs{grid-template-columns:1fr}.work{grid-template-columns:1fr}.work>.rec{display:none}.feed{border:0}
+  .usage{grid-template-columns:1fr}
+  .fcols{grid-template-columns:1fr 1fr}
+}
+@media(max-width:860px){
+  :root{--wrap:calc(100vw - 32px)}
+  section{padding:92px 0}
+  .nav{margin-top:10px;top:10px;padding-left:20px;height:64px}
+  .hero{padding-top:18px}
+  .shell{border-radius:32px;padding:7px}.command{border-radius:25px}
+  .opening .photo img{object-position:34% 50%!important}.comp{padding:26px 20px}
+  .ask{flex-direction:column;align-items:stretch;padding:18px 18px 18px 22px;gap:12px}
+  .ask input{flex:none}.ask .btn{min-height:60px;font-size:18px;margin-left:-4px;justify-content:space-between}
+  .err{padding:0 22px 16px}
+  .strip{grid-template-columns:1fr}.strip>div{padding:16px 22px 12px}.pick{min-height:60px;padding:10px 22px;border-left:0}
+  .opening,.c1,.c2{grid-template-columns:1fr;gap:32px}.opening{padding-top:40px}
+  .opening .photo{height:470px;border-radius:28px}.ringcard{left:14px;bottom:14px;width:calc(100% - 28px);padding:16px}
+  .stagebox{height:auto;min-height:480px;padding:28px 16px;border-radius:32px}.slab{padding:20px}
+  .recep,.price{margin-inline:6px;border-radius:36px}
+  .recep .wrap,.price .wrap{width:calc(100vw - 44px)}
+  .callsheet{margin-inline:-10px;border-radius:32px;padding:6px}.callsheet .in{border-radius:26px;height:620px}
+  .chead{padding:18px 20px}.lines{padding:20px 20px 4px}.ln p{font-size:21px}
+  .cbar{padding:14px;gap:12px}.cbar .btn{flex:1;min-width:0}.cbar .wave{display:none}
+  .cases .head{display:block;margin-bottom:40px}.cases .head p{margin-top:20px}
+  .c1 .photo,.c2 .photo{height:440px;border-radius:28px}.c2{margin-top:60px}.c2 .photo{order:-1}.c2 .side{gap:52px;padding:0}
+  .plan,.plan.full{grid-template-columns:1fr;padding:30px 22px;margin-inline:-8px}.plan .btn{justify-self:stretch;width:100%}
+  .faq summary{font-size:24px;min-height:76px}.faq details p{padding-right:0}
+  footer{padding-top:76px;border-radius:36px 36px 0 0}.ftop{display:block;padding-bottom:48px}.ftop .btn{margin-top:28px;width:100%}
+  .fcols{grid-template-columns:1fr 1fr;gap:36px 20px}.fcols>:first-child{grid-column:1/-1}
+  .box{padding:30px 22px}.box h2{font-size:36px}
+}
+@media(max-width:980px){
+  #app{display:block}.side-nav{display:none}
+  .dtop{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.dtop .btn{min-height:48px;padding:0 20px}
+}
+@media(max-width:700px){
+  .feed .todo{margin-inline:8px;padding:16px}
+  .main{padding:12px 16px 110px}
+  .dcmd .bar{height:64px;padding:0 16px;gap:10px}.dcmd input{font-size:22px}.key{display:none}
+  .pop button{flex-wrap:wrap;gap:0 12px}.pop small{width:100%;margin-left:34px;text-align:left}
+  .dh{display:block;margin:28px 0 24px}.dh p{margin-top:8px}
+  .figs{gap:32px}.figs dl{grid-template-columns:1fr 1fr;justify-content:stretch}
+  .work{border-radius:28px}.feed{padding:22px 6px 12px}.filters button{padding:0 12px}
+  .chart{gap:3px}
+  .simple{padding:8px 18px}.simple .row{flex-wrap:wrap}
+  #drawer{margin:auto 0 0;width:100vw}#drawer .box{width:100vw;border-radius:32px 32px 0 0;max-height:92dvh;padding:20px 20px 36px}
+  .rec h2{font-size:36px}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  html{scroll-behavior:auto}.lines{scroll-behavior:auto}
+  .js [data-in]:not(.photo){opacity:1;transform:none}.js .photo img{transform:none}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+<symbol id="phone" viewBox="0 0 24 24"><path d="M6 3h3l2 5-2.5 1.8a12 12 0 0 0 5.700 5.700L16 13l5 2v3a3 3 0 0 1-3 3C10 21 3 14 3 6a3 3 0 0 1 3-3z"/></symbol>
+<symbol id="out" viewBox="0 0 24 24"><path d="M6 18 18 6M9 6h9v9"/></symbol>
+<symbol id="miss" viewBox="0 0 24 24"><path d="m4 7 8 8 8-8M4 13V7h6"/></symbol>
+<symbol id="msg" viewBox="0 0 24 24"><path d="M4 5h16v11H11l-5 4v-4H4z"/></symbol>
+<symbol id="vm" viewBox="0 0 24 24"><circle cx="6.500" cy="12" r="3.500"/><circle cx="17.500" cy="12" r="3.500"/><path d="M6.500 15.500h11"/></symbol>
+<symbol id="find" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.500"/><path d="m16 16 5 5"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path d="M9 6v12M15 6v12" stroke-width="3"/></symbol>
+<symbol id="again" viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.300-5.200M7 3v4h4"/></symbol>
+<symbol id="x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="home" viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v9H4zM10 20v-6h4v6"/></symbol>
+<symbol id="hash" viewBox="0 0 24 24"><path d="M9 4 7 20M17 4l-2 16M4 9h16M4 15h16"/></symbol>
+<symbol id="people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.500"/><path d="M3 20c0-4 2.500-6 6-6s6 2 6 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14.500c2 .8 3 2.700 3 5.500"/></symbol>
+<symbol id="head" viewBox="0 0 24 24"><path d="M4 14v-2a8 8 0 0 1 16 0v2M4 13h3v6H4zM17 13h3v6h-3zM20 19c0 2-2 2.500-5 2.500"/></symbol>
+<symbol id="gear" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></symbol>
+<symbol id="card" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.500"/><path d="M3 10h18M7 15h4"/></symbol>
+<symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.7.300-1 .8-1 1.700M12 16.800v.1"/></symbol>
+</defs></svg>
+
+<!-- ================= WEBSITE ================= -->
+<div id="site">
+  <header class="nav" id="top">
+    <a class="brand" href="#top">Legacy Line</a>
+    <nav aria-label="Main">
+      <a href="#top">Home</a><a href="#numbers" data-focus>Business Phone Lines</a><a href="#receptionist">AI Receptionist</a><a href="#features">Features</a><a href="#pricing">Pricing</a>
+      <button data-view="app">Login</button><button class="btn act" data-start>Get Started</button>
+    </nav>
+    <button class="btn line menubtn" data-open="menu">Menu</button>
+  </header>
+
+  <main>
+  <div class="hero wrap" id="numbers">
+    <div class="shell">
+      <form class="command" id="search" data-component="cmdk" novalidate>
+        <div class="ask">
+          <input id="code" aria-label="Which area code?" aria-describedby="err" placeholder="Which area code?" autocomplete="off" maxlength="24">
+          <button class="btn act" data-primary>Get a business number <span class="orb"><svg class="i"><use href="#arrow"/></svg></span></button>
+        </div>
+        <p class="err" id="err" role="alert" hidden></p>
+        <div class="strip" id="strip" aria-live="polite"></div>
+      </form>
+    </div>
+    <div class="opening">
+      <div>
+        <h1>A business number that gets answered.</h1>
+        <p class="say">Calls, texts and voicemail on one line for your shop. When your hands are full, the AI receptionist picks up, finds out what they need and books the job.</p>
+        <a class="btn line" href="#receptionist">Try the AI receptionist</a>
+      </div>
+      <figure class="photo" data-in data-standout id="ph-hero">
+        <img src="../img/flow-2026-12-30T21-12-16-01.jpg" alt="A plumber working at a kitchen sink with his phone lit up on the counter" style="object-position:4% 50%">
+        <figcaption class="ringcard"><span class="disc"><svg class="i"><use href="#phone"/></svg></span><b>Dana Whitfield, 6:42 PM</b><span>Riley answered. Booked for 8 AM tomorrow.</span></figcaption>
+      </figure>
+    </div>
+  </div>
+
+  <section id="features">
+    <div class="wrap feat">
+      <div data-in>
+        <h2>One line runs the whole front desk.</h2>
+        <div role="tablist" aria-label="Product features" aria-orientation="vertical">
+          <button class="ftab" role="tab" data-tab="f:calls" aria-selected="true"><span class="serif">Calls <svg class="i"><use href="#arrow"/></svg></span><p><span>Call and answer from your business number. Every call is kept in one history.</span></p></button>
+          <button class="ftab" role="tab" data-tab="f:texts" aria-selected="false" tabindex="-1"><span class="serif">Texts <svg class="i"><use href="#arrow"/></svg></span><p><span>Miss a call and a text goes back on its own. Replies land in a shared inbox.</span></p></button>
+          <button class="ftab" role="tab" data-tab="f:voicemail" aria-selected="false" tabindex="-1"><span class="serif">Voicemail <svg class="i"><use href="#arrow"/></svg></span><p><span>Messages sit beside the caller’s other calls and texts, ready to play.</span></p></button>
+          <button class="ftab" role="tab" data-tab="f:hours" aria-selected="false" tabindex="-1"><span class="serif">Hours and forwarding <svg class="i"><use href="#arrow"/></svg></span><p><span>Say when you are open and where calls go when you are not.</span></p></button>
+          <button class="ftab" role="tab" data-tab="f:numbers" aria-selected="false" tabindex="-1"><span class="serif">More than one number <svg class="i"><use href="#arrow"/></svg></span><p><span>Local and toll-free, each with its own name, all in the same place.</span></p></button>
+        </div>
+      </div>
+      <div class="stagebox" data-in>
+        <div data-panel="f:calls" role="tabpanel"><div class="slab">
+          <div class="row"><span class="disc dark"><svg class="i"><use href="#head"/></svg></span><span><b>Dana Whitfield</b><small>Answered by Riley, 1 min 48 s</small></span><span class="num">6:42 PM</span></div>
+          <div class="row"><span class="disc"><svg class="i"><use href="#miss"/></svg></span><span><b class="num">(937) 555-0171</b><small>Missed, texted back</small></span><span class="num">5:10 PM</span></div>
+          <div class="row"><span class="disc calm"><svg class="i"><use href="#out"/></svg></span><span><b class="num">(937) 555-0126</b><small>You called, 3 min 5 s</small></span><span class="num">4:25 PM</span></div>
+        </div></div>
+        <div data-panel="f:texts" role="tabpanel" hidden><div class="slab"><p style="margin-bottom:18px"><b class="num">(937) 555-0171</b></p>
+          <div class="bub me">Sorry we missed you. This is Harbor Plumbing. What do you need?</div><div class="bub">Kitchen tap won’t shut off. Can you come today?</div><div class="bub me">Yes. I can be there at 6.</div></div></div>
+        <div data-panel="f:voicemail" role="tabpanel" hidden><div class="slab"><b class="num">(937) 555-0109</b><p style="color:var(--ink-2)">Voicemail, 32 seconds</p><div class="wave" data-wave="38" style="height:84px;margin:18px 0"></div><p class="serif" style="font-size:27px;line-height:1.25">“Calling about the quote you left on Tuesday. We’d like to go ahead.”</p></div></div>
+        <div data-panel="f:hours" role="tabpanel" hidden><div class="slab"><div class="hours">
+          <b>Mon to Fri</b><span class="bar"><i style="--l:28%;--r:26%"></i></span><span class="num">7 to 6</span><b>Saturday</b><span class="bar"><i style="--l:32%;--r:50%"></i></span><span class="num">8 to 12</span><b>Sunday</b><span class="bar"></span><span>Closed</span></div></div>
+          <div class="slab"><div class="row"><span class="disc dark"><svg class="i"><use href="#head"/></svg></span><span><b>After hours</b><small>Riley answers and takes the details</small></span></div><div class="row"><span class="disc calm"><svg class="i"><use href="#out"/></svg></span><span><b>Open, but no answer</b><small>Forward to your cell first</small></span></div></div></div>
+        <div data-panel="f:numbers" role="tabpanel" hidden><div class="slab">
+          <div class="row"><span class="disc dark"><svg class="i"><use href="#phone"/></svg></span><span><b class="num" style="font-size:22px">(937) 555-0142</b><small>Main line</small></span></div>
+          <div class="row"><span class="disc calm"><svg class="i"><use href="#phone"/></svg></span><span><b class="num" style="font-size:22px">(937) 555-0118</b><small>Second line</small></span></div>
+          <div class="row"><span class="disc calm"><svg class="i"><use href="#phone"/></svg></span><span><b class="num" style="font-size:22px">(800) 555-0199</b><small>Toll-free</small></span></div></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="recep ondeep" id="receptionist">
+    <div class="wrap demo">
+      <div data-in>
+        <h2>Pick a trade. Listen in on the call.</h2>
+        <p class="lead">Riley says your greeting, asks what you would ask, and leaves you a summary. These are example calls, shown as words.</p>
+        <div role="radiogroup" aria-label="Choose a trade" id="trades">
+          <button class="trade" role="radio" aria-checked="true" data-trade="plumber">Plumber</button>
+          <button class="trade" role="radio" aria-checked="false" data-trade="salon" tabindex="-1">Salon</button>
+          <button class="trade" role="radio" aria-checked="false" data-trade="dental" tabindex="-1">Dental office</button>
+        </div>
+      </div>
+      <div class="callsheet" data-in><div class="in">
+        <div class="chead"><span class="disc dark"><svg class="i"><use href="#head"/></svg></span><div><b id="cwho"></b><span id="cstate"></span></div></div>
+        <div class="lines" id="lines" tabindex="0" aria-live="polite" aria-label="Call transcript"></div>
+        <div class="cbar"><button class="btn act" id="playcall"></button><div class="wave" id="cwave" data-wave="46" style="color:var(--act)"></div><button class="replay" id="replay" aria-label="Replay the call" title="Replay the call"><svg class="i"><use href="#again"/></svg></button></div>
+      </div></div>
+    </div>
+  </section>
+
+  <section class="cases" id="uses">
+    <div class="wrap">
+      <div class="head" data-in><h2>For people who can’t stop to pick up.</h2><p>You are working. The phone rings anyway. Here is what happens next.</p></div>
+      <div class="c1">
+        <figure class="photo" data-in id="ph-salon"><div class="comp ondeep"><p style="font-size:19px;color:#b9cabe">The caller asked for</p><div class="serif">Friday,<br>2 PM</div><div class="slab" style="max-width:440px"><div class="bub me">You’re moved to Friday at 2 PM, same stylist. See you then.</div><div class="bub" style="margin:0">Perfect, thank you</div></div></div></figure>
+        <div class="case" data-in><h3>Mid-cut, scissors in hand</h3><p>A client wants to move Thursday to Friday. The receptionist finds the time, changes it and texts them. You read it when the chair is empty.</p><p class="uses">Appointment booking, text confirmations</p></div>
+      </div>
+      <div class="c2">
+        <div class="side">
+          <div class="case" data-in><h3>One person at the desk, three things at once</h3><p>The patient in front of you comes first. The caller still gets a voice, a time and an answer to a simple question.</p><p class="uses">AI receptionist, shared inbox</p></div>
+          <div class="case" data-in><h3>Under a sink at 6:42 PM</h3><p>A water heater is leaking across town. By the time you wash your hands, the job is booked for 8 AM tomorrow.</p><p class="uses">After-hours answering, call summaries</p></div>
+        </div>
+        <figure class="photo" data-in id="ph-dental"><div class="comp ondeep" style="background:radial-gradient(620px 460px at 0 0,#ead2bd 0,transparent 75%),#b9cebf;color:var(--ink)"><div class="serif">Monday,<br>9 AM</div><div class="slab" style="align-self:flex-end;width:min(440px,100%)"><b>New patient, no pain</b><p style="color:var(--ink-2)">Cleaning booked. Send the new patient form.</p><div class="wave" data-wave="40" style="margin-top:12px"></div></div></div></figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="price" id="pricing">
+    <div class="wrap">
+      <h2 data-in style="margin-bottom:56px">Three plans, priced by the month.</h2>
+      <div class="plan" data-in><h3>Starter Line</h3><div class="cost num">$19<small>a month</small></div><p>1 number, 500 call minutes, 250 texts, voicemail and forwarding.</p><button class="btn line" data-start="Starter Line">Choose Starter</button></div>
+      <div class="plan" data-in><h3>Business</h3><div class="cost num">$39<small>a month</small></div><p>3 numbers, 2,000 call minutes, 1,000 texts, business hours, missed-call text-back and a shared inbox.</p><button class="btn line" data-start="Business">Choose Business</button></div>
+      <div class="plan full ondeep" data-in><h3>AI Receptionist</h3><div class="cost num">$99<small>a month</small></div><p>Everything in Business, plus 300 AI minutes, call summaries, lead capture and appointment booking.</p><button class="btn pale" data-start="AI Receptionist">Choose AI Receptionist</button></div>
+    </div>
+  </section>
+
+  <section id="faq">
+    <div class="wrap faq">
+      <h2 data-in>Questions owners ask</h2>
+      <div data-in>
+        <details open><summary>What happens when I can’t pick up?<span class="plus"><svg class="i"><use href="#plus"/></svg></span></summary><p>Every plan has voicemail and forwarding. Business also texts the caller back. With AI Receptionist, the call is answered and you get a summary.</p></details>
+        <details><summary>Can I get a toll-free number?<span class="plus"><svg class="i"><use href="#plus"/></svg></span></summary><p>Yes. Type 800 in the search box at the top of this page, the same way you would type a local area code.</p></details>
+        <details><summary>How many numbers can I have?<span class="plus"><svg class="i"><use href="#plus"/></svg></span></summary><p>Starter Line comes with 1. Business and AI Receptionist come with 3, and all of them show up in one place.</p></details>
+        <details><summary>What does the receptionist know about my business?<span class="plus"><svg class="i"><use href="#plus"/></svg></span></summary><p>What you tell it. You write the greeting, your hours, the questions people ask and what to ask back. You can change any of it.</p></details>
+        <details><summary>Can I change plans later?<span class="plus"><svg class="i"><use href="#plus"/></svg></span></summary><p>Yes. Move up or down from the Billing page in your dashboard. Your number stays the same.</p></details>
+      </div>
+    </div>
+  </section>
+  </main>
+
+  <footer class="ondeep">
+    <div class="wrap">
+      <div class="ftop"><h2>Start with three digits.</h2><button class="btn act" id="backsearch">Search an area code <span class="orb"><svg class="i"><use href="#find"/></svg></span></button></div>
+      <div class="fcols">
+        <div><a class="brand" href="#top">Legacy Line</a><p>Business phone numbers, calls, texts and an AI receptionist for owners with busy hands.</p></div>
+        <div><h3>Product</h3><ul><li><a href="#numbers" data-focus>Business Phone Lines</a></li><li><a href="#receptionist">AI Receptionist</a></li><li><a href="#features">Features</a></li><li><a href="#pricing">Pricing</a></li></ul></div>
+        <div><h3>Account</h3><ul><li><button data-view="app">Login</button></li><li><button data-start>Get Started</button></li><li><button data-info="Support">Support</button></li><li><a href="#faq">Questions</a></li></ul></div>
+        <div><h3>Legal</h3><ul><li><button data-info="Privacy">Privacy</button></li><li><button data-info="Terms">Terms</button></li><li><button data-info="Texting consent policy">Texting consent policy</button></li></ul></div>
+      </div>
+    </div>
+  </footer>
+</div>
+
+<!-- ================= DASHBOARD ================= -->
+<div id="app" hidden>
+  <aside class="side-nav ondeep"><a class="brand" href="#" data-view="site">Legacy Line</a><nav aria-label="Dashboard" data-snav></nav><div class="who"><b>Harbor Plumbing</b>Dayton, OH</div></aside>
+  <main class="main">
+    <div class="dtop"><a class="brand" href="#" data-view="site">Legacy Line</a><button class="btn line" data-open="dmenu">Menu</button></div>
+    <div class="dcmd" id="dcmd">
+      <div class="shell"><label class="bar"><svg class="i"><use href="#find"/></svg><input id="dq" role="combobox" aria-expanded="false" aria-controls="pop" aria-label="Find a contact, call or setting" placeholder="Find a contact, call or setting" autocomplete="off"><span class="key">Ctrl K</span></label></div>
+      <div class="pop" id="pop" role="listbox" hidden></div>
+    </div>
+    <div id="overview">
+      <div class="dh"><h1>Overview</h1><p>December 1 to 18. Example data.</p></div>
+      <div class="figs">
+        <div class="big"><div class="serif num" data-count="148">148</div><span>Total calls</span></div>
+        <dl class="num">
+          <div><dt>Incoming</dt><dd>112</dd></div><div><dt>Outgoing</dt><dd>36</dd></div><div class="miss"><dt>Missed</dt><dd>9</dd></div><div><dt>Messages</dt><dd>312</dd></div>
+          <div><dt>AI calls</dt><dd>41</dd></div><div><dt>AI minutes used</dt><dd>86</dd></div><div><dt>Active numbers</dt><dd>3</dd></div>
+        </dl>
+      </div>
+      <div class="work">
+        <div class="feed"><h2>Recent activity</h2><div class="filters" id="filters" role="group" aria-label="Filter activity"><button aria-pressed="true" data-f="all">All</button><button aria-pressed="false" data-f="call">Calls</button><button aria-pressed="false" data-f="missed">Missed</button><button aria-pressed="false" data-f="text">Texts</button><button aria-pressed="false" data-f="voicemail">Voicemail</button></div><div id="feed"></div><div class="todo"><p><b>1 missed call to return</b><span class="num">(937) 555-0171</span></p><button class="btn line" id="reply1">Reply</button></div></div>
+        <article class="rec" id="rec" aria-label="Call record"></article>
+      </div>
+      <div class="usage">
+        <div><h2>Calls each day</h2><p class="read num" id="read" aria-live="polite"></p>
+          <div class="chart" id="chart" tabindex="0" role="group" aria-label="Calls each day, December 1 to 18. Use the left and right arrow keys to read a day."></div>
+          <div class="xax num"><span>Dec 1</span><span>Dec 9</span><span>Dec 18</span></div>
+          <div class="key2"><span style="--c:var(--deep)">Connected</span><span style="--c:var(--act)">Missed</span></div></div>
+        <div><h2>Monthly usage against plan</h2><p class="read">AI Receptionist, $99 a month</p>
+          <div class="meter"><div><b>Call minutes</b><span class="num">640 of 2,000</span></div><u><i style="--v:32"></i></u></div>
+          <div class="meter"><div><b>Texts</b><span class="num">312 of 1,000</span></div><u><i style="--v:31.2"></i></u></div>
+          <div class="meter"><div><b>AI minutes</b><span class="num">86 of 300</span></div><u><i style="--v:28.7"></i></u></div>
+          <div class="meter"><div><b>Numbers</b><span class="num">3 of 3</span></div><u><i style="--v:100"></i></u></div></div>
+      </div>
+    </div>
+    <div id="other" hidden></div>
+  </main>
+</div>
+
+<div class="switch" role="group" aria-label="Mockup view"><button data-view="site" aria-pressed="true">Website</button><button data-view="app" aria-pressed="false">Dashboard</button></div>
+
+<dialog id="menu" aria-label="Menu"><div class="sheetmenu ondeep"><button class="x" data-close aria-label="Close menu"><svg class="i"><use href="#x"/></svg></button><span class="brand">Legacy Line</span>
+  <a href="#top" data-close>Home</a><a href="#numbers" data-close data-focus>Business Phone Lines</a><a href="#receptionist" data-close>AI Receptionist</a><a href="#features" data-close>Features</a><a href="#pricing" data-close>Pricing</a><button data-view="app" data-close>Login</button><button class="btn act" data-close data-start>Get Started</button></div></dialog>
+<dialog id="dmenu" aria-label="Dashboard menu"><div class="sheetmenu ondeep"><button class="x" data-close aria-label="Close menu"><svg class="i"><use href="#x"/></svg></button><span class="brand">Harbor Plumbing</span><nav data-snav aria-label="Dashboard"></nav></div></dialog>
+<dialog id="start" aria-labelledby="sth"><div class="box"><button class="x" data-close aria-label="Close"><svg class="i"><use href="#x"/></svg></button><form id="sform" novalidate></form></div></dialog>
+<dialog id="info" aria-labelledby="ih"><div class="box"><button class="x" data-close aria-label="Close"><svg class="i"><use href="#x"/></svg></button><h2 id="ih"></h2><p id="ip" style="margin:20px 0 28px"></p><button class="btn line" data-close>Done</button></div></dialog>
+<dialog id="drawer" aria-label="Record"><div class="box"><button class="x" data-close aria-label="Close"><svg class="i"><use href="#x"/></svg></button><article class="rec" id="rec2"></article></div></dialog>
+
+<script src="kit.js" defer></script>
+<script>
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const ic=n=>`<svg class="i" aria-hidden="true"><use href="#${n}"/></svg>`;
+const say=t=>window.kit&&kit.toast(t);
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* waves */
+$$("[data-wave]").forEach(w=>{for(let i=0;i<+w.dataset.wave;i++){const b=document.createElement("i");b.style.setProperty("--h",Math.round(18+72*Math.abs(Math.sin(i*1.7)*Math.cos(i*.43+1))));w.append(b)}});
+const fill=(w,p)=>$$("i",w).forEach((b,i,a)=>b.classList.toggle("on",i/a.length<p));
+$$(".stagebox .wave").forEach(w=>fill(w,.35));
+
+/* views */
+function show(v){
+  $("#site").hidden=v!=="site";$("#app").hidden=v!=="app";
+  $$(".switch button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.view===v));
+  $("#code").toggleAttribute("data-command",v==="site");$("#dq").toggleAttribute("data-command",v==="app");
+  scrollTo({top:0,behavior:"instant"});
+}
+const isPhone=()=>matchMedia("(max-width:1180px)").matches;
+
+/* area code search */
+const ends=["0137","0151","0126","0174"],cities={dayton:"937",ohio:"937",tollfree:"800"};
+let area="937";
+function strip(fresh){
+  $("#strip").innerHTML=`<div><b class="num">${area==="800"?"Toll-free numbers":"Numbers in "+area}</b>Example results</div>`+ends.map((e,i)=>`<button type="button" class="pick ${fresh?"fresh":""}" style="--n:${i}" data-num="(${area}) 555-${e}"><span class="num">(${area}) 555-${e}</span><small>Choose</small></button>`).join("");
+}
+strip(false);
+function look(){
+  const raw=$("#code").value.trim(),key=raw.toLowerCase().replace(/[^a-z]/g,""),d=raw.replace(/\D/g,"").slice(0,3);
+  const c=cities[key]||(/^[2-9]\d\d$/.test(d)?d:null),err=$("#err");
+  err.hidden=!!c;$("#code").setAttribute("aria-invalid",!c);
+  if(!c){err.textContent=raw?"That is not an area code. Type three digits, like 937, or 800 for toll-free.":"Type three digits, like 937, or 800 for toll-free.";return false}
+  if(c!==area){area=c;strip(true)}return true;
+}
+$("#search").addEventListener("submit",e=>{e.preventDefault();if(look()){$(".pick").focus()}else $("#code").focus()});
+$("#code").addEventListener("input",e=>{$("#err").hidden=true;if(/^\D*[2-9]\d\d$/.test(e.target.value.trim())||cities[e.target.value.trim().toLowerCase()])look()});
+const toSearch=()=>{scrollTo({top:0});setTimeout(()=>$("#code").focus({preventScroll:true}),60)};
+$("#backsearch").onclick=toSearch;
+
+/* choose a number and plan */
+const plans={"Starter Line":19,"Business":39,"AI Receptionist":99};
+function start(num,plan="Business"){
+  const f=$("#sform");num=num||`(${area}) 555-${ends[0]}`;
+  f.innerHTML=`<h2 id="sth">Set up your number</h2><p class="chosen num">${num}</p><fieldset style="border:0;padding:0"><legend class="sr">Plan</legend>${Object.entries(plans).map(([n,p])=>`<label class="opt"><input type="radio" name="plan" value="${n}" ${n===plan?"checked":""}>${n}<b class="num">$${p} a month</b></label>`).join("")}</fieldset>
+  <label class="field">Business name<input name="biz" autocomplete="organization"><em hidden>Type the name callers will hear.</em></label><label class="field">Email<input name="mail" type="email" autocomplete="email"><em hidden>Type an email like you@yourshop.com.</em></label><button class="btn act" style="width:100%;margin-top:24px">Continue to payment</button>`;
+  f._num=num;if(!$("#start").open)$("#start").showModal();
+}
+$("#sform").addEventListener("submit",e=>{
+  e.preventDefault();const f=e.target;if(!f.biz)return;
+  const a=f.biz.value.trim().length>1,b=/^\S+@\S+\.\S+$/.test(f.mail.value);
+  f.biz.nextElementSibling.hidden=a;f.mail.nextElementSibling.hidden=b;
+  if(!a||!b){(a?f.mail:f.biz).focus();return}
+  const p=f.plan.value;
+  f.innerHTML=`<h2 id="sth">Payment comes next</h2><p class="chosen num">${f._num}</p><p>${p}, $${plans[p]} a month, for ${esc(f.biz.value.trim())}. This is a design example, so no number was held and nothing was charged.</p><button type="button" class="btn act" data-view="app" data-close style="margin-top:28px;width:100%">See the dashboard</button>`;
+});
+const infos={"Support":"Tell us what is wrong and which number it is on. The support page has a message form and shows your past questions.","Privacy":"This page will say what we keep about you and your callers, why, and how to have it deleted. The owner approves the wording before launch.","Terms":"This page will set out the monthly plans, what each one includes and how to cancel. The owner approves the wording before launch.","Texting consent policy":"Only text people who have agreed to hear from you. Anyone can reply STOP and the texts stop. The full policy is approved by the owner before launch."};
+
+/* receptionist demo */
+const R="Riley";
+const calls={
+ plumber:{who:"Harbor Plumbing",from:"Dana Whitfield, (937) 555-0163, 6:42 PM",open:"A leak, after hours",l:[[R,"Harbor Plumbing, this is Riley. How can I help?"],["Dana","Hi, my water heater is leaking all over the garage."],[R,"I’m sorry, let’s get someone out. Is the water shut off?"],["Dana","Yes, just now."],[R,"I have 8 AM tomorrow. Does that work?"],["Dana","Yes please."]],s:"Water heater leaking, water is off. Booked for 8 AM tomorrow at her home. Text confirmation sent."},
+ salon:{who:"The salon",from:"A regular client, (937) 555-0134",open:"A cut to move",l:[[R,"Thanks for calling the salon, this is Riley. How can I help?"],["Caller","Hi, I have a cut on Thursday. Can I move it to Friday?"],[R,"Of course. Friday has 10 AM or 2 PM. Which is better?"],["Caller","Two is good."],[R,"Done. Same stylist, Friday at 2 PM. Shall I text you that?"],["Caller","Yes, thank you."]],s:"Thursday cut moved to Friday at 2 PM with the same stylist. Text confirmation sent."},
+ dental:{who:"The dental office",from:"A new patient, (937) 555-0158",open:"A first visit",l:[[R,"Good morning, dental office, this is Riley. How can I help?"],["Caller","Are you taking new patients? I need a cleaning."],[R,"We are. Is anything hurting right now?"],["Caller","No, just overdue."],[R,"I have Monday at 9 AM. Can I take your name for it?"],["Caller","Yes, book it please."]],s:"New patient, no pain. Cleaning booked for Monday at 9 AM. Front desk to send the new patient form."}
+};
+let trade="plumber",at=0,timer=0,on=false;
+const L=$("#lines");
+function bar(){
+  const c=calls[trade],n=c.l.length,done=at>n;
+  $("#playcall").innerHTML=on?ic("pause")+"Pause":ic("play")+(done?"Play it again":at?"Keep playing":"Play the call");
+  $("#cstate").textContent=done?"Call finished. Summary saved.":on?"Riley is on the call":at?"Paused":c.from;
+  fill($("#cwave"),at/(n+1));
+}
+function reset(){
+  clearTimeout(timer);on=false;at=0;const c=calls[trade];$("#cwho").textContent=c.who;
+  L.innerHTML=`<div class="idle"><p class="serif">${c.open}</p><p>${c.from}. Press Play the call to read it as it happens.</p></div>`;bar();
+}
+function step(){
+  const c=calls[trade];if(!at)L.innerHTML="";
+  if(at<c.l.length){const[w,t]=c.l[at];L.insertAdjacentHTML("beforeend",`<div class="ln ${w===R?"":"them"}"><small>${w}</small><p>${t}</p></div>`);at++;timer=setTimeout(step,1100+t.length*26)}
+  else{L.insertAdjacentHTML("beforeend",`<div class="outcome"><b>What you get</b>${c.s}</div>`);at++;on=false}
+  L.scrollTop=L.scrollHeight;bar();
+}
+function playCall(){if(on){clearTimeout(timer);on=false;bar()}else{if(at>calls[trade].l.length)reset();on=true;step()}}
+$("#playcall").onclick=playCall;$("#replay").onclick=()=>{reset();playCall()};
+function pickTrade(b){$$(".trade").forEach(x=>{x.setAttribute("aria-checked",x===b);x.tabIndex=x===b?0:-1});trade=b.dataset.trade;reset()}
+$("#trades").addEventListener("click",e=>{const b=e.target.closest(".trade");if(b)pickTrade(b)});
+$("#trades").addEventListener("keydown",e=>{const d={ArrowDown:1,ArrowRight:1,ArrowUp:-1,ArrowLeft:-1}[e.key];if(!d)return;e.preventDefault();const a=$$(".trade"),b=a[(a.indexOf(document.activeElement)+d+3)%3];pickTrade(b);b.focus()});
+reset();
+
+/* dashboard */
+const nav=[["Overview","home"],["Phone Numbers","hash"],["Calls","phone"],["Messages","msg"],["Contacts","people"],["Voicemail","vm"],["AI Receptionist","head"],["Business Settings","gear"],["Billing","card"],["Support","help"]];
+let page="Overview";
+const drawNav=()=>$$("[data-snav]").forEach(n=>n.innerHTML=nav.map(([t,i])=>`<button class="snav" data-page="${t}" ${t===page?'aria-current="page"':""}>${ic(i)}${t}</button>`).join(""));
+const acts=[
+ {id:0,k:"call",i:"head",d:"dark",who:"Dana Whitfield",sub:"Riley answered, booked 8 AM tomorrow",t:"6:42 PM",meta:"(937) 555-0163, 6:42 PM, 1 min 48 s, answered by Riley",sum:calls.plumber.s,l:calls.plumber.l},
+ {id:1,k:"missed",i:"miss",d:"",who:"(937) 555-0171",sub:"Missed call, texted back",t:"5:10 PM",meta:"Missed call to your main line, 5:10 PM",sum:"No voicemail. A text went back on its own and they replied that the kitchen tap won’t shut off."},
+ {id:2,k:"call",i:"out",d:"calm",who:"(937) 555-0126",sub:"You called, 3 min 5 s",t:"4:25 PM",meta:"Outgoing from your main line, 4:25 PM, 3 min 5 s",sum:"You made this call yourself, so there is no receptionist summary."},
+ {id:3,k:"text",i:"msg",d:"calm",who:"(937) 555-0184",sub:"“Can you come Thursday?”",t:"2:02 PM",meta:"Text to your main line, 2:02 PM",sum:"“Can you come Thursday?” Not answered yet."},
+ {id:4,k:"voicemail",i:"vm",d:"calm",who:"(937) 555-0109",sub:"Voicemail, 32 seconds",t:"11:36 AM",meta:"Voicemail on your second line, 11:36 AM, 32 seconds",sum:"“Calling about the quote you left on Tuesday. We’d like to go ahead.”"}];
+let cur=0,filt="all",ptimer=0;
+function feed(){
+  const a=acts.filter(x=>filt==="all"||x.k===filt||(filt==="call"&&x.k==="missed"));
+  $("#feed").innerHTML=a.map(x=>`<button class="act-row" data-act="${x.id}" aria-pressed="${x.id===cur}"><span class="disc ${x.d}">${ic(x.i)}</span><span><b class="num">${x.who}</b><small>${x.sub}</small></span><time class="num">${x.t}</time></button>`).join("");
+}
+function rec(){
+  const x=acts[cur];clearInterval(ptimer);
+  const h=`<h2 class="num">${x.who}</h2><p class="meta num">${x.meta}</p>
+  <div class="sum"><b>${x.l?"Summary":x.k==="missed"?"What happened":"Details"}</b>${x.sum}</div>
+  ${x.l?`<div class="player"><button class="round" data-playrec aria-label="Play recording">${ic("play")}</button><div class="wave"></div><span class="num">1:48</span></div><div>${x.l.map(([w,t])=>`<div class="tr"><span>${w}</span><p>${t}</p></div>`).join("")}</div>`:""}
+  <div class="do"><button class="btn act" data-textback>Text back</button><button class="btn line" data-callback>Call back</button></div><div class="reply" hidden></div>`;
+  [$("#rec"),$("#rec2")].forEach(r=>{r.innerHTML=h;const w=$(".wave",r);if(w)for(let i=0;i<44;i++){const b=document.createElement("i");b.style.setProperty("--h",Math.round(18+72*Math.abs(Math.sin(i*1.3)*Math.cos(i*.37+2))));w.append(b)}});
+}
+const openAct=(id,drawer=true)=>{cur=id;feed();rec();if(drawer&&isPhone()&&!$("#drawer").open)$("#drawer").showModal()};
+function goPage(p){
+  page=p;drawNav();$("#dmenu").open&&$("#dmenu").close();
+  $("#overview").hidden=p!=="Overview";$("#other").hidden=p==="Overview";scrollTo({top:0,behavior:"instant"});
+  if(p==="Overview")return;
+  const r=(i,a,b,c="")=>`<div class="row"><span class="disc calm">${ic(i)}</span><span><b class="num">${a}</b><small>${b}</small></span>${c}</div>`;
+  const tog=(l,o)=>`<button class="tog" role="switch" aria-checked="${o}" aria-label="${l}" data-tog="${l}"></button>`;
+  const go=(x)=>`<button class="btn line" data-go="${x.id}">Open</button>`;
+  const list=k=>acts.filter(x=>k.includes(x.k)).map(x=>r(x.i,x.who,x.sub+", "+x.t,go(x))).join("");
+  const B={
+   "Phone Numbers":["Your plan includes 3 numbers. All 3 are active.",r("phone","(937) 555-0142","Main line")+r("phone","(937) 555-0118","Second line")+r("phone","(800) 555-0199","Toll-free")],
+   "Calls":["Today, newest first.",list(["call","missed"])],"Messages":["Texts to your business numbers.",list(["text"])],
+   "Contacts":["People you have saved.",r("people","Dana Whitfield","(937) 555-0163",go(acts[0]))],"Voicemail":["Messages left for you.",list(["voicemail"])],
+   "AI Receptionist":["Riley answers when you can’t. 86 of 300 minutes used.",r("head","Answer after hours","Riley picks up when you are closed",tog("Answer after hours",true))+r("head","Answer missed calls","Riley picks up if nobody else does",tog("Answer missed calls",true))+r("msg","Text a confirmation","Sent after every booking",tog("Text a confirmation",true))],
+   "Business Settings":["Hours, forwarding and texts for Harbor Plumbing.",r("gear","Use business hours","Monday to Friday, 7 to 6",tog("Business hours",true))+r("out","Forward calls to your cell","Rings your cell before the receptionist",tog("Forwarding",false))+r("msg","Missed-call text-back","Texts anyone you miss",tog("Missed-call text-back",true))],
+   "Billing":["AI Receptionist, $99 a month.",Object.entries(plans).map(([n,p])=>r("card",n,`$${p} a month`,p===99?"<b>Your plan</b>":`<button class="btn line" data-swap="${n}" aria-label="Move to ${n}">Move to this</button>`)).join("")],
+   "Support":["Tell us what is wrong.",`<form id="help" style="padding:16px 0"><label class="field">What happened?<textarea rows="4" required></textarea></label><button class="btn act" style="margin-top:16px">Send to support</button></form>`]}[p];
+  $("#other").innerHTML=`<div class="dh"><h1>${p}</h1><p>${B[0]}</p></div><div class="simple">${B[1]}</div>`;
+}
+drawNav();feed();rec();
+
+/* dashboard command */
+const finds=[...acts.map(x=>({t:x.who,s:x.sub,i:x.i,run:()=>{goPage("Overview");openAct(x.id)}})),
+ {t:"Dana Whitfield, contact",s:"(937) 555-0163",i:"people",run:()=>goPage("Contacts")},
+ {t:"Business hours",s:"Setting",i:"gear",run:()=>goPage("Business Settings")},{t:"Call forwarding",s:"Setting",i:"gear",run:()=>goPage("Business Settings")},{t:"Missed-call text-back",s:"Setting",i:"gear",run:()=>goPage("Business Settings")},{t:"After-hours answering",s:"AI Receptionist setting",i:"head",run:()=>goPage("AI Receptionist")},{t:"Change plan",s:"Billing",i:"card",run:()=>goPage("Billing")},
+ ...nav.map(([t,i])=>({t,s:"Page",i,run:()=>goPage(t)}))];
+let hits=[],hi=0;const dq=$("#dq"),pop=$("#pop");
+function drawPop(){
+  const q=dq.value.trim().toLowerCase(),qd=q.replace(/\D/g,"");
+  hits=(q?finds.filter(f=>(f.t+" "+f.s).toLowerCase().includes(q)||(qd.length>2&&(f.t+f.s).replace(/\D/g,"").includes(qd))):[finds[0],finds[1],finds[5],finds[6],finds[9]]).slice(0,7);
+  hi=Math.min(hi,Math.max(0,hits.length-1));
+  pop.innerHTML=hits.length?hits.map((f,n)=>`<button role="option" id="o${n}" tabindex="-1" aria-selected="${n===hi}" data-hit="${n}">${ic(f.i)}<b class="num">${f.t}</b><small>${f.s}</small></button>`).join(""):`<p>Nothing matches “${esc(dq.value)}”. Try a name, part of a number, or a word like hours.</p>`;
+  pop.hidden=false;dq.setAttribute("aria-expanded",true);dq.setAttribute("aria-activedescendant","o"+hi);
+}
+const shut=()=>{pop.hidden=true;dq.setAttribute("aria-expanded",false)};
+const runHit=n=>{const h=hits[n];if(!h)return;dq.value="";dq.blur();shut();h.run()};
+dq.addEventListener("focus",()=>{hi=0;drawPop()});dq.addEventListener("input",()=>{hi=0;drawPop()});
+dq.addEventListener("keydown",e=>{if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();hi=(hi+(e.key==="ArrowDown"?1:-1)+hits.length)%(hits.length||1);drawPop()}if(e.key==="Enter")runHit(hi);if(e.key==="Escape"){shut();dq.blur()}});
+document.addEventListener("pointerdown",e=>{if(!e.target.closest("#dcmd"))shut()});
+$("#dcmd").addEventListener("focusout",e=>{if(e.relatedTarget&&!$("#dcmd").contains(e.relatedTarget))shut()});
+
+/* chart */
+const days=[9,10,9,8,4,2,9,12,10,9,11,4,3,10,12,9,8,9],mis=[0,1,0,0,1,0,0,1,0,1,0,1,0,0,1,1,1,1],wd=["Tue","Wed","Thu","Fri","Sat","Sun","Mon"];
+const ch=$("#chart");let day=17;
+ch.innerHTML=[12,6].map(v=>`<div class="g" style="bottom:${v/13*100}%"><span>${v}</span></div>`).join("")+days.map((d,i)=>`<div class="col">${mis[i]?`<i class="m" style="height:${mis[i]/13*100}%"></i>`:""}<i style="height:${(d-mis[i])/13*100}%"></i></div>`).join("");
+const setDay=(i,hot)=>{day=Math.max(0,Math.min(17,i));$$(".col",ch).forEach((c,n)=>c.classList.toggle("on",n===day));ch.classList.toggle("hot",hot);$("#read").textContent=`${wd[day%7]}, December ${day+1}: ${days[day]} calls, ${mis[day]||"none"} missed`};
+const fromX=e=>{const r=ch.getBoundingClientRect();setDay(Math.floor((e.clientX-r.left-28)/(r.width-28)*18),true)};
+ch.addEventListener("pointermove",fromX);ch.addEventListener("pointerdown",fromX);ch.addEventListener("pointerleave",()=>setDay(17,false));
+ch.addEventListener("keydown",e=>{if(e.key==="ArrowRight"||e.key==="ArrowLeft"){e.preventDefault();setDay(day+(e.key==="ArrowRight"?1:-1),true)}});
+setDay(17,false);
+
+/* clicks */
+$("#reply1").onclick=()=>{openAct(1);$("[data-textback]",isPhone()?$("#rec2"):$("#rec")).click()};
+$("#filters").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;filt=b.dataset.f;$$("button",$("#filters")).forEach(x=>x.setAttribute("aria-pressed",x===b));feed()});
+document.addEventListener("click",e=>{
+  const q=s=>e.target.closest(s);let b;
+  if(b=q("[data-view]")){e.preventDefault();show(b.dataset.view)}
+  if(b=q("[data-focus]")){e.preventDefault();toSearch()}
+  if(b=q("[data-num]"))start(b.dataset.num);
+  if(b=q("[data-start]")){const p=b.dataset.start;setTimeout(()=>start(null,p||undefined))}
+  if(b=q("[data-info]")){$("#ih").textContent=b.dataset.info;$("#ip").textContent=infos[b.dataset.info];$("#info").showModal()}
+  if(b=q("[data-page]"))goPage(b.dataset.page);
+  if(b=q("[data-act]"))openAct(+b.dataset.act);
+  if(b=q("[data-go]")){goPage("Overview");openAct(+b.dataset.go)}
+  if(b=q("[data-hit]"))runHit(+b.dataset.hit);
+  if(b=q("[data-tog]")){const v=b.getAttribute("aria-checked")!=="true";b.setAttribute("aria-checked",v);say(`${b.dataset.tog} is ${v?"on":"off"}`)}
+  if(b=q("[data-swap]"))say(`Example only. ${b.dataset.swap} would start on your next bill.`);
+  if(b=q("[data-callback]")){b.textContent=b.dataset.on?"Call back":"End call";b.dataset.on=b.dataset.on?"":"1";if(b.dataset.on)$(".meta",b.closest(".rec")).textContent="Example call. Your cell would ring first, then theirs.";else rec()}
+  if(b=q("[data-textback]")){const r=$(".reply",b.closest(".rec"));r.hidden=!r.hidden;if(!r.hidden){r.innerHTML=`<form data-reply><label class="field">Your text<textarea rows="2">${cur===0?"Hi Dana, see you at 8 AM tomorrow.":"Hi, this is Harbor Plumbing. When is a good time to call you?"}</textarea></label><button class="btn act" style="margin-top:12px">Send text</button></form>`;$("textarea",r).focus()}}
+  if(b=q("[data-playrec]")){
+    const r=b.closest(".rec"),w=$(".wave",r),t=$$(".tr",r);
+    if(b.dataset.on){clearInterval(ptimer);b.dataset.on="";b.innerHTML=ic("play");b.setAttribute("aria-label","Play recording");return}
+    b.dataset.on="1";b.innerHTML=ic("pause");b.setAttribute("aria-label","Pause recording");
+    let p=+(b.dataset.p||0);if(p>=1)p=0;clearInterval(ptimer);
+    ptimer=setInterval(()=>{p+=.01;b.dataset.p=p;fill(w,p);t.forEach((x,i)=>x.classList.toggle("on",p<1&&i===Math.floor(p*t.length)));if(p>=1){clearInterval(ptimer);b.dataset.on="";b.innerHTML=ic("play");b.setAttribute("aria-label","Play recording")}},110);
+  }
+});
+document.addEventListener("submit",e=>{
+  if(e.target.matches("[data-reply]")){e.preventDefault();const v=$("textarea",e.target).value.trim();if(!v){$("textarea",e.target).focus();return}e.target.parentElement.innerHTML=`<div class="bub me" style="margin-top:18px">${esc(v)}</div><p style="color:var(--ink-2);text-align:right">Example only, not really sent</p>`}
+  if(e.target.id==="help"){e.preventDefault();e.target.innerHTML="<p><b>Got it.</b> This is an example, so nothing was sent.</p>"}
+});
+const io=new IntersectionObserver(a=>a.forEach(x=>{if(x.isIntersecting){x.target.dataset.seen="";io.unobserve(x.target)}}),{rootMargin:"100000px 0px -6% 0px"});$$("[data-in]").forEach(x=>io.observe(x));
+show(location.hash==="#dashboard"?"app":"site");
+</script>
+</body>
+</html>

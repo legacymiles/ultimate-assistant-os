@@ -2,7 +2,7 @@
 
 **Generated — do not edit.** `node scripts/apps-index.mjs` rewrites this from [`src/lib/catalog.ts`](../../src/lib/catalog.ts), which is the single source of truth for the hub. `node scripts/apps-index.mjs --check` fails when the two disagree.
 
-51 projects — 51 live, 0 coming soon. Every live one is a real route under this one Next.js app; none of them is a separate project, repo or deployment. A rebuild that is missing routes from this table is not this site.
+52 projects — 52 live, 0 coming soon. Every live one is a real route under this one Next.js app; none of them is a separate project, repo or deployment. A rebuild that is missing routes from this table is not this site.
 
 ## AI (14)
 
@@ -60,7 +60,7 @@
 | **APEX/01 Kart Teardown** | `/apps/kart-showcase` | A cinematic, interactive 3D racing-kart teardown. |
 | **Website Studio** | `/apps/website-studio` | One place for every website: describe what you want and it is built, paste an address and it is redesigned without losing a single thing the site does, or open one you have alre… |
 
-## Apps (13)
+## Apps (14)
 
 | App | Route | What it is |
 |---|---|---|
@@ -71,6 +71,7 @@
 | **Wholesale Vendor Sourcing** | `/apps/vendor-sourcing` | The buyer's desk for a clothing resale business. |
 | **Game Creator** | `/apps/game-creator` | Type an idea for a video game and Unreal Engine 5.8 on your own PC builds it. |
 | **Reverse Engineer Anything Studio** | `/apps/reverse-engineer-studio` | Drop in screenshots, a screen recording, a web address or a source ZIP, say what you want, and six agents rebuild it as a working app on your own PC. |
+| **Legacy Line** | `/apps/business-phone` | A complete business phone company in one site. |
 | **DTF Studio** | `/apps/dtf-studio` | A customer-facing apparel studio wired to the shop's real Lancelot M1630 Pro DTF printer. |
 | **Game Studio** | `/apps/game-studio` | Every game in one place. |
 | **Item Storm Arena** | `/apps/item-storm-arena` | A storm of living objects circles a floating arena, and your cursor is a gravity well. |

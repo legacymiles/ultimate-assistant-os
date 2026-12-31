@@ -1,0 +1,504 @@
+[
+ {
+  "url": "https://linear.app",
+  "key": "linear.app",
+  "at": "2026-12-30T18:35:21.632Z",
+  "shots": {
+   "top": "C:\\Users\\honey\\.claude\\state\\design-study\\3103c4b7ad118969\\top.jpg",
+   "phone": "C:\\Users\\honey\\.claude\\state\\design-study\\3103c4b7ad118969\\phone.jpg",
+   "middle": "C:\\Users\\honey\\.claude\\state\\design-study\\3103c4b7ad118969\\middle.jpg",
+   "footer": "C:\\Users\\honey\\.claude\\state\\design-study\\3103c4b7ad118969\\footer.jpg"
+  },
+  "title": "Linear – Plan, build, and review software",
+  "nav": [
+   "Product",
+   "Resources",
+   "Customers",
+   "Pricing",
+   "Now",
+   "Contact",
+   "Log in",
+   "Sign up"
+  ],
+  "headings": [
+   "Where your teams plan, build, and review software",
+   "Build on a shared foundation. Structured context for your software factory.",
+   "The best place to build with AI. Start, steer, and review agent work.",
+   "Review more than just code. Understand what’s changed and why.",
+   "Self-driving product operations. Automate recurring workstreams.",
+   "A platform you can build on",
+   "Built for the future. Available today."
+  ],
+  "buttons": [
+   "Product",
+   "Resources",
+   "Favorites",
+   "Trip summary",
+   "Overview",
+   "Activity",
+   "Signals",
+   "Issues",
+   "Autopilot On",
+   "Agent"
+  ],
+  "fonts": [
+   "Inter Variable",
+   "Berkeley Mono"
+  ],
+  "colours": [
+   "rgb(247, 248, 248)",
+   "rgb(138, 143, 152)",
+   "rgb(8, 9, 10)",
+   "lch(90.451 1.2 272)",
+   "lch(10.149 0.689 272)",
+   "rgb(208, 214, 224)"
+  ],
+  "h1px": 44,
+  "motion": [
+   "motion"
+  ],
+  "media": {
+   "images": 20,
+   "videos": 0,
+   "canvas": 0
+  },
+  "tall": 9.8
+ },
+ {
+  "url": "https://attio.com",
+  "key": "attio.com",
+  "at": "2026-12-30T21:07:38.937Z",
+  "shots": {
+   "phone": "C:\\Users\\honey\\.claude\\state\\design-study\\4b1f36a46d7204f3\\phone.jpg",
+   "top": "C:\\Users\\honey\\.claude\\state\\design-study\\4b1f36a46d7204f3\\top.jpg",
+   "middle": "C:\\Users\\honey\\.claude\\state\\design-study\\4b1f36a46d7204f3\\middle.jpg",
+   "footer": "C:\\Users\\honey\\.claude\\state\\design-study\\4b1f36a46d7204f3\\footer.jpg"
+  },
+  "title": "Attio: The CRM for agentic revenue",
+  "nav": [
+   "Encore | Five launches in five days",
+   "Platform",
+   "Resources",
+   "Developers",
+   "Customers",
+   "Pricing",
+   "Sign in",
+   "Start for free",
+   "Build pipeline",
+   "Convert leads",
+   "Run sales motions",
+   "Forecast revenue",
+   "Retain and expand"
+  ],
+  "headings": [
+   "Welcome to agentic revenue.",
+   "Universal Context™",
+   "All of the signals, none of the noise. Ready to act on.",
+   "SDK. API. MCP. Build anything on Attio.",
+   "Run at any scale. Production-grade for your team and agents.",
+   "Trusted by 36,000+ customers. From first agent to enterprise scale.",
+   "Better as you grow. New features every week to keep pace with you.",
+   "Agentic revenue runs on Attio.",
+   "Platform",
+   "Company",
+   "Import from",
+   "Attio for"
+  ],
+  "buttons": [
+   "Platform",
+   "Resources",
+   "Developers",
+   "Customers",
+   "Pricing",
+   "Sign in",
+   "Start for free",
+   "Talk to sales",
+   "See more",
+   "Explore the ecosystem"
+  ],
+  "fonts": [
+   "inter",
+   "interDisplay",
+   "JetBrains Mono",
+   "tiemposText"
+  ],
+  "colours": [
+   "rgb(28, 29, 31)",
+   "rgb(181, 189, 201)",
+   "rgb(255, 255, 255)",
+   "rgb(80, 89, 103)",
+   "rgb(250, 250, 251)",
+   "rgb(143, 153, 168)"
+  ],
+  "h1px": 64,
+  "motion": [],
+  "media": {
+   "images": 98,
+   "videos": 0,
+   "canvas": 2
+  },
+  "tall": 19.6
+ },
+ {
+  "url": "https://stripe.com",
+  "key": "stripe.com",
+  "at": "2026-12-30T21:07:38.943Z",
+  "shots": {
+   "phone": "C:\\Users\\honey\\.claude\\state\\design-study\\4920be936201c01a\\phone.jpg",
+   "top": "C:\\Users\\honey\\.claude\\state\\design-study\\4920be936201c01a\\top.jpg",
+   "middle": "C:\\Users\\honey\\.claude\\state\\design-study\\4920be936201c01a\\middle.jpg",
+   "footer": "C:\\Users\\honey\\.claude\\state\\design-study\\4920be936201c01a\\footer.jpg"
+  },
+  "title": "Stripe | Financial Infrastructure to Grow Your Revenue",
+  "nav": [
+   "Products",
+   "Solutions",
+   "Developers",
+   "Resources",
+   "Pricing",
+   "Sign in Sign in",
+   "Contact sales",
+   "Stripe for enterprises",
+   "Stripe for startups",
+   "Stripe for platforms"
+  ],
+  "headings": [
+   "Flexible solutions for every business model.",
+   "The backbone of global commerce",
+   "Powering businesses of all sizes.",
+   "Reliable, extensible infrastructure for every stack.",
+   "What’s happening"
+  ],
+  "buttons": [
+   "Products",
+   "Solutions",
+   "Developers",
+   "Resources",
+   "Pricing",
+   "Sign in Sign in",
+   "Contact sales",
+   "Get started",
+   "Sign up with Google",
+   "Create a card issuing program"
+  ],
+  "fonts": [
+   "sohne-var"
+  ],
+  "colours": [
+   "rgb(80, 97, 122)",
+   "rgb(83, 58, 253)",
+   "rgb(6, 27, 49)",
+   "rgb(255, 255, 255)",
+   "rgb(100, 116, 141)",
+   "rgb(125, 139, 164)"
+  ],
+  "h1px": 48,
+  "motion": [
+   "three"
+  ],
+  "media": {
+   "images": 40,
+   "videos": 0,
+   "canvas": 2
+  },
+  "tall": 16.7
+ },
+ {
+  "url": "https://vercel.com",
+  "key": "vercel.com",
+  "at": "2026-12-30T21:07:38.939Z",
+  "shots": {
+   "phone": "C:\\Users\\honey\\.claude\\state\\design-study\\bad8b36782d0e66f\\phone.jpg",
+   "top": "C:\\Users\\honey\\.claude\\state\\design-study\\bad8b36782d0e66f\\top.jpg",
+   "middle": "C:\\Users\\honey\\.claude\\state\\design-study\\bad8b36782d0e66f\\middle.jpg",
+   "footer": "C:\\Users\\honey\\.claude\\state\\design-study\\bad8b36782d0e66f\\footer.jpg"
+  },
+  "title": "Agentic Infrastructure - Vercel",
+  "nav": [
+   "Products",
+   "Resources",
+   "Enterprise",
+   "Pricing",
+   "Get a Demo",
+   "Log In",
+   "Sign Up",
+   "Deploy now",
+   "Talk to sales"
+  ],
+  "headings": [
+   "Agentic Infrastructure",
+   "Build agents on infrastructure that thinks like them",
+   "Ship apps that scale from zero to millions instantly"
+  ],
+  "buttons": [
+   "Products",
+   "Resources"
+  ],
+  "fonts": [
+   "GeistSans",
+   "Geist Mono"
+  ],
+  "colours": [
+   "rgb(23, 23, 23)",
+   "rgb(77, 77, 77)",
+   "rgb(255, 255, 255)",
+   "rgb(250, 250, 250)",
+   "rgb(0, 114, 245)",
+   "rgb(102, 102, 102)"
+  ],
+  "h1px": 64,
+  "motion": [],
+  "media": {
+   "images": 23,
+   "videos": 0,
+   "canvas": 1
+  },
+  "tall": 5.9
+ },
+ {
+  "url": "https://www.quo.com",
+  "key": "quo.com",
+  "at": "2026-12-30T21:11:44.307Z",
+  "shots": {
+   "phone": "C:\\Users\\honey\\.claude\\state\\design-study\\a08e1a37d25082eb\\phone.jpg",
+   "top": "C:\\Users\\honey\\.claude\\state\\design-study\\a08e1a37d25082eb\\top.jpg",
+   "middle": "C:\\Users\\honey\\.claude\\state\\design-study\\a08e1a37d25082eb\\middle.jpg",
+   "footer": "C:\\Users\\honey\\.claude\\state\\design-study\\a08e1a37d25082eb\\footer.jpg"
+  },
+  "title": "Quo (formerly OpenPhone) | Shared Phone System for Small Businesses",
+  "nav": [
+   "Pricing"
+  ],
+  "headings": [
+   "The #1 phone system where people and AI work together",
+   "Let AI handle the busywork",
+   "Always say with Quo",
+   "Businesses that grow with Quo",
+   "Switch from any provider for free",
+   "Built for how your team actually works",
+   "Keep everything in sync automatically",
+   "Ready to get started? Explore features, learn more, or choose from thousands of numbers.",
+   "Money is on the line"
+  ],
+  "buttons": [
+   "Talk to Sales",
+   "Try for free",
+   "Home services",
+   "Property management",
+   "Law firms",
+   "Small business",
+   "Healthcare",
+   "Startups",
+   "Education",
+   "Support"
+  ],
+  "fonts": [
+   "Inter",
+   "Roobert"
+  ],
+  "colours": [
+   "rgba(0, 0, 0, 0.7)",
+   "rgb(255, 255, 255)",
+   "rgba(255, 255, 255, 0.7)",
+   "rgba(0, 0, 0, 0.05)",
+   "rgba(0, 0, 0, 0.6)",
+   "rgb(34, 34, 34)"
+  ],
+  "h1px": 64,
+  "motion": [
+   "gsap",
+   "ScrollTrigger"
+  ],
+  "media": {
+   "images": 134,
+   "videos": 9,
+   "canvas": 0
+  },
+  "tall": 8.8
+ },
+ {
+  "url": "https://smith.ai",
+  "key": "smith.ai",
+  "at": "2026-12-30T21:11:44.309Z",
+  "shots": {},
+  "failed": "page.goto: Timeout 20000ms exceeded."
+ },
+ {
+  "url": "https://www.dialpad.com",
+  "key": "dialpad.com",
+  "at": "2026-12-30T21:11:44.311Z",
+  "shots": {
+   "top": "C:\\Users\\honey\\.claude\\state\\design-study\\2789f1df434f3769\\top.jpg",
+   "middle": "C:\\Users\\honey\\.claude\\state\\design-study\\2789f1df434f3769\\middle.jpg",
+   "phone": "C:\\Users\\honey\\.claude\\state\\design-study\\2789f1df434f3769\\phone.jpg",
+   "footer": "C:\\Users\\honey\\.claude\\state\\design-study\\2789f1df434f3769\\footer.jpg"
+  },
+  "title": "AI Customer Experience Platform | Agentic CX | Dialpad",
+  "nav": [
+   "Learn more",
+   "Help",
+   "Call sales",
+   "Download",
+   "Search",
+   "Login",
+   "Products",
+   "Platform",
+   "Solutions",
+   "Learn",
+   "Pricing",
+   "Try free",
+   "Request a demo",
+   "Dialpad Resolve"
+  ],
+  "headings": [
+   "The AI platform for customer experience",
+   "Your customers are telling you what to do next. Can your business hear them?",
+   "One platform that turns customer context into coordinated action.",
+   "Agentic AI that takes the right action, with the right context.",
+   "See what happens when businesses truly understand their customers.",
+   "One unified platform, built for enterprise scale.",
+   "Your systems, in the loop",
+   "Build a customer experience that gets better with every interaction"
+  ],
+  "buttons": [
+   "Learn more",
+   "Help",
+   "Call sales",
+   "Search",
+   "Products",
+   "Platform",
+   "Solutions",
+   "Learn",
+   "Try free",
+   "Request a demo"
+  ],
+  "fonts": [
+   "seasonVFSans",
+   "seasonVFSerif"
+  ],
+  "colours": [
+   "rgb(16, 2, 44)",
+   "rgb(248, 247, 246)",
+   "rgb(4, 0, 12)",
+   "rgb(124, 82, 255)",
+   "rgb(255, 255, 255)",
+   "rgb(29, 1, 85)"
+  ],
+  "h1px": 48,
+  "motion": [],
+  "media": {
+   "images": 43,
+   "videos": 6,
+   "canvas": 3
+  },
+  "tall": 10.7
+ },
+ {
+  "url": "https://www.awwwards.com/websites/technology/",
+  "key": "awwwards.com/websites/technology",
+  "at": "2026-12-30T21:11:44.312Z",
+  "shots": {
+   "phone": "C:\\Users\\honey\\.claude\\state\\design-study\\4cfb3c784cca96c4\\phone.jpg",
+   "top": "C:\\Users\\honey\\.claude\\state\\design-study\\4cfb3c784cca96c4\\top.jpg",
+   "middle": "C:\\Users\\honey\\.claude\\state\\design-study\\4cfb3c784cca96c4\\middle.jpg",
+   "footer": "C:\\Users\\honey\\.claude\\state\\design-study\\4cfb3c784cca96c4\\footer.jpg"
+  },
+  "title": "Best Technology websites | Web Design Inspiration",
+  "nav": [
+   "Directory",
+   "Academy New",
+   "Jobs",
+   "Market",
+   "Be Pro",
+   "Submit Website",
+   "Reset filters"
+  ],
+  "headings": [
+   "Technology"
+  ],
+  "buttons": [
+   "Be Pro",
+   "Submit Website"
+  ],
+  "fonts": [
+   "Inter Tight"
+  ],
+  "colours": [
+   "rgb(34, 34, 34)",
+   "rgb(255, 255, 255)",
+   "rgb(167, 167, 167)",
+   "rgb(248, 248, 248)",
+   "rgb(180, 38, 37)",
+   "rgb(218, 79, 72)"
+  ],
+  "h1px": 14,
+  "motion": [],
+  "media": {
+   "images": 63,
+   "videos": 0,
+   "canvas": 0
+  },
+  "tall": 5.8
+ },
+ {
+  "url": "https://magicui.design/docs/components/animated-list",
+  "key": "magicui.design/docs/components/animated-list",
+  "at": "2026-12-30T21:11:58.970Z",
+  "shots": {
+   "phone": "C:\\Users\\honey\\.claude\\state\\design-study\\28aabb454a8e8b5b\\phone.jpg",
+   "top": "C:\\Users\\honey\\.claude\\state\\design-study\\28aabb454a8e8b5b\\top.jpg",
+   "middle": "C:\\Users\\honey\\.claude\\state\\design-study\\28aabb454a8e8b5b\\middle.jpg",
+   "footer": "C:\\Users\\honey\\.claude\\state\\design-study\\28aabb454a8e8b5b\\footer.jpg"
+  },
+  "title": "Animated List | React Components & Templates",
+  "nav": [
+   "Magic UI",
+   "Components",
+   "Templates",
+   "Showcase",
+   "Search documentation... ⌘ K",
+   "24,924",
+   "159",
+   "Toggle theme",
+   "Docs"
+  ],
+  "headings": [
+   "Animated List",
+   "Installation",
+   "Usage",
+   "Props"
+  ],
+  "buttons": [
+   "Search documentation... ⌘ K",
+   "Toggle theme",
+   "Introduction",
+   "Installation",
+   "MCP",
+   "Story New",
+   "Legacy",
+   "CodeForge New Pro",
+   "AI Agent Pro",
+   "Dev Tool Pro"
+  ],
+  "fonts": [
+   "Geist",
+   "Geist Mono"
+  ],
+  "colours": [
+   "lab(2.75381 0 0)",
+   "lab(48.496 0 0)",
+   "lab(96.52 -0.0000298023 0.0000119209)",
+   "lab(7.78201 -0.0000149012 0)",
+   "lab(15.204 0 -0.00000596046)",
+   "lab(100 0 0)"
+  ],
+  "h1px": 36,
+  "motion": [],
+  "media": {
+   "images": 0,
+   "videos": 0,
+   "canvas": 0
+  },
+  "tall": 2.5
+ }
+]

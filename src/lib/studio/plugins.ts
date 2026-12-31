@@ -56,6 +56,7 @@ export const PLUGIN_SLUGS = [
   "buildflip-2",
   "search-infrastructure",
   "dtf-studio",
+  "business-phone",
   "ai-live-studio",
   "h3-experiments",
   // The last of the hub grid (owner's call, 2026-11-25). The hub's front page

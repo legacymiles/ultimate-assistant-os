@@ -217,6 +217,16 @@ export const REMOTE_PUBLIC = ["/apps/jarvis-remote", "/api/jarvis-remote"];
  */
 export const IMAGES_VIDEOS_PUBLIC = ["/apps/images-videos", "/api/images-videos", "/images-videos"];
 
+/**
+ * Legacy Line (business phone platform) sells to the public: anyone may read
+ * the site and search numbers, and any signed-in account runs its own
+ * business. Every route under /me takes the business from the caller's own
+ * membership row (src/lib/business-phone/server/access.ts). The platform
+ * owner's side, /apps/business-phone-admin and /api/business-phone/admin, is
+ * NOT here; Telnyx and Stripe use exact signed paths in middleware.
+ */
+export const BUSINESS_PHONE_PUBLIC = ["/apps/business-phone", "/api/business-phone/public", "/api/business-phone/me"];
+
 const PUBLIC_PREFIXES = [
   PUBLIC_HOME,
   ...REMOTE_PUBLIC,
@@ -226,6 +236,7 @@ const PUBLIC_PREFIXES = [
   ...AI_RANKINGS_PUBLIC,
   ...FAMILY_LISTS_PUBLIC,
   ...DTF_PUBLIC,
+  ...BUSINESS_PHONE_PUBLIC,
   ...INSPIRE_PUBLIC,
   ...STYLEPRINT_PUBLIC,
   ...GODS_ARMY_PUBLIC,

@@ -1,0 +1,39 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Calls, Legacy Line</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@300..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="ui.css"><script src="kit.js" defer></script><script src="shell.js" defer></script><script src="phone-parts.js" defer></script><script src="calls.js" defer></script>
+<style>
+.day{border-radius:28px;background:linear-gradient(100deg,var(--citron-2),#f1f8d8 45%,var(--teal-soft));padding:18px 0 14px;margin-bottom:22px}
+.day .dh{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:0 clamp(16px,2.2vw,30px)}
+.day h2{font-size:28px;letter-spacing:-.035em;line-height:1.15;margin-right:auto}.day h2 small{font-size:16.5px;font-weight:400;letter-spacing:0;color:var(--ink-2);margin-left:10px;white-space:nowrap}
+.day .btn[disabled]{opacity:.35;pointer-events:none}
+.track{overflow-x:auto;scrollbar-width:none;margin-top:4px}.track>div{position:relative;height:172px;min-width:940px;margin:0 clamp(16px,2.2vw,30px)}
+.track canvas{position:absolute;left:0;top:0;width:100%;height:138px;z-index:1;pointer-events:none}
+.track button{position:absolute;top:4px;width:34px;height:134px;margin-left:-17px;border-radius:12px;transition:background .15s}
+.track button:hover{background:#ffffff8c}.track button[aria-current]{background:#fff}.track button[disabled]{pointer-events:none}
+.track span{position:absolute;top:142px;transform:translateX(-50%);font-size:16px;color:var(--ink-2);white-space:nowrap}
+.log h2{font-size:18px;font-weight:600;letter-spacing:-.01em;padding:20px 0 8px;border-bottom:1.5px solid var(--ink)}
+.row{border-bottom:1px solid var(--rule-2)}
+.row>button{display:grid;grid-template-columns:34px minmax(150px,1fr) minmax(0,1.45fr) 110px 92px 104px;gap:0 18px;align-items:center;width:calc(100% + 24px);margin:0 -12px;padding:0 12px;min-height:58px;border-radius:12px;transition:background .15s}
+.row>button:hover{background:#eff4cf}.row b{font-weight:600}.row .d,.row .ln,.row .s{color:var(--ink-2)}.row .s,.row time{text-align:right}.row time{grid-column:5}.row .s{grid-column:6}
+.row.k-miss b{color:var(--coral-ink)}
+.open{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(260px,1fr);gap:26px clamp(24px,3vw,48px);background:#fff;border-radius:22px;box-shadow:0 0 0 1px var(--rule-2);padding:20px 22px 22px;margin:6px 0 16px;animation:rise .35s var(--spring)}
+.open h3{font-size:16.5px;font-weight:600;letter-spacing:0;color:var(--teal-ink);margin-bottom:4px}
+.open .sumx{font-size:21px;line-height:1.35;letter-spacing:-.015em}
+.open .acts{margin:18px 0}.open>div>.acts:last-child{margin-bottom:0}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;border-top:1px solid var(--rule);padding-top:14px}.facts dt{color:var(--ink-2)}.facts dd{margin:0}
+.open .hush{padding:18px 20px;border-radius:16px;background:#f5f8df}
+.open .script{margin-top:4px}.open a{font-weight:600;color:var(--teal)}.open a.btn{color:inherit}
+.more{margin-top:20px;display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;color:var(--ink-2)}
+@media(max-width:1240px){.row>button{grid-template-columns:34px minmax(130px,1fr) minmax(0,1.3fr) 88px 100px}.row .ln{display:none}.row time{grid-column:4}.row .s{grid-column:5}}
+@media(max-width:900px){.open{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.day{margin:0 -16px 20px;border-radius:0}.day h2{width:100%}.day h2 small{display:block;margin:2px 0 0}.row>button{grid-template-columns:34px minmax(0,1fr) auto;gap:0 12px;min-height:68px}.row .d{grid-column:2;grid-row:2}.row time{grid-column:3;grid-row:1}.row .s{grid-column:3;grid-row:2}.row .mini{grid-row:1/3}.row .d{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.open{margin:4px -16px 14px;border-radius:0;padding:18px 16px 20px}.open .acts .btn{flex:1}.dbar .btn{width:100%}}
+</style></head><body data-shell="app" data-page="calls"><main>
+<div class="dbar"><h1>Calls<small id="sub">214 this month. 148 in, 66 out, 9 missed.</small></h1><button class="btn teal small" data-callnow="">Make a call</button></div>
+<div id="tell"></div>
+<section class="day" id="day" data-standout="day-line" data-component="timeline" aria-label="The day on one line"></section>
+<div class="tools"><div class="tabs" id="tabs" role="group" aria-label="Show"></div><label class="seek"><input id="q" data-command placeholder="Find a person or number" aria-label="Find a person or number"><kbd>Ctrl K</kbd></label></div>
+<div class="log" id="log" data-component="accordion" aria-live="polite"></div>
+</main></body></html>
