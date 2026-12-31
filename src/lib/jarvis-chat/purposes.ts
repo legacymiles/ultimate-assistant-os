@@ -428,7 +428,7 @@ export const PURPOSES: Purpose[] = [
       "making real 3D assets with the 3d-builds pipeline: a picture the owner drops, or a machine they describe, becomes "
       + "plain-background hero, side, front, top and exploded views, a parts list with sizes in millimetres, a CAD build "
       + "in Claude's 3D Builds and a Three.js model that spins, comes apart and shows each part's specs, plus a loop film; "
-      + "always free (gflow pictures, WanGP film), new batches three at a time, never repeating an idea; and dropping a "
+      + "always free (gflow pictures; gflow video first for film, WanGP when it cannot), new batches three at a time, never repeating an idea; and dropping a "
       + "finished asset into one of the owner's websites or games. The building happens on the owner's PC by itself: "
       + "call build_3d_asset once per machine (pictures on the message go with it) and say it has started, never that it is "
       + "finished. queue_build is only for changing the 3D Assets app itself. No weapons, no weapon look-alikes, no armed vehicles - say so "

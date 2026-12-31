@@ -12,7 +12,7 @@
 | **Slug ≠ title — check both before you say an app is missing** | Several apps are renamed in the catalog without changing the slug. The one that has burned a session: **"Music Video Studio" is slug `seedance-studio`** (`/apps/seedance-studio`, `src/components/seedance/`). Search `catalog.ts` by `title:` as well as `slug:` |
 | **What an app or website does — every feature, how it looks, every edit** | **`docs/apps/<slug>.md` in the plugins-app repo — one record per app, the truth.** Hand-written half: what it does, Features, Must keep working, Requested, `Record reviewed:` date. Generated half ("From the code"): pages, routes + who can call them, sign-in, tables + RLS policies, saved keys, env keys, tests — `npm run check:records` (in verify) fails when it is stale. **Every edit starts from Change it:** `npm run change-it -- <slug> "what to change"` in the repo, or Projects Timeline (`/apps/projects-timeline`) › the app › **Super Prompt › Change it** (same prompt; **Rebuild** is the from-scratch one). Update the record in the same commit. Index: `docs/apps/README.md`. For a repo outside the plugins app, use **Repo brief**, which exports an `AGENTS.md` |
 | Local music-video renders (no git) | `C:\dev\music-video-studio` — **song workspaces only** (`demo/`, `story/`: `song/ plan/ scene/ clips/ review/ final/`). Its `studio/` subfolder (a standalone duplicate app, Node, port 4870) was **removed 2026-12-04** at the owner's request — Recycle Bin, 1.02 GB, recoverable until emptied. **The Music Video Studio app is now only `/apps/seedance-studio`** in the plugins app. Never recreate `studio/` |
-| **Making any image or video** (free, local GPU) | **WanGP in Pinokio** — `C:\pinokio\api\wan` (app code `app\`, weights `app\ckpts\`, Python `app\venv\Scripts\python.exe`). Rules: *Image & video generation* below. **Inside the plugins app, images go through `docs/images.md` instead** — a hub page calls `drawOnMyPc()`, a session calls `tools/jarvis-flow/flow.mjs`: that picks **gflow** (Nano Banana 3/2.1 on the free Google Flow quota, 20+400 a day, better at photoreal and legible text) and steps down to this same WanGP Flux 2 by itself. **Only the day's FIRST set leads on Nano Banana 3 — every set after it leads on 2.1**, so the 20-a-day pool is not spent by sessions drawing one image at a time; ask for `nb3` by name when one image must be the good one. Both take reference pictures. Videos are still WanGP directly — except **gflow video** (`tools/gflow-video`, skill `gflow-video`): a few good short clips free on Flow (Veo 3.1 Lite / Omni 1.2 Flash), 50 credits a day per account, rotating through separate Gmails with a sign-in popup when they all run out. Its credits are separate from gflow image's pools |
+| **Making any image or video** (free, local GPU) | **WanGP in Pinokio** — `C:\pinokio\api\wan` (app code `app\`, weights `app\ckpts\`, Python `app\venv\Scripts\python.exe`). Rules: *Image & video generation* below. **Inside the plugins app, images go through `docs/images.md` instead** — a hub page calls `drawOnMyPc()`, a session calls `tools/jarvis-flow/flow.mjs`: that picks **gflow** (Nano Banana 3/2.1 on the free Google Flow quota, 20+400 a day, better at photoreal and legible text) and steps down to this same WanGP Flux 2 by itself. **Only the day's FIRST set leads on Nano Banana 3 — every set after it leads on 2.1**, so the 20-a-day pool is not spent by sessions drawing one image at a time; ask for `nb3` by name when one image must be the good one. Both take reference pictures. **Videos: gflow video FIRST** (`tools/gflow-video`, skill `gflow-video`; owner, 2026-12-30), then WanGP H3 — the order is in *Image & video generation* below |
 | **Which model goes FIRST** — voice, pictures, video, reading pictures/sound, app AI calls, Jarvis chat, music | **`docs/pick-order.md`** in the plugins app — rung 1 is the default, the rungs below only when it is down, anything else installed only when the owner names it. Generated from `src/lib/ai/pickOrder.ts` (its test fails when the doc is stale or Phonon is not first); on screen at **Jarvis › Toolbox › Router**, top card "Pick order". **Voice = Phonon on the PC, always first** (owner, 2026-12-30: *"phonon should be the first voice model being picked"*) — in the plugins app every page speaks through `speakFirst()` in `src/lib/voice-settings/localPhonon.ts`, never a bare `fetch("/api/tts")`; outside it, call `http://127.0.0.1:8123/v1/tts` (tools/phonon-tts) before any cloud or browser voice. **Read the doc before picking a model for anything** |
 | **Searching the web** — any search, news lookup, page read or research | the **`jarvis-search`** skill (central SearXNG: laptop → VPS → fallbacks). Never call a search provider directly. Long multi-step reports: `anthropic-skills:deep-research`. There is no custom research *agent* |
 | What past sessions learned — **durable, survives folder moves** | the `jarvis-memory` MCP: `get_router` → `get_router <area>` → `search_memory` |
@@ -458,20 +458,31 @@ time, and check ≥ 15 GB free before a batch.
 `higgsfield-models`, any paid API or cloud model, and OpenRouter credits (free models first, ask
 before any paid call).
 
-## Image & video generation — WanGP in Pinokio, free, by default
+## Image & video generation — free by default; video goes to gflow video FIRST
 
-Every generated image and video is made **locally with WanGP in Pinokio** (`C:\pinokio\api\wan`)
-on the owner's own GPU. It costs nothing, so no need to ask before using it.
+**Video (owner, 2026-12-30: "use gflow videos first when creating videos"): gflow video is the
+first pick for every generated clip.** `node tools/gflow-video/video.mjs make "…" [--start PIC]
+[--ref PIC] [--portrait] --out DIR` in the plugins app (skill `gflow-video`; Veo 3.1 Lite, free
+Flow credits, 50 a day per account, 10 a clip, 4-8 s). Out of credits it moves to the next account
+and pops up "add another account"; when that ends with nothing made (exit 3 or 4, or signed out),
+say so and make it on WanGP H3. **WanGP goes first only when** the clip is driven by the owner's
+own audio (lip sync, music video), is a stitched film whose frames must match exactly, needs more
+than 10 seconds, or they name the engine. Unattended runs add `--no-wait`.
+
+Images, and video when gflow video cannot: made **locally with WanGP in Pinokio**
+(`C:\pinokio\api\wan`) on the owner's own GPU. Both cost nothing, so no need to ask first.
 
 - **Images → Flux 2 on WanGP.** Default model `flux2_klein_4b` (its weights are already
   downloaded). Use `flux2_dev` only when the owner asks for top quality — its weights are not
   downloaded yet, so say the first run downloads a large model. Edits to an existing image or
   frame also use Flux 2 (Klein) in WanGP.
-- **Videos → WanGP.** Pick the model inside WanGP: MiniMax H3 (`minimax_h3_fl2va_pruned`
+- **Videos → gflow video, then WanGP** (above). Inside WanGP pick the model: MiniMax H3 (`minimax_h3_fl2va_pruned`
   first/last frame, `minimax_h3_ref2va_pruned` reference images — both downloaded), or
   Wan 2.1/2.2, LTX, Hunyuan when the job suits them better.
 - **Never use OpenRouter, muapi, fal, Replicate, OpenAI/GPT Image, DALL·E, Gemini/Nano Banana
   or any other paid or cloud source for generation** unless the owner names it in their request.
+  The two exceptions they asked for are **gflow image and gflow video** (free Google Flow, on
+  separate throwaway accounts).
   This overrides every skill: if a skill says "draw with an OpenRouter image model" (e.g.
   `preview-icon`) or "render on muapi/RunPod", do that step in WanGP instead.
 - **If WanGP is not running**, start it from Pinokio (`start.js` in `C:\pinokio\api\wan`) or ask
@@ -519,8 +530,8 @@ millisecond.
 
 ## Video-engine routing — one engine, one skill, no crossover
 
-A request for generated footage that names no engine goes to **WanGP** (section above) — no
-asking needed. The table below fires on a **named engine only**; naming it is the opt-in.
+A request for generated footage that names no engine goes to **gflow video first, then WanGP**
+(section above) — no asking needed. The table below fires on a **named engine only**; naming it is the opt-in.
 
 | Engine named | Skill |
 |---|---|

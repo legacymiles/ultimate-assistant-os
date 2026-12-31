@@ -12,11 +12,12 @@
 // is busy (a busy card costs the slot nothing), stops below 15 GB of free disk,
 // and only offers what is really up: it never starts WanGP on its own.
 //   pictures  gflow :3392 when it answers, else Flux 2 on :3391
-//   video     MiniMax H3 through tools/h3-render, when WanGP's MCP is on :42004
+//   video     gflow video first (free Google Flow credits, tools/gflow-video),
+//             else MiniMax H3 through tools/h3-render when WanGP's MCP is on :42004
 // ---------------------------------------------------------------------------
 
 import { spawn } from "node:child_process";
-import { readFile, rm, statfs, writeFile } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, rm, statfs, writeFile } from "node:fs/promises";
 import net from "node:net";
 import { homedir, tmpdir } from "node:os";
 import path from "node:path";
@@ -31,6 +32,7 @@ export const MIN_FREE = 15 * 1024 ** 3;
 const GFLOW = "http://127.0.0.1:3392";
 const FLUX = "http://127.0.0.1:3391";
 const H3 = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "h3-render", "render.mjs");
+const GFLOW_VIDEO = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "gflow-video");
 const log = (...p) => console.log(`[site media] ${new Date().toISOString()} ${p.join(" ")}`);
 
 /** The card is doing something else. Not a failure: the slot goes back in line. */
@@ -55,15 +57,25 @@ const portOpen = (port) =>
     s.on("connect", () => end(true)).on("error", () => end(false)).on("timeout", () => end(false));
   });
 
+/** Has some gflow video account the credits for one clip? Read from disk, no browser. */
+export async function flowVideoReady() {
+  try {
+    const [{ loadAccounts }, { pickAccount }] = await Promise.all([import("../gflow-video/video-store.mjs"), import("../gflow-video/video-quota.mjs")]);
+    return Boolean(pickAccount(loadAccounts(), 10, Date.now()).account);
+  } catch {
+    return false; // this checkout has no gflow video: H3 is still there
+  }
+}
+
 /** What this PC could draw right now. */
 export async function canDraw() {
   const { bavail, bsize } = await statfs(homedir());
   if (bavail * bsize < MIN_FREE) return { can: [], why: "under 15 GB free on the disk" };
-  const [flow, flux, h3] = await Promise.all([health(GFLOW), health(FLUX), portOpen(42004)]);
+  const [flow, flux, h3, flowVideo] = await Promise.all([health(GFLOW), health(FLUX), portOpen(42004), flowVideoReady()]);
   if (flow?.busy || flux?.busy) return { can: [], why: "the card is busy" };
   const can = [];
   if (flow?.ok || flux?.ok) can.push("image");
-  if (h3) can.push("video");
+  if (flowVideo || h3) can.push("video");
   return { can, why: can.length ? "" : "no drawer is running" };
 }
 
@@ -97,7 +109,48 @@ export async function drawImage(job) {
   return { ...fromDataUrl(out.image), engine: "Flux 2" };
 }
 
-export async function drawVideo(job) {
+/** One clip on the free Flow credits, through gflow video's own command line. */
+export async function drawFlowVideo(job) {
+  const dir = await mkdtemp(path.join(tmpdir(), "site-media-flow-"));
+  try {
+    const args = [path.join(GFLOW_VIDEO, "video.mjs"), "make", String(job.prompt).replace(/\s+/g, " "), "--no-wait", "--out", dir];
+    if (job.height > job.width) args.push("--portrait");
+    await new Promise((ok, no) => {
+      const p = spawn(process.execPath, args, { windowsHide: true, timeout: 20 * 60_000 });
+      let tail = "";
+      for (const s of [p.stdout, p.stderr]) s.on("data", (d) => { tail = (tail + d).slice(-600); });
+      p.on("error", no).on("close", (code) => {
+        if (code === 0) return ok();
+        const e = new Error(tail.trim().split("\n").pop() || `gflow video stopped (${code})`);
+        e.out = code === 3 || code === 4; // out of credits, or peak hours: nothing wrong with the slot
+        no(e);
+      });
+    });
+    const file = (await readdir(dir)).find((f) => /\.(mp4|webm)$/i.test(f));
+    if (!file) throw new Error("gflow video finished without a clip");
+    const ext = file.toLowerCase().endsWith(".webm") ? "webm" : "mp4";
+    return { bytes: await readFile(path.join(dir, file)), ext, type: `video/${ext}`, engine: "gflow video (Veo 3.1 Lite)" };
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+
+/** gflow video first; the owner's own card when Flow cannot. */
+export async function drawVideo(job, { ready = flowVideoReady, flow = drawFlowVideo, h3 = drawH3Video, h3Up = () => portOpen(42004), onLog = log } = {}) {
+  if (!(await ready())) return h3(job);
+  try {
+    return await flow(job);
+  } catch (e) {
+    if (await h3Up()) {
+      onLog(`gflow video could not (${e.message}); making it on H3`);
+      return h3(job);
+    }
+    // Out of credits with no H3 running: the slot waits its turn instead of failing.
+    throw e.out ? new Busy(e.message) : e;
+  }
+}
+
+export async function drawH3Video(job) {
   const base = path.join(tmpdir(), `site-media-${process.pid}-${Date.now()}`);
   await writeFile(`${base}.txt`, job.prompt);
   try {

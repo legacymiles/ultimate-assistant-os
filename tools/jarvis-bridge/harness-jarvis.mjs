@@ -75,9 +75,13 @@ export function modelLadder(model = "") {
 
 const SECRET_NAME = /(KEY|TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIAL|DATABASE_URL|COOKIES)/i;
 
+// Git's settings-by-environment (COUNT, KEY_0, VALUE_0…) go or stay as one: a count
+// without its keys stops git dead, and a value can carry a login.
+const GIT_ENV_CONFIG = /^GIT_CONFIG_(COUNT|KEY_\d+|VALUE_\d+)$/i;
+
 /** The environment a command runs in: everything but the keys. */
 export function safeEnv(env = process.env) {
-  return Object.fromEntries(Object.entries(env).filter(([k]) => !SECRET_NAME.test(k)));
+  return Object.fromEntries(Object.entries(env).filter(([k]) => !SECRET_NAME.test(k) && !GIT_ENV_CONFIG.test(k)));
 }
 
 /** Blanks every key value the bridge knows out of a text. */
