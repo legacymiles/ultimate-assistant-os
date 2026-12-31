@@ -119,6 +119,14 @@ export function prepareMaster({ cwd, id, url, dir = join(HERE, "out", "master"),
 export function startMaster(opts) {
   const { cwd, emit, model = "", key = openRouterKey(), engine = masterBin(), startAgent = startAcp, startNet = startJarvis, openDoor = openRouterDoor, dir } = opts;
   if (!key) throw Object.assign(new Error(NO_KEY), { status: 400 });
+  // Nobody is watching, so every command has to meet the owner's rules first.
+  // dsh only asks before a command that writes files: on 30 Dec 2026 a 24/7 run
+  // started `gh auth login` under it and no rule was ever consulted. The
+  // built-in loop checks every call.
+  if (opts.unattended) {
+    emit({ kind: "note", text: "Nobody is watching this run, so Jarvis's built-in builder is doing it: it checks every command against your rules before it runs." });
+    return startNet(opts);
+  }
   if (!engine) {
     emit({ kind: "note", text: "The DeepSeek harness isn't installed in the PC helper yet, so Jarvis's built-in builder is doing this one." });
     return startNet(opts);

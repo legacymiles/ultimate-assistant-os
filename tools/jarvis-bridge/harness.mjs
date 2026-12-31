@@ -664,10 +664,10 @@ export async function startThread({
     trust: s.trust,
     project: Boolean(worktree.project),
   };
+  // An unattended thread never goes to dsh, whichever harness was picked: dsh
+  // runs a command without asking unless it writes, so the rules never see it.
   s.adapter =
-    harness === "jarvis"
-      ? startMaster({ ...common, model, unattended: unattended ? { roots: [worktree.path] } : null })
-      : harness === "claude"
+    harness === "claude"
       ? startClaude({
           ...common,
           model,
@@ -675,6 +675,8 @@ export async function startThread({
           mcpServers,
           unattended: unattended ? { roots: [worktree.path] } : null,
         })
+      : harness === "jarvis" || unattended
+      ? startMaster({ ...common, model, unattended: unattended ? { roots: [worktree.path] } : null })
       : startAcp(common);
 
   if (worktree.notes?.length) {

@@ -1884,6 +1884,11 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
 
 ## Must keep working
 
+- **A run nobody is watching meets the owner's rules before every command** (2026-12-30: a 24/7 run
+  started `gh auth login` and no rule was asked). Unattended threads never run on dsh, which only
+  asks before a command that writes files; they use the built-in builder, which checks every call,
+  and Claude runs carry the same rules as a PreToolUse hook so a settings "allow" line cannot skip
+  them. Tests: `harness-master.test.mjs`, `harness-claude.test.mjs`.
 - Every chat box is `ChatComposer` in First Light. A page positions it and never restyles it.
 - Sending turns the mic off, so the sent words cannot come back into the box.
 - **Phonon is rung 1 of the voice ladder, and no page POSTs `/api/tts` except `speakFirst()`** —
