@@ -2,7 +2,7 @@
 
 Route: `/apps/dtf-studio` · Category: Apps · Live
 
-Record reviewed: 2026-12-30 — Legacy Miles Shop: the same app on legacymileshop.com under the shop's name, with no way into Jarvis. Before that: Create moved into the Studio's AI tab (the Create page is gone; its links redirect), with Put it on shirt / Save style to Explore on every result; real-first prompts with designed backdrops; the cut no longer punches holes and keeps a drawing whole when its backdrop is not flat.
+Record reviewed: 2026-12-31 — 114 shared styles, realistic scenes fade into the shirt instead of being cut out, and the artist's server can interview with multiple choice (the new AI tab waits for a mockup pick). Before that: Legacy Miles Shop: the same app on legacymileshop.com under the shop's name, with no way into Jarvis. Before that: Create moved into the Studio's AI tab (the Create page is gone; its links redirect), with Put it on shirt / Save style to Explore on every result; real-first prompts with designed backdrops; the cut no longer punches holes and keeps a drawing whole when its backdrop is not flat.
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -14,6 +14,14 @@ Record reviewed: 2026-12-30 — Legacy Miles Shop: the same app on legacymilesho
 A customer-facing apparel studio wired to the shop's real Lancelot M1630 Pro DTF printer. Pick a tee, oversized tee, hoodie, crewneck, long sleeve, tank or tote — shown as a real photo recoloured to the fabric, folds and knit intact — upload art or set type and it is pressed into the cloth as you drag, resize and rotate it. A Preview shows it worn, folded, hanging and laid flat, and each picture downloads. An AI designer reads reference pictures and edits the actual layers when you press Apply. A print-readiness engine checks DPI at the real size, transparency, background boxes, soft edges, hairlines, placement and the 290 mm safe width before anyone can pay. Orders land on a production board (DTF Production): approve the artwork, make an artwork-only 300 DPI PNG for ColorboxRIP, gang several onto one sheet, and send them to a Windows print station that files them by order number and tracks opened and printed — it never prints by itself.
 
 ## Features
+
+**114 shared styles + scenes that fade into the shirt (owner, 2026-12-31)**
+- `src/lib/print-styles/` is ONE catalogue feeding both this app's Explore and Styleprint: the owner's two lists of 50, plus athlete promo, action shot, rookie card, funny family and extra movie posters. Add a style in `sets/` and it is in both. No real athletes, teams, brands or shows; "The Cartoon Network of You" is "The Cartoon Show of You" and the shared monogram is "Interlocking Monogram".
+- Two finishes (`finishFor`, `create/brief.ts`): realistic scenes **fade** (drawn on the shirt's own colour, then `create/fade.ts` melts the edges: scene kept, clothes stay solid, no frame); logos, lettering and badges are **cut** out as before. Designs saved without a finish are cut-outs.
+- Wide fades export as solid halftone dots (`halftone.ts`), because DTF film cannot print half-clear ink.
+- The artist follows the owner's Master T-Shirt Design Agent prompt (`ARTIST_SYSTEM`, `craft.ts`): scene kept, five words at most, no neon unless asked, contrast by shirt colour.
+- Interview, server and logic only (`create/interview.ts`, chat body `interview: true`): one call returns the idea, four styles and No text + three titles; answers can be tapped or typed. The screen does not send `interview` yet.
+- Styles remember when they were last used (`lastUsedAt`); Explore has a "Last used" filter in its logic.
 
 - **One chat look, First Light (Dec 30 2026)** — the owner: *"lock in First Light and build it in every app"*. The Create chat uses the shared box with the router in it and a labelled Style button.
 
@@ -72,6 +80,8 @@ A customer-facing apparel studio wired to the shop's real Lancelot M1630 Pro DTF
 - **The same chat bar as every other app.** The composer is the hub's one shared `ChatComposer` (`src/components/chat-shell/ChatComposer.tsx`): the box grows as you type and only then scrolls, Enter sends and Shift+Enter makes a new line, each reference picture shows as a thumbnail with its own remove cross, and everything this chat adds — the reference pictures and the line about what it will change — sits inside that one bar rather than replacing it. What the chat can reach, and the lane it runs in, are unchanged.
 
 ## Must keep working
+- A faded design never goes blotchy: dark clothes on a dark shirt stay solid ink, and no hard or ragged rectangle reaches the shirt.
+- Every one of the owner's 100 listed styles is in both this app and Styleprint (`print-styles.test.ts` pins the names).
 - On legacymileshop.com: the name is Legacy Miles Shop everywhere, `/` opens the studio, `/login` is the shop's sign-in, and `/apps/jarvis` (or any hub page) lands back on the shop. bighomieai.com keeps DTF Studio unchanged.
 - `wrangler.jsonc` `routes` lists bighomieai.com and www.bighomieai.com as well as the shop: a deploy removes any custom domain that is not listed.
 - Every shirt, hoodie, sweatshirt, long sleeve and tank prints in ONE blue box per side, 28 × 45 cm, front and back (owner, 2026-12-30) — it never changes size. The canvas tote keeps its own 28 × 28 cm box, and the hoodie front is 28 × 35 cm, starting 1 cm below the collar by the neck and stopping 2 cm above the kangaroo pocket (which starts 38.2 cm below the collar). An old design saved on a chest spot opens on the big box.
@@ -101,6 +111,9 @@ A customer-facing apparel studio wired to the shop's real Lancelot M1630 Pro DTF
 3. Pair the print station from DTF Production › Print bridge and run `tools/dtf-print-station/start-station.cmd` on the printer PC.
 
 ## Requested, not built yet
+
+- The new AI tab (owner, 2026-12-31): mode buttons and their colours gone, one **Styles** button opening a popup of every Explore style with Favourites / Last used / Mine / kinds, and the multiple-choice interview on screen. Three mockups shown 2026-12-31 (`docs/superpowers/specs/dtf-studio-create/design/styles-popup/`); waiting for the owner's pick.
+- Pictures for the shared styles: Explore shows a colour swatch until they are drawn on the owner's PC.
 
 - Better lettering: Flux 2 Klein misspells words (the spelling check catches it). Signing Google Flow back in (`node tools/jarvis-flow/flow.mjs signin`) lets Nano Banana draw the text instead.
 
@@ -197,6 +210,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `src/lib/dtf/ai/schema.test.ts`
 - `src/lib/dtf/ai/svg.test.ts`
 - `src/lib/dtf/create/create.test.ts`
+- `src/lib/dtf/create/interview.test.ts`
 - `src/lib/dtf/engine.test.ts`
 - `src/lib/dtf/server/jobs.test.ts`
 - `src/lib/dtf/station-lib.test.ts`

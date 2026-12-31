@@ -7,11 +7,13 @@
 //   analyzeLayer    — PixelStats for the readiness engine.
 //   removeBackground — a NEW processed image; the original is never touched.
 //
-// Colour: pixels go out exactly as the browser decoded them (sRGB). There is
+// Colour: pixels go out exactly as the browser decoded them (sRGB); only wide
+// fades change, into solid dots of the same colour (halftone.ts). There is
 // no CMYK conversion, white generation, choke, ink limit, mirror or
 // underbase here — the RIP and its installed profile own every one of those.
 // ---------------------------------------------------------------------------
 
+import { halftoneFades } from "./halftone";
 import { analyzePixels, type PixelStats } from "./readiness";
 import { drawLayers, loadDrawable, makeCanvas, preload, type Drawable } from "./render";
 import { effectiveDpi } from "./printers";
@@ -59,8 +61,12 @@ export async function renderPrintFile(project: DesignProject, side: SideId, dpi 
   const missing = drawLayers(ctx, layers, { extent, pxPerCm, background: null, hq: true });
   if (missing.length) throw new Error("Some artwork could not be loaded, so no print file was made.");
 
+  const pixels = ctx.getImageData(0, 0, W, H);
+  // A wide fade prints as dots, never as half-clear pixels (halftone.ts).
+  if (halftoneFades(pixels.data, W, H, dpi).changed) ctx.putImageData(pixels, 0, 0);
+
   // Trim fully transparent padding — the RIP should receive the artwork only.
-  const img = ctx.getImageData(0, 0, W, H).data;
+  const img = pixels.data;
   let x0 = W;
   let y0 = H;
   let x1 = -1;

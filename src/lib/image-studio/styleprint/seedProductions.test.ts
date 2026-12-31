@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { PRINT_SEEDS } from "@/lib/print-styles";
 import { cleanSpec, MAX_FACET } from "./spec";
 import { seedStyleprints } from "./seed";
 import { PRODUCTION_SEEDS } from "./seedProductions";
@@ -19,12 +20,13 @@ const FILES: [string, typeof SOCIAL_ADS, number][] = [
   ["music-fashion", MUSIC_FASHION, 15],
   ["photo-retro", PHOTO_RETRO, 15],
   ["family-fantasy", FAMILY_FANTASY, 15],
+  ["print-styles (shared with DTF Studio)", PRINT_SEEDS, 112],
 ];
 
 describe("the productions starter set", () => {
-  it("is seventy-five, and every file holds its fifteen", () => {
+  it("holds every file's full count", () => {
     for (const [name, list, n] of FILES) expect(list.length, name).toBe(n);
-    expect(PRODUCTION_SEEDS.length).toBe(75);
+    expect(PRODUCTION_SEEDS.length).toBe(187);
   });
 
   it("has no repeated slug or name anywhere in the starter set", () => {

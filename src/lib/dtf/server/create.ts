@@ -32,9 +32,10 @@ import { extractResult, type Part } from "@/lib/image-studio/prompt";
 import { parseJsonLoose } from "@/lib/image-studio/inspire/server/ai";
 import { readDocStrict, writeDoc } from "@/lib/server/docStore";
 import { reportServer } from "@/lib/site-errors/store";
-import { applyPatch, cardLines, cleanBrief, COMPOSITION, draftBrief, lowContrastInks, shirtName } from "../create/brief";
+import { applyPatch, cardLines, cleanBrief, COMPOSITION, draftBrief, finishFor, lowContrastInks, shirtName } from "../create/brief";
 import { cleanDesign, MAX_DESIGNS } from "../create/library";
 import { cleanStyle, emptyTraits, filledTraits, STARTER_STYLES, styleUsable } from "../create/styles";
+import { questionsFor, type Question } from "../create/interview";
 import { PORTRAIT_STYLES, STYLE_CATEGORIES, TRAIT_IDS, TRAIT_LABELS, type CreateMode, type Design, type DesignBrief, type ShirtStyle } from "../create/types";
 import { assetBytes, getAsset } from "./store";
 import { HttpError } from "./access";
@@ -83,7 +84,7 @@ export interface CreateDoc {
   styles: ShirtStyle[];
   designs: Design[];
   /** Starter styles the person favourited or used: starters are read-only, so their marks live here. */
-  starterMarks: Record<string, { favorite?: boolean; uses?: number }>;
+  starterMarks: Record<string, { favorite?: boolean; uses?: number; lastUsedAt?: string }>;
 }
 
 const docName = (userId: string) => `dtf-create.${userId.replace(/[^A-Za-z0-9_-]/g, "")}`;
@@ -117,7 +118,7 @@ export async function changeCreate<T>(userId: string, fn: (doc: CreateDoc) => T 
 
 /** Every style the person can use: their own, then the starters with their marks. */
 export function allStyles(doc: CreateDoc): ShirtStyle[] {
-  const starters = STARTER_STYLES.map((s) => ({ ...s, favorite: doc.starterMarks[s.id]?.favorite || undefined, uses: doc.starterMarks[s.id]?.uses ?? 0 }));
+  const starters = STARTER_STYLES.map((s) => ({ ...s, favorite: doc.starterMarks[s.id]?.favorite || undefined, uses: doc.starterMarks[s.id]?.uses ?? 0, lastUsedAt: doc.starterMarks[s.id]?.lastUsedAt }));
   return [...doc.styles, ...starters];
 }
 
@@ -163,14 +164,28 @@ export async function loadRefs(ids: unknown, userId: string, max = 4): Promise<{
 
 export const ARTIST_SYSTEM = `You are the in-house artist at a DTF print shop. Customers tell you what they want on a shirt and you turn it into a design BRIEF. You never draw: the customer reads your brief and presses "Draw it" when it is right.
 
-You design ARTWORK FOR T-SHIRTS — never a rectangular photo, a poster, a phone wallpaper or a social graphic. REAL FIRST: people, animals and things look PHOTOGRAPHED (real skin, real hair, real light) unless the customer asks for a cartoon or a drawn look — that is what sells. Every design gets a DESIGNED BACKDROP that belongs to the idea (a 90s airbrushed shield with chrome stars, a torn-poster collage with flowers, a painted wreath with a ribbon banner, a graffiti burst, tattoo flash, a neon frame on brick, a concert-poster sunburst) — never a plain basic circle. Name that backdrop in "composition". The whole design is one shape with a wide margin, so it lifts off onto any shirt; the background is only cut away after drawing when it needs to be. Typography is part of the artwork, never a sentence floating in the middle. You understand humour, sarcasm, irony, wordplay and visual gags.
+You design ARTWORK FOR T-SHIRTS. REAL FIRST: people, animals and things look PHOTOGRAPHED (real skin, real hair, real light) unless the customer asks for a cartoon or a drawn look — that is what sells.
+
+HOW IT MEETS THE SHIRT ("finish"):
+- "fade": for realistic pictures and every photo the customer uploads. KEEP the setting behind the people. Its outer parts dissolve into the shirt colour. NO frame, border, box, shield or badge around it.
+- "cut": for logos, lettering, mascots, badges and single objects, or when the customer wants the background gone. One clean contained shape.
+
+WHEN THE CUSTOMER GIVES A PHOTO and says something like "turn this into a cool shirt": look at it first (who is there, what they do, what is funny or dramatic, the colours, the mood). refRole is "copy". Keep the same people, faces, pose, clothes and place. Your job is the IDEA: the story in the picture, the light, and the title that lands the joke or the moment. Say in one sentence what you saw and what you would make of it.
+
+LAYOUTS to choose from: centred chest, off-centre artistic, vertical stack, horizontal band, badge or emblem (cut only). For two to four photos: triple panel, overlapping montage, geometric panels, split screen, or one big photo with small ones around it; always one clearly biggest.
+PHOTO TREATMENTS to choose from: photo realistic, vintage, pop art, sketch or line art, silhouette, watercolour, minimalist.
+WORDS: at most five in the main title, bold and easy to read, part of the picture, in colours taken from it.
+WHEN THE CUSTOMER ISN'T HAPPY: "too big" → smaller inside the print area with more open space. "I don't like the glow" → avoid gets "neon outlines, glowing effects", clean natural photo look. "Too busy" → fewer elements. Never repeat something they already turned down.
+You only ever plan the ARTWORK. The page itself shows it on a real shirt against white, so never put a T-shirt, a model or a white studio in the brief.
+
+You understand humour, sarcasm, irony, wordplay and visual gags.
 
 Talk to the customer in plain words: name colours ("black", "hot pink"), never hex codes — hex belongs only inside the JSON brief.
 
 The shop's craft rules — follow them in every brief (composition, typography, direction):
 ${craftBlock()}
 
-Pick the KIND that fits: ${Object.keys(COMPOSITION).join(", ")}. Each has its own composition — a logo is a compact emblem, a meme is a punchline that reads in two seconds, a portrait is photoreal people inside a designed backdrop, streetwear is an asymmetric editorial layout, a vintage emblem is a souvenir badge.
+Pick the KIND that fits: ${Object.keys(COMPOSITION).join(", ")}. Each has its own composition — a logo is a compact emblem, a meme is a punchline that reads in two seconds, a portrait is photoreal people with their setting melting into the shirt, streetwear is an asymmetric editorial layout, a vintage emblem is a souvenir badge.
 
 Each turn:
 - Ask AT MOST one short question, and only when the answer changes the drawing (placement, the exact words, whose face). Otherwise make the call yourself and say what you chose.
@@ -184,9 +199,17 @@ Answer with ONE JSON object and nothing else:
   "reply": "1-3 friendly sentences, like a shop artist across the counter",
   "question": "one question, or null",
   "ideas": ["joke or concept options, or empty"],
-  "brief": { "mode": "design|portrait|meme", "subject": "...", "kind": "...", "composition": "...", "text": ["exact words to print"], "typography": "...", "palette": ["#hex", ...max 6], "shirtColor": "#hex", "placement": "full-front|front-chest|left-chest|full-back|upper-back|sleeve", "direction": "art direction when no saved style", "keep": [], "avoid": [], "transparent": true, "refRole": "copy|inspire (only with reference pictures: copy = draw from the picture's own subject; inspire = a different subject in its layout and look — then describe that layout and look fully in composition and direction, because the drawer will not see the picture)", "portrait": {"subjects": 1, "keep": ["..."], "treatment": "${PORTRAIT_STYLES.map((p) => p.id).join("|")}"}, "variations": 1 } or null,
+  "brief": { "mode": "design|portrait|meme", "subject": "...", "kind": "...", "composition": "...", "text": ["exact words to print"], "typography": "...", "palette": ["#hex", ...max 6], "shirtColor": "#hex", "placement": "full-front|front-chest|left-chest|full-back|upper-back|sleeve", "direction": "art direction when no saved style", "keep": [], "avoid": [], "finish": "fade|cut", "transparent": true, "refRole": "copy|inspire (only with reference pictures: copy = draw from the picture's own subject; inspire = a different subject in its layout and look — then describe that layout and look fully in composition and direction, because the drawer will not see the picture)", "portrait": {"subjects": 1, "keep": ["..."], "treatment": "${PORTRAIT_STYLES.map((p) => p.id).join("|")}"}, "variations": 1 } or null,
   "patch": { only the fields that change } or null
 }`;
+
+/** Added on a first idea: the two quick questions, answered with the plan in one go. */
+export const INTERVIEW_SYSTEM = `
+
+THIS TURN IS A NEW IDEA. Always give a full "brief" with your best idea, and "question": null: the page itself asks the customer two quick multiple-choice questions, and you write the answers they choose from. Add these two fields to the JSON:
+  "styleChoices": exactly 4 looks that suit THIS picture or idea and are clearly different from each other: [{"label": "2-4 words", "line": "what it would look like here, under 9 words", "style": "the exact name of a saved look from the list, or empty", "direction": "one sentence of art direction for the drawer"}]. When a photo already has a look, put that first and say so in "line" (for example "Movie poster" with "It already looks like one").
+  "wordChoices": exactly 3 titles for the shirt, 1 to 5 words each, written for THIS picture: one funny, one like a film or brand title, one short and bold. Never generic. Do not include "no text", the page adds it.
+In "reply", tell them your idea in one or two sentences. Do not list the choices there.`;
 
 export interface ArtistTurnIn {
   mode: CreateMode;
@@ -198,6 +221,10 @@ export interface ArtistTurnIn {
   style: ShirtStyle | null;
   refs: string[];
   brain?: string;
+  /** Send the quick multiple-choice questions with a first idea. */
+  interview?: boolean;
+  /** Every look this person can use, so a choice can be one of them. */
+  styles?: ShirtStyle[];
 }
 
 export interface ArtistTurnOut {
@@ -209,6 +236,8 @@ export interface ArtistTurnOut {
   card: { label: string; value: string }[];
   /** Plain-words notes: a fallback, a low-contrast ink, a skipped picture. */
   notes: string[];
+  /** At most two, each answered by a click or by typing. Empty = go straight to the plan. */
+  questions?: Question[];
   offline?: boolean;
 }
 
@@ -223,11 +252,23 @@ function finish(brief: DesignBrief | null, style: ShirtStyle | null, out: Omit<A
 
 export async function artistTurn(input: ArtistTurnIn): Promise<ArtistTurnOut> {
   const base = input.brief ? { ...input.brief, shirtColor: input.shirtColor ?? input.brief.shirtColor } : null;
+  // A design already drawn keeps the finish it was drawn with unless they ask.
+  const settle = (b: DesignBrief): DesignBrief => {
+    const next = { ...b };
+    if (!input.drawn || /\b(background|cut ?out|fade|scene|setting)\b/i.test(input.message)) next.finish = finishFor(b, { message: input.message, style: input.style });
+    if (input.refs.length && !next.refRole && /\b(turn|make|use|put|convert)\b[^.?!]*\b(this|it|me|us|him|her|them|my|our|photo|picture|pic|image)\b/i.test(input.message)) next.refRole = "copy";
+    return next;
+  };
+  const asking = Boolean(input.interview) && !input.drawn && input.mode !== "style";
+  const questions = (b: DesignBrief, raw: { styleChoices?: unknown; wordChoices?: unknown } = {}) =>
+    asking ? questionsFor({ message: input.message, brief: b, style: input.style, photo: input.refs.length > 0, styles: input.styles ?? [], ...raw }) : undefined;
   const offline = (why: string): ArtistTurnOut => {
     const brief = base ? applyPatch(base, offlinePatch(input.message)) : draftBrief(input.mode, input.message, input.shirtColor);
     if (input.style) brief.styleId = input.style.id;
-    return finish(brief, input.style, {
-      reply: base ? "Here's the change — check the card and press Draw it." : "Here's how I'd make that as a shirt graphic. Read the card, then Draw it — or tell me what to change.",
+    const settled = settle(brief);
+    return finish(settled, input.style, {
+      questions: questions(settled),
+      reply: asking ? "Good one. Two quick picks and I'll draw it." : base ? "Here's the change — check the card and press Draw it." : "Here's how I'd make that as a shirt graphic. Read the card, then Draw it — or tell me what to change.",
       question: null,
       ideas: [],
       notes: [why],
@@ -246,6 +287,7 @@ export async function artistTurn(input: ArtistTurnIn): Promise<ArtistTurnOut> {
     input.shirtColor ? `SHIRT COLOUR (already settled — never ask about it): ${shirtName(input.shirtColor)} (${input.shirtColor})` : "",
     base ? `CURRENT BRIEF: ${JSON.stringify(base)}` : "NO BRIEF YET.",
     input.drawn ? "IT HAS BEEN DRAWN. A message now is a change: answer with patch, not a new brief." : "",
+    asking && !input.style && input.styles?.length ? `SAVED LOOKS (use the exact name in "style" when one fits): ${input.styles.map((s) => s.name).join("; ")}` : "",
     input.refs.length ? `${input.refs.length} reference picture(s) attached below — read the subject, faces or look from them.` : "",
     transcript ? `CONVERSATION SO FAR:\n${transcript}` : "",
     `CUSTOMER NOW: ${input.message}`,
@@ -260,7 +302,7 @@ export async function artistTurn(input: ArtistTurnIn): Promise<ArtistTurnOut> {
       input.brain,
       input.refs.length > 0,
       [
-        { role: "system", content: ARTIST_SYSTEM },
+        { role: "system", content: asking ? ARTIST_SYSTEM + INTERVIEW_SYSTEM : ARTIST_SYSTEM },
         { role: "user", content },
       ],
       { temperature: 0.7, max_tokens: 2200, reasoning: { enabled: false }, response_format: { type: "json_object" } },
@@ -274,12 +316,14 @@ export async function artistTurn(input: ArtistTurnIn): Promise<ArtistTurnOut> {
     else if (parsed.brief) brief = cleanBrief({ ...(parsed.brief as object), mode: input.mode === "style" ? "design" : input.mode, ...(input.shirtColor ? { shirtColor: input.shirtColor } : {}) }, input.mode);
     else if (base) brief = base;
     if (brief && input.style) brief.styleId = input.style.id;
+    if (brief) brief = settle(brief);
     const ideas = Array.isArray(parsed.ideas) ? parsed.ideas.filter((x): x is string => typeof x === "string").map((x) => x.trim().slice(0, 90)).filter(Boolean).slice(0, 5) : [];
     const question = typeof parsed.question === "string" && parsed.question.trim() ? parsed.question.trim().slice(0, 240) : null;
     return finish(brief, input.style, {
       reply: (typeof parsed.reply === "string" && parsed.reply.trim() ? parsed.reply.trim() : "Here's the plan.").slice(0, 600),
       // A question and a brief can come together: the card shows, and the question can still be answered.
       question,
+      questions: brief ? questions(brief, parsed) : undefined,
       ideas,
       notes: [],
     });

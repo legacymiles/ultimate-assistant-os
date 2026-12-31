@@ -1,0 +1,77 @@
+{
+ "project": "DTF Studio: the AI tab and the Styles popup (pick 1, 2 or 3)",
+ "screens": [
+  {
+   "id": "1-ask",
+   "file": "screens/1-ask.html",
+   "title": "1 \u00b7 As asked: style question",
+   "note": "Four answers. Tap one or type."
+  },
+  {
+   "id": "1-words",
+   "file": "screens/1-words.html",
+   "title": "1 \u00b7 As asked: words question",
+   "note": "No text is always there, plus three ideas."
+  },
+  {
+   "id": "1-styles",
+   "file": "screens/1-styles.html",
+   "title": "1 \u00b7 As asked: Styles popup",
+   "note": "All, Favourites, Last used, Mine, then every kind. Search too."
+  },
+  {
+   "id": "1-result",
+   "file": "screens/1-result.html",
+   "title": "1 \u00b7 As asked: the shirt",
+   "note": "Scene kept, faded into the shirt, no frame."
+  },
+  {
+   "id": "2-ask",
+   "file": "screens/2-ask.html",
+   "title": "2 \u00b7 Polished: style question",
+   "note": "Four answers. Tap one or type."
+  },
+  {
+   "id": "2-words",
+   "file": "screens/2-words.html",
+   "title": "2 \u00b7 Polished: words question",
+   "note": "No text is always there, plus three ideas."
+  },
+  {
+   "id": "2-styles",
+   "file": "screens/2-styles.html",
+   "title": "2 \u00b7 Polished: Styles popup",
+   "note": "All, Favourites, Last used, Mine, then every kind. Search too."
+  },
+  {
+   "id": "2-result",
+   "file": "screens/2-result.html",
+   "title": "2 \u00b7 Polished: the shirt",
+   "note": "Scene kept, faded into the shirt, no frame."
+  },
+  {
+   "id": "3-ask",
+   "file": "screens/3-ask.html",
+   "title": "3 \u00b7 Bold: style question",
+   "note": "Four answers. Tap one or type."
+  },
+  {
+   "id": "3-words",
+   "file": "screens/3-words.html",
+   "title": "3 \u00b7 Bold: words question",
+   "note": "No text is always there, plus three ideas."
+  },
+  {
+   "id": "3-styles",
+   "file": "screens/3-styles.html",
+   "title": "3 \u00b7 Bold: Styles popup",
+   "note": "All, Favourites, Last used, Mine, then every kind. Search too."
+  },
+  {
+   "id": "3-result",
+   "file": "screens/3-result.html",
+   "title": "3 \u00b7 Bold: the shirt",
+   "note": "Scene kept, faded into the shirt, no frame."
+  }
+ ]
+}

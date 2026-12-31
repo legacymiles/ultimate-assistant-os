@@ -20,6 +20,9 @@ import { drawOnMyPc, probeAnyDrawer, probeGflowState } from "@/lib/images/pcDraw
 import { fileRequest } from "@/lib/studio-home/fileRequest";
 import { api as dtfApi, ApiError } from "../client";
 import { alphaReport, cutBackground, inkCount, trimBox, type AlphaReport } from "./alpha";
+import { dissolveIntoShirt } from "./fade";
+import type { Question } from "./interview";
+import { halftoneFades } from "../halftone";
 import { drawPrompt, hexToRgb, printPixels, type DrawPrompt } from "./brief";
 import { briefSummary } from "./queueText";
 import type { CreateMode, Design, DesignBrief, DesignVersion, ShirtStyle } from "./types";
@@ -39,6 +42,8 @@ export interface ArtistReply {
   ideas: string[];
   brief: DesignBrief | null;
   card: { label: string; value: string }[];
+  /** The quick multiple-choice questions, when the call asked for them. */
+  questions?: Question[];
   notes: string[];
   offline?: boolean;
 }
@@ -62,6 +67,8 @@ export const createApi = {
     styleId?: string;
     referenceAssetIds: string[];
     brain?: string;
+    /** Send the quick questions with the idea. */
+    interview?: boolean;
   }) => post<ArtistReply>("/api/dtf/me/create/chat", body),
   style: (body: { message: string; referenceAssetIds: string[]; current: ShirtStyle | null; brain?: string }) => post<StyleReply>("/api/dtf/me/create/style", body),
   styles: () => fetch("/api/dtf/me/create/styles", { cache: "no-store" }).then((r) => json<{ styles: ShirtStyle[]; signedIn: boolean }>(r)),
@@ -111,17 +118,24 @@ function toBlob(c: HTMLCanvasElement): Promise<Blob> {
 
 /**
  * Cut the background out of a drawn picture and trim the empty space.
+ * `fadeInto` = a shirt colour: the scene is kept and its edges dissolve into it.
  * `force` = the person pressed "Remove background" on a picture that looked
  * clear already: the border colour is keyed out regardless.
  */
-export async function cutout(src: string, key?: string, opts: { trim?: boolean; force?: boolean } = {}): Promise<Cutout> {
+export async function cutout(src: string, key?: string, opts: { trim?: boolean; force?: boolean; fadeInto?: string } = {}): Promise<Cutout> {
   const img = await loadImage(src);
   const c = canvasOf(img.naturalWidth, img.naturalHeight);
   const ctx = c.getContext("2d", { willReadFrequently: true })!;
   ctx.drawImage(img, 0, 0);
   const data = ctx.getImageData(0, 0, c.width, c.height);
   const px = { data: data.data, width: c.width, height: c.height };
-  const { kind, kept } = cutBackground(px, key ? (hexToRgb(key) ?? undefined) : undefined, { force: opts.force });
+  const shirt = opts.fadeInto ? hexToRgb(opts.fadeInto) : null;
+  let kind: string;
+  let kept: string | undefined;
+  if (shirt) {
+    dissolveIntoShirt(px, shirt);
+    kind = "fade";
+  } else ({ kind, kept } = cutBackground(px, key ? (hexToRgb(key) ?? undefined) : undefined, { force: opts.force }));
   ctx.putImageData(data, 0, 0);
   let report = alphaReport(px);
   let out = c;
@@ -201,6 +215,9 @@ export async function exportPrintPng(src: string, widthCm: number, heightCm: num
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = "high";
   ctx.drawImage(img, 0, 0, w, h);
+  // A fade prints as dots, never as half-clear pixels (halftone.ts).
+  const px = ctx.getImageData(0, 0, w, h);
+  if (halftoneFades(px.data, w, h, dpi).changed) ctx.putImageData(px, 0, 0);
   const { withPhys } = await import("../png");
   const raw = new Uint8Array(await (await toBlob(c)).arrayBuffer());
   const blob = new Blob([withPhys(raw, dpi) as Uint8Array<ArrayBuffer>], { type: "image/png" });
@@ -291,7 +308,7 @@ export async function drawDesign(
       // the background removal, only use it if needed after the image is
       // created"). A design that runs to the edges, or a backdrop that bleeds
       // into the subject, is kept whole and the page offers Remove background.
-      const cut = brief.transparent ? await cutout(out.image, prompt.key.hex) : await cutout(out.image, undefined, { trim: false });
+      const cut = prompt.finish === "fade" ? await cutout(out.image, undefined, { fadeInto: prompt.key.hex }) : brief.transparent ? await cutout(out.image, prompt.key.hex) : await cutout(out.image, undefined, { trim: false });
       const wasCut = brief.transparent && cut.background !== "none";
       if (brief.transparent && !cut.report.realAlpha) {
         lastErr = cut.kept ?? "This one runs to the edges, so it was kept whole — press Remove background if it needs to sit on the shirt without a backdrop.";
