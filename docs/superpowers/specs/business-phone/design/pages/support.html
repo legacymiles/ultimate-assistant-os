@@ -1,0 +1,48 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Support, Legacy Line</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@300..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="ui.css"><script src="kit.js" defer></script><script src="shell.js" defer></script><script src="desk.js" defer></script><script src="support.js" defer></script>
+<style>
+.chk{background:linear-gradient(180deg,var(--coral-soft),#fff6ee);border-radius:26px;padding:24px 28px 22px;overflow:hidden}
+.chk h2{font-size:clamp(2rem,3.6vw,3.2rem);letter-spacing:-.045em}
+.chk .head{display:flex;flex-wrap:wrap;gap:16px 30px;align-items:end;justify-content:space-between}
+.chk .f{min-width:300px}.chk .go{display:flex;gap:10px;align-items:end}
+.chk canvas{display:block;width:calc(100% + 56px);margin:16px -28px 0;height:120px}
+.st4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 22px}
+.st4 li{transition:opacity .3s}.st4 .wait{opacity:.35}
+.st4 b{display:block;font-weight:600;font-size:19px;letter-spacing:-.015em}.st4 p{color:var(--ink-2);font-size:16px;line-height:1.4;margin-top:2px}
+.st4 .no b{color:var(--coral-ink)}
+.fix{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-top:20px;padding-top:16px;border-top:1px solid #15180e26}.fix p{margin-right:auto;font-size:19px;letter-spacing:-.015em;max-width:27em}
+.box>h2{font-size:23px}
+.cmd{display:flex;align-items:center;gap:12px;height:58px;padding:0 18px;border-radius:16px;box-shadow:inset 0 0 0 1.5px #15180e80;margin:14px 0 8px}
+.cmd:focus-within{box-shadow:inset 0 0 0 2.5px var(--teal)}.cmd input{border:0;outline:0;background:none;width:100%;height:54px;font-size:18px}.cmd svg{width:20px;flex:none}
+.qa{border-top:1px solid var(--rule-2)}
+.qa button{display:flex;align-items:center;justify-content:space-between;gap:14px;width:calc(100% + 24px);margin:0 -12px;padding:9px 12px;min-height:52px;border-radius:12px;font-weight:500;font-size:17.5px;transition:background .15s}
+.qa button:hover{background:#f5f8df}.qa button svg{width:16px;flex:none;color:var(--teal);transition:transform .3s var(--spring)}.qa [aria-expanded=true]{font-weight:600}.qa [aria-expanded=true] svg{transform:rotate(45deg)}
+.qa>div{padding:0 0 14px}.qa>div p{color:var(--ink-2);max-width:36em}.qa .btn{margin:4px 0 0 -14px}
+.conv{display:grid;grid-template-columns:minmax(0,.62fr) minmax(0,1fr);gap:0 28px}
+.conv .l{margin:0 -12px}.conv .l button{display:block;width:100%;padding:12px;border-radius:14px;transition:background .15s}.conv .l button:hover{background:#f5f8df}.conv .l [aria-current]{background:var(--teal-soft)!important}
+.conv .l li+li{border-top:1px solid var(--rule-2)}.conv .l b{display:block;font-weight:600}.conv .l span{font-size:16px;color:var(--ink-2)}.conv .l .st{color:var(--ink)}
+.th{border-left:1px solid var(--rule);padding-left:28px;min-width:0}
+.th h3{font-size:24px;font-weight:600;letter-spacing:-.03em}
+.m{margin-top:14px;max-width:88%}.m small{font-size:16px;color:var(--ink-2)}.m p{padding:12px 17px;border-radius:18px 18px 18px 5px;background:#15180e0d;margin-top:3px}
+.m.us{margin-left:auto}.m.us p{background:var(--teal);color:#fff;border-radius:18px 18px 5px 18px}
+@media(max-width:760px){
+ .chk{padding:20px 18px}.chk .f{min-width:0;width:100%}.chk .go{display:grid;width:100%}.chk .go .btn{width:100%}.chk canvas{width:calc(100% + 36px);margin:12px -18px 0;height:90px}
+ .st4{grid-template-columns:minmax(0,1fr)}.st4 li{padding:12px 0 12px 26px;border-top:1px solid #15180e1f;position:relative}.st4 li::before{content:"";position:absolute;left:2px;top:20px;width:12px;height:12px;border-radius:50%;background:var(--teal)}.st4 .no::before{background:var(--coral)}
+ .conv{grid-template-columns:minmax(0,1fr)}.th{border-left:0;border-top:1px solid var(--rule);padding:18px 0 0;margin-top:10px}
+}
+</style></head><body data-shell="app" data-page="support"><main>
+<div class="dbar"><h1>Support<small>Check a line, find an answer, or write to us.</small></h1></div>
+<div class="stack">
+<section class="chk" data-standout="line-check" aria-label="Check a line"><div class="head"><h2>Calls not coming through?</h2><div class="go"><label class="f">Which number<select id="ln"></select></label><button class="btn fill" id="run" style="min-height:52px">Check this line</button></div></div>
+<canvas aria-hidden="true"></canvas><ol class="st4" id="st" aria-live="polite"></ol><div class="fix" id="fix"></div></section>
+<div class="cols even">
+  <section class="box" data-component="command"><h2>Quick answers</h2><label class="cmd"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M9 15A6 6 0 1 0 9 3a6 6 0 0 0 0 12zm4.5-1.500L18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="q" data-command placeholder="Type a word, like voicemail" aria-label="Search quick answers" autocomplete="off"></label><div id="qa" aria-live="polite"></div></section>
+  <section class="box" id="write"><h2>Write to us</h2><div id="tell"></div><form class="fg" id="f" novalidate style="margin-top:14px"><label class="f">What is it about<select id="topic"><option>Calls</option><option>Texts</option><option>Riley</option><option>A phone number</option><option>Billing</option><option>Something else</option></select></label><label class="f">Message<span>Say what happened, and to which number.</span><textarea id="msg" maxlength="2000" style="min-height:150px"></textarea></label><label class="sw"><span>We are missing calls right now<small>Moves your message to the front.</small></span><input type="checkbox" id="urg"></label><div class="acts"><button class="btn teal">Send message</button></div><p class="note" style="margin:0;font-size:16px">We answer here and by email to sam@harborplumbing.example.</p></form></section>
+</div>
+<section class="box" id="past"><h2 style="margin-bottom:10px">Your conversations</h2><div class="conv" id="cv"></div></section>
+</div>
+<div class="tabs" data-states></div>
+</main></body></html>

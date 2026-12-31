@@ -1,0 +1,39 @@
+
+.bp :where(.pg-support) .chk{background:linear-gradient(180deg,var(--coral-soft),#fff6ee);border-radius:26px;padding:24px 28px 22px;overflow:hidden}
+.bp :where(.pg-support) .chk h2{font-size:clamp(2rem,3.6vw,3.2rem);letter-spacing:-.045em}
+.bp :where(.pg-support) .chk .head{display:flex;flex-wrap:wrap;gap:16px 30px;align-items:end;justify-content:space-between}
+.bp :where(.pg-support) .chk .f{min-width:300px}.bp :where(.pg-support) .chk .go{display:flex;gap:10px;align-items:end}
+.bp :where(.pg-support) .chk canvas{display:block;width:calc(100% + 56px);margin:16px -28px 0;height:120px}
+.bp :where(.pg-support) .st4{display:grid;grid-template-columns:repeat(var(--n,5),minmax(0,1fr));gap:0 22px}
+.bp :where(.pg-support) .st4 li{transition:opacity .3s}.bp :where(.pg-support) .st4 .wait{opacity:.35}
+.bp :where(.pg-support) .st4 b{display:block;font-weight:600;font-size:19px;letter-spacing:-.015em}.bp :where(.pg-support) .st4 p{color:var(--ink-2);font-size:16px;line-height:1.4;margin-top:2px}
+.bp :where(.pg-support) .st4 .no b{color:var(--coral-ink)}
+.bp :where(.pg-support) .fix{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-top:20px;padding-top:16px;border-top:1px solid #15180e26}.bp :where(.pg-support) .fix p{margin-right:auto;font-size:19px;letter-spacing:-.015em;max-width:27em}
+.bp :where(.pg-support) .box>h2{font-size:23px}
+.bp :where(.pg-support) .cmd{display:flex;align-items:center;gap:12px;height:58px;padding:0 18px;border-radius:16px;box-shadow:inset 0 0 0 1.5px #15180e80;margin:14px 0 8px}
+.bp :where(.pg-support) .cmd:focus-within{box-shadow:inset 0 0 0 2.5px var(--teal)}.bp :where(.pg-support) .cmd input{border:0;outline:0;background:none;width:100%;height:54px;font-size:18px}.bp :where(.pg-support) .cmd svg{width:20px;flex:none}
+.bp :where(.pg-support) .qa{border-top:1px solid var(--rule-2)}
+.bp :where(.pg-support) .qa button{display:flex;align-items:center;justify-content:space-between;gap:14px;width:calc(100% + 24px);margin:0 -12px;padding:9px 12px;min-height:52px;border-radius:12px;font-weight:500;font-size:17.5px;transition:background .15s}
+.bp :where(.pg-support) .qa button:hover{background:#f5f8df}.bp :where(.pg-support) .qa button svg{width:16px;flex:none;color:var(--teal);transition:transform .3s var(--spring)}.bp :where(.pg-support) .qa [aria-expanded=true]{font-weight:600}.bp :where(.pg-support) .qa [aria-expanded=true] svg{transform:rotate(45deg)}
+.bp :where(.pg-support) .qa>div{padding:0 0 14px}.bp :where(.pg-support) .qa>div p{color:var(--ink-2);max-width:36em}.bp :where(.pg-support) .qa .btn{margin:4px 0 0 -14px}
+.bp :where(.pg-support) .conv{display:grid;grid-template-columns:minmax(0,.62fr) minmax(0,1fr);gap:0 28px}
+.bp :where(.pg-support) .conv .l{margin:0 -12px}.bp :where(.pg-support) .conv .l button{display:block;width:100%;padding:12px;border-radius:14px;transition:background .15s}.bp :where(.pg-support) .conv .l button:hover{background:#f5f8df}.bp :where(.pg-support) .conv .l [aria-current]{background:var(--teal-soft)!important}
+.bp :where(.pg-support) .conv .l li+li{border-top:1px solid var(--rule-2)}.bp :where(.pg-support) .conv .l b{display:block;font-weight:600}.bp :where(.pg-support) .conv .l span{font-size:16px;color:var(--ink-2)}.bp :where(.pg-support) .conv .l .st{color:var(--ink)}
+.bp :where(.pg-support) .th{border-left:1px solid var(--rule);padding-left:28px;min-width:0}
+.bp :where(.pg-support) .th h3{font-size:24px;font-weight:600;letter-spacing:-.03em}
+.bp :where(.pg-support) .m{margin-top:14px;max-width:88%}.bp :where(.pg-support) .m small{font-size:16px;color:var(--ink-2)}.bp :where(.pg-support) .m p{padding:12px 17px;border-radius:18px 18px 18px 5px;background:#15180e0d;margin-top:3px}
+.bp :where(.pg-support) .m.us{margin-left:auto}.bp :where(.pg-support) .m.us p{background:var(--teal);color:#fff;border-radius:18px 18px 5px 18px}
+@media(max-width:1000px){
+ .bp :where(.pg-support) .st4{grid-template-columns:minmax(0,1fr)}.bp :where(.pg-support) .st4 li{padding:12px 0 12px 26px;border-top:1px solid #15180e1f;position:relative}.bp :where(.pg-support) .st4 li::before{content:"";position:absolute;left:2px;top:20px;width:12px;height:12px;border-radius:50%;background:var(--teal)}.bp :where(.pg-support) .st4 .no::before{background:var(--coral)}
+ .bp :where(.pg-support) .chk .go{flex-wrap:wrap}
+}
+@media(max-width:760px){
+ .bp :where(.pg-support) .chk{padding:20px 18px}.bp :where(.pg-support) .chk .f{min-width:0;width:100%}.bp :where(.pg-support) .chk .go{display:grid;width:100%}.bp :where(.pg-support) .chk .go .btn{width:100%}.bp :where(.pg-support) .chk canvas{width:calc(100% + 36px);margin:12px -18px 0;height:90px}
+ .bp :where(.pg-support) .conv{grid-template-columns:minmax(0,1fr)}.bp :where(.pg-support) .th{border-left:0;border-top:1px solid var(--rule);padding:18px 0 0;margin-top:10px}
+}
+
+/* what the real page adds */
+.bp :where(.pg-support) .st4 .wait{opacity:1}.bp :where(.pg-support) .st4 .wait b{font-weight:500}.bp :where(.pg-support) .m p{white-space:pre-wrap;overflow-wrap:anywhere}
+.bp :where(.pg-support) .conv .l .st{margin-right:12px}.bp :where(.pg-support) .reply{display:grid;gap:10px;justify-items:start;margin-top:18px}.bp :where(.pg-support) .reply .f{width:100%}
+@media(max-width:1000px){.bp :where(.pg-support) .st4 .wait::before{background:none;box-shadow:inset 0 0 0 2px #15180e80}}
+@media(max-width:1240px) and (min-width:1001px){.bp :where(.pg-support) .st4 b{font-size:16.5px;line-height:1.25}.bp :where(.pg-support) .st4{gap:0 12px}}

@@ -1,0 +1,200 @@
+{
+ "app": "Legacy Line (business phone platform)",
+ "request": "im going to buy a business phone line wholesale from telnyx. i want it managed in my own website so i can add ai voice agents, receptionists, messaging, etc and i want to sell subscriptions to other users who want the same thing. Build a professional, modern, fully functional telecommunications SaaS platform that sells business phone numbers, business calling, SMS messaging, and AI receptionist services. Premium SaaS website with a modern design, beautiful animations, professional typography. Customer phone management dashboard and a super-admin dashboard. Telnyx and Stripe.",
+ "purpose": {
+  "kind": "saas-dashboard",
+  "said": "i want it managed in my own website so i can add ai voice agents, receptionists, messaging, etc and i want to sell subscriptions to other users",
+  "not": "Not Telnyx or Twilio, which are developer consoles: this sells a ready phone line to a plumber or salon owner who never sees an API.",
+  "job": "get a business number, have every call answered by a person or the AI, and see who called and what they wanted",
+  "first_screen": "A headline that says business phone numbers with an AI receptionist, a box to search real numbers by area code, and the live inbox showing a call being answered with its transcript",
+  "needs": {
+   "overview": "dashboard overview: calls today, missed, AI minutes left, each against the plan limit",
+   "table": "Calls and admin Customers: filter by direction, missed, number, date",
+   "detail": "call record beside the list: recording, transcript, summary, text back",
+   "action": "search and get a number from the first screen; reply to the last missed call from Overview",
+   "command": "Ctrl K finds a contact, number, call or setting anywhere",
+   "ai": "AI receptionist writes the summary and the next step on every call it answers"
+  }
+ },
+ "level": "professional-saas",
+ "_levels": {
+  "professional-saas": "software people work in: the real product UI is the hero, calm neutrals, one accent, perfect type and spacing, fast small motion",
+  "luxury-editorial": "premium brands and portfolios: large photography, a serif or a refined grotesk with room around it, slow reveals, few words",
+  "futuristic-cinematic": "AI, technology, launches: light and depth, a 3D or video hero, scroll-driven scenes, precise type",
+  "experimental-artistic": "sites that must stand out: one invented mechanic, kinetic type or WebGL, rules broken on purpose"
+ },
+ "study": [
+  {
+   "url": "https://linear.app",
+   "feel": "quiet and exact",
+   "took": "the product window itself as the hero, no illustration"
+  },
+  {
+   "url": "https://attio.com",
+   "feel": "bright and quick",
+   "took": "light ground with a real app frame rising into the first screen"
+  },
+  {
+   "url": "https://stripe.com",
+   "feel": "confident and wide",
+   "took": "one strong colour gesture beside plain sentences and dense footer"
+  },
+  {
+   "url": "https://vercel.com",
+   "feel": "spare, engineered and very sure of itself",
+   "took": "short plain sentences with a strong jump in type size between sections"
+  },
+  {
+   "url": "https://www.quo.com",
+   "feel": "friendly small business phone",
+   "took": "shared inbox of calls and texts shown as one thread"
+  }
+ ],
+ "personality": {
+  "for": "owners of small service businesses who miss calls while working",
+  "feeling": [
+   "answered",
+   "unhurried",
+   "trustworthy"
+  ],
+  "voice": "plain words a shop owner says: missed call, call back, after hours"
+ },
+ "lead": {
+  "skill": "taste-skill",
+  "why": "it is built for company sites that show the real product and plain copy, which sells a phone line"
+ },
+ "specialists": [
+  "animate",
+  "dataviz",
+  "impeccable"
+ ],
+ "layout": "three-pane-workspace",
+ "directions": [
+  {
+   "name": "As asked",
+   "layout": "three-pane-workspace",
+   "lead": "taste-skill"
+  },
+  {
+   "name": "Polished",
+   "layout": "command-first",
+   "lead": "soft-skill"
+  },
+  {
+   "name": "Bold",
+   "layout": "conversation-first",
+   "lead": "interactive-web-studio"
+  }
+ ],
+ "references": [
+  {
+   "url": "https://www.awwwards.com/websites/technology/",
+   "took": "how product films and large type share one screen"
+  },
+  {
+   "url": "https://magicui.design/docs/components/animated-list",
+   "took": "calls arriving one by one in the live inbox"
+  },
+  {
+   "url": "https://ui.aceternity.com/components/world-map",
+   "took": "thin arcs joining caller, line and person"
+  }
+ ],
+ "_wrong": "a wall of equal KPI tiles; a cockpit costume",
+ "media": [
+  {
+   "slot": "owners-at-work",
+   "type": "image",
+   "count": 4,
+   "skill": "jarvis-flow",
+   "shows": "photoreal small business owners with their hands busy while a phone rings: plumber under a sink, stylist mid cut, dental front desk, landscaper loading a truck"
+  },
+  {
+   "slot": "live-call",
+   "type": "rive",
+   "count": 1,
+   "still_because": "",
+   "skill": "animate",
+   "shows": "the call card answering itself: ring, voice line, transcript lines, then the booked appointment"
+  },
+  {
+   "slot": "hero-film",
+   "type": "video",
+   "count": 1,
+   "skill": "h3-render",
+   "shows": "a stylist keeps cutting hair as her phone lights up on the counter and settles to answered"
+  }
+ ],
+ "motion": [
+  {
+   "tool": "gsap",
+   "does": "the sample call plays in order: ring, answer, words, booking"
+  },
+  {
+   "tool": "motion",
+   "does": "list rows open into the call record in the dashboard"
+  }
+ ],
+ "finish": {
+  "nav": "seven links from the request with Get Started as the one filled button, a full-screen menu on a phone",
+  "footer": "every page, support, legal and the texting consent policy in clear columns",
+  "loading": "rows hold their exact shape while numbers and calls load"
+ },
+ "assets": [
+  {
+   "skill": "jarvis-flow",
+   "makes": "the four photographs of owners at work"
+  },
+  {
+   "skill": "h3-render",
+   "makes": "the short hero film of a phone being answered"
+  }
+ ],
+ "signature": "Pick a trade and press Call: the receptionist demo answers for that business, and the finished call lands in the inbox with its summary and booking",
+ "components": [
+  {
+   "name": "Animated List of arriving calls",
+   "registry": "magicui",
+   "job": "list"
+  },
+  {
+   "name": "Command menu",
+   "registry": "cmdk",
+   "job": "command"
+  },
+  {
+   "name": "Voice picker with preview",
+   "registry": "originui",
+   "job": "select"
+  },
+  {
+   "name": "Number Flow usage counters",
+   "registry": "numberflow",
+   "job": "text"
+  },
+  {
+   "name": "Vaul call record drawer on phones",
+   "registry": "vaul",
+   "job": "drawer"
+  }
+ ],
+ "_components_that_fit": [
+  "Data table (shadcn)",
+  "Command menu (cmdk)",
+  "Expandable Screen (Cult UI)",
+  "Number Flow",
+  "Resizable panels (shadcn)",
+  "Side Panel (Cult UI)"
+ ],
+ "axes": {
+  "ground": "cool daylight white with one deep harbour-blue band",
+  "palette": "harbour blue ink and cobalt action, marigold only for a ringing call",
+  "type": "Schibsted Grotesk for headings, Figtree for reading, tabular numerals for phone numbers",
+  "layout": "numbers and people, the call list, the open call",
+  "hero": "a real inbox where a call rings and is answered as you watch",
+  "signature": "choose a trade and hear the receptionist answer for it",
+  "imagery": "photoreal owners with busy hands",
+  "motion": "calls slide in and settle, nothing loops without a pause"
+ },
+ "dir": "C:\\Users\\honey\\Projects\\ultimate-assistant-os\\.claude\\worktrees\\intelligent-babbage-507204\\docs\\superpowers\\specs\\business-phone\\design"
+}

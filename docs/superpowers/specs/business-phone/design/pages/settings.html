@@ -1,0 +1,54 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Business Settings, Legacy Line</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@300..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="ui.css"><script src="kit.js" defer></script><script src="shell.js" defer></script><script src="desk.js" defer></script><script src="settings.js" defer></script>
+<style>
+.week{background:#fff;border-radius:22px;box-shadow:0 0 0 1px var(--rule-2);padding:22px 24px 0;margin-bottom:20px;overflow:hidden}
+.week h2{font-size:clamp(1.9rem,3.3vw,2.9rem);letter-spacing:-.045em;line-height:1.02}
+.week h2+p{color:var(--ink-2);margin-top:6px}
+.wl{position:relative;margin:14px -24px 0;height:214px}
+.wl canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.wl div{position:absolute;inset:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.wl button{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:0 2px 10px;font-size:16px;line-height:1.3;border-left:1px solid var(--rule-2);transition:background .2s;min-width:0}
+.wl button:first-child{border:0}.wl button b{font-weight:600}.wl button span{color:var(--ink-2);white-space:nowrap}
+.wl button:hover{background:#e3f24f4d}.wl [aria-current]{background:#e3f24f80}
+.day{display:grid;grid-template-columns:minmax(0,1fr) 118px 22px 118px;gap:4px 8px;align-items:center;min-height:62px;border-top:1px solid var(--rule-2);transition:background .3s}
+.day .sw{min-height:52px;flex-direction:row-reverse}.day .sw>span{margin:0 auto 0 0}
+.day.hot{background:#e3f24f59;box-shadow:-12px 0 0 #e3f24f59,12px 0 0 #e3f24f59}
+.day .in-f{margin:0;min-height:48px;padding:0 6px 0 12px;font-size:16px}.day p{text-align:center;color:var(--ink-2)}.day .shut{grid-column:2/-1;text-align:left}
+.day .bad2{grid-column:1/-1;text-align:left;padding-bottom:10px;color:var(--coral-ink);font-weight:500}
+.quote{padding:18px 20px 20px;border-radius:18px;background:var(--teal-soft);font-size:25px;letter-spacing:-.015em;line-height:1.4}
+.quote small{display:block;font-size:16px;letter-spacing:0;color:var(--ink-2)}
+.box .fg{margin-top:14px}
+.seg{display:flex;gap:4px;padding:4px;border-radius:999px;background:#15180e0f;width:fit-content}
+.seg button{min-height:44px;padding:0 18px;border-radius:999px;font-weight:600;font-size:16px;text-align:center}.seg button:hover{background:#fff}.seg [aria-pressed=true]{background:var(--ink)!important;color:#fff}
+.al td label{display:inline-flex;align-items:center;justify-content:center;min-width:48px;min-height:48px;margin:-10px 0;cursor:pointer}.al input{width:23px;height:23px;accent-color:var(--teal)}
+.al th:nth-child(n+2):nth-child(-n+5),.al td:nth-child(n+2):nth-child(-n+5){text-align:center}
+@media(max-width:760px){
+ .week{padding:18px 16px 0}.wl{margin:10px -16px 0;height:170px}.wl button span{display:none}
+ .day{grid-template-columns:1fr 24px 1fr;padding:8px 0 12px}.day .sw,.day .shut{grid-column:1/-1}.day .shut{margin-top:-8px}.day.hot{box-shadow:none}
+ .al td{align-items:center}.al td:nth-child(n+2):nth-child(-n+5){text-align:left}
+ .seg{width:100%}.seg button{flex:1;padding:0 8px}
+}
+</style></head><body data-shell="app" data-page="settings"><main>
+<div class="dbar"><h1>Business Settings<small>These apply to all your numbers.</small></h1></div>
+<div id="tell" aria-live="polite"></div>
+<section class="week" id="hours" aria-label="Your week"><h2 id="now"></h2><p id="nowS"></p><div class="wl" data-standout="week-line" data-component="tracing-beam"><div id="days" role="group" aria-label="Go to a day"></div><canvas aria-hidden="true"></canvas></div></section>
+<div class="stack">
+<div class="cols even">
+<div class="stack"><section class="box"><div class="bh" style="margin:0 0 6px"><h2>Open hours</h2><button id="copy">Copy Monday to Friday</button></div><div id="rows"></div></section>
+<section class="box"><h2>Automatic texts</h2><label class="sw" style="margin-top:6px"><span>Text people you miss<small>One text after a missed call.</small></span><input type="checkbox" id="tbOn"></label><label class="f" id="tbF"><textarea id="tb" maxlength="300" aria-label="Missed-call text" style="min-height:84px"></textarea></label>
+    <div style="border-top:1px solid var(--rule);margin-top:20px;padding-top:16px"><p style="font-weight:600">Reply to incoming texts</p><p style="color:var(--ink-2);margin-bottom:10px;font-size:16px" id="arS"></p><div class="seg" id="ar" role="group" aria-label="Reply to incoming texts"><button data-w="off">Off</button><button data-w="after_hours">After hours</button><button data-w="always">Always</button></div><label class="f" id="arF" style="margin-top:12px"><textarea id="arB" maxlength="300" aria-label="Automatic reply" style="min-height:84px"></textarea></label></div>
+    <p class="note" style="font-size:16px">One person gets each text at most once every 12 hours. Texts deliver once your business is registered with the phone carriers.</p></section></div>
+<div class="stack">
+    <section class="box"><h2>Business</h2><div class="fg"><label class="f">Business name<input id="name" maxlength="80"></label><label class="f">Time zone<select id="tz"><option value="America/New_York">Eastern Time</option><option value="America/Chicago">Central Time</option><option value="America/Denver">Mountain Time</option><option value="America/Phoenix">Arizona Time</option><option value="America/Los_Angeles">Pacific Time</option><option value="America/Anchorage">Alaska Time</option><option value="Pacific/Honolulu">Hawaii Time</option></select></label></div></section>
+    <section class="box"><h2>Voicemail greeting</h2><div class="fg"><label class="f">What callers hear before the tone<span>We read it aloud. A number can have its own greeting under Phone Numbers.</span><textarea id="greet" maxlength="500"></textarea></label></div></section>
+<section class="box" id="recording"><h2>Call recording</h2><label class="sw" style="margin-top:6px"><span>Record calls<small id="recS"></small></span><input type="checkbox" id="rec"></label><div class="quote" id="recQ" style="margin-top:12px"></div><p class="note" style="font-size:16px">Many states require that everyone on a call knows it is recorded, so the notice plays whenever recording is on. Voicemails are always saved.</p><a class="btn quiet small" href="calls.html" style="margin:8px 0 0 -14px">See your calls</a></section></div>
+</div>
+<section class="box"><div class="bh" style="margin:0 0 6px"><h2>Who gets alerts</h2><button data-open="who">Add someone</button></div><table class="tbl fold al"><thead><tr><th>Person</th><th>Missed call</th><th>Voicemail</th><th>Riley call</th><th>Appointment request</th><th></th></tr></thead><tbody id="al"></tbody></table></section>
+<div class="savebar" id="bar" hidden><b id="barT"></b><button class="btn line small" id="undo">Undo changes</button><button class="btn teal small" id="save">Save changes</button></div>
+</div>
+<div class="tabs" data-states></div>
+<dialog class="sheet" id="who" aria-labelledby="wh"><button class="x" data-close>Close</button><h2 id="wh">Add someone to alerts</h2><form class="fg" id="wf" novalidate><label class="f">Name<input id="wn" maxlength="60" autocomplete="off"></label><label class="f">Email or mobile number<span>Alerts go here.</span><input id="wt" autocomplete="off"></label><div class="acts"><button class="btn teal">Add to alerts</button></div></form></dialog>
+</main></body></html>

@@ -1,0 +1,38 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Legacy Line: every page</title>
+<link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@300..800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#15180e;--ink2:#4c5140;--teal:#006a5e;--cit:#e3f24f}*{box-sizing:border-box;margin:0}
+body{font:400 17px/1.5 "Host Grotesk",system-ui,sans-serif;color:var(--ink);background:#fdfef5}button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;text-align:left;padding:0}
+:focus-visible{outline:3px solid var(--teal);outline-offset:3px;border-radius:8px}[hidden]{display:none!important}
+.hd{padding:44px clamp(20px,4vw,64px) 30px;background:linear-gradient(180deg,var(--cit),#f2f9a6)}h1{font-size:clamp(2.4rem,5vw,4.6rem);font-weight:500;letter-spacing:-.045em;line-height:1}
+.hd p{margin-top:16px;max-width:44em;font-size:19px}
+section{padding:40px clamp(20px,4vw,64px) 10px}h2{font-size:2rem;font-weight:500;letter-spacing:-.03em;margin-bottom:18px}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,430px),1fr));gap:34px 28px}
+.c{display:block;width:100%}.c .v{display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:20px;background:#eef3d6;transition:background .2s,transform .25s}.c:hover .v{background:var(--cit);transform:translateY(-3px)}
+.c img{display:block;border-radius:8px;min-width:0}.c .l{width:76%}.c .p{width:calc(24% - 10px)}
+.c b{display:block;margin-top:12px;font-size:20px;font-weight:600;letter-spacing:-.02em}.c span{color:var(--ink2)}.c code{font:600 16px "Host Grotesk";color:var(--teal)}
+#w{position:fixed;inset:0;background:#fdfef5;display:grid;grid-template-rows:auto 1fr;z-index:9}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;background:var(--ink);color:#fff}.bar b{margin-right:auto;font-weight:600}.bar b i{font-style:normal;color:var(--cit)}
+.bar button,.bar select{min-height:44px;padding:0 16px;border-radius:99px;font-weight:600;font-size:16px;color:#fff;background:#ffffff1f;border:0;font-family:inherit}.bar button:hover{background:#ffffff40}.bar button[aria-pressed=true]{background:var(--cit);color:var(--ink)}.bar option{color:var(--ink)}
+#st{position:relative;overflow:hidden;background:#d9dfbd;display:flex;justify-content:center}#st iframe{border:0;background:#fff;transform-origin:0 0;position:absolute;top:0}
+</style></head><body>
+<div id="b"><div class="hd"><h1>Every page, in style C</h1><p>Press any page to open it for real. Buttons, tabs and links work, so you can walk from the home page to paying, the dashboard and your own side. To change one, say its name and what you want, like “pricing: make the total bigger”.</p></div><div id="all"></div><div style="height:70px"></div></div>
+<div id="w" hidden><div class="bar"><b><i id="wid"></i> <span id="wt"></span></b><button id="back">Back</button><select id="sel" aria-label="Page"></select><button data-m="l" aria-pressed="true">Laptop</button><button data-m="p" aria-pressed="false">Phone</button><button id="close">All pages</button></div><div id="st"></div></div>
+<script id="d" type="application/json">/*DATA*/</script>
+<script>
+const D=JSON.parse(document.getElementById("d").textContent),$=s=>document.querySelector(s);let mode=innerWidth<760?"p":"l",cur=null,hist=[];
+for(const g of [...new Set(D.s.map(s=>s.group))]){const L=D.s.filter(s=>s.group===g);$("#all").insertAdjacentHTML("beforeend",`<section><h2>${g}</h2><div class="g">${L.map(s=>`<button class="c" data-o="${s.id}"><span class="v"><img class="l" src="${s.l}" alt="${s.title} on a laptop"><img class="p" src="${s.p}" alt="${s.title} on a phone"></span><b>${s.title}</b><span>Say <code>${s.id}:</code> to change it</span></button>`).join("")}</div></section>`);$("#sel").insertAdjacentHTML("beforeend",`<optgroup label="${g}">${L.map(s=>`<option value="${s.id}">${s.title}</option>`).join("")}</optgroup>`)}
+const E="</scr"+"ipt>";
+function build(s,q,h){let t=s.html;t=t.replace(/<link rel="stylesheet" href="ui\.css">/,()=>`<style>${D.f["ui.css"]}</style>`);const js=[];t=t.replace(/<script src="([^"]+)"[^>]*><\/script>/g,(m,f)=>{js.push(D.f[f]);return""});
+  const pre=`<style>html{scrollbar-width:none}html::-webkit-scrollbar{display:none}</style><script>window.LLq=${JSON.stringify(q)};window.LLh=${JSON.stringify(h)};window.LLgo=u=>parent.postMessage({ll:String(u)},"*");document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest("a[href]");if(!a||e.defaultPrevented)return;const u=a.getAttribute("href");if(/^[\\w-]+\\.html/.test(u)){e.preventDefault();parent.postMessage({ll:u},"*")}else if(u[0]==="#"){e.preventDefault();const x=document.getElementById(u.slice(1));x&&x.scrollIntoView();}});${E}`;
+  t=t.replace(/<head>/,()=>"<head>"+pre);
+  const run=js.map(c=>`<script>${c}${E}`).join("\n");
+  /* the files were deferred: shared ones run before the page's own script, page files after */
+  t=t.replace(/<\/body>/,()=>run+"</body>");for(const[k,v]of Object.entries(D.i))t=t.split(k).join(v);return t}
+function open_(u,push=true){const m=/^([\w-]+)(?:\.html)?(\?[^#]*)?(#.*)?$/.exec(u)||[],s=D.s.find(x=>x.id===m[1]);if(!s)return;if(push&&cur)hist.push(cur);cur=u;$("#b").hidden=true;$("#w").hidden=false;$("#wid").textContent=s.id;$("#wt").textContent=s.title;$("#sel").value=s.id;$("#back").disabled=!hist.length;
+  const f=document.createElement("iframe");f.title=s.title;f.srcdoc=build(s,m[2]||"",m[3]||"");if(m[3])f.onload=()=>{const x=f.contentDocument&&f.contentDocument.getElementById(m[3].slice(1));x&&setTimeout(()=>x.scrollIntoView(),150)};$("#st").replaceChildren(f);fit()}
+function fit(){const f=$("#st iframe");if(!f)return;const W=$("#st").clientWidth,H=$("#st").clientHeight,w=mode==="p"?390:Math.max(1280,Math.min(1600,W)),k=Math.min(1,W/w);f.style.width=w+"px";f.style.height=H/k+"px";f.style.transform=`scale(${k})`;f.style.left=Math.max(0,(W-w*k)/2)+"px";document.querySelectorAll("[data-m]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===mode))}
+addEventListener("message",e=>{if(e.data&&e.data.ll)open_(e.data.ll)});addEventListener("resize",fit);
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.o)open_(b.dataset.o);if(b.dataset.m){mode=b.dataset.m;open_(cur,false)}if(b.id==="close"){$("#w").hidden=true;$("#b").hidden=false;$("#st").replaceChildren();cur=null;hist=[]}if(b.id==="back"&&hist.length)open_(hist.pop(),false)});
+$("#sel").onchange=e=>open_(e.target.value);if(/^#[\w-]+$/.test(location.hash))open_(location.hash.slice(1));
+</script></body></html>

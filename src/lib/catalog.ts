@@ -844,6 +844,22 @@ export const PROJECTS: CatalogProject[] = [
     noPreview: true,
   },
   {
+    slug: "business-phone",
+    title: "Legacy Line",
+    tag: "Business phone numbers with an AI receptionist, ready to sell",
+    category: "Apps",
+    overview:
+      "A complete business phone company in one site. The public pages sell monthly plans; each customer gets a dashboard with their " +
+      "numbers, calls, texts, contacts, voicemail, billing and an AI receptionist that answers, takes down the job and texts the " +
+      "caller back. The owner's side (/apps/business-phone-admin) runs it: customers, number orders, plans and prices, usage, margins, " +
+      "support, logs, and a Connections page that tests every key and takes the owner's own line live. Numbers, calls and texts are " +
+      "real ones through Telnyx and payments go through Stripe; until those are connected the site says so and sells nothing.",
+    status: "live",
+    appUrl: "/apps/business-phone",
+    iconStyle: "orbit",
+    hue: [68, 172],
+  },
+  {
     slug: "dtf-studio",
     title: "DTF Studio",
     tag: "Design it on the real garment — the shop prints it",
