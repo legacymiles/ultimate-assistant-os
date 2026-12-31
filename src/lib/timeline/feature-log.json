@@ -1,5 +1,41 @@
 [
  {
+  "id": "2804997:dtf-studio",
+  "date": "2026-12-31",
+  "slug": "dtf-studio",
+  "title": "114 new styles shared with Styleprint, scenes that fade into the shirt, and a multiple-choice artist",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "2804997:image-studio",
+  "date": "2026-12-31",
+  "slug": "image-studio",
+  "title": "114 new styles shared with Styleprint, scenes that fade into the shirt, and a multiple-choice artist",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "2804997:print-styles",
+  "date": "2026-12-31",
+  "slug": "print-styles",
+  "title": "114 new styles shared with Styleprint, scenes that fade into the shirt, and a multiple-choice artist",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "2804997:projects-timeline",
+  "date": "2026-12-31",
+  "slug": "projects-timeline",
+  "title": "114 new styles shared with Styleprint, scenes that fade into the shirt, and a multiple-choice artist",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "3108986:business-phone",
   "date": "2026-12-31",
   "slug": "business-phone",
@@ -1516,6 +1552,33 @@
   "date": "2026-12-30",
   "slug": "projects-timeline",
   "title": "A runbook so any session or model can build a machine end to end",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "6f60270:projects-timeline",
+  "date": "2026-12-29",
+  "slug": "projects-timeline",
+  "title": "The PC helper finds ffmpeg by itself, so the live site can cut your videos again",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7ff262a:jarvis",
+  "date": "2026-12-29",
+  "slug": "jarvis",
+  "title": "A build that passed its checks offers Put it live, even after an old error",
+  "detail": "And a free-model limit is said in one plain sentence instead of a page of codes.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "d936e50:projects-timeline",
+  "date": "2026-12-29",
+  "slug": "projects-timeline",
+  "title": "Log the change",
   "detail": "",
   "group": "supporting",
   "source": "git"
