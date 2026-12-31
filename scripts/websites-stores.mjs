@@ -119,6 +119,9 @@ export const SKIPPED = {
     "src/lib/ai-rankings/channelServer.ts",
   ],
   "Settings, queues, keys and machine plumbing": [
+    // Drive backup: which Google accounts are connected and the ledger of what
+    // each drive holds (names + fingerprints). No web addresses.
+    "drive-backup-accounts:v1",
     "ai-live-studio:v1", "ai-live-studio:perf:v1", "ea-world:v1", "h3lab:v1", "timeline-lab:model:v1",
     "jarvis-camera-watch:v1", "jarvis-ideas:v1", "jarvis-inbox-had:v1", "jarvis-launcher:v1",
     "jarvis-onboarding:v1", "jarvis-profile:v1", "jarvis-said:v1", "jarvis-share-up-skip:v1",
