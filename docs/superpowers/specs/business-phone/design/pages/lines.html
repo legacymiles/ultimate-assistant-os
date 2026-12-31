@@ -1,0 +1,240 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Business Phone Lines, Legacy Line</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@300..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="ui.css"><script src="kit.js" defer></script><script src="shell.js" defer></script>
+<style>
+.sr{position:absolute;width:1px;height:1px;clip-path:inset(50%)}
+.pickn{padding:clamp(24px,2.6vw,40px) 0 clamp(56px,6vw,90px);background:linear-gradient(180deg,var(--citron) 0,var(--citron) 45%,var(--citron-2) 100%)}
+.pickn .top2{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px 64px;align-items:end}
+.pickn h1{font-size:clamp(2.7rem,5.2vw,5.6rem);line-height:.96}
+/* the number: digits roll, the hyphen is the line */
+.giant{position:relative;margin:clamp(30px,4.4vw,68px) 0 clamp(18px,2.4vw,34px)}
+.giant canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.bn{position:relative;display:flex;justify-content:center;gap:.2em;font-size:min(11.7vw,215px);line-height:1;letter-spacing:-.05em;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap;user-select:none}
+.bn>span{display:inline-flex;align-items:center}
+.d{display:inline-block;height:1em;clip-path:inset(0 -.06em)}
+.d i{display:block;font-style:normal;transition:transform .85s cubic-bezier(.2,.9,.2,1);transition-delay:calc(var(--n)*38ms)}
+.d b{display:block;height:1em;font-weight:500}
+.hy{width:.62em;height:1em}
+.how{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr) minmax(270px,.8fr);gap:28px clamp(32px,4.4vw,72px);align-items:start}
+.how h2{font-size:17px;letter-spacing:0;line-height:1.3;font-weight:600;margin:0 0 10px}
+.kind{display:inline-flex;padding:5px;border-radius:999px;box-shadow:inset 0 0 0 2px var(--ink);margin-bottom:16px}
+.opt{position:relative;display:inline-flex;align-items:center;min-height:46px;padding:0 20px;border-radius:999px;font-weight:600;font-size:16.5px;cursor:pointer;transition:background .2s,color .2s}
+.opt input{position:absolute;opacity:0;inset:0;width:100%;height:100%;cursor:pointer}
+.opt:hover{background:#15180e14}.opt:has(:checked){background:var(--ink);color:#fff}.opt:has(:focus-visible){outline:3px solid var(--teal);outline-offset:3px}
+.where{display:block;font-weight:600;font-size:16.5px}
+.where input{display:block;width:100%;height:62px;border:0;border-bottom:3px solid var(--ink);background:none;border-radius:0;font-size:34px;letter-spacing:-.04em;font-weight:500;outline:0}
+.where input:focus{border-color:var(--teal);box-shadow:0 2px 0 var(--teal)}.where input::placeholder{color:#15180e80}
+.none2{margin-top:12px;font-size:17px}
+.none2 button{font-weight:600;text-decoration:underline;text-underline-offset:4px;min-height:44px}
+.last{display:grid;grid-template-columns:repeat(3,1fr);border-top:2px solid var(--ink)}
+.last button{min-height:70px;padding-left:12px;font-size:clamp(1.7rem,2.5vw,2.5rem);letter-spacing:-.045em;font-weight:500;border-bottom:1px solid var(--rule);text-align:left;transition:background .2s,padding .3s var(--spring)}
+.last button:hover{background:#ffffff70;padding-left:18px}
+.last button[aria-pressed=true]{background:var(--ink);color:#fff}
+.codes{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:10px}
+.codes button{min-height:44px;font-weight:500;text-decoration:underline;text-decoration-color:var(--rule);text-underline-offset:5px;font-size:16.5px}
+.codes button:hover,.codes button[aria-pressed=true]{text-decoration-color:var(--ink);text-decoration-thickness:2px}
+.buy p{font-size:clamp(1.3rem,1.7vw,1.6rem);line-height:1.25;letter-spacing:-.025em;margin-bottom:18px}
+.buy .btn{width:100%}.buy .btn+.btn{margin-top:10px}.buy .note{margin-top:12px;font-size:16px}
+/* day and night */
+.sky{display:grid;grid-template-columns:1fr 1fr;padding:0}
+.sky>div{padding:clamp(56px,7vw,110px) clamp(28px,4.4vw,76px) clamp(48px,5vw,80px)}
+.day{padding-left:var(--pad)!important;background:linear-gradient(180deg,var(--citron-2),#fff)}
+.night{padding-right:var(--pad)!important;background:linear-gradient(200deg,#003a34,var(--teal));color:#fff}
+.sky .hrs{font-weight:600;font-size:17px;margin-bottom:22px}
+.sky h2{font-size:clamp(2.5rem,4.9vw,5rem);line-height:1.04;margin:0}
+.sky select{appearance:none;display:block;min-height:46px;width:100%;max-width:100%;font:inherit;letter-spacing:inherit;color:var(--teal);background:none;border:0;border-bottom:4px solid;border-radius:0;padding:0 1em .04em 0;line-height:1.18;cursor:pointer;background:linear-gradient(currentColor,currentColor) no-repeat right .34em top 57%/.34em .07em}
+.sky select{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M3 7l7 7 7-7' fill='none' stroke='%23006a5e' stroke-width='2.6'/%3E%3C/svg%3E") no-repeat right center/.48em}
+.night select{color:var(--citron);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M3 7l7 7 7-7' fill='none' stroke='%23e3f24f' stroke-width='2.6'/%3E%3C/svg%3E")}
+.sky option{font-size:18px;color:var(--ink);background:#fff}
+.night :focus-visible{outline-color:var(--citron)}
+.sky .thn{display:block;margin-top:.35em;font-size:.56em;letter-spacing:-.03em;line-height:1.2}
+.sky ol{margin-top:clamp(30px,3.6vw,54px);border-top:1px solid;border-color:#15180e40}
+.night ol{border-color:#ffffff59}
+.sky li{display:grid;grid-template-columns:92px 1fr;gap:16px;padding:16px 0;border-bottom:1px solid #15180e24;font-size:18px;line-height:1.4}.night li{border-color:#ffffff33}
+.sky li b{font-weight:600}
+.need{display:flex;flex-wrap:wrap;align-items:center;gap:12px 28px;padding-top:26px;padding-bottom:26px}.need p{margin-right:auto;font-size:20px;letter-spacing:-.015em}
+/* calling out */
+.out2{overflow:clip;background:linear-gradient(180deg,#fff,#ffeee4 40%,#ffe2d5)}
+.out2 .in{display:grid;grid-template-columns:minmax(0,1.2fr) 270px 270px;gap:0 clamp(28px,4.6vw,76px);align-items:center}
+.out2 h2{font-size:clamp(2.6rem,5vw,5.2rem);margin-bottom:26px}
+.out2 .lead{max-width:24em;margin-bottom:28px}
+.ph{position:relative;height:500px;border-radius:44px;background:var(--ink);padding:9px;transition:transform .5s var(--spring)}
+.ph>div{height:100%;border-radius:36px;background:#fff;padding:26px 20px 20px;display:flex;flex-direction:column;text-align:center;transition:background .4s}
+.ph small{font-size:16px;color:var(--ink-2);line-height:1.35}
+.ph strong{display:block;font-weight:500;font-size:28px;letter-spacing:-.045em;line-height:1.1;margin:34px 0 6px}.ph .voice{height:110px;margin:auto 0;transition:opacity .3s}.ph:not(.on,.ring) .voice{opacity:.25}
+.ph .state{margin-top:auto;min-height:48px;display:grid;place-items:center;border-radius:99px;background:#15180e12;font-weight:600;font-size:16.5px}
+.ph.ring{transform:translateY(-10px)}.ph.ring>div{background:var(--coral-soft)}.ph.ring .state{background:var(--coral);color:var(--ink)}
+.ph.on>div{background:var(--teal-soft)}.ph.on .state{background:var(--teal);color:#fff}
+.ph+.ph{margin-top:74px}
+.steps{min-height:54px;margin-top:16px;font-size:18px;color:var(--ink-2)}
+/* texts at full size */
+.talk{background:linear-gradient(180deg,#ffe2d5,#fff 22%,#f1f9f3)}
+.talk .thread{display:grid;gap:12px;max-width:1180px;margin:0 auto}
+.talk .when2{text-align:center;color:var(--ink-2);font-size:16px;margin:12px 0}
+.talk .bub{font-size:clamp(1.35rem,2.7vw,2.6rem);line-height:1.18;letter-spacing:-.03em;padding:.62em .9em .68em;border-radius:1.05em;margin:0;max-width:78%;background:#fff;box-shadow:0 0 0 1px var(--rule-2)}
+.talk .bub.me{background:var(--teal);box-shadow:none;border-bottom-right-radius:.25em;margin-left:auto}.talk .bub.them{background:var(--coral-soft);box-shadow:none;border-bottom-left-radius:.25em}
+.talk .bub[data-new]{animation:rise .45s var(--spring)}
+.talk .send{display:flex;gap:10px;margin-top:26px;padding:8px;border-radius:999px;background:#fff;box-shadow:0 0 0 2px var(--ink)}
+.send:focus-within{box-shadow:0 0 0 4px var(--teal)}
+.send input{flex:1;min-width:0;border:0;background:none;outline:0;padding:0 8px 0 24px;font-size:20px}
+.under{display:grid;grid-template-columns:1fr 1fr;gap:24px clamp(32px,6vw,100px);max-width:1180px;margin:34px auto 0;padding-top:26px;border-top:1px solid var(--rule)}
+.under .sw{align-items:flex-start}
+/* one history */
+.hist .names{border-top:2px solid var(--ink)}
+.hist .names button{display:flex;align-items:baseline;justify-content:space-between;gap:20px;width:100%;padding:14px 0 16px;border-bottom:1px solid var(--rule);transition:opacity .2s,padding .35s var(--spring),color .2s}
+.hist .names b{font-size:clamp(1.9rem,5.6vw,5.4rem);font-weight:500;letter-spacing:-.055em;line-height:1;white-space:nowrap}
+.hist .names span{font-size:clamp(1rem,1.5vw,1.35rem);font-weight:500;text-align:right}
+.hist .names:has([aria-pressed=true]) button:not([aria-pressed=true]){color:#15180ea6}
+.hist .names button:hover{padding-left:12px}
+.hist .names button[aria-pressed=true]{background:linear-gradient(90deg,var(--citron),transparent 78%);padding-left:18px}
+.hist .tbl{margin-top:34px;font-size:18px}.hist .tbl td{height:72px}.hist .tbl .btn{min-height:44px}
+.hist h2{max-width:11em}
+.vm{padding:6px 0 18px}.vm .player{max-width:760px}
+.fin .in>p.big{font-size:min(11.6vw,190px);letter-spacing:-.06em;line-height:.9;font-weight:500;white-space:nowrap}
+.fin h2{font-size:clamp(2rem,3.4vw,3.2rem);margin:0 0 18px}
+.costs{display:grid;grid-template-columns:repeat(3,1fr);gap:0 clamp(24px,4vw,64px);margin-top:46px;border-top:2px solid var(--ink)}
+.costs li{padding:18px 0;font-size:18px;line-height:1.4}.costs b{display:block;font-weight:600}
+@media(max-width:1180px){.out2 .in{grid-template-columns:1fr 1fr;gap:34px 28px}.out2 .in>div:first-child{grid-column:1/-1}.ph{max-width:300px;width:100%;justify-self:center}}
+@media(max-width:1000px){.how{grid-template-columns:1fr 1fr}.buy{grid-column:1/-1}.sky{grid-template-columns:1fr}.sky>div{padding-left:var(--pad)!important;padding-right:var(--pad)!important}}
+@media(max-width:760px){
+ .pickn .top2,.how{grid-template-columns:minmax(0,1fr)}.giant{margin-top:22px}
+ .bn{flex-wrap:wrap;font-size:18.6vw;gap:0;justify-content:flex-start;padding-left:20px}.bn .g1{margin-right:30vw}
+ .last button{min-height:62px;font-size:1.75rem}.how{gap:26px}
+ .kind{width:100%}.opt{flex:1;justify-content:center}
+ .out2 .in{gap:28px 14px;grid-template-columns:repeat(2,minmax(0,1fr))}.ph{border-radius:34px;padding:7px}.ph>div{border-radius:28px;padding:20px 10px 12px}.ph strong{font-size:17.6px;white-space:nowrap;margin-top:22px}.ph{height:360px}.ph .voice{height:80px}.ph+.ph{margin-top:44px}.out2 .in{padding-left:20px;padding-right:20px}.out2 .in>div:first-child{padding:0 8px}
+ .talk .bub{max-width:88%}.under{grid-template-columns:minmax(0,1fr)}.send input{padding-left:16px;font-size:17px}.send .btn{padding:0 20px}
+ .hist .names button{padding:14px 0;display:block}.hist .names b{display:block;font-size:2.3rem}.hist .names span{display:block;text-align:left;margin-top:6px}
+ .hist .tbl td{height:auto}.costs{grid-template-columns:1fr}.costs li{border-bottom:1px solid var(--rule)}
+ .sky li{grid-template-columns:76px 1fr}.fin .in>p.big{font-size:12vw}
+}
+</style>
+</head><body data-shell="site" data-page="lines"><main>
+
+<section class="pickn" id="number">
+  <div class="in top2"><h1>Business phone lines start with a number.</h1><p class="lead">Choose a local or toll-free number, then call, text and take voicemail on it from the phone you already carry.</p></div>
+  <div class="giant" data-standout="number-on-the-line" id="giant"><canvas aria-hidden="true"></canvas>
+    <p class="sr" id="said" aria-live="polite"></p><div class="bn" id="bn" data-component="number-flow" aria-hidden="true"></div></div>
+  <div class="in how">
+    <div>
+      <div class="kind" role="radiogroup" aria-label="Kind of number"><label class="opt"><input type="radio" name="kind" value="local" checked>Local</label><label class="opt"><input type="radio" name="kind" value="toll">Toll-free</label></div>
+      <label class="where"><span id="wl">Area code or city</span><input id="where" autocomplete="off" value="937" maxlength="24"></label>
+      <div class="codes" id="codes" role="group" aria-label="Quick choices"></div>
+      <p class="none2" id="nohit" role="status" hidden></p>
+    </div>
+    <div><h2 id="lastT">Dayton, OH. Choose the last four.</h2><div class="last num" id="last" role="group" aria-labelledby="lastT"></div>
+      <p class="note">Example numbers. The finished site shows only numbers you can really buy.</p></div>
+    <div class="buy"><p id="buyP"></p><a class="btn fill" id="buy" href="start.html">Get this number</a><button class="btn line" id="ring">Ring it</button><p class="note" id="ringN" role="status">Starter Line is $19 a month, by card, with no contract.</p></div>
+  </div>
+</section>
+
+<section class="sky" id="answering" aria-label="Who answers">
+  <div class="day"><p class="hrs num">Open, 8 AM to 5 PM</p>
+    <h2><label for="dayTo">A call rings</label><select id="dayTo" data-r="day"><option value="phone">your phone</option><option value="riley">Riley</option><option value="vm">voicemail</option></select>
+      <span class="thn" id="dayElse"><label for="dayNo">If nobody picks up, it goes to</label><select id="dayNo" data-r="no"><option value="vm">voicemail</option><option value="riley">Riley</option></select></span></h2>
+    <ol id="dayOl" aria-live="polite"></ol></div>
+  <div class="night"><p class="hrs num">Closed, 5 PM to 8 AM</p>
+    <h2><label for="nightTo">A call goes to</label><select id="nightTo" data-r="night"><option value="vm">voicemail</option><option value="riley" selected>Riley</option><option value="phone">your phone</option></select><span class="thn" id="nightS"></span></h2>
+    <ol id="nightOl" aria-live="polite"></ol></div>
+</section>
+<div class="in need"><p id="needP" role="status"></p><a class="btn line small" href="pricing.html">Compare plans</a></div>
+
+<section class="sec out2" id="calling"><div class="in">
+  <div><h2>You call from your phone. They see your business.</h2><p class="lead">Press Call and we ring your own phone first. Pick up, and we connect the customer.</p><button class="btn fill" id="callM">Call Marcus Bell</button><p class="steps" id="callS" role="status">An example. No real call is placed.</p></div>
+  <div class="ph on" id="p1"><div><small>Your phone</small><strong class="num">(937) 555-0142</strong><small id="p1t">Calling Marcus Bell</small><span class="voice" data-voice="r:.06-.94"></span><span class="state" id="p1s">You picked up</span></div></div>
+  <div class="ph ring" id="p2"><div><small>Marcus’s phone</small><strong class="num">(937) 555-0142</strong><small>Not your own number</small><span class="voice" data-voice="x:.08-.42 x:.56-.9"></span><span class="state" id="p2s">Ringing</span></div></div>
+</div></section>
+
+<section class="sec talk" id="texting"><div class="in"><h2>It texts, too.</h2>
+  <div class="thread" id="thread" aria-live="polite"><p class="when2 num">Missed call from (937) 555-0177, 4:15 PM</p>
+    <p class="bub me" id="tb">Sorry we missed you. This is Harbor Plumbing. What can we help with?</p><p class="bub them">Kitchen drain is backed up. Any time tomorrow?</p></div>
+  <form class="send thread" id="send" style="display:flex"><input aria-label="Your reply" id="msg" placeholder="Write a reply" autocomplete="off"><button class="btn teal small">Send text</button></form>
+  <div class="under"><label class="sw"><span>Text back when you miss a call<small>One message you write, sent by itself. On Business and AI Receptionist.</small></span><input type="checkbox" id="tbOn" checked></label>
+    <p>Carriers only deliver business texts from registered businesses. We ask for your business details during setup, and texting starts once the carriers approve them.</p></div>
+</div></section>
+
+<style>.shot{position:relative;padding:0}.shot img{display:block;width:100%;height:clamp(420px,56vw,820px);object-fit:cover}.shot .ov{padding:clamp(28px,4vw,56px) var(--pad);display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px 60px;align-items:end;background:var(--citron)}.shot h2{font-size:clamp(2.2rem,4.6vw,4.6rem)}@media(max-width:760px){.shot .ov{grid-template-columns:minmax(0,1fr)}}</style>
+<section class="shot"><img src="vet.jpg" alt="A vet with both hands on a golden dog on the exam table" style="object-position:50% 40%"><div class="ov"><h2>The front desk is wherever you are.</h2><p class="lead">Your business number rings the phone you already carry. Miss it, and the caller can leave a voicemail. On Business they get a text back too.</p></div></section>
+<section class="sec hist" id="history"><div class="in"><h2>Several numbers. One call history.</h2>
+  <div class="names num" id="names" role="group" aria-label="Show calls for one number"></div>
+  <table class="tbl fold"><thead><tr><th>Who</th><th>What happened</th><th>Called</th><th>When</th><th><span class="sr">Action</span></th></tr></thead><tbody id="calls" aria-live="polite"></tbody></table>
+  <p class="note">Example calls from one shop. Business and AI Receptionist include 3 numbers. Each one after that is $5 a month.</p>
+</div></section>
+
+<section class="endcta fin"><div class="in"><h2>Your number, so far</h2><p class="big num" id="finN"></p>
+  <div class="cta"><a class="btn fill" id="buy2" href="start.html">Get this number</a><a class="btn line" href="#number">Choose another</a></div>
+  <ul class="costs"><li><b>From $19 a month</b>1 number, 500 call minutes and 250 texts.</li><li><b>Go over and it is $0.03</b>For each extra call minute or text.</li><li><b>Cancel when you like</b>Your line works until the end of the month you paid for.</li></ul>
+</div></section>
+</main>
+<script type="module">
+/* ---- the number ---- */
+const AREA={local:[["937","Dayton, OH",["0142","0118","0176","0153","0109","0188"]],["614","Columbus, OH",["0124","0151","0190","0117","0162","0103"]],["513","Cincinnati, OH",["0137","0183","0112","0168","0145","0191"]],["216","Cleveland, OH",["0109","0156","0174","0121","0138","0197"]],["312","Chicago, IL",["0146","0105","0189","0132","0170","0115"]],["212","New York, NY",["0172","0136","0119","0164","0101","0158"]],["404","Atlanta, GA",["0128","0193","0147","0110","0185","0166"]],["713","Houston, TX",["0164","0127","0108","0181","0155","0139"]]],
+ toll:[["800","Toll-free",["0199","0120","0148","0177","0104","0163"]],["888","Toll-free",["0135","0186","0111","0159","0143","0106"]],["877","Toll-free",["0122","0195","0167","0130","0114","0178"]],["866","Toll-free",["0154","0116","0184","0107","0141","0171"]]]};
+let kind="local",ar=AREA.local[0],last="0142";const num=()=>`(${ar[0]}) 555-${last}`;
+const bn=$("#bn"),cell=i=>`<span class="d" style="--n:${i}"><i>${[..."0123456789"].map(n=>`<b>${n}</b>`).join("")}</i></span>`;
+bn.innerHTML=`<span class="g1">(${[0,1,2].map(cell).join("")})</span><span class="g2">${[3,4,5].map(cell).join("")}<span class="hy"></span>${[6,7,8,9].map(cell).join("")}</span>`;
+function show(ring){const n=num(),dg=n.replace(/\D/g,"");$$(".d i",bn).forEach((e,i)=>e.style.transform=`translateY(-${dg[i]}em)`);
+  $("#said").textContent=`${n}, ${ar[1]}`;const u="start.html?number="+encodeURIComponent(n);$("#buy").href=$("#buy2").href=u;$("#finN").textContent=n;
+  $("#buyP").innerHTML=`${ar[1]}.<br>${kind=="toll"?"The call is free for whoever dials it.":"A local number people nearby recognize."}`;
+  $("#lastT").textContent=`${kind=="toll"?"Toll-free "+ar[0]:ar[1]}. Choose the last four.`;
+  $("#last").innerHTML=ar[2].map(x=>`<button data-l4="${x}" aria-pressed="${x===last}" aria-label="(${ar[0]}) 555-${x}">${x}</button>`).join("");
+  $("#codes").innerHTML=AREA[kind].map(a=>`<button data-code="${a[0]}" aria-pressed="${a===ar}">${kind=="toll"?a[0]:a[1].split(",")[0]+" "+a[0]}</button>`).join("");
+  if(ring)LN.ring()}
+const setArea=(a,box)=>{ar=a;last=a[2][0];$("#nohit").hidden=true;if(box)$("#where").value=a[0];show(true)};
+$$("[name=kind]").forEach(r=>r.onchange=()=>{kind=r.value;$("#wl").textContent=kind=="toll"?"Toll-free prefix":"Area code or city";setArea(AREA[kind][0],true)});
+$("#where").oninput=e=>{const q=e.target.value.trim().toLowerCase();if(q.length<2){$("#nohit").hidden=true;return}
+  const m=AREA[kind].find(a=>a[0].startsWith(q)||a[1].toLowerCase().startsWith(q));
+  if(m){$("#nohit").hidden=true;if(m!==ar)setArea(m)}else if(q.length>2){$("#nohit").hidden=false;$("#nohit").innerHTML=`No example numbers for ${esc(e.target.value.trim())}. <button data-code="${AREA[kind][0][0]}">Go back to ${AREA[kind][0][0]}</button>`}};
+$("#number").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.code)setArea(AREA[kind].find(a=>a[0]===b.dataset.code),true);
+  if(b.dataset.l4){last=b.dataset.l4;show(true);$(`[data-l4="${last}"]`).focus()}if(b.id==="ring"){LN.ring(true)}});
+
+/* the line runs in from the left, through the gaps of the number, and out to the right */
+const LN=(()=>{const box=$("#giant"),cv=$("canvas",box),g=cv.getContext("2d");let raf=0,t0=-1e9,time=0,lt=0,told=false,gaps=[],W=0,H=0;
+  const kick=()=>{raf||=requestAnimationFrame(paint)};
+  function measure(){const o=box.getBoundingClientRect(),r=s=>{const q=$(s,bn).getBoundingClientRect();return[q.left-o.left,q.right-o.left,q.top-o.top+q.height*.52]};W=o.width;H=o.height;
+    const a=r(".g1"),b=r(".g2"),h=r(".hy"),two=b[2]-a[2]>20,pad=W<761?8:16;
+    gaps=two?[[0,a[0]-pad,a[2],"q"],[a[1]+pad,W,a[2],"in"],[h[0]+4,h[1]-4,h[2],"hy"],[b[1]+pad,W,b[2],"out"]]:[[0,a[0]-pad,a[2],"in"],[a[1]+4,b[0]-4,a[2],"q"],[h[0]+6,h[1]-6,h[2],"hy"],[b[1]+pad,W,b[2],"out"]]}
+  function paint(now){raf=0;const d=Math.min(devicePixelRatio||1,2);measure();if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d)}
+    const s=(now-t0)/1e3,on=!CALM&&s<4.4,ans=CALM||s>2.6||t0<0;time+=lt?Math.min(.05,(now-lt)/1e3):0;lt=on?now:0;
+    const beat=!on?.72:s<2.6?(s%1.3<.8?1:.16):1;g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,W,H);g.lineCap=g.lineJoin="round";
+    for(const[lag,sc,lw,al]of[[15,.7,2,.3],[0,1,W<761?3.5:5,1]])for(const[x0,x1,y,k]of gaps){if(x1-x0<6)continue;g.globalAlpha=al;g.lineWidth=lw;g.strokeStyle=k=="out"&&ans?TEAL:CORAL;g.beginPath();
+      const amp=k=="q"?0:Math.min(k=="hy"?H*.2:H*.27,(x1-x0)*.42)*beat,f=k=="out"&&ans?.13:W<761?.34:.24;
+      for(let x=x0;x<=x1;x+=1.5){const u=(x-x0)/(x1-x0),w=amp*ends(u)*(k=="hy"?1:syll(x*1.9+40)),yy=y+w*sc*osc(x-lag,time*2.4,f);x===x0?g.moveTo(x,yy):g.lineTo(x,yy)}g.stroke()}
+    g.globalAlpha=1;
+    if(told){$("#ringN").textContent=s<2.6&&!CALM?"Ringing. The caller hears a normal ring.":"Answered on your phone. This is a picture of a call, with no sound.";if(s>2.6||CALM)told=false}
+    if(on)kick()}
+  new ResizeObserver(kick).observe(box);document.fonts?.ready.then(kick);
+  return{ring(tell){t0=performance.now();lt=0;told=!!tell;kick()},kick}})();
+show();
+
+/* ---- who answers ---- */
+const R={day:"phone",no:"vm",night:"riley"},VM="“You have reached Harbor Plumbing. Please leave a message after the tone.”",RI="“Harbor Plumbing, this is Riley. How can I help?”";
+const li2=(a,b)=>`<li><b>${a}</b><span>${b}</span></li>`,after=k=>k=="riley"?li2("Hears",RI)+li2("You get","The conversation, a summary and any time they asked for."):li2("Hears",VM)+li2("You get","The message, ready to play, with buttons to call or text back.");
+function route(){const ph=li2("Hears","A normal ring for about 25 seconds.")+li2("You see","Who is calling and which number they dialed.");
+  $("#dayElse").hidden=R.day!=="phone";$("#dayOl").innerHTML=R.day==="phone"?ph+li2("Or else",R.no==="riley"?"Riley answers with your greeting.":"They can leave a voicemail."):after(R.day);
+  $("#nightS").textContent={vm:"They leave a message and you play it in the morning.",riley:"Someone calls at 9 PM and still gets an answer.",phone:"You take the late ones yourself."}[R.night];$("#nightOl").innerHTML=R.night==="phone"?ph:after(R.night);
+  const ai=R.day==="riley"||R.night==="riley"||(R.day==="phone"&&R.no==="riley"),biz=R.day!==R.night;
+  $("#needP").innerHTML=`Set up this way, you need <b>${ai?"AI Receptionist, $99":biz?"Business, $39":"Starter Line, $19"} a month</b>. ${ai?"Riley comes with that plan.":biz?"It adds business hours.":"The same rule runs day and night."}`}
+$$("[data-r]").forEach(s=>s.onchange=()=>{R[s.dataset.r]=s.value;route()});route();
+
+/* ---- calling out ---- */
+let ct=[];$("#callM").onclick=()=>{ct.forEach(clearTimeout);const set=(a,at,ast,b,bst,s)=>{$("#p1").className="ph "+a;$("#p1t").textContent=at;$("#p1s").textContent=ast;$("#p2").className="ph "+b;$("#p2s").textContent=bst;$("#callS").textContent=s};
+  const k=CALM?.4:1;set("ring","Calling Marcus Bell","Ringing","","Waiting","1. Your phone rings.");
+  ct=[setTimeout(()=>set("on","Calling Marcus Bell","You picked up","ring","Ringing","2. You pick up, and we ring Marcus."),1700*k),setTimeout(()=>set("on","Marcus Bell","Connected","on","Connected","3. Marcus answers a call from your business number."),3600*k)];$("#callM").textContent="Call again"};
+
+/* ---- texting ---- */
+$("#tbOn").onchange=e=>$("#tb").hidden=!e.target.checked;
+$("#send").onsubmit=e=>{e.preventDefault();const v=$("#msg").value.trim();if(!v){$("#msg").focus();return kit.toast("Write a message first.")}
+  const p=Object.assign(document.createElement("p"),{className:"bub me",textContent:v});p.dataset.new="";$("#thread").append(p);$("#msg").value="";kit.toast("Added to this example. No real text is sent.",()=>p.remove())};
+
+/* ---- several lines, one history ---- */
+const LI=[["(937) 555-0142","Main line"],["(937) 555-0118","New jobs"],["(800) 555-0199","Toll-free"]];
+const CA=[["Dana Whitfield",0,"6:42 PM","Riley answered. Asked for 8 AM tomorrow.",""],["(937) 555-0177",0,"4:15 PM","Missed. Text sent back.","miss"],["Marcus Bell",1,"2:05 PM","You called, 3 min 12 s.",""],["(937) 555-0171",0,"12:10 PM","Left a voicemail, 14 s.","vm"],["Owen Hart",1,"11:48 AM","Riley took a message about a sump pump.",""],["Lena Ortiz",2,"Yesterday","Riley answered. Asked for Friday at 10 AM.",""],["(937) 555-0190",2,"Yesterday","Missed. Text sent back.","miss"]];
+let ln=-1,vm=false;
+function hist(){$("#names").innerHTML=LI.map((l,i)=>`<button data-ln="${i}" aria-pressed="${ln===i}"><b>${l[0]}</b><span>${l[1]}</span></button>`).join("");
+  $("#calls").innerHTML=CA.filter(c=>ln<0||c[1]===ln).map(c=>`<tr><td><b style="font-weight:600">${c[0]}</b></td><td data-l="What">${c[4]=="miss"?`<span class="c">${c[3]}</span>`:c[3]}</td><td data-l="Called">${LI[c[1]][1]}</td><td data-l="When" class="num">${c[2]}</td><td class="r">${c[4]=="vm"?`<button class="btn line small" data-vm aria-expanded="${vm}">${vm?"Close":"Open voicemail"}</button>`:""}</td></tr>${c[4]=="vm"&&vm?'<tr><td colspan="5" class="vm"><div id="vmP"></div></td></tr>':""}`).join("");
+  if(vm&&$("#vmP"))player($("#vmP"),{lines:[["k","Hi, I’m calling about the quote for the kitchen sink. Call me back when you can."]],secs:14,quiet:true,speed:1})}
+$("#names").onclick=e=>{const b=e.target.closest("button");if(!b)return;const i=+b.dataset.ln;ln=ln===i?-1:i;hist();$(`[data-ln="${i}"]`).focus()};
+$("#calls").onclick=e=>{if(e.target.closest("[data-vm]")){vm=!vm;hist();$("[data-vm]").focus()}};hist();
+</script></body></html>

@@ -333,7 +333,7 @@ export function IphoneNotesApp({ embedded = false, inJarvis = false }: { embedde
             </ul>
           </div>
 
-          <NotesChat note={focus} inJarvis={inJarvis} onClearNote={() => setFocusId(null)} />
+          <NotesChat note={focus} onClearNote={() => setFocusId(null)} />
         </div>
       </div>
 

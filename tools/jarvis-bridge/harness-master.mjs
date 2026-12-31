@@ -1,25 +1,13 @@
 // ---------------------------------------------------------------------------
-// Jarvis's engine: DeepSeek's open-source harness, on the owner's router.
+// Jarvis's engine: its own builder (harness-jarvis.mjs), on the owner's router.
 //
-// Owner, 28 Dec 2026: "this is supposed to be the master universal jarvis chat
-// https://github.com/deepseek-ai/deepseek-harness ... combine this with the
-// superpowers ... this should run without claude code ... powered by the router."
+// Every model request goes to router-door.mjs, so the hub's router picks the
+// model, and every command meets the gate before it runs.
 //
-// dsh brings the loop: long sessions that compact themselves, sub-agents, goals,
-// a todo list, skills by folder, CLAUDE.md and AGENTS.md read as it moves
-// through a repo. What makes it JARVIS is a home folder of its own and one patch
-// file, both written here:
-//
-//   · every model request goes to router-door.mjs, so the hub's router picks the
-//     model and dsh never holds a key
-//   · the owner's global rules and the builder's contract are its AGENTS.md
-//   · the owner's skills are its skills
-//   · DeepSeek's own model routes, web search and telemetry are off
-//
-// The owner's own DeepSeek app (~/.dsh) is never read or written.
-//
-// harness-jarvis.mjs is the net: when dsh is not installed, or dies before its
-// session opens, the same thread carries on in the built-in loop and says so.
+// DeepSeek's harness (dsh) was the engine from 28 to 30 Dec 2026. It only asks
+// permission before a command that writes files, so `gh` and `git push` ran
+// without a card: on 30 Dec a 24/7 run started `gh auth login` that way. It is
+// still here behind JARVIS_DSH=1, for a chat somebody is watching.
 // ---------------------------------------------------------------------------
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -116,13 +104,58 @@ export function prepareMaster({ cwd, id, url, dir = join(HERE, "out", "master"),
   return { dshHome: dsh, patch };
 }
 
+/**
+ * Jarvis's own builder, asking the router's door for each step. It asks before
+ * it runs anything the gate calls for, and the router still picks the model.
+ */
+function startRouted(opts, { model, key, startNet, openDoor }) {
+  const { emit, fetchImpl = fetch } = opts;
+  let opening = null;
+  let served = "";
+  const door = () =>
+    (opening ??= openDoor({
+      pick: model,
+      key,
+      onNote: (text) => emit({ kind: "note", text }),
+      onServed: (m) => {
+        if (m === served) return;
+        served = m;
+        emit({ kind: "note", text: `The router picked ${m}.` });
+      },
+    }));
+  const live = startNet({
+    ...opts,
+    models: [ROUTER_MODEL],
+    fetchImpl: async (_url, init) => {
+      const d = await door();
+      return fetchImpl(`${d.url}/chat/completions`, {
+        ...init,
+        headers: { Authorization: `Bearer ${d.token}`, "Content-Type": "application/json" },
+      });
+    },
+  });
+  return {
+    label: live.label ?? JARVIS_LABEL,
+    get sessionId() { return live.sessionId ?? ""; },
+    get busy() { return Boolean(live.busy); },
+    say: (text) => live.say(text),
+    interrupt: async () => { await live.interrupt(); },
+    async stop() {
+      await live.stop();
+      if (opening) (await opening).close();
+    },
+  };
+}
+
+// dsh runs a command without asking unless it writes files, so it is off unless
+// JARVIS_DSH=1 says otherwise. A run nobody is watching never uses it.
 export function startMaster(opts) {
-  const { cwd, emit, model = "", key = openRouterKey(), engine = masterBin(), startAgent = startAcp, startNet = startJarvis, openDoor = openRouterDoor, dir } = opts;
+  const { cwd, emit, model = "", key = openRouterKey(), engine = process.env.JARVIS_DSH === "1" ? masterBin() : null, startAgent = startAcp, startNet = startJarvis, openDoor = openRouterDoor, dir } = opts;
   if (!key) throw Object.assign(new Error(NO_KEY), { status: 400 });
-  if (!engine) {
-    emit({ kind: "note", text: "The DeepSeek harness isn't installed in the PC helper yet, so Jarvis's built-in builder is doing this one." });
-    return startNet(opts);
+  if (opts.unattended) {
+    emit({ kind: "note", text: "Nobody is watching this run: every command is checked against your rules before it runs." });
   }
+  if (opts.unattended || !engine) return startRouted(opts, { model, key, startNet, openDoor });
 
   let live = null;
   let door = null;

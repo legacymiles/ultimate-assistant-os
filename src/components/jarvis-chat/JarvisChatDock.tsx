@@ -17,25 +17,21 @@
 import { useState } from "react";
 import { JarvisChatPane, type JarvisChatPaneProps } from "./JarvisChatPane";
 import { purposeById } from "@/lib/jarvis-chat/purposes";
+import { njChat } from "@/lib/fonts";
 import "./jarvis-chat.css";
 
-export function JarvisChatDock({ label, ...pane }: JarvisChatPaneProps & { label?: string }) {
+export function JarvisChatDock({ label, ...pane }: Omit<JarvisChatPaneProps, "onHide"> & { label?: string }) {
   const [open, setOpen] = useState(false);
   const purpose = purposeById(pane.purpose);
   return (
     <div className="jcp-dock" data-open={open || undefined}>
-      <button
-        type="button"
-        className="jcp-dock-tab"
-        onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
-        style={{ ["--jcp-accent" as string]: pane.accent ?? "#47e8ff" }}
-      >
-        {open ? "Hide" : (label ?? `Ask Jarvis — ${purpose.title.toLowerCase()}`)}
-      </button>
-      {/* shell={false}: the dock already draws the box in its own CSS
-          (.jcp-dock-pane), so the pane must not draw a second one. */}
-      {open && <JarvisChatPane {...pane} shell={false} className={`jcp-dock-pane ${pane.className ?? ""}`} />}
+      {open ? (
+        <JarvisChatPane {...pane} onHide={() => setOpen(false)} className={`jcp-dock-pane ${pane.className ?? ""}`} />
+      ) : (
+        <button type="button" className={`jv-open ${njChat.variable}`} onClick={() => setOpen(true)} aria-expanded={false}>
+          {label ?? `Ask Jarvis: ${purpose.title.toLowerCase()}`}
+        </button>
+      )}
     </div>
   );
 }

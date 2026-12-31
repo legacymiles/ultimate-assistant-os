@@ -1,0 +1,100 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pricing, Legacy Line</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@300..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="ui.css"><script src="kit.js" defer></script><script src="shell.js" defer></script><script src="trace.js" defer></script><script src="pricing.js" defer></script>
+<style>
+.est{padding:clamp(30px,4vw,56px) 0 clamp(64px,7vw,104px);background:linear-gradient(180deg,var(--citron) 0,var(--citron) 26%,var(--citron-2) 62%,var(--paper) 100%)}
+.est h1{max-width:9.5em}
+.ask{margin-top:clamp(30px,4vw,58px);font-size:clamp(1.5rem,2.75vw,2.65rem);line-height:1.72;letter-spacing:-.032em;font-weight:500;max-width:29em;text-wrap:pretty}
+.stp{display:inline-flex;align-items:center;vertical-align:middle;gap:2px;background:#fff;border-radius:999px;box-shadow:0 0 0 2px var(--ink);padding:4px;margin:0 .12em;line-height:1}
+.stp:focus-within{box-shadow:0 0 0 4px var(--teal)}
+.stp button{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-size:26px;line-height:1;transition:.2s}
+.stp button:hover{background:var(--ink);color:#fff}.stp button:active{transform:scale(.92)}.stp button svg{width:18px;height:18px}
+.stp input{width:2.2ch;height:46px;border:0;background:none;text-align:center;font-weight:600;letter-spacing:-.04em;padding:0;outline:0;appearance:textfield;font-size:clamp(1.5rem,2.2vw,2.1rem)}
+.stp.wide input{width:3.6ch}
+.who4{display:inline-flex;flex-wrap:wrap;gap:6px;vertical-align:middle;margin-left:.15em}
+.who4 button{min-height:50px;padding:0 20px;border-radius:999px;box-shadow:inset 0 0 0 2px var(--ink);font-size:18px;letter-spacing:-.01em;line-height:1.2;font-weight:600;transition:.2s}
+.who4 button:hover{background:#fff}.who4 [aria-checked=true]{background:var(--teal);color:#fff;box-shadow:none}
+.who4 [aria-checked=true]:hover{background:var(--teal-ink)}
+.mline{position:relative;z-index:2;height:clamp(230px,21vw,300px);margin-top:26px;cursor:ew-resize;touch-action:pan-y}
+.mline canvas{position:absolute;inset:0;width:100%;height:100%}
+.mline:focus-visible{outline-offset:-6px}
+.tick{position:absolute;top:26px;bottom:26px;border-left:2px solid #15180e59;pointer-events:none}
+.tick span{position:absolute;left:12px;bottom:-6px;white-space:nowrap;font-size:16px;line-height:1.25;font-weight:500}.tick b{display:block;font-weight:600}
+.now{position:absolute;top:0;pointer-events:none;font-size:clamp(1.15rem,1.6vw,1.5rem);font-weight:600;letter-spacing:-.02em;white-space:nowrap;line-height:1.2}
+.sum2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:36px clamp(40px,7vw,120px);margin-top:clamp(26px,3vw,44px);align-items:start}
+.tot{font-size:clamp(5.4rem,15.6vw,16.5rem);line-height:.8;letter-spacing:-.075em;font-weight:500;margin-left:-.04em;display:flex}
+.tot sup{font-size:.36em;line-height:1;letter-spacing:-.05em;margin:.03em 0 0 .1em}
+.fit{font-size:clamp(1.5rem,2.3vw,2.2rem);letter-spacing:-.035em;font-weight:500;line-height:1.12;margin-bottom:22px}
+.bill .li{border-color:var(--rule);font-size:18px}.bill .x{position:static;color:var(--coral-ink)}.bill .li:first-child{border-top:2px solid var(--ink)}
+.bill .li.x{min-width:0;min-height:0;padding:15px 0;border-radius:0;font-weight:500;font-size:18px}.bill .li.x:hover{background:none}
+.bill .acts{margin-top:24px}
+.rest{margin-top:26px;font-size:17px}.rest p{display:flex;justify-content:space-between;gap:20px;padding:7px 0;color:var(--ink-2)}
+.out3{margin:6px 0 16px}.out3 p{font-weight:600}.out3 .tog{margin-top:10px}.out3 .tog button{box-shadow:inset 0 0 0 1.5px var(--rule)}
+
+.cmp{width:100%;border-collapse:collapse;table-layout:fixed}
+.cmp th,.cmp td{text-align:left;padding:17px 20px 17px 0;border-bottom:1px solid var(--rule);font-weight:400;vertical-align:top;line-height:1.35}
+.cmp col.a{width:30%}
+.cmp tbody th{font-weight:500}.cmp tbody th small{display:block;color:var(--ink-2);font-size:16px;font-weight:400}
+.cmp td{font-variant-numeric:tabular-nums;font-weight:500}.cmp td.no{color:var(--ink-2);font-weight:400}
+.cmp thead th{border-bottom:2px solid var(--ink);padding-bottom:30px;vertical-align:bottom}
+.cmp thead b{display:block;font-size:clamp(1.25rem,1.7vw,1.6rem);font-weight:500;letter-spacing:-.025em}
+.cmp thead strong{display:block;font-weight:500;font-size:clamp(3.6rem,6.6vw,7rem);letter-spacing:-.065em;line-height:1;margin:6px 0 4px}
+.cmp thead span{display:block;color:var(--ink-2);font-size:16px;margin-bottom:20px;min-height:3em}
+.cmp .ai{padding-left:28px;background:var(--teal);color:#fff;border-color:#ffffff33}
+.cmp thead .ai{border-radius:30px 30px 0 0;padding-top:34px;border-bottom-color:#fff6}.cmp thead .ai span{color:#d4ede6}
+.cmp .ai .btn{background:var(--citron);color:var(--ink);box-shadow:none}.cmp .ai .btn:hover{background:#fff}.cmp .ai :focus-visible{outline-color:#fff}
+.cmp tbody:last-of-type tr:last-child .ai{border-radius:0 0 30px 30px;border-bottom:0}
+.cmp .grp th{padding-top:46px;font-size:clamp(1.5rem,2.1vw,2rem);letter-spacing:-.035em;border-bottom-color:var(--ink)}.cmp .grp td{padding:0;border-bottom-color:var(--ink)}.cmp .grp .ai{border-bottom-color:#fff6}
+.cmp td.hot{color:var(--coral-ink)}.cmp td.ai.hot{color:#fff}
+.cmp tbody tr:not(.grp):hover>:not(.ai){background:#e3f24f3d}
+.pickp{display:none}
+.capt{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:20px 60px;align-items:end;margin-bottom:clamp(30px,4vw,60px)}.capt h2{margin:0}
+.qa{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:10px clamp(40px,7vw,120px);padding:30px 0;border-top:1px solid #15180e3d}
+.qa h3{font-size:clamp(1.5rem,2.5vw,2.35rem);letter-spacing:-.036em;line-height:1.08;font-weight:500}.qa p{max-width:36em;font-size:19px}
+.qa:last-child{border-bottom:1px solid #15180e3d}
+.endcta .voice{height:clamp(120px,13vw,190px);margin-bottom:30px}
+@media(max-width:1100px){.sum2{grid-template-columns:minmax(0,1fr)}.cmp .btn{padding:8px 14px;white-space:normal;text-align:center;line-height:1.15;border-radius:24px}.cmp .ai{padding-left:18px;padding-right:12px}}
+@media(max-width:760px){
+ .ask{font-size:1.52rem;line-height:2.25}.stp button{width:44px;height:44px}.stp input{height:44px;font-size:1.45rem}.who4{display:flex;margin:6px 0 0}.who4 button{font-size:17px;padding:0 16px}
+ .mline{height:250px}.tick span{left:7px}.tot{font-size:31vw}
+ .capt,.qa{grid-template-columns:minmax(0,1fr)}
+ .pickp{display:grid;grid-template-columns:repeat(3,1fr);gap:0;position:sticky;top:68px;z-index:6;background:var(--paper);padding:10px 0;margin-bottom:10px}
+ .pickp button{min-height:50px;padding:4px 6px;text-align:center;font-weight:600;font-size:16px;line-height:1.1;border-radius:999px}.pickp button:hover{background:#15180e12}.pickp [aria-pressed=true]{background:var(--ink);color:#fff}
+ .cmp col{display:none}.cmp{table-layout:auto}.cmp thead th:first-child{display:none}.cmp thead tr{display:block}.cmp thead th{display:block;border:0}.cmp thead span{min-height:0}
+ .cmp,.cmp thead,.cmp tbody{display:block}.cmp tbody tr{display:flex;border-bottom:1px solid var(--rule)}.cmp tbody th{flex:1.25;border:0;padding-right:12px}.cmp tbody td{flex:1;border:0;padding-right:0;text-align:right}
+ .cmp thead strong{font-size:6.4rem}.cmp thead .ai{border-radius:28px;padding:28px 24px}.cmp tbody .ai{background:none;color:inherit;padding-left:0}.cmp tbody td.ai.hot{color:var(--coral-ink)}
+ .cmp .grp{border-color:var(--ink)}.cmp .grp td{display:none!important}
+ .cmp:not([data-show=starter]) .s,.cmp:not([data-show=business]) .b,.cmp:not([data-show=ai]) .ai{display:none}
+}
+</style></head><body data-shell="site" data-page="pricing"><main>
+<section class="est" id="estimate"><div class="in">
+  <h1>See the whole bill before you pay it.</h1>
+  <div class="ask" id="ask">
+    We take <span class="stp"><button data-s="calls:-1" aria-label="Fewer calls a day"><svg viewBox="0 0 22 22"><path d="M2 11h18" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></button><input id="calls" class="num" inputmode="numeric" aria-label="Calls a day" value="12" maxlength="2"><button data-s="calls:1" aria-label="More calls a day"><svg><use href="#i-plus"/></svg></button></span> calls a&nbsp;day,
+    about <span class="stp"><button data-s="mins:-1" aria-label="Fewer minutes each"><svg viewBox="0 0 22 22"><path d="M2 11h18" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></button><input id="mins" class="num" inputmode="numeric" aria-label="Minutes each call" value="3" maxlength="2"><button data-s="mins:1" aria-label="More minutes each"><svg><use href="#i-plus"/></svg></button></span> minutes&nbsp;each.
+    We send and get <span class="stp wide"><button data-s="texts:-50" aria-label="Fewer texts a month"><svg viewBox="0 0 22 22"><path d="M2 11h18" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></button><input id="texts" class="num" inputmode="numeric" aria-label="Texts a month" value="200" maxlength="4"><button data-s="texts:50" aria-label="More texts a month"><svg><use href="#i-plus"/></svg></button></span> texts a&nbsp;month
+    and need <span class="stp"><button data-s="nums:-1" aria-label="Fewer numbers"><svg viewBox="0 0 22 22"><path d="M2 11h18" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></button><input id="nums" class="num" inputmode="numeric" aria-label="Phone numbers" value="1" maxlength="2"><button data-s="nums:1" aria-label="More numbers"><svg><use href="#i-plus"/></svg></button></span> phone&nbsp;<span id="nw">number</span>.
+    Riley answers <span class="who4" id="share" role="radiogroup" aria-label="Calls Riley answers"><button role="radio" data-v="0">none of them</button><button role="radio" data-v=".25">1 in 4</button><button role="radio" data-v=".5">half</button><button role="radio" data-v="1">all of them</button></span>
+  </div></div>
+  <div class="mline" id="mline" data-standout="voice-line-estimator" role="slider" tabindex="0" aria-label="Call minutes a month"><div class="tick" data-m="500"><span><b>500</b>in Starter Line</span></div><div class="tick" data-m="2000"><span><b>2,000</b>in the other two</span></div><p class="now num" id="nowm"></p></div>
+  <div class="in"><p class="note" id="lnote">Your month on the line. Drag it, or change the numbers above.</p>
+  <div class="sum2"><div><p class="fit" id="fit" aria-live="polite"></p><p class="tot num" data-component="number-ticker"><span id="totd">27</span><sup id="totc">.76</sup></p></div>
+  <div class="bill"><div id="bill"></div><div class="out3" id="ranout" hidden><p>When the 300 AI minutes run out</p><div class="tog"><button data-o="charge" aria-pressed="true">Keep Riley on</button><button data-o="stop" aria-pressed="false">Stop Riley</button></div></div>
+  <div class="acts"><a class="btn fill" id="choose" href="start.html?plan=starter">Choose Starter Line</a></div><div class="rest" id="rest"></div></div></div>
+  <p class="note" id="basis">Counts 22 working days a month. Tax is not included.</p></div>
+</section>
+
+<section class="sec" id="plans" style="padding-top:clamp(40px,5vw,72px)"><div class="in">
+  <div class="capt"><h2>What each plan includes.</h2><p class="lead">Pay by the month with a card. There is no contract and no free trial.</p></div>
+  <div class="pickp" role="group" aria-label="Plan to show"><button data-p="starter" aria-pressed="false">Starter</button><button data-p="business" aria-pressed="false">Business</button><button data-p="ai" aria-pressed="true">Receptionist</button></div>
+  <table class="cmp" data-show="ai" id="cmp"><colgroup><col class="a"><col><col><col></colgroup><thead><tr><th><span class="sr" style="margin:0">Every price is for one business, for one month.</span></th>
+   <th class="s" scope="col"><b>Starter Line</b><strong class="num">$19</strong><span>One number for calls and texts</span><a class="btn line small" href="start.html?plan=starter">Choose Starter</a></th>
+   <th class="b" scope="col"><b>Business</b><strong class="num">$39</strong><span>Several lines and a shared inbox</span><a class="btn line small" href="start.html?plan=business">Choose Business</a></th>
+   <th class="ai" scope="col"><b>AI Receptionist</b><strong class="num">$99</strong><span>Riley answers when you can’t</span><a class="btn small" href="start.html?plan=ai">Choose AI Receptionist</a></th></tr></thead><tbody id="rows"></tbody></table>
+</div></section>
+
+<section class="sec tint-y" id="questions"><div class="in"><h2>About the money.</h2><div id="qas"></div></div></section>
+<section class="endcta"><span class="voice" data-voice="x:.08-.16 x:.2-.28 r:.38-.7"></span><div class="in"><h2>Start with the number.</h2><div class="cta"><a class="btn fill" id="end" href="start.html?plan=starter">Get a business number</a><a class="btn line" href="#estimate">Change the estimate</a></div></div></section>
+</main></body></html>

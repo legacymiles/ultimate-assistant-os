@@ -201,7 +201,7 @@
   background-image: linear-gradient(rgba(30, 78, 146, .12) 1px, transparent 1px); background-size: 100% 28px; }
 .tda-clip-paper h2 { margin: 0; font-size: 26px; line-height: 1; font-weight: 800; font-stretch: 75%; text-transform: uppercase; }
 .tda-clip-paper > p { margin: 2px 0 8px; font-size: 15px; color: var(--ink-2); }
-.tda-clip-paper .tda-chat { flex: 1; min-height: 0; color: #111; }
+.tda-clip-paper .tda-chat { flex: 1; min-height: 0; }
 
 /* ---------------- older builds ---------------- */
 .tda-pol { width: 222px; padding: 11px 11px 13px; background: #fbf8f0; color: var(--ink); border-radius: 3px; z-index: 5; box-shadow: 0 16px 24px rgba(8, 28, 18, .42); transition: transform .3s var(--spring); text-align: left; user-select: none; -webkit-touch-callout: none; }
@@ -408,39 +408,12 @@
 .tda-bp-view .tda-boom-note { left: auto; right: 10px; bottom: auto; top: 10px; }
 .tda-bp-view.big:has(.tda-standin) { background: #163d74; }
 
-/* The one Jarvis chat, written in ink on the clipboard paper: only its colour tokens change here. */
-.tda-chat {
-  --color-panel: #fffdf6; --color-panel-2: #f6f0e1; --color-elevated: #efe6cf;
-  --color-line: rgba(28, 32, 29, .35); --color-line-soft: rgba(28, 32, 29, .18);
-  --color-ink: #1c201d; --color-ink-muted: #4b514c; --color-ink-faint: #6d736d;
-  color: var(--color-ink);
-}
-.tda-chat textarea, .tda-chat input { background: #fffdf6 !important; color: var(--ink) !important; }
-.tda-chat textarea::placeholder { color: #6d736d; }
-.tda-chat [class*="bg-black"] { background: rgba(28, 32, 29, .06) !important; }
-.tda-chat [class*="bg-white/"] { background: rgba(255, 214, 10, .28) !important; }
-.tda-chat [class*="text-amber"] { color: #8a4b00 !important; }
-.tda-chat .chat-composer { background: #fffdf6 !important; border: 2px solid var(--ink) !important; box-shadow: 3px 4px 0 var(--ink); color: var(--ink); }
-.tda-chat .chat-composer * { color: inherit; }
-.tda-chat textarea { background: transparent !important; }
 .tda-bp-rule { position: relative; height: 150px; margin-top: 22px; }
 .tda-bp .tda-ruler { height: 100%; }
 @media (max-width: 900px) { .tda-bp-rule { height: 196px; } .tda-bp .tda-ruler .ticks, .tda-bp .tda-ruler .nums, .tda-bp .tda-detents { left: 26px; right: 26px; } .tda-bp .tda-thumb { left: calc(26px + var(--e) * (100% - 52px) - 15px); } }
 /* Anything scrolled into view stops above the status island, never under it. */
 html:has(.tda) { scroll-padding-bottom: 120px; scroll-padding-top: 20px; }
 .tda-drop figure[aria-busy="true"] { background: var(--accent); }
-/* The chat's fixed parts keep their height; only its message list gives way and scrolls. */
-.tda-chat > * { flex-shrink: 0; }
-.tda-chat > [class*="overflow-y-auto"] { flex-shrink: 1; min-height: 72px; }
-/* The chat's header strip (its spotlight card) reads as a pale tag on the paper, edged in ink. */
-.tda-chat { border: 2px solid var(--ink) !important; }
-.tda-chat > [data-component="magicui/magic-card"] { --color-panel-2: #fff7d6; }
-/* The chat names its lane in the page's type, small enough to fit beside the model button. */
-.tda-chat header h2 { font-size: 15px; letter-spacing: .02em; white-space: normal; overflow: visible; line-height: 1.15; }
-.tda-chat header { flex-wrap: wrap; row-gap: 6px; }
-.tda-chat header > span.flex-1 { flex-basis: calc(100% - 46px); }
-.tda-chat header > div { margin-left: 42px; max-width: calc(100% - 42px); }
-.tda-chat header > div button { max-width: 100%; min-height: 44px; }
 
 /* The work order taped to a sheet, and the film under the views. */
 .tda-slip { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin-top: 26px; padding: 18px 20px 16px; color: var(--ink); background: var(--canary); box-shadow: 0 12px 18px rgba(8, 20, 40, .4); }

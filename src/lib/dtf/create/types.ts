@@ -60,6 +60,14 @@ export const PLACEMENTS: { id: Placement; label: string; widthCm: number; height
   { id: "sleeve", label: "Sleeve", widthCm: 8, heightCm: 10 },
 ];
 
+/**
+ * How the art meets the fabric. "fade": the scene stays and its edges dissolve
+ * into the shirt colour, no frame (the owner's Due Date example, 31 Dec 2026:
+ * "a cool t shirt without removing the background … no big border frame").
+ * "cut": one contained subject with a clean outline.
+ */
+export type Finish = "fade" | "cut";
+
 /** The portrait part of a brief: who, and what must stay recognisable. */
 export interface PortraitBrief {
   /** How many people or animals are in the photo(s). */
@@ -103,6 +111,8 @@ export interface DesignBrief {
   avoid: string[];
   /** Transparent background. True unless the person asked for a background. */
   transparent: boolean;
+  /** Fade into the shirt, or a clean cut-out. Unset on designs made before 31 Dec 2026, which stay cut-outs. */
+  finish?: Finish;
   /**
    * What the person's reference pictures are for. "copy": draw FROM the picture
    * (the same subject, changed). "inspire": a new subject in the picture's layout
@@ -137,6 +147,14 @@ export const STYLE_CATEGORIES = [
   "Minimalist",
   "Sports",
   "Mascots",
+  "Movie posters",
+  "Collectibles",
+  "Advertising",
+  "Gaming",
+  "Surreal",
+  "Fantasy",
+  "Family",
+  "Emblems",
 ] as const;
 
 export type StyleCategory = (typeof STYLE_CATEGORIES)[number];
@@ -199,6 +217,10 @@ export interface ShirtStyle {
   referenceAssetId?: string;
   /** Asset id of a design drawn in this style. */
   previewAssetId?: string;
+  /** How art in this style meets the shirt. See Finish. */
+  finish?: Finish;
+  /** When this person last picked it. Drives "Last used". */
+  lastUsedAt?: string;
   /** Built-in starter style (read-only) or the person's own. */
   origin: "starter" | "read" | "talked" | "duplicate";
   favorite?: boolean;

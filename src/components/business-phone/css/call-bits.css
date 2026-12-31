@@ -1,0 +1,5 @@
+.bp .words{display:grid;gap:2px;margin-top:6px}
+.bp .words li{display:grid;grid-template-columns:minmax(64px,auto) minmax(0,1fr);gap:14px;padding:8px 10px;border-radius:14px;font-size:17px;line-height:1.4}
+.bp .words li.k{background:#fff6ee}
+.bp .words b{font-weight:600;font-size:16px;line-height:1.5;min-width:64px;max-width:110px;overflow-wrap:anywhere}.bp .words .r b{color:var(--teal-ink)}.bp .words .k b{color:var(--coral-ink)}
+.bp .hid{color:var(--ink-2);font-size:16px}

@@ -85,14 +85,15 @@ export const ZONES: Record<ZoneId, PlacementZone> = {
   },
   // The hoodie is the one garment whose front is interrupted: its kangaroo pocket
   // starts 38.2 cm below the collar (measured on hoodie-front.webp, collar 703,280
-  // at 14.7 px/cm). So its box stops 2 cm above that instead of running 45 cm down
-  // over the pocket seam (owner, 2026-12-30).
+  // at 14.7 px/cm). So its box is 28 × 35 cm, moved up to start 1 cm below the collar
+  // and end 36 cm down, 2 cm above the seam, instead of running 45 cm over it
+  // (owner, 2026-12-30: 28 × 28 was too small, wanted 28 × 35 closer to the neck).
   "hoodie-front": {
     id: "hoodie-front",
     label: "Full front",
     side: "front",
-    rect: { x: 0, y: below(8, 28), w: 28, h: 28 },
-    hint: "Centred, 8 cm below the collar — stops above the pocket",
+    rect: { x: 0, y: below(1, 35), w: 28, h: 35 },
+    hint: "Starts 1 cm below the collar by the neck and stops above the pocket",
   },
   "front-chest": {
     id: "front-chest",

@@ -48,7 +48,7 @@ const LEDGER = path.join(process.env.MOCKUP_GATE_STATE || path.join(os.homedir()
 function record(entry) {
   try {
     fs.mkdirSync(path.dirname(LEDGER), { recursive: true });
-    fs.appendFileSync(LEDGER, `${JSON.stringify({ at: new Date().toISOString(), dir, ...entry })}\n`);
+    fs.appendFileSync(LEDGER, `${JSON.stringify({ at: new Date().toISOString(), dir, session: process.env.CLAUDE_CODE_SESSION_ID || undefined, ...entry })}\n`);
   } catch {
     // Best effort: without it the gate simply stays shut, which is the safe direction.
   }

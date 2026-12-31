@@ -5,7 +5,7 @@ import { api, hydrateDraft, imageSize, loadDraftLocal, putLocal, saveDraftLocal,
 import { getGarment } from "@/lib/dtf/garments";
 import { analyzeLayer, removeBackground } from "@/lib/dtf/export";
 import { getPrinter } from "@/lib/dtf/printers";
-import { applyOps, newImageLayer, newProject, uid, type ImageSource } from "@/lib/dtf/project";
+import { applyOps, newImageLayer, newProject, placeArt, uid, type ImageSource } from "@/lib/dtf/project";
 import { checkProject, type PixelStats } from "@/lib/dtf/readiness";
 import { aliasDrawable, measureText } from "@/lib/dtf/render";
 import type { DesignOp, DesignProject, ImageLayer, ReadinessReport, SideId } from "@/lib/dtf/types";
@@ -261,11 +261,11 @@ export function useStudioState() {
    * from the very pixels that were checked for transparency.
    */
   const addAsset = useCallback(
-    (a: { assetId: string; width: number; height: number; name: string }, targetSide?: SideId) => {
+    (a: { assetId: string; width: number; height: number; name: string; replaces?: string | null }, targetSide?: SideId) => {
       if (!/^[A-Za-z0-9_-]{4,80}$/.test(a.assetId)) return;
       const p = projectRef.current;
       const s = targetSide ?? side;
-      const layer = newImageLayer(p, s, {
+      const { layer, layers } = placeArt(p, s, {
         assetId: a.assetId,
         src: `/api/dtf/assets/${a.assetId}`,
         mime: "image/png",
@@ -273,15 +273,18 @@ export function useStudioState() {
         naturalH: Math.max(1, a.height),
         origin: "ai",
         name: a.name || "Artwork",
-      });
+      }, a.replaces);
       pushHistory(p);
-      const next = { ...p, layers: [...p.layers, layer], updatedAt: new Date().toISOString() };
+      const next = { ...p, layers, updatedAt: new Date().toISOString() };
       projectRef.current = next;
       setProject(next);
       setSelectedId(layer.id);
     },
     [pushHistory, side],
   );
+
+  /** The artist's finished design, shown on the shirt before anyone keeps it. Never saved, priced or ordered. */
+  const [artPreview, setArtPreview] = useState<ArtPreview | null>(null);
 
   /** Background removal → a NEW processed image; the original stays and can be restored. */
   const removeBg = useCallback(
@@ -430,6 +433,8 @@ export function useStudioState() {
     notify,
     addFiles,
     addAsset,
+    artPreview,
+    setArtPreview,
     removeBg,
     syncAssets,
     loadProject,
@@ -437,6 +442,16 @@ export function useStudioState() {
     remeasureText,
     loaded,
   };
+}
+
+export interface ArtPreview {
+  assetId: string;
+  src: string;
+  width: number;
+  height: number;
+  name: string;
+  /** The kept version it takes the place of, if one is on the shirt. */
+  replaces?: string | null;
 }
 
 export type Studio = ReturnType<typeof useStudioState>;

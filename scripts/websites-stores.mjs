@@ -119,9 +119,15 @@ export const SKIPPED = {
     "src/lib/ai-rankings/channelServer.ts",
   ],
   "Settings, queues, keys and machine plumbing": [
+<<<<<<< HEAD
     // Drive backup: which Google accounts are connected and the ledger of what
     // each drive holds (names + fingerprints). No web addresses.
     "drive-backup-accounts:v1",
+=======
+    // Images & Videos: "ask me later" ticks, ids of photos still being sorted, and
+    // Drive space held for uploads in progress. No addresses.
+    "iv-drive-later:v1", "iv-faces-asked:v1", "iv-sort-loose:v1", "iv-who-later:v1", "media_drive_holds",
+>>>>>>> origin/main
     "ai-live-studio:v1", "ai-live-studio:perf:v1", "ea-world:v1", "h3lab:v1", "timeline-lab:model:v1",
     "jarvis-camera-watch:v1", "jarvis-ideas:v1", "jarvis-inbox-had:v1", "jarvis-launcher:v1",
     "jarvis-onboarding:v1", "jarvis-profile:v1", "jarvis-said:v1", "jarvis-share-up-skip:v1",

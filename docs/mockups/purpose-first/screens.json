@@ -1,0 +1,8 @@
+{"project":"Purpose first: two proofs of the new design rules","screens":[
+{"id":"email","file":"screens/email.html","title":"Email Desk: every address and its job"},
+{"id":"email-junk","file":"screens/email-trading.html","title":"Email Desk: an address full of junk"},
+{"id":"feed","file":"screens/creator.html","title":"Creator Studio: Home feed"},
+{"id":"explore","file":"screens/creator-explore.html","title":"Creator Studio: Explore"},
+{"id":"profile","file":"screens/creator-me.html","title":"Creator Studio: Profile, edited in place"},
+{"id":"create","file":"screens/creator-create.html","title":"Creator Studio: Create with AI"},
+{"id":"activity","file":"screens/creator-activity.html","title":"Creator Studio: Activity"}]}

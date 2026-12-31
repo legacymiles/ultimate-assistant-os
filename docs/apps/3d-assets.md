@@ -17,6 +17,7 @@ Every 3D build in one place. New machines arrive three at a time as concepts dra
 
 ## Features
 
+- **One chat look, First Light (Dec 30 2026)** — the owner: *"lock in First Light and build it in every app"*. The chief's chat is the shared pane, with its buttons on one row in the narrow column.
 - **The whole line runs by itself** (owner, 2026-12-27: "make sure this is a complete working workflow users can create from the 3d assests app"). Build it, a dropped photo or a machine described to the chief starts a build; `tools/3d-builds/worker.mjs` on the PC does concept → views → parts → CAD → Three.js → film → done and reports every step. It starts at sign-in (`--install`), does one machine at a time, never repeats a finished step, and picks up where it stopped after a restart.
 - **Opus 5.6 only** for parts, CAD and Three.js (owner, 2026-12-27: "only done using opus 5.6 until furthur notice"). `tools/3d-builds/opus.mjs`: no fallback, no subagents, no API key; if any other model answers, the step stops and its work is not used. To change it: `BUILD_MODEL` there and in `engine.ts`.
 - **The looping film** (owner: "h3 auto create the looping video after th 3js is done … at the 700 resolution"): MiniMax H3 on the owner's GPU, 1280 × 720, 2.5 to 5 s, looped between the two moments where the machine looks and moves alike, so it wraps without a jump or a ghost; when nothing in the film repeats it plays forward and back instead (`tools/3d-builds/loop.mjs`). Plays on the blueprint page with a download.

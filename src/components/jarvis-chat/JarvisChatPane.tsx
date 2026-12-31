@@ -18,31 +18,32 @@
 // the owner came to this page to do.
 //
 // Where no agent is mounted (a studio opened as its own page, not inside
-// Jarvis), the pane says so in plain words and files the job in In Queue. A PC
-// that is off is never a dead end — checklist rule A.
+// Jarvis), the turn runs right here with the web, the page's own tools and
+// In Queue for PC work (src/lib/jarvis-chat/alone.ts). A PC that is off is never
+// a dead end: checklist rule A.
 //
-// Look: the host studio's own skin, with one borrowed accent. The only
-// continuous motion is the border beam, and it runs only while a step is
-// really executing, so the light means work.
+// Look: First Light, and only First Light (owner, 2026-12-29: "it needs to have
+// 1 look"). It is drawn in chat-shell/first-light.css and no host re-skins it.
 // ---------------------------------------------------------------------------
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChatComposer, type ChatAttachment } from "@/components/chat-shell/ChatComposer";
 import { AnimatedList } from "../magicui/animated-list";
 import { AnimatedShinyText } from "../magicui/animated-shiny-text";
-import { MagicCard } from "../magicui/magic-card";
-import { BorderBeam } from "../magicui/border-beam";
-import { ModelPicker } from "../new-jarvis/ModelPicker";
+import { Markdown } from "../jarvis/Markdown";
+import { njChat } from "@/lib/fonts";
 import { askJarvis } from "@/lib/new-jarvis/askEvent";
-import { askJarvisText } from "@/lib/jarvis-brain";
-import { mine, stepLine, subscribe, type LiveChat } from "@/lib/new-jarvis/liveChat";
-import { fileRequest } from "@/lib/studio-home/fileRequest";
-import { laneChips, purposeById, purposeNote, type PurposeId } from "@/lib/jarvis-chat/purposes";
-import { transcript, type AloneTurn } from "@/lib/jarvis-chat/transcript";
+import { mine, subscribe, type LiveChat } from "@/lib/new-jarvis/liveChat";
+import { reportCaught } from "@/lib/site-errors/client";
+import { runAlone, type PageHands } from "@/lib/jarvis-chat/alone";
+import { prepare } from "@/lib/app-builder/media";
+import { laneChips, purposeById, type PurposeId } from "@/lib/jarvis-chat/purposes";
+import { historyOf, transcript, type AloneTurn, type Turn, type TurnCard, type TurnStep } from "@/lib/jarvis-chat/transcript";
 import { useChatModel } from "@/lib/new-jarvis/useChatModel";
 import { useWake } from "@/lib/jarvis-chat/useWake";
 import { wakeLine } from "@/lib/jarvis-chat/wake";
 import type { Block } from "@/lib/new-jarvis/types";
+import "../chat-shell/first-light.css";
 
 /** A picture as a data URL, or "" when the browser could not read it. */
 function asDataUrl(file: File): Promise<string> {
@@ -54,6 +55,24 @@ function asDataUrl(file: File): Promise<string> {
   });
 }
 
+/** What a page hands back when it did the job itself. */
+export interface JobAnswer {
+  text: string;
+  note?: string;
+  steps?: TurnStep[];
+  card?: TurnCard;
+}
+
+export interface JobTurn {
+  text: string;
+  files: File[];
+  /** The conversation so far, so "rate that one 8" knows which one. */
+  history: { role: "user" | "assistant"; content: string }[];
+  /** The router pick. */
+  model: string;
+  signal: AbortSignal;
+}
+
 export interface JarvisChatPaneProps {
   /** Which lane this page is. See src/lib/jarvis-chat/purposes.ts. */
   purpose: PurposeId;
@@ -63,8 +82,6 @@ export interface JarvisChatPaneProps {
    * should not have to guess it.
    */
   queueFolder?: string;
-  /** The host's accent, so the beam and the chips belong to this studio. */
-  accent?: string;
   /**
    * Words another part of the page put in the box, for the owner to read and
    * send — never sent for them.
@@ -77,25 +94,19 @@ export interface JarvisChatPaneProps {
    */
   ask?: { text: string; at: number };
   /**
-   * Answer here when there is no agent to borrow.
-   *
-   * Without this a studio opened as its own page files EVERY turn in In
-   * Queue, including "who is this channel for?" — which is the same dead end
-   * as the old "Claude isn't signed in on this PC", with a working cloud
-   * brain one call away. With it, questions get answered on the spot and only
-   * work that needs the PC is filed.
+   * This page's own tools. With them the turn always runs here, on the page
+   * that owns the data, whether or not an agent is mounted: the Jarvis tab
+   * cannot write a row into a database only this page holds.
    */
-  brainWhenAlone?: boolean;
+  hands?: PageHands;
   /**
-   * Draw the panel's one border, header strip and footer strip (the default).
-   *
-   * The owner picked the Clean direction on 2026-12-26 after "I SAID MAKE THE
-   * CHAT DIFFERENT ITS UGLY": one box round the whole chat instead of a
-   * bordered card, a bordered model row and a bordered input all sitting
-   * inside the host's own bordered panel. A host that already draws a box
-   * round the pane (the dock) passes false so there is still only one.
+   * The thing on the page this chat is talking about (the iPhone note that is
+   * open). Its words go with every message and it is named above the box, with
+   * a button to stop sending it. The person's own bubble shows only what they typed.
    */
-  shell?: boolean;
+  about?: { title: string; text: string; onClear: () => void };
+  /** Puts a Hide button in the header, for a host that opens and closes the chat. */
+  onHide?: () => void;
   /**
    * Told about every turn this pane sends, after the harness has it. Lets the
    * page MIRROR what was sent (3D Assets puts an attached photo on its table at
@@ -110,7 +121,7 @@ export interface JarvisChatPaneProps {
    * should have started and couldn't. 3D Assets starts a build this way, so a
    * photo or a described machine is never parked in In Queue.
    */
-  onJob?: (turn: { text: string; files: File[] }) => Promise<string | null>;
+  onJob?: (turn: JobTurn) => Promise<string | JobAnswer | null>;
   /**
    * The page's quick reader, run before ANY brain - the borrowed agent
    * included. For the asks a page can answer exactly without a model: Forms
@@ -150,17 +161,17 @@ export interface JarvisChatPaneProps {
   className?: string;
 }
 
-const BEAM_TO = "#8b7bff";
+const STARTED = "That didn't go through.";
 
 export function JarvisChatPane({
   purpose: id,
   queueFolder = "app:jarvis",
-  accent = "#47e8ff",
   ask,
-  brainWhenAlone = false,
-  shell = true,
+  onHide,
   onSent,
   onJob,
+  hands,
+  about,
   read,
   below,
   composerRef,
@@ -170,45 +181,39 @@ export function JarvisChatPane({
   const purpose = purposeById(id);
   const wake = useWake();
   // The model pick, and it is the SAME one the Chat tab and every harness
-  // surface uses (nj.chat-model:v1). The owner asked for the dropdown on this
-  // pane too (2026-12-24: "it should have the llm dropdown") — one list, one
-  // pick, so changing it here changes which brain the borrowed agent runs on.
+  // surface uses (nj.chat-model:v1): one list, one pick, everywhere.
   const { model, setModel } = useChatModel();
   const [chat, setChat] = useState<LiveChat | null>(null);
   const [text, setText] = useState("");
-  const [filed, setFiled] = useState("");
-  // Pictures for the next turn. The agent takes them as a drop; with no agent
-  // they ride along to In Queue, where Claude Code can open them.
+  // Pictures for the next turn. The agent takes them as a drop.
   const [files, setFiles] = useState<File[]>([]);
-  // What a brain answered when there was no agent to borrow. Held here rather
-  // than in liveChat because no run exists to hang it on.
-  //
-  // A LIST, not the last one: the pane shows a conversation now, and a pane
-  // with no agent (a studio opened as its own page) would otherwise be the one
-  // place that still forgot everything said before this sentence.
+  // Turns answered here, with no agent to borrow. A LIST, because this is a
+  // conversation; transcript.ts folds it together with the agent's own blocks.
   const [alone, setAlone] = useState<AloneTurn[]>([]);
   const [thinking, setThinking] = useState(false);
+  const stopRef = useRef<AbortController | null>(null);
+  // What a failed turn needs to run again: its words and its pictures.
+  const retryRef = useRef(new Map<number, { text: string; files: File[] }>());
   // The words this pane sent, so it can claim its own blocks out of the one
   // shared stack (liveChat.mine explains why text+time and not an id).
   const sentRef = useRef<{ text: string; at: number }[]>([]);
   const [sentN, setSentN] = useState(0);
-  // The box itself, so pressing one of the lane chips leaves the cursor in it.
+  // What was really sent, to what the person typed, so `about` never fills their bubble.
+  const typedRef = useRef(new Map<string, string>());
   const ownBox = useRef<HTMLTextAreaElement | null>(null);
   // The caller's ref when it passed one, so `below` can focus the same box.
   const boxRef = composerRef ?? ownBox;
 
   useEffect(() => subscribe(setChat), []);
+  useEffect(() => () => stopRef.current?.abort(), []);
 
   // Filled, not sent: the owner reads what the page asked for before it runs.
   useEffect(() => {
     if (ask?.text) setText(ask.text);
   }, [ask]);
 
-  // What the composer shows above the bar. The owner's rule is that you SEE
-  // the picture you attached, and a filename chip is not seeing it — so each
-  // file gets an object URL for as long as it is waiting to be sent, and the
-  // URL is revoked the moment it stops being one of them. A clip is shown as a
-  // clip; anything else (a track) keeps its name, because there is no frame.
+  // The owner's rule is that you SEE the picture you attached, so each file
+  // gets an object URL for as long as it is waiting to be sent.
   const [previews, setPreviews] = useState<ChatAttachment[]>([]);
   useEffect(() => {
     const made = files.map((f) => ({
@@ -226,383 +231,381 @@ export function JarvisChatPane({
     () => mine(chat?.blocks ?? [], sentRef.current),
     // sentN is the dependency that matters: sentRef is a box, and mutating a
     // box does not re-render anything.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [chat, sentN],
   );
   const latest: Block | undefined = blocks[blocks.length - 1];
-  /** The conversation, oldest first — this pane's turns, however they were answered. */
-  const turns = useMemo(() => transcript(blocks, alone), [blocks, alone]);
-  const endRef = useRef<HTMLDivElement | null>(null);
-  const working = blocks.some((b) => b.status === "running" || b.status === "waiting");
-  const borrowed = chat !== null;
+  /** The conversation, oldest first: this pane's turns, however they were answered. */
+  const turns = useMemo(
+    () => transcript(blocks, alone).map((t) => ({ ...t, you: typedRef.current.get(t.you) ?? t.you })),
+    [blocks, alone],
+  );
+  const logRef = useRef<HTMLDivElement | null>(null);
+  const running = blocks.find((b) => b.status === "running" || b.status === "waiting");
+  const busy = Boolean(running) || thinking;
+  const borrowed = chat !== null && !hands;
 
-  const send = useCallback(async () => {
-    const t = text.trim();
-    if (!t) return;
-    setText("");
-    setFiled("");
-    onSent?.({ text: t, files: [...files] });
-
-    if (read && !files.length) {
-      const said = read(t);
-      if (said) {
-        setAlone((list) => [...list, { you: t, at: Date.now(), text: said }]);
-        return;
-      }
-    }
-
-    if (borrowed) {
-      sentRef.current.push({ text: t, at: Date.now() });
-      setSentN((n) => n + 1);
-      askJarvis({ text: t, files, send: true, mode: purpose.mode, purpose: purpose.id });
+  const send = useCallback(
+    async (again?: { text: string; files: File[] }) => {
+      const t = (again?.text ?? text).trim();
+      const mineFiles = again?.files ?? files;
+      if ((!t && !mineFiles.length) || busy) return;
+      const words = t || "Look at this and tell me what you can do with it.";
+      const full = about ? `${words}\n\nThis is about "${about.title}":\n${about.text}` : words;
+      const history = historyOf(turns);
+      setText("");
       setFiles([]);
-      return;
-    }
+      onSent?.({ text: words, files: [...mineFiles] });
 
-    if (onJob) {
-      const at = Date.now();
-      try {
-        const said = await onJob({ text: t, files: [...files] });
+      if (read && !mineFiles.length) {
+        const said = read(words);
         if (said) {
-          setAlone((list) => [...list, { you: t, at, text: said }]);
-          setFiles([]);
+          setAlone((list) => [...list, { you: words, at: Date.now(), text: said }]);
           return;
         }
-      } catch (e) {
-        // The words and the pictures go back in the box, so trying again is one tap.
-        setText(t);
-        setFiled(e instanceof Error ? e.message : "That didn't start. Try again.");
+      }
+
+      if (borrowed) {
+        if (full !== words) typedRef.current.set(full, words);
+        sentRef.current.push({ text: full, at: Date.now() });
+        setSentN((n) => n + 1);
+        askJarvis({ text: full, files: mineFiles, send: true, mode: purpose.mode, purpose: purpose.id });
         return;
       }
-    }
 
-    // No agent on this page, and two different jobs hide behind that:
-    //
-    //  - a QUESTION, which a cloud brain answers right here.
-    //  - WORK, which needs the PC and goes to In Queue, pictures included.
-    //
-    // Attached pictures decide which it is: a turn carrying them is material
-    // to work from, not a question, so it is filed where it can be opened.
-    if (brainWhenAlone && !files.length) {
-      setThinking(true);
-      // The question goes up FIRST, with no answer on it. Waiting for the
-      // reply to show both is how the pane used to look dead for forty
-      // seconds with the owner's own words nowhere on screen.
+      // Answered here. The words go up FIRST, with no answer on them: waiting
+      // for the reply to show both is how a pane looks dead.
       const at = Date.now();
-      setAlone((list) => [...list, { you: t, at, text: "" }]);
+      const patch = (p: Partial<AloneTurn>) => setAlone((list) => list.map((a) => (a.at === at ? { ...a, ...p } : a)));
+      const stop = new AbortController();
+      stopRef.current = stop;
+      setThinking(true);
+      setAlone((list) => [...list, { you: words, at, text: "" }]);
       try {
-        const answer = await askJarvisText({
-          prompt: t,
-          ...(model ? { model } : {}),
-          system: `${purposeNote(purpose)}\n\nYou are answering from inside the studio with no agent on this page, so you cannot run tools this turn. Answer properly anyway. If doing it needs the owner's PC, say so in one short line and tell them to attach it or send it to In Queue — never refuse, and never say this is not what this chat is for.`,
+        const pics = (await Promise.all(mineFiles.filter((f) => f.type.startsWith("image/")).map(asDataUrl))).filter(Boolean);
+        if (pics.length) patch({ pics });
+        if (onJob) {
+          const said = await onJob({ text: words, files: [...mineFiles], history, model, signal: stop.signal });
+          if (said) {
+            patch(typeof said === "string" ? { text: said } : said);
+            return;
+          }
+        }
+        // A clip is watched as stills, in order, read in this tab. Nothing raw goes up.
+        const stills: string[] = [];
+        const clips: string[] = [];
+        for (const clip of mineFiles.filter((f) => f.type.startsWith("video/")).slice(0, 2)) {
+          const made = await prepare(clip);
+          const every = Math.max(1, Math.ceil(made.frames.length / 6));
+          const some = made.frames.filter((_, i) => i % every === 0);
+          stills.push(...some);
+          clips.push(`${some.length} stills in order from the clip "${clip.name}". You can see it but not hear it.`);
+        }
+        if (stills.length && !pics.length) patch({ pics: stills.slice(0, 1) });
+        const out = await runAlone({
+          purpose,
+          text: clips.length ? `${full}\n\n(Attached: ${clips.join(" ")})` : full,
+          images: [...pics, ...stills],
+          hands,
+          history,
+          model,
+          planReachable: wake.plan,
+          queueFolder,
+          signal: stop.signal,
+          onSteps: (steps) => patch({ steps }),
+          onNote: (note) => patch({ note }),
         });
-        setAlone((list) => list.map((a) => (a.at === at ? { ...a, text: answer.text, note: answer.note } : a)));
-        return;
+        patch(out);
       } catch (e) {
-        // Every brain failed. Fall through and file it rather than leave them
-        // holding an error with nothing done.
-        const why = e instanceof Error ? `${e.message} Filing it in In Queue instead.` : "No brain answered. Filing it in In Queue instead.";
-        setAlone((list) => list.map((a) => (a.at === at ? { ...a, error: why } : a)));
-        setFiled(why);
+        if (stop.signal.aborted) {
+          patch({ text: "Stopped." });
+          return;
+        }
+        reportCaught(e, `jarvis-chat/${purpose.id}`);
+        // The words and the pictures wait on the turn itself, behind Try again.
+        retryRef.current.set(at, { text: words, files: mineFiles });
+        patch({ error: e instanceof Error && e.message ? e.message : STARTED });
       } finally {
+        if (stopRef.current === stop) stopRef.current = null;
         setThinking(false);
       }
-    }
+    },
+    [about, borrowed, busy, files, hands, model, onJob, onSent, purpose, queueFolder, read, text, turns, wake.plan],
+  );
 
+  const retry = (turn: Turn) => {
+    const kept = retryRef.current.get(turn.at) ?? { text: turn.you, files: [] };
+    setAlone((list) => list.filter((a) => a.at !== turn.at));
+    void send(kept);
+  };
+
+  const undo = async (turn: Turn) => {
+    if (!turn.card?.undo) return;
+    const patch = (p: Partial<AloneTurn>) => setAlone((list) => list.map((a) => (a.at === turn.at ? { ...a, ...p } : a)));
     try {
-      const images = (await Promise.all(files.map(asDataUrl))).filter(Boolean);
-      const state = await fileRequest(queueFolder, `${purpose.title}: ${t}`, images);
-      setFiled(state === "filed" ? `Filed in In Queue (${queueFolder}).` : `Already waiting in In Queue (${queueFolder}).`);
-      setFiles([]);
+      const said = await turn.card.undo();
+      patch({ card: undefined, text: said });
     } catch (e) {
-      setFiled(e instanceof Error ? e.message : "In Queue didn't take it.");
+      reportCaught(e, `jarvis-chat/${purpose.id}/undo`);
+      patch({ note: e instanceof Error ? e.message : "That couldn't be undone. Try again." });
     }
-  }, [borrowed, brainWhenAlone, files, model, onJob, onSent, purpose, queueFolder, read, text]);
+  };
 
-  // Follow the conversation down as it grows, the way every chat does. Not
-  // smooth: a pane that animates on every token fights the reader's own
-  // scrolling, and this fires on each new turn and each arriving answer.
+  const newChat = () => {
+    stopRef.current?.abort();
+    sentRef.current = [];
+    setSentN((n) => n + 1);
+    setAlone([]);
+    setText("");
+    setFiles([]);
+    boxRef.current?.focus();
+  };
+
+  // Follow the conversation down inside the pane only. scrollIntoView moved the
+  // whole page under a chat that sits halfway down one.
+  const last = turns[turns.length - 1];
   useEffect(() => {
-    endRef.current?.scrollIntoView({ block: "end" });
-  }, [turns.length, turns[turns.length - 1]?.answer]);
+    const el = logRef.current;
+    if (el && turns.length) el.scrollTop = el.scrollHeight;
+  }, [turns.length, last?.answer, last?.steps?.length, last?.error]);
 
   const asleep = wakeLine(wake);
 
   return (
     <section
-      className={`flex min-h-0 flex-col ${shell ? "overflow-hidden rounded-2xl border border-line bg-panel" : "gap-3"} ${className}`}
-      style={{ ["--jcp-accent" as string]: accent }}
+      className={`jv-pane ${njChat.variable} ${className}`}
       data-purpose={purpose.id}
+      data-skin="chat"
+      data-sticky={stickyComposer || undefined}
+      aria-label={`Jarvis, ${purpose.title}`}
     >
-      {/* ONE header row, because this used to be three stacked boxes — a
-          bordered card holding the title, a second rule holding "Thinking
-          with" and a third border around the model button, all inside the
-          host's own bordered panel. The owner, 2026-12-26: "I SAID MAKE THE
-          CHAT DIFFERENT ITS UGLY". He picked the Clean direction: one border
-          round the whole panel, and the name, the state and the model on a
-          single line. */}
-      {/* The lane, felt rather than read: the spotlight follows the pointer in
-          this studio's own accent. It is the header's SURFACE now, not a card
-          around it — restingBorder is transparent, so away from the pointer
-          there is no second edge, and the panel still reads as one box. Both
-          registry components are part of this pane's contract
-          (pane.render.test.ts): every chat that adopts it inherits them, and
-          the design check fails a page carrying none. */}
-      <MagicCard
-        mode="gradient"
-        gradientColor={accent}
-        gradientOpacity={0.1}
-        gradientSize={200}
-        gradientFrom={accent}
-        gradientTo={accent}
-        restingBorder="transparent"
-        surface="var(--color-panel-2)"
-        className={shell ? "rounded-none border-0" : "rounded-xl"}
-        data-component="magicui/magic-card"
-      >
-      <header
-        className={`flex items-center gap-2.5 px-3 py-2.5 ${shell ? "border-b border-line" : "rounded-xl border border-line"}`}
-      >
-        <span
-          aria-hidden
-          className="grid size-8 shrink-0 place-items-center rounded-[10px] border"
-          style={{ borderColor: `color-mix(in oklab, ${accent} 40%, transparent)`, background: `color-mix(in oklab, ${accent} 10%, transparent)` }}
-        >
-          <span
-            className="size-2 rounded-full"
-            style={{
-              background: wake.plan || wake.cloud ? "var(--jcp-accent)" : "#6b7280",
-              boxShadow: wake.plan || wake.cloud ? "0 0 8px var(--jcp-accent)" : undefined,
-            }}
-          />
-        </span>
-        <span className="min-w-0 flex-1 basis-0">
-          <h2 className="truncate text-[15px] font-semibold tracking-tight">{purpose.title}</h2>
-          {/* Under the name: which brain is answering, so that fact keeps a
-              place of its own. It shimmers only while the wake is still
-              asking, and settles the moment it answers. */}
-          <span className="block truncate text-[13.5px] text-ink-muted" title="Which brain answers here">
-            {wake.probed ? (
-              wake.plan ? "your Claude" : wake.cloud ? "cloud model" : "no brain"
-            ) : (
-              <AnimatedShinyText shimmerWidth={60}>waking…</AnimatedShinyText>
+      <header className="jv-head">
+        <div>
+          <h2>Jarvis</h2>
+          <p>
+            {purpose.title}
+            {wake.probed ? null : (
+              <>
+                {" · "}
+                <AnimatedShinyText shimmerWidth={60}>waking…</AnimatedShinyText>
+              </>
             )}
-          </span>
-        </span>
-        {/* The dropdown the owner asked for, on the same line as the name.
-            Still 44px tall and still carrying the model's own words — it is
-            the row below it that went, not the control. */}
-        <ModelPicker
-          value={model}
-          onChange={setModel}
-          // No ceiling at all, in the end. Measured live twice: a fixed
-          // 11.5rem clipped the label on a wide pane, and a percentage is
-          // worse — ModelPicker wraps its button in a shrink-0 div, so a %
-          // resolves against a box the button itself sizes. That shrink-0 is
-          // also why no ceiling is needed: the picker keeps its natural width
-          // and the TITLE truncates, which is the one thing on this panel you
-          // already know.
-          className="inline-flex min-h-11 items-center gap-1.5 truncate rounded-xl border border-line bg-panel px-2.5 py-2 text-[13.5px] font-semibold text-ink transition hover:border-line-soft hover:bg-elevated"
-        />
-      </header>
-      </MagicCard>
-
-      {/* The body: everything that is the conversation, in one scroller, so
-          the panel has a middle instead of a stack of loose slabs. */}
-      <div className={`flex min-h-[7rem] flex-1 flex-col gap-2.5 overflow-y-auto ${shell ? "px-3 py-3" : ""}`} data-chat-log>
-      {/* A panel with a hole in the middle looks broken. One line saying what
-          this chat is for, until there is a conversation to put there. */}
-      {!turns.length && !asleep && !filed && borrowed && (
-        <p className="m-auto max-w-[22rem] text-center text-[15px] leading-relaxed text-ink-muted">
-          {purpose.tagline}
-        </p>
-      )}
-      {asleep && (
-        <p className="rounded-md border border-line-soft bg-black/20 px-2.5 py-2 text-[15px] leading-snug text-ink-muted">
-          {asleep}{" "}
-          <button type="button" className="underline" onClick={wake.refresh}>
-            Check again
+          </p>
+        </div>
+        {turns.length > 0 && (
+          <button type="button" className="jv-btn" onClick={newChat}>
+            New chat
           </button>
-        </p>
-      )}
+        )}
+        {onHide && (
+          <button type="button" className="jv-btn" onClick={onHide}>
+            Hide
+          </button>
+        )}
+      </header>
 
-      {/* The ledger. Each row lands when the work that produced it finished,
-          which is why the list is handed a delay of 0 (see animated-list). */}
-      {latest?.steps.length ? (
-        <AnimatedList className="min-h-0 items-stretch gap-1.5 overflow-y-auto" data-component="magicui/animated-list">
-          {latest.steps.map((s) => {
-            const line = stepLine(s.tool, s.summary);
-            return (
-              <div
-                key={s.id}
-                className="flex items-baseline gap-2 rounded-md border border-line-soft bg-black/20 px-2.5 py-1.5 text-[15px]"
-              >
-                <span className="shrink-0 tabular-nums text-ink-muted">{s.n}</span>
-                <span className="shrink-0 font-medium" style={{ color: "var(--jcp-accent)" }}>
-                  {line.tool}
-                </span>
-                <span className="min-w-0 flex-1 truncate text-ink-muted">{line.text}</span>
-                <span className="shrink-0 text-ink-muted">
-                  {s.status === "ok" ? "done" : s.status === "failed" ? "failed" : s.status === "refused" ? "no" : s.status === "waiting" ? "asking" : "…"}
-                </span>
-              </div>
-            );
-          })}
-        </AnimatedList>
-      ) : null}
-
-      {/* A gate the borrowed run is waiting on, answered where the owner is
-          standing rather than back in Chat.
-
-          answerGate takes the BLOCK's id, not the step's: Chat keeps one
-          resolver per run (ChatView passes `b.id`). Passing gate.stepId here
-          looked right and silently matched nothing — the Yes did nothing at
-          all and the card sat on "asking" forever. It went unseen because the
-          other two panes live in apps with no agent mounted, so their work is
-          filed in In Queue and never reaches a gate; the Bills sheet is the
-          first pane that runs inside the Jarvis shell. */}
-      {latest?.gate && chat ? (
-        <div className="rounded-md border border-line-soft bg-black/30 p-2.5 text-[15px]">
-          <p className="font-medium">{latest.gate.summary}</p>
-          {latest.gate.why && <p className="mt-0.5 text-ink-muted">{latest.gate.why}</p>}
-          <div className="mt-2 flex gap-1.5">
-            <button
-              type="button"
-              className="rounded border border-line-soft px-2 py-1"
-              onClick={() => chat.answerGate(latest.id, true)}
-            >
-              Yes
-            </button>
-            {latest.gate.kind && (
-              <button
-                type="button"
-                className="rounded border border-line-soft px-2 py-1 text-ink-muted"
-                onClick={() => chat.answerGate(latest.id, "always")}
-              >
-                Always
-              </button>
-            )}
-            <button
-              type="button"
-              className="rounded border border-line-soft px-2 py-1 text-ink-muted"
-              onClick={() => chat.answerGate(latest.id, false)}
-            >
-              No
+      <div className="jv-log" ref={logRef} data-chat-log tabIndex={0} role="log" aria-label="Conversation">
+        {asleep && (
+          <div className="jv-err" style={{ marginBottom: 18 }}>
+            <p>{asleep}</p>
+            <button type="button" className="jv-btn" onClick={wake.refresh}>
+              Check again
             </button>
           </div>
-        </div>
-      ) : null}
+        )}
 
-      {/* THE CONVERSATION.
-          
-          This pane used to render the latest answer and nothing else — not the
-          question that caused it, and nothing said before. The owner's words,
-          2026-12-24: "it should be a chat harness that i can respond to". You
-          cannot reply to something you cannot see. So: every turn, his words
-          over the answer, oldest at the top, scrolled to the newest. */}
-      {turns.length > 0 && (
-        <div className="flex flex-col gap-3">
-          {turns.map((turn) => (
-            <article key={turn.id} className="flex flex-col gap-1.5">
-              {turn.you && (
-                <p className="self-end max-w-[85%] rounded-lg rounded-br-sm border border-line-soft bg-white/[0.06] px-2.5 py-1.5 text-[15px] leading-relaxed whitespace-pre-wrap">
-                  {turn.you}
-                </p>
-              )}
-              {turn.note && <p className="text-[15px] leading-snug text-ink-muted">{turn.note}</p>}
-              {turn.answer && (
-                <p className="text-[15px] leading-relaxed whitespace-pre-wrap">{turn.answer}</p>
-              )}
-              {turn.error && <p className="text-[15px] leading-snug text-amber-300/90">{turn.error}</p>}
-              {turn.status === "running" && !turn.answer && (
-                <p className="text-[15px] text-ink-muted">
-                  <AnimatedShinyText shimmerWidth={70}>thinking…</AnimatedShinyText>
-                </p>
-              )}
-            </article>
-          ))}
-        </div>
-      )}
+        {!turns.length && (
+          <div className="jv-hi">
+            <h3>{purpose.tagline}</h3>
+            {/* Pressing one writes it in the box and leaves the cursor there. It
+                never sends for you. */}
+            <ul className="jv-try">
+              {laneChips(purpose)
+                .slice(0, 4)
+                .map((chip) => chip.charAt(0).toUpperCase() + chip.slice(1))
+                .map((chip) => (
+                  <li key={chip}>
+                    <button
+                      type="button"
+                      className="jv-btn"
+                      onClick={() => {
+                        setText(chip);
+                        boxRef.current?.focus();
+                      }}
+                    >
+                      {chip}
+                    </button>
+                  </li>
+                ))}
+            </ul>
+          </div>
+        )}
 
-      {filed && <p className="text-[15px] text-ink-muted">{filed}</p>}
-      {!borrowed && !filed && !turns.length && !thinking && (
-        <p className="text-[15px] leading-snug text-ink-muted">
-          {onJob
-            ? "Attach a photo or describe it, and it starts on your PC. Questions are answered right here."
-            : brainWhenAlone
-            ? "Jarvis isn't open on this page, so there's no agent to borrow. Questions are answered right here; anything that needs your PC — or any picture you attach — goes to In Queue."
-            : "Jarvis isn't open on this page, so there's no agent to borrow. What you send goes to In Queue and Claude Code picks it up."}
-        </p>
-      )}
-      {/* Whatever this chat is waiting on, as the last thing in the
-          conversation — read in the same glance as the reply that proposed
-          it, and scrolling with it. */}
-      {below}
-        <div ref={endRef} />
+        {turns.map((turn) => (
+          <article key={turn.id} className="jv-turn">
+            {(turn.you || turn.pics?.length) && (
+              <div className="jv-me" data-long={turn.you.length > 220 || /https?:/i.test(turn.you) || undefined}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {turn.pics?.[0] && <img src={turn.pics[0]} alt="The picture you sent" />}
+                <p>{turn.you}</p>
+              </div>
+            )}
+            <Did turn={turn} />
+            {turn.note && <p className="jv-note">{turn.note}</p>}
+            {turn.answer && (
+              <div className="jv-ans">
+                <Markdown text={turn.answer} />
+              </div>
+            )}
+            {turn.card && (
+              <div className="jv-card">
+                <header>
+                  <span>{turn.card.title}</span>
+                  {turn.card.undo && (
+                    <button type="button" className="jv-btn" onClick={() => void undo(turn)}>
+                      Undo
+                    </button>
+                  )}
+                </header>
+                {turn.card.rows.map((r, n) => (
+                  <div key={`${r.name}-${n}`} className="jv-item" data-best={r.best || undefined}>
+                    <span>
+                      <b>{r.name}</b>
+                      {r.detail && <small>{r.detail}</small>}
+                    </span>
+                    {r.figure && (
+                      <strong>
+                        {r.figure}
+                        {r.figureNote && <small>{r.figureNote}</small>}
+                      </strong>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+            {turn.error && (
+              <div className="jv-err" role="alert">
+                <p>{turn.error}</p>
+                <div className="jv-row">
+                  {/signed? ?(in|out)|sign in/i.test(turn.error) && (
+                    <a className="jv-btn jv-go" href={`/login?next=${encodeURIComponent(typeof window === "undefined" ? "/" : window.location.pathname)}`}>
+                      Sign in
+                    </a>
+                  )}
+                  <button type="button" className="jv-btn" onClick={() => retry(turn)}>
+                    Try again
+                  </button>
+                </div>
+              </div>
+            )}
+            {turn.status === "running" && !turn.answer && !turn.steps?.length && (
+              <p className="jv-dots" role="status">
+                <i />
+                <i />
+                <i /> Thinking
+              </p>
+            )}
+          </article>
+        ))}
+
+        {/* A gate the borrowed run is waiting on, answered where the owner is
+            standing. answerGate takes the BLOCK's id, not the step's: Chat keeps
+            one resolver per run, and passing the step's matched nothing. */}
+        {latest?.gate && chat ? (
+          <div className="jv-gate" style={{ marginTop: 18 }}>
+            <p>{latest.gate.summary}</p>
+            {latest.gate.why && <p>{latest.gate.why}</p>}
+            <div className="jv-row">
+              <button type="button" className="jv-btn jv-go" onClick={() => chat.answerGate(latest.id, true)}>
+                Yes
+              </button>
+              {latest.gate.kind && (
+                <button type="button" className="jv-btn" onClick={() => chat.answerGate(latest.id, "always")}>
+                  Always
+                </button>
+              )}
+              <button type="button" className="jv-btn" onClick={() => chat.answerGate(latest.id, false)}>
+                No
+              </button>
+            </div>
+          </div>
+        ) : null}
+
+        {/* Whatever this chat is waiting on, as the last thing in the
+            conversation, read in the same glance as the reply that proposed it. */}
+        {below}
       </div>
 
-      {/* What this chat reaches for first, as buttons rather than the five
-          bare words on three ragged lines they were. Pressing one writes it in
-          the box and leaves the cursor there — it never sends for you, which
-          is the same rule the rest of the pane runs on. */}
-      {!turns.length && (
-        <ul className={`flex flex-wrap gap-1.5 ${shell ? "px-3 pb-3" : ""}`}>
-          {laneChips(purpose).map((chip) => (
-            <li key={chip}>
-              <button
-                type="button"
-                onClick={() => {
-                  setText(chip);
-                  boxRef.current?.focus();
-                }}
-                className="inline-flex min-h-11 items-center rounded-full border border-line bg-panel-2 px-3.5 text-[14px] text-ink-muted transition hover:border-[color:var(--jcp-accent)] hover:text-ink"
-              >
-                {chip}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <div
-        className={[
-          shell ? "border-t border-line bg-panel-2 p-2.5" : "",
-          // bottom-28 clears the fixed dock; z keeps it over the thread.
-          stickyComposer ? "sticky bottom-28 z-20 rounded-2xl bg-panel-2/95 backdrop-blur lg:bottom-4" : "",
-        ]
-          .filter(Boolean)
-          .join(" ")}
-      >
-      {/* The one composer (chat-shell/ChatComposer). Every pane that mounts
-          this component — and every studio that mounts a pane — gets the same
-          growing box, the same thumbnails and the same Enter as Chat itself.
-          The beam stays: it is drawn inside the composer's own border through
-          `overlay`, so it still traces the box it belongs to. */}
-      <ChatComposer
-        value={text}
-        onChange={setText}
-        onSend={() => void send()}
-        textareaRef={boxRef}
-        // A pane lives in a 22rem column, where three full-width pill buttons
-        // wrapped onto two ragged rows. Compact keeps every word on them and
-        // puts them on one line at the same height.
-        compact
-        busy={working || thinking}
-        placeholder={purpose.placeholder}
-        label={`${purpose.title} — what should Jarvis do?`}
-        attachments={previews}
-        // Six is the agent's own ceiling (askEvent MAX_FILES).
-        maxAttachments={6}
-        accept="image/*,video/*"
-        onAttach={(chosen) => setFiles((list) => [...list, ...chosen].slice(0, 6))}
-        onRemoveAttachment={(n) => setFiles((list) => list.filter((_, i) => i !== n))}
-        footnote={working || thinking ? "working…" : borrowed ? "Enter to send" : brainWhenAlone ? "Enter to ask" : "goes to In Queue"}
-        overlay={
-          // The only continuous motion in the pane, and only while a step is
-          // really running. A beam that is always on says nothing.
-          working ? <BorderBeam size={120} duration={6} colorFrom={accent} colorTo={BEAM_TO} borderWidth={1.5} /> : null
-        }
-      />
+      <div className="jv-dock">
+        {about && (
+          <button type="button" className="jv-btn jv-about" onClick={about.onClear}>
+            <span>About “{about.title}”</span>
+            <b>Clear</b>
+          </button>
+        )}
+        <ChatComposer
+          value={text}
+          onChange={setText}
+          onSend={() => void send()}
+          onStop={() => (running ? chat?.stop(running.id) : stopRef.current?.abort())}
+          textareaRef={boxRef}
+          busy={busy}
+          placeholder={purpose.placeholder}
+          label={`Message Jarvis, ${purpose.title}`}
+          model={{ value: model, onChange: setModel }}
+          attachments={previews}
+          // Six is the agent's own ceiling (askEvent MAX_FILES).
+          maxAttachments={6}
+          attachLabel="Add a photo or video"
+          accept="image/*,video/*"
+          onAttach={(chosen) => setFiles((list) => [...list, ...chosen].slice(0, 6))}
+          onRemoveAttachment={(n) => setFiles((list) => list.filter((_, i) => i !== n))}
+        />
       </div>
     </section>
+  );
+}
+
+/** What it did: live while it works, one line you can open once it is done. */
+function Did({ turn }: { turn: Turn }) {
+  const steps = turn.steps ?? [];
+  if (!steps.length) return null;
+  const list = (
+    // The registry list draws newest first; a ledger reads oldest first.
+    <AnimatedList className="jv-steps flex-col-reverse items-stretch gap-0" data-component="magicui/animated-list">
+      {steps.map((s) => (
+        <div key={s.id} className="jv-step" data-state={s.state}>
+          <span>
+            <b>{s.label}</b>
+            {s.detail && <small>{s.detail}</small>}
+            {s.sites?.length ? (
+              <span className="jv-sites">
+                {s.sites.map((site) => (
+                  <a key={site.url} href={site.url} target="_blank" rel="noreferrer noopener">
+                    {site.title}
+                  </a>
+                ))}
+              </span>
+            ) : null}
+          </span>
+        </div>
+      ))}
+    </AnimatedList>
+  );
+  if (turn.status === "running") return list;
+  const failed = steps.filter((s) => s.state === "failed").length;
+  return (
+    <details className="jv-did">
+      <summary className="jv-btn">
+        <span>
+          {steps.length === 1 ? steps[0].label : `Did ${steps.length} things`}
+          {failed && steps.length > 1 ? `, ${failed} didn't work` : ""}
+        </span>
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <path d="m5.5 8 4.5 4.5L14.5 8" />
+        </svg>
+      </summary>
+      {list}
+    </details>
   );
 }

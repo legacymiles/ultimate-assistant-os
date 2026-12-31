@@ -1,0 +1,45 @@
+/* The screening room, shared by room (yours) and guest (theirs). Ported from design/app/room.html. */
+.iv .wrong{display:block;margin-top:8px;font-weight:700;color:#a51c0a}
+.iv :is([data-page="room"],[data-page="guest"]){
+& .two{display:grid;grid-template-columns:1.7fr 1fr;gap:34px;align-items:start}
+& .vs{display:flex;gap:10px;margin:18px 0;flex-wrap:wrap}
+& .vs button{min-height:56px;border:0;border-radius:10px;background:#fff3;color:#fff;font-weight:800;padding:0 20px}
+& .vs button:hover{background:#fff5}
+& .vs button[aria-pressed=true]{background:var(--tape);color:var(--ink)}
+& .cm li{display:grid;gap:4px;padding:14px 0;border-top:2px dashed #123c2c44;overflow-wrap:anywhere}
+& .cm li.done>:not(.row):not(ul){color:#3f5f52}
+& .cm li ul{margin:4px 0 0 18px;padding-left:16px;border-left:4px solid var(--mar)}
+& .cm li ul li{border:0;padding:6px 0}
+& .cm .at{display:inline-flex;align-items:center;gap:8px;min-height:44px;border:0;background:none;padding:0;font-weight:800;text-align:left}
+& .cm .at:hover{text-decoration:underline;text-underline-offset:4px}
+& .cm i{font-style:normal;flex:none;display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--mar);font-weight:800}
+& .cm .row .btn{min-height:46px}
+& .write{margin-top:14px;display:grid;gap:12px}
+& .why{font-weight:600;margin-bottom:12px}
+& .film{display:flex;gap:12px;overflow-x:auto;background:#111;padding:26px 14px;margin-top:34px;background-image:radial-gradient(#d8bfae 0 5px,transparent 6px),radial-gradient(#d8bfae 0 5px,transparent 6px);background-size:26px 14px;background-repeat:repeat-x;background-position:0 5px,0 calc(100% - 5px)}
+& .film>*{flex:none;width:230px;aspect-ratio:16/9;position:relative;border:0;padding:0;background:none;color:var(--ink)}
+& .film img{width:100%;height:100%}
+& .film .dur{left:8px;top:8px}
+& .film :focus-visible{outline-color:#fff}
+& .under{margin:12px 0 26px}
+& .stamp{font:400 30px var(--font-iv-display),serif;background:var(--lime);color:var(--ink);padding:16px 22px;rotate:-1.5deg;margin:20px 0;display:inline-block;animation:iv-stamp .35s ease-out}
+& .low{display:grid;grid-template-columns:1.2fr 1fr;gap:34px;margin-top:44px;align-items:start}
+& .low li .btn{flex:none;white-space:nowrap}
+& .link{display:block;width:100%;background:var(--tape);border:0;padding:14px;font-size:17px;font-weight:600;overflow-wrap:anywhere}
+& .pick{display:grid;gap:8px;max-height:300px;overflow:auto;margin:8px 0 18px}
+& .pick label{display:flex;gap:12px;align-items:center;min-height:64px;padding:6px 10px;border:2px solid #123c2c44;border-radius:10px;overflow-wrap:anywhere}
+& .pick label:has(:checked){border-color:var(--ink);background:var(--lime)}
+& .pick label:has(:focus-visible){outline:3px solid var(--ink);outline-offset:2px}
+& .pick input{width:24px;height:24px;flex:none;accent-color:var(--ink)}
+& .pick img,& .pick .noprev{width:92px;height:52px;min-height:0;flex:none;font-size:15px;padding:0;overflow:hidden}
+& .tick{display:flex;gap:12px;align-items:center;min-height:48px}
+& .tick input{width:24px;height:24px;accent-color:var(--ink)}
+& textarea.field{padding:10px 6px;font:inherit;font-weight:600;resize:vertical}
+& .window{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;background:var(--tape);color:var(--ink);padding:12px 20px;font-weight:600}
+& .many{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:20px}
+}
+@keyframes iv-stamp{from{scale:1.6;opacity:0}}
+@media(max-width:820px){.iv :is([data-page="room"],[data-page="guest"]){
+& .two,& .low{grid-template-columns:1fr;gap:24px}
+& .vs button{padding:0 14px}
+}}

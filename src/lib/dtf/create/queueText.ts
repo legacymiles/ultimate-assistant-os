@@ -18,8 +18,14 @@ export function briefSummary(brief: DesignBrief, style: ShirtStyle | null): stri
     .map((l) => `- ${l.label}: ${l.value}`)
     .join("\n");
   const p = drawPrompt(brief, style);
-  const head = `DTF Studio — draw a confirmed shirt design (${brief.variations} version${brief.variations === 1 ? "" : "s"}).\n\n${card}\n\nDraw with tools/jarvis-flow/flow.mjs at ${p.width}×${p.height}, then cut the ${p.key.name} (${p.key.hex}) background to real alpha (src/lib/dtf/create/alpha.ts) and save to the customer's DTF Studio library.\n\nPROMPT: ${p.prompt}\n\nNEGATIVE: ${p.negative}`;
+  const head = `DTF Studio — draw a confirmed shirt design (${brief.variations} version${brief.variations === 1 ? "" : "s"}).\n\n${card}\n\nDraw with tools/jarvis-flow/flow.mjs at ${p.width}×${p.height}, ${p.finish === "fade" ? `then run dissolveIntoShirt (src/lib/dtf/create/fade.ts) with ${p.key.hex} so the scene fades into the shirt` : `then cut the ${p.key.name} (${p.key.hex}) background to real alpha (src/lib/dtf/create/alpha.ts)`} and save to the customer's DTF Studio library.\n\nPROMPT: ${p.prompt}\n\nNEGATIVE: ${p.negative}`;
   const json = `\n\nBRIEF JSON: ${JSON.stringify({ ...brief, styleId: brief.styleId })}`;
-  const text = head + json;
-  return text.length <= QUEUE_MAX ? text : head.slice(0, QUEUE_MAX - 20) + "…";
+  if ((head + json).length <= QUEUE_MAX) return head + json;
+  if (head.length <= QUEUE_MAX) return head;
+  // A rich style makes a long prompt. The prompt is what the PC draws from, so
+  // it is the last thing to go: the card repeats it, then the negative list does.
+  const brief_ = head.replace(card, cardLines(brief, style).filter((l) => ["Words", "Style", "Print"].includes(l.label)).map((l) => `- ${l.label}: ${l.value}`).join("\n"));
+  if (brief_.length <= QUEUE_MAX) return brief_;
+  const bare = brief_.slice(0, brief_.indexOf("\n\nNEGATIVE: "));
+  return bare.length <= QUEUE_MAX ? bare : bare.slice(0, QUEUE_MAX - 20) + "…";
 }

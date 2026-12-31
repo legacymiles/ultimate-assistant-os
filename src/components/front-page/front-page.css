@@ -1,0 +1,231 @@
+/* ---------------------------------------------------------------------------
+ * The public front page — bighomieai.com.
+ *
+ * The style is direction 1 of the board shown on 2026-12-30 ("As asked",
+ * recoloured marigold and crimson at the owner's word), carried over from
+ * design/bighomieai/screens/tokens.css so the built page and the mockup the
+ * owner picked are the same thing rather than two drifting copies.
+ *
+ * EVERYTHING is scoped under `.fp`. The site's globals.css is dark-first and
+ * Tailwind-based; this page is a warm, light, type-led ground. Neither may
+ * reach into the other, so there is no bare `body`, `h1` or `a` rule here —
+ * the ground itself is painted on `.fp`.
+ *
+ * The three faces come from next/font/local (src/lib/fonts), not a Google
+ * stylesheet: `npm run check:fonts` keeps every webfont committed so a build
+ * never reaches the network.
+ * ------------------------------------------------------------------------- */
+
+/* ── tokens ───────────────────────────────────────────────────────────── */
+.fp{
+  --bone:#F8F2E6; --bone-2:#FDF9F0;
+  /* the marigold ladder — near to far through the haze */
+  --dawn-1:#FDF1D2; --dawn-2:#FADFA0; --dawn-3:#F3C65E; --dawn-4:#E0A32B;
+  --blue-deep:#6B4A12; --blue:#9A6E18;   /* bronze: the ink of links and focus */
+  --ink:#1D1A14; --ink-2:#4C4435; --ink-3:#6E6248;
+  --amber:#E01B22;                      /* HOT CRIMSON — the reached-for app only */
+  --amber-ink:#A81016;                  /* crimson that passes AA on the warm ground */
+  --line:rgba(29,26,20,.16);
+  --glass:rgba(255,252,243,.62);
+  --d-display:"Space Grotesk",system-ui,sans-serif;
+  --d-body:"Inter Tight",system-ui,sans-serif;
+  --d-mono:"JetBrains Mono",ui-monospace,monospace;
+  --r:14px; --r-s:9px;
+  --sh-1:0 1px 2px rgba(92,62,10,.09), 0 6px 18px rgba(140,96,18,.11);
+  --sh-2:0 18px 50px rgba(140,96,18,.21), 0 2px 6px rgba(92,62,10,.11);
+  --ease:cubic-bezier(.22,.9,.26,1);
+}.fp *{box-sizing:border-box}.fp{-webkit-text-size-adjust:100%}.fp{
+  margin:0; font-family:var(--d-body); color:var(--ink); background:var(--bone);
+  font-size:16px; line-height:1.55; overflow-x:hidden;
+}.fp h1,.fp h2,.fp h3{font-family:var(--d-display); font-weight:700; letter-spacing:-.02em; line-height:1.03; margin:0}.fp a{color:inherit}.fp button{font:inherit; color:inherit}.fp :focus-visible{outline:2px solid var(--blue-deep); outline-offset:3px; border-radius:4px}.fp .mono{font-family:var(--d-mono); font-weight:500; letter-spacing:-.01em}.fp .wrap{width:min(1440px,100%); margin-inline:auto; padding-inline:clamp(18px,4vw,56px)}.fp .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}/* ── the ground: luminous dawn haze ───────────────────────────────────── */
+.fp .sky{position:fixed; inset:0; z-index:0; pointer-events:none; overflow:hidden;
+  background:
+    radial-gradient(120% 80% at 50% 0%, #FFFEF8 0%, #FFF4D8 36%, #FCE3A6 66%, #F6CC74 100%);
+}.fp .sky b{position:absolute; display:block; border-radius:50%; filter:blur(60px); opacity:.55}.fp .sky b:nth-child(1){width:70vw;height:38vw;left:-14vw;top:-8vw;background:#FFFBEA;opacity:.8}.fp .sky b:nth-child(2){width:62vw;height:30vw;right:-10vw;top:4vw;background:#FFE9B0}.fp .sky b:nth-child(3){width:90vw;height:34vw;left:5vw;top:30vw;background:#F4C976;opacity:.5}.fp .sky i{position:absolute;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.9),transparent)}.fp .sky i:nth-of-type(1){top:36vh}.fp .sky i:nth-of-type(2){top:52vh;opacity:.5}/* ── top bar ──────────────────────────────────────────────────────────── */
+.fp .bar{position:sticky; top:0; z-index:40; backdrop-filter:blur(14px);
+  background:linear-gradient(180deg,rgba(255,255,255,.76),rgba(255,255,255,.42)); border-bottom:1px solid var(--line)}.fp .bar .wrap{display:flex; align-items:center; gap:18px; min-height:58px}.fp .brand{font-family:var(--d-display); font-weight:700; font-size:17px; letter-spacing:-.03em; text-decoration:none; display:flex; align-items:center; gap:9px}.fp .brand span.dot{width:9px;height:9px;border-radius:50%;background:var(--blue-deep);box-shadow:0 0 0 4px rgba(154,110,24,.20)}.fp .bar .spacer{flex:1}.fp .slashhint{display:none; align-items:center; gap:8px; font-size:13px; color:var(--ink-2)}@media(min-width:820px){.fp .slashhint{display:flex}}.fp kbd{font-family:var(--d-mono); font-size:12px; border:1px solid var(--line); border-bottom-width:2px;
+  background:rgba(255,255,255,.8); border-radius:6px; padding:1px 7px}.fp .signin{font-size:14px; font-weight:600; text-decoration:none; padding:9px 18px; border-radius:999px;
+  background:var(--ink); color:var(--bone-2); border:1px solid var(--ink); transition:transform .15s var(--ease), background .15s}.fp .signin:hover{background:var(--blue-deep); border-color:var(--blue-deep)}.fp .signin:active{transform:translateY(1px)}/* ── hero ─────────────────────────────────────────────────────────────── */
+.fp main{position:relative; z-index:1}.fp .hero{position:relative; min-height:calc(100svh - 58px); display:flex; flex-direction:column; padding-bottom:92px}.fp .hero .wrap{display:flex; flex-direction:column; flex:1}.fp .claim{padding-top:clamp(22px,4vh,46px); max-width:980px}.fp .claim h1{font-size:clamp(34px,6.4vw,76px); font-stretch:expanded}.fp .claim h1 em{font-style:normal; color:var(--blue-deep)}.fp .count{display:inline-flex; align-items:baseline; gap:10px; margin-top:14px; flex-wrap:wrap}.fp .count .n{font-family:var(--d-mono); font-weight:500; font-size:clamp(30px,5vw,54px); color:var(--ink);
+  line-height:1; font-variant-numeric:tabular-nums}.fp .count .lbl{font-size:15px; color:var(--ink-2); max-width:46ch}/* depth field */
+.fp .field{position:relative; flex:1; min-height:clamp(210px,30vh,330px); margin:18px -6px 0}.fp .panel{position:absolute; transform:translate(-50%,-50%); text-align:left; cursor:pointer;
+  border:1px solid rgba(255,255,255,.75); background:var(--glass); backdrop-filter:blur(6px);
+  border-radius:var(--r-s); padding:7px 8px 8px; box-shadow:var(--sh-1);
+  display:flex; flex-direction:column; gap:6px; opacity:0;
+  transition:box-shadow .25s var(--ease), border-color .25s, transform .4s var(--ease), background .25s, opacity .5s var(--ease)}.fp .panel[data-seen]{opacity:1}.fp .panel .nm{font-family:var(--d-mono); font-size:10px; color:var(--ink); line-height:1.2;
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden}.fp .panel .thumb{height:26px; border-radius:4px; background:rgba(224,163,43,.16); position:relative; overflow:hidden}.fp .panel .thumb::after{content:""; position:absolute; inset:auto 3px 3px 3px; height:5px; border-radius:2px; background:rgba(255,252,243,.72)}.fp .panel .cat{font-family:var(--d-mono); font-size:8px; color:var(--ink-3); letter-spacing:.06em; text-transform:uppercase}.fp .panel[data-depth="1"]{width:172px; z-index:14}.fp .panel[data-depth="2"]{width:136px; z-index:13; opacity:0}.fp .panel[data-depth="2"][data-seen]{opacity:.94}.fp .panel[data-depth="3"]{width:104px; z-index:12; filter:blur(.6px)}.fp .panel[data-depth="3"][data-seen]{opacity:.72}.fp .panel[data-depth="4"]{width:78px; z-index:11; filter:blur(1.6px)}.fp .panel[data-depth="4"][data-seen]{opacity:.42}.fp .panel[data-depth="3"] .thumb,.fp .panel[data-depth="4"] .thumb{height:16px}@media(max-width:700px){.fp .panel[data-depth="1"]{width:116px}.fp .panel[data-depth="2"]{width:94px}.fp .panel[data-depth="3"]{width:72px}.fp .panel[data-depth="4"]{width:54px}.fp .panel{padding:5px 6px 6px}.fp .panel .thumb{height:18px}.fp .panel .cat{display:none}.fp .field{min-height:clamp(180px,24vh,240px)}
+}.fp .panel[data-depth="4"] .cat,.fp .panel[data-depth="3"] .cat{display:none}.fp .panel:hover{box-shadow:var(--sh-2); border-color:#fff; filter:none; background:rgba(255,255,255,.8)}.fp .panel:hover,.fp .panel:focus-visible{opacity:1 !important; z-index:20}.fp .panel[data-lit]{filter:none; opacity:1 !important; z-index:22;
+  border-color:var(--amber); box-shadow:0 0 0 1px var(--amber), 0 14px 38px rgba(224,27,34,.26)}.fp .panel[data-lit] .nm{color:var(--amber-ink)}.fp .panel[data-lit] .thumb{background:linear-gradient(135deg,#F7A14A,var(--amber))}/* ── the revealed layer: the same panels, in colour, under the trail ──── */
+.fp .trailc{position:absolute; inset:0; width:100%; height:100%; z-index:18; pointer-events:none}.fp .flatc{opacity:0; transition:opacity .18s linear}.fp .sweephint{position:absolute; right:0; top:-4px; z-index:19; pointer-events:none;
+  font-size:10.5px; color:var(--ink-2); background:rgba(253,249,240,.78);
+  border:1px solid var(--line); border-radius:999px; padding:2px 9px}@media(max-width:700px){.fp .sweephint{display:none}}.fp .wipe-hold[hidden]{display:none}.fp .wipe-hold{display:flex; align-items:center; gap:12px; margin-top:10px; font-size:13px; color:var(--ink-2)}.fp .wipe-hold input{flex:1; max-width:340px; accent-color:var(--amber)}/* the stage — an app flown forward */
+.fp .stage{position:absolute; inset:0; z-index:30; display:none}.fp .stage[data-on]{display:block}.fp .card{position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:min(100%,920px);
+  background:var(--bone-2); border:1px solid var(--line); border-radius:var(--r); box-shadow:var(--sh-2); overflow:hidden}.fp .stage[data-on] .card{animation:fly .52s var(--ease) both}@keyframes fly{from{transform:translate(-50%,-50%) scale(.62) translateY(26px); opacity:0; filter:blur(5px)}60%{transform:translate(-50%,-50%) scale(1.03)}to{transform:translate(-50%,-50%) scale(1); opacity:1; filter:none}}.fp .card header{display:flex; align-items:center; gap:10px; padding:9px 12px; border-bottom:1px solid var(--line); background:rgba(255,255,255,.7)}.fp .card header .tag{font-family:var(--d-mono); font-size:11px; color:var(--amber-ink); background:rgba(224,27,34,.10);
+  border:1px solid rgba(224,27,34,.42); border-radius:999px; padding:2px 9px}.fp .card header .nm{font-family:var(--d-mono); font-size:13px}.fp .card header .spacer{flex:1}.fp .xbtn{border:1px solid var(--line); background:rgba(255,255,255,.8); border-radius:7px; width:28px; height:28px; cursor:pointer}.fp .xbtn:hover{background:#fff; border-color:var(--ink-3)}.fp .screen{height:clamp(170px,26vh,260px); overflow:hidden; background:
+  linear-gradient(180deg,#fff, #FDF0D4)}.fp .card footer{display:flex; gap:12px; flex-wrap:wrap; align-items:center; justify-content:space-between;
+  padding:10px 12px; border-top:1px solid var(--line); font-size:13px; color:var(--ink-2)}.fp .card footer a{font-weight:600; color:var(--blue-deep)}/* ── the near plane: the input ─────────────────────────────────────────── */
+.fp .near{position:relative; z-index:25; margin-top:16px}.fp .box{display:flex; align-items:center; gap:10px; padding:10px 10px 10px 16px; border-radius:16px;
+  background:rgba(255,255,255,.88); border:1px solid rgba(26,31,38,.18); box-shadow:var(--sh-2);
+  backdrop-filter:blur(10px); transition:border-color .2s, box-shadow .2s}.fp .box:focus-within{border-color:var(--blue-deep); box-shadow:0 0 0 4px rgba(154,110,24,.18), var(--sh-2)}.fp .box.drag{border-color:var(--blue-deep); background:#fff}.fp .box input{flex:1; min-width:0; border:0; background:transparent; font-size:clamp(16px,2vw,21px); padding:7px 0; outline:0}.fp .box input::placeholder{color:var(--ink-3)}.fp .clip{border:1px solid var(--line); background:rgba(255,255,255,.7); border-radius:10px; width:38px; height:38px;
+  display:grid; place-items:center; cursor:pointer}.fp .clip:hover{background:#fff; border-color:var(--ink-3)}.fp .go{border:1px solid var(--ink); background:var(--ink); color:var(--bone-2); font-weight:600; font-size:15px;
+  border-radius:11px; padding:10px 20px; cursor:pointer; transition:background .15s, transform .12s}.fp .go:hover{background:var(--blue-deep); border-color:var(--blue-deep)}.fp .go:active{transform:translateY(1px)}.fp .reach{min-height:22px; margin:9px 2px 0; font-size:13.5px; color:var(--ink-2); font-family:var(--d-mono)}.fp .reach b{color:var(--amber-ink); font-weight:500}.fp .starts{display:flex; gap:9px; flex-wrap:wrap; margin-top:10px}.fp .start{border:1px solid var(--line); background:rgba(255,255,255,.66); border-radius:999px; padding:8px 15px;
+  font-size:14px; cursor:pointer; text-align:left; transition:background .15s, border-color .15s, transform .12s}.fp .start:hover{background:#fff; border-color:var(--blue-deep); transform:translateY(-1px)}.fp .start:active{transform:translateY(0)}.fp .start .arw{color:var(--ink-3); font-family:var(--d-mono); font-size:12px; margin-left:7px}.fp .note{margin-top:12px; font-size:13px; color:var(--ink-3)}@media(max-width:700px){.fp .hero{padding-bottom:84px}.fp .claim{padding-top:14px}.fp .count{margin-top:10px}.fp .count .lbl{font-size:14px}.fp .field{margin-top:12px}.fp .starts{gap:7px; margin-top:8px}.fp .start{padding:7px 13px; font-size:13.5px}.fp .note{margin-top:9px}
+}/* ── dock ─────────────────────────────────────────────────────────────── */
+.fp .dock-hold{position:fixed; left:0; right:0; bottom:0; z-index:35; display:flex; justify-content:center;
+  padding:0 10px 12px; pointer-events:none}.fp .dock{pointer-events:auto; display:flex; align-items:flex-end; gap:7px; padding:8px 10px; border-radius:18px;
+  background:rgba(255,255,255,.72); border:1px solid rgba(255,255,255,.9); box-shadow:var(--sh-2);
+  backdrop-filter:blur(16px); max-width:100%; overflow-x:auto; scrollbar-width:none}.fp .dock::-webkit-scrollbar{display:none}.fp .dock button{flex:0 0 auto; width:40px; height:40px; border-radius:11px; cursor:pointer;
+  border:1px solid rgba(26,31,38,.12); background:linear-gradient(140deg,#fff,var(--dawn-1));
+  font-family:var(--d-mono); font-size:11px; font-weight:500; color:var(--blue-deep);
+  transform-origin:bottom center; transition:background .2s, border-color .2s;
+  display:grid; place-items:center}.fp .dock button:hover{border-color:var(--blue-deep)}.fp .dock button[data-lit]{border-color:var(--amber); color:var(--amber-ink); background:linear-gradient(140deg,#fff,#FDE0DB)}.fp .dock .more{width:auto; padding:0 12px; letter-spacing:.02em}/* ── sections ─────────────────────────────────────────────────────────── */
+.fp section.band{position:relative; z-index:1; background:var(--bone-2); border-top:1px solid var(--line)}.fp .trust{display:grid; gap:22px; padding:clamp(34px,6vw,64px) 0; grid-template-columns:1fr}@media(min-width:760px){.fp .trust{grid-template-columns:repeat(3,1fr); gap:34px}}.fp .trust h2{font-size:clamp(24px,3vw,34px); grid-column:1/-1; max-width:20ch}.fp .trust .t{border-top:2px solid var(--ink); padding-top:12px}.fp .trust .t .k{font-family:var(--d-mono); font-size:11px; color:var(--ink-3); text-transform:uppercase; letter-spacing:.08em}.fp .trust .t p{margin:6px 0 0; font-size:17px; max-width:34ch}.fp .trust .cta{grid-column:1/-1; display:flex; gap:14px; align-items:center; flex-wrap:wrap}.fp .cats{padding:clamp(34px,6vw,64px) 0 110px; background:
+  linear-gradient(180deg,#FFF8E6,#FBEBC6)}.fp .cats h2{font-size:clamp(24px,3vw,34px); margin-bottom:6px}.fp .cats .sub{color:var(--ink-2); font-size:15px; margin:0 0 22px}.fp .catgrid{display:grid; gap:14px; grid-template-columns:1fr}@media(min-width:680px){.fp .catgrid{grid-template-columns:repeat(2,1fr)}}@media(min-width:1100px){.fp .catgrid{grid-template-columns:repeat(4,1fr)}}.fp .cat-card{background:rgba(255,255,255,.76); border:1px solid var(--line); border-radius:var(--r); padding:14px;
+  box-shadow:var(--sh-1)}.fp .cat-card h3{font-size:18px; display:flex; align-items:baseline; gap:8px}.fp .cat-card h3 span{font-family:var(--d-mono); font-weight:500; font-size:12px; color:var(--ink-3)}.fp .cat-card ul{list-style:none; margin:10px 0 0; padding:0; display:flex; flex-wrap:wrap; gap:6px}.fp .cat-card li button{font-family:var(--d-mono); font-size:11.5px; border:1px solid var(--line); border-radius:999px;
+  background:rgba(255,255,255,.8); padding:4px 10px; cursor:pointer; transition:border-color .15s, background .15s}.fp .cat-card li button:hover{border-color:var(--blue-deep); background:#fff}/* ── footer ───────────────────────────────────────────────────────────── */
+.fp footer.site{background:#221C12; color:#E7DCC6; position:relative; z-index:1}.fp footer.site .wrap{padding-block:clamp(34px,5vw,56px) 24px}.fp .fgrid{display:grid; gap:26px; grid-template-columns:1fr}@media(min-width:620px){.fp .fgrid{grid-template-columns:repeat(2,1fr)}}@media(min-width:1024px){.fp .fgrid{grid-template-columns:repeat(4,1fr)}}.fp .fcol h4{font-family:var(--d-mono); font-weight:500; font-size:11px; letter-spacing:.1em; text-transform:uppercase;
+  color:#B6A078; margin:0 0 10px}.fp .fcol + .fcol h4.second{margin-top:22px}.fp .fcol ul{list-style:none;margin:0;padding:0}.fp .fcol li a{display:block; font-family:var(--d-mono); font-size:12.5px; color:#E7DCC6; text-decoration:none;
+  padding:3px 0; border-bottom:1px solid transparent}.fp .fcol li a:hover{color:#fff; border-bottom-color:#8A6F30}.fp .fbase{display:flex; flex-wrap:wrap; gap:16px 28px; align-items:baseline; justify-content:space-between;
+  margin-top:34px; padding-top:18px; border-top:1px solid #3B3223; font-size:13px; color:#B6A078}.fp .fbase strong{color:#fff; font-weight:600}.fp .fbase nav{display:flex; gap:18px; flex-wrap:wrap}.fp .fbase a{text-decoration:none}.fp .fbase a:hover{color:#fff; text-decoration:underline}.fp .free{font-family:var(--d-mono); color:#F1D4AC}/* ── command dialog ───────────────────────────────────────────────────── */
+.fp dialog{border:0; padding:0; background:transparent; max-width:min(620px,94vw); width:100%; margin-top:9vh}.fp dialog::backdrop{background:rgba(92,62,10,.30); backdrop-filter:blur(3px)}.fp .cmd{background:var(--bone-2); border:1px solid var(--line); border-radius:var(--r); box-shadow:var(--sh-2); overflow:hidden}.fp .cmd .top{display:flex; align-items:center; gap:10px; padding:12px 14px; border-bottom:1px solid var(--line)}.fp .cmd .top input{flex:1; border:0; outline:0; background:transparent; font-size:17px}.fp .cmd ul{list-style:none; margin:0; padding:6px; max-height:52vh; overflow:auto}.fp .cmd li button{width:100%; text-align:left; display:flex; align-items:baseline; gap:10px; padding:8px 10px;
+  border:0; background:transparent; border-radius:8px; cursor:pointer; font-family:var(--d-mono); font-size:13px}.fp .cmd li button .c{margin-left:auto; font-size:10.5px; color:var(--ink-3); text-transform:uppercase; letter-spacing:.07em}.fp .cmd li button:hover,.fp .cmd li button:focus-visible{background:var(--dawn-1)}.fp .cmd .none{padding:16px; color:var(--ink-3); font-size:14px}.fp .cmd .foot{padding:8px 14px; border-top:1px solid var(--line); font-size:12px; color:var(--ink-3);
+  display:flex; gap:14px; flex-wrap:wrap}.fp .legal{background:var(--bone-2); border-radius:var(--r); padding:22px; border:1px solid var(--line)}.fp .legal h3{font-size:22px; margin-bottom:8px}.fp .legal p{font-size:15px; color:var(--ink-2)}.fp #kit-toast{position:fixed; left:50%; bottom:76px; transform:translateX(-50%) translateY(14px); z-index:60;
+  background:var(--ink); color:var(--bone-2); border-radius:999px; padding:9px 16px; font-size:14px;
+  display:flex; gap:12px; align-items:center; opacity:0; pointer-events:none; transition:.25s var(--ease)}.fp #kit-toast[data-on]{opacity:1; transform:translateX(-50%); pointer-events:auto}.fp #kit-toast button{background:transparent;border:1px solid #8A6F30;border-radius:999px;padding:2px 10px;cursor:pointer;color:inherit}/* ── mock app screens ─────────────────────────────────────────────────── */
+.fp .mk{padding:12px; height:100%; font-size:12px; color:var(--ink-2)}.fp .mk .row{display:flex; gap:8px; align-items:center}.fp .mk .bar-i{height:8px; border-radius:3px; background:var(--dawn-2)}.fp .tl{display:flex; gap:4px; margin-top:8px}.fp .tl .cl{height:42px; border-radius:5px; flex:1; background:linear-gradient(150deg,var(--dawn-3),var(--blue));
+  position:relative; overflow:hidden}.fp .tl .cl:nth-child(2n){background:linear-gradient(150deg,var(--dawn-2),var(--dawn-4))}.fp .wave{display:flex; gap:2px; align-items:flex-end; height:34px; margin-top:8px}.fp .wave span{flex:1; background:var(--blue); border-radius:1px; opacity:.75}.fp .chips{display:flex; gap:6px; flex-wrap:wrap; margin-top:8px}.fp .chips i{font-style:normal; font-family:var(--d-mono); font-size:10.5px; border:1px solid var(--line);
+  border-radius:999px; padding:2px 8px; background:#fff}.fp .tbl{width:100%; border-collapse:collapse; margin-top:8px; font-family:var(--d-mono); font-size:11px}.fp .tbl th{text-align:left; color:var(--ink-3); font-weight:500; padding:3px 6px; border-bottom:1px solid var(--line)}.fp .tbl td{padding:3px 6px; border-bottom:1px solid rgba(26,31,38,.07)}.fp .browser{border:1px solid var(--line); border-radius:8px; overflow:hidden; height:100%; background:#fff}.fp .browser .u{display:flex; gap:6px; align-items:center; padding:6px 8px; background:#FBF1DC; border-bottom:1px solid var(--line);
+  font-family:var(--d-mono); font-size:10.5px; color:var(--ink-3)}.fp .browser .u em{width:8px;height:8px;border-radius:50%;background:var(--dawn-3);display:inline-block}.fp .browser .pg{padding:14px 16px}.fp .browser .pg h5{font-family:var(--d-display); font-weight:700; font-size:clamp(18px,3vw,30px); margin:0; letter-spacing:-.03em}.fp .tiles{display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-top:8px}.fp .tiles b{display:block; height:46px; border-radius:5px; background:linear-gradient(140deg,var(--dawn-2),var(--dawn-4))}.fp .tiles b:nth-child(3n){background:linear-gradient(140deg,#FFF1D2,var(--dawn-3))}.fp .bubbles{display:flex; flex-direction:column; gap:7px; margin-top:4px}.fp .bubbles p{margin:0; max-width:74%; padding:7px 11px; border-radius:12px; font-size:12.5px}.fp .bubbles p.you{align-self:flex-end; background:var(--ink); color:var(--bone-2)}.fp .bubbles p.it{background:var(--dawn-1); border:1px solid var(--line)}.fp .recipe{display:grid; grid-template-columns:86px 1fr; gap:12px; height:100%}.fp .recipe .ph{border-radius:8px; background:linear-gradient(150deg,#F3D7A8,#C98A3C)}.fp .recipe ol{margin:6px 0 0; padding-left:16px; font-size:12px}.fp .stats{display:flex; gap:14px; margin-top:6px; font-family:var(--d-mono); font-size:11px}.fp .stats div span{display:block; color:var(--ink-3); font-size:10px}@media (prefers-reduced-motion: reduce){.fp *{animation-duration:.001ms !important; animation-iteration-count:1 !important; transition-duration:.001ms !important}.fp .panel,.fp .panel[data-depth="2"],.fp .panel[data-depth="3"],.fp .panel[data-depth="4"]{opacity:1 !important; filter:none !important}.fp .panel[data-depth="3"],.fp .panel[data-depth="4"]{opacity:.9 !important}.fp .sky b{filter:blur(30px)}
+}
+
+/* --- bound to next/font/local, in place of the mockup's Google link ------ */
+.fp{
+  --d-display:var(--font-fp-display),"Space Grotesk",system-ui,sans-serif;
+  --d-body:var(--font-fp-text),"Inter Tight",system-ui,sans-serif;
+  --d-mono:var(--font-fp-mono),"JetBrains Mono",ui-monospace,monospace;
+  min-height:100svh;
+}
+
+/* --- the app that is reaching for what you typed ------------------------- */
+.fp .panel[data-lit]{outline:2px solid var(--amber); box-shadow:0 0 0 6px rgba(224,27,34,.16),var(--sh-2);
+  transform:translate(-50%,-50%) translateY(-6px) scale(1.06)}
+.fp .panel[data-dim]{opacity:.22 !important; filter:blur(1.4px) !important}
+.fp .start[data-on]{border-color:var(--amber); color:var(--amber-ink); background:rgba(224,27,34,.07)}
+
+/* An app a stranger can open with no account at all. Six of the fifty, read
+   from the access rules themselves (lib/front-page/apps.ts), never a list. */
+.fp .openbadge{font-family:var(--d-mono); font-size:10px; letter-spacing:.06em; text-transform:uppercase;
+  color:#1F5B2B; background:rgba(31,91,43,.11); border:1px solid rgba(31,91,43,.3);
+  border-radius:999px; padding:2px 8px; white-space:nowrap}
+
+/* --- the phone: fifty named cards do not fit in 390px ------------------- */
+@media(max-width:700px){
+  .fp .field{overflow:clip}
+  /* Fifty names do not fit across 390px, and half a name is worse than none —
+     "Cook C", "Self-I", "God's" read as breakage, not as apps. So the phone
+     keeps all fifty marks (the texture is the claim) but names only the six
+     on the near plane, which have room to be read. The one the typing reaches
+     for is named whatever its depth, below. */
+  .fp .panel[data-depth="2"],.fp .panel[data-depth="3"],.fp .panel[data-depth="4"]{
+    width:38px; height:24px; overflow:hidden; padding:5px}
+  .fp .panel[data-depth="3"],.fp .panel[data-depth="4"]{width:30px; height:20px}
+  .fp .panel[data-depth="2"] .nm,.fp .panel[data-depth="3"] .nm,.fp .panel[data-depth="4"] .nm,
+  .fp .panel[data-depth="2"] .cat,.fp .panel[data-depth="3"] .cat,.fp .panel[data-depth="4"] .cat{display:none}
+  .fp .panel[data-depth="1"]{width:min(156px,44vw)}
+  .fp .panel .nm{white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:block; max-width:100%}
+  /* the one panel that matters is never abbreviated, at any depth */
+  .fp .panel[data-lit]{width:min(230px,62vw) !important; height:auto !important;
+    overflow:visible !important; padding:11px 13px !important}
+  .fp .panel[data-lit] .nm,.fp .panel[data-lit] .cat{display:block !important}
+  .fp .panel[data-lit] .nm{white-space:normal; font-size:13px; line-height:1.25}
+  /* the opened app takes the field's place rather than being centred in it:
+     centred, its header and its "sign in to keep this" line were clipped. */
+  .fp .field[data-open]{overflow:visible; min-height:0; height:auto}
+  .fp .field[data-open] .panel,.fp .field[data-open] .sweephint{display:none}
+  .fp .field[data-open] .stage[data-on]{position:static; display:block}
+  .fp .field[data-open] .stage[data-on] .card{position:static; transform:none; width:100%; animation:none}
+}
+
+/* --- the / command list: every app, searchable -------------------------- */
+.fp .palette-wrap{position:fixed; inset:0; z-index:80; background:rgba(29,26,20,.42);
+  backdrop-filter:blur(6px); display:grid; place-items:start center; padding:9vh 12px 12px}
+.fp .palette{width:min(680px,100%); max-height:78vh; display:flex; flex-direction:column;
+  background:var(--bone-2); border:1px solid var(--line); border-radius:var(--r); box-shadow:var(--sh-2); overflow:hidden}
+.fp .pbox{display:flex; align-items:center; gap:12px; padding:16px 18px; border-bottom:1px solid var(--line)}
+.fp .pbox input{flex:1; min-width:0; border:0; background:none; font:inherit; font-size:18px; outline:none}
+.fp .plist{overflow:auto; padding:8px}
+.fp .pgroup h5{margin:12px 10px 4px; font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-3)}
+.fp .prow{display:flex; width:100%; align-items:center; gap:10px; padding:11px 12px; border:0; background:none;
+  border-radius:var(--r-s); text-align:left; font-size:15px; min-height:44px; cursor:pointer; text-decoration:none}
+.fp .prow .pspacer{flex:1}
+.fp .prow:hover,.fp .prow[data-on]{background:rgba(224,27,34,.09); color:var(--amber-ink)}
+.fp .pempty{padding:28px 18px; color:var(--ink-3); font-size:15px}
+.fp .pfoot{padding:11px 18px; border-top:1px solid var(--line); font-size:12px; color:var(--ink-3)}
+
+/* --- the chapters, the trust strip, the footer -------------------------- */
+.fp .cat-row{padding:26px 0; border-top:1px solid var(--line)}
+.fp .cat-row h3{font-size:clamp(22px,3vw,34px); margin-bottom:12px}
+.fp .cat-row h3 .mono{font-size:14px; color:var(--amber-ink); vertical-align:super}
+.fp .chips{display:flex; flex-wrap:wrap; gap:8px}
+.fp .chip{display:inline-flex; align-items:center; gap:8px; padding:7px 13px; border:1px solid var(--line);
+  border-radius:999px; background:var(--glass); font-size:14px; text-decoration:none; min-height:38px}
+.fp .chip:hover{border-color:var(--blue-deep); background:#fff}
+.fp .band.cats .wrap>h2{font-size:clamp(26px,4vw,44px); max-width:20ch}
+
+/* --- reduced motion: the content survives with the toy switched off ----- */
+@media(prefers-reduced-motion:reduce){
+  .fp *,.fp *::before,.fp *::after{animation-duration:.001ms !important; animation-iteration-count:1 !important;
+    transition-duration:.001ms !important; scroll-behavior:auto !important}
+  .fp .panel,.fp .panel[data-depth="2"],.fp .panel[data-depth="3"],.fp .panel[data-depth="4"]{opacity:1 !important; filter:none !important}
+  .fp .panel[data-depth="3"],.fp .panel[data-depth="4"]{opacity:.9 !important}
+  .fp .sweephint{display:none}
+}
+
+/* --- the revealed layer: what the apps have made ------------------------ */
+/* The colour sits UNDER the panels and the haze canvas sits between them, so
+   the names stay readable at rest (they are the proof, and burying them under
+   weather would be the opposite of the point) while the colour only comes up
+   where the pointer has swept. One hue per category, set per blob by --h. */
+.fp .work{position:absolute; inset:0; z-index:2; pointer-events:none; overflow:hidden; border-radius:var(--r)}
+.fp .work span{position:absolute; width:clamp(90px,16vw,210px); aspect-ratio:1; transform:translate(-50%,-50%);
+  border-radius:48% 52% 56% 44%/50% 46% 54% 50%; filter:blur(34px); opacity:.56;
+  background:radial-gradient(circle at 38% 36%,
+    hsl(var(--h) 88% 62%) 0%, hsl(var(--h) 82% 52%) 46%, hsl(var(--h) 70% 44% / 0) 72%)}
+.fp .trailc{z-index:3}
+.fp .sweephint{z-index:19}
+
+/* --- odds and ends ------------------------------------------------------ */
+/* The / hint in the bar and in the note are real buttons, not decoration:
+   a visitor on a phone has no / key, and a hint they cannot press is the
+   "silently did nothing" failure the house rules count as a bug. */
+.fp .slashhint{border:1px solid var(--line); background:rgba(255,255,255,.66); border-radius:999px;
+  padding:6px 13px; cursor:pointer; min-height:38px}
+.fp .slashhint:hover{background:#fff; border-color:var(--blue-deep)}
+.fp .aslink{border:0; background:none; padding:0; cursor:pointer; color:var(--blue-deep);
+  font:inherit; text-decoration:underline; text-underline-offset:2px}
+.fp .chip .openbadge{margin-left:2px}
+.fp .screen{padding:0}
+.fp .screen iframe{width:100%; height:100%; border:0; display:block; background:#fff}
+.fp .count .n{line-height:1}
+
+/* With motion switched off there is no sweep to make, so the colour is left as
+   a tint rather than the full wash a sweep would have uncovered. */
+@media(prefers-reduced-motion:reduce){
+  .fp .work{opacity:.22}
+}
+
+/* --- where a panel hangs ------------------------------------------------ */
+/* Set from --l/--t rather than inline left/top, so the phone can pull the
+   outermost panels back inside the screen. Centred on its own point, a 132px
+   panel at left:8% of 390px starts off the left edge and loses half its name,
+   and clipping it is not a fix — the name IS the proof. */
+.fp .panel,.fp .work span{left:var(--l); top:var(--t)}
+@media(max-width:700px){
+  .fp .panel{left:clamp(24%, var(--l), 76%)}
+  /* The reached-for app is pinned to the middle of the field rather than to
+     its own point: at 230px wide it would otherwise hang off whichever edge
+     it happened to be nearest, and this is the one panel whose name has to
+     be readable in full. */
+  .fp .panel[data-lit]{left:50% !important; top:50% !important}
+  .fp .field{min-height:clamp(250px,38vh,360px)}
+}

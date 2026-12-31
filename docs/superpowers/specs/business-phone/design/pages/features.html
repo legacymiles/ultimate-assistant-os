@@ -1,0 +1,161 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Features, Legacy Line</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@300..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="ui.css"><script src="kit.js" defer></script><script src="shell.js" defer></script>
+<style>
+.fh{padding:clamp(28px,3.4vw,52px) 0 clamp(44px,5vw,76px);background:linear-gradient(180deg,var(--citron) 0,var(--citron) 55%,var(--citron-2) 100%)}
+.fh .g{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:28px clamp(32px,6vw,100px);align-items:end}
+.fh h1{font-size:clamp(3rem,6.9vw,7.4rem)}
+.look{display:block;font-weight:600;font-size:17px}
+.look input{display:block;width:100%;height:76px;border:0;border-bottom:3px solid var(--ink);background:none;border-radius:0;outline:0;font-size:clamp(1.8rem,3vw,2.8rem);letter-spacing:-.045em;font-weight:500}
+.look input::placeholder{color:#15180e80}.look input:focus{border-color:var(--teal);box-shadow:0 2px 0 var(--teal)}
+.look input::-webkit-search-cancel-button{display:none}
+.plansel{display:flex;flex-wrap:wrap;gap:4px;margin:16px 0 0 -4px}
+.opt{position:relative;display:inline-flex;align-items:center;min-height:46px;padding:0 16px;border-radius:999px;font-weight:600;font-size:16.5px;cursor:pointer;transition:background .2s,color .2s}
+.opt input{position:absolute;opacity:0;inset:0;width:100%;height:100%;cursor:pointer}
+.opt:hover{background:#15180e12}.opt:has(:checked){background:var(--ink);color:#fff}.opt:has(:focus-visible){outline:3px solid var(--teal);outline-offset:3px}
+.idx{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0 clamp(16px,2vw,32px);margin-top:clamp(30px,3.6vw,54px);border-top:2px solid var(--ink)}
+.idx h2{font-size:clamp(1.25rem,1.7vw,1.6rem);letter-spacing:-.035em;padding:14px 0 8px;margin:0}
+.idx a{display:flex;align-items:center;min-height:44px;font-size:16.5px;line-height:1.2;text-decoration:none;border-top:1px solid var(--rule)}
+.idx a:hover{color:var(--teal-ink);text-decoration:underline;text-underline-offset:4px}
+.cnt{margin-top:18px;font-weight:500;min-height:1.6em}
+/* one call, top to bottom */
+.callt{display:grid;grid-template-columns:clamp(250px,25vw,390px) 96px minmax(0,1fr);padding:0 var(--pad) 0 0;max-width:1700px;margin:auto;background:linear-gradient(180deg,var(--citron-2),#fff 6%,#fff6f1 14%,#f1f9f3 26%,#dff2e8 44%,#fff 56%,#fff3ec 72%,var(--paper) 88%)}
+.wrapbg{background:linear-gradient(180deg,var(--citron-2),#fff 6%,#fff6f1 14%,#f1f9f3 26%,#dff2e8 44%,#fff 56%,#fff3ec 72%,var(--paper) 88%)}.wrapbg .callt{background:none}
+.rail{position:sticky;top:0;height:100vh;padding:112px 0 40px var(--pad);display:flex;flex-direction:column}
+.clk{font-size:clamp(4.4rem,8vw,8.4rem);letter-spacing:-.075em;line-height:.85;font-weight:500}
+.rail .nowf{margin-top:18px;font-size:19px;line-height:1.35;letter-spacing:-.015em;min-height:4.1em;color:var(--ink-2)}
+.rail nav{margin-top:auto;border-top:1px solid var(--rule)}
+.rail nav a{display:flex;justify-content:space-between;align-items:center;min-height:46px;text-decoration:none;font-weight:500;border-bottom:1px solid var(--rule);transition:padding .3s var(--spring)}
+.rail nav a:hover{padding-left:8px}.rail nav a[aria-current]{color:var(--teal);font-weight:700}
+.beam{position:relative}.beam canvas{position:sticky;top:0;width:100%;height:100vh;display:block}
+.mo{padding:clamp(70px,7.6vw,120px) 0 20px}
+.mo>h2{font-size:clamp(3.2rem,8.4vw,9.2rem);letter-spacing:-.065em;line-height:.86;margin-bottom:.32em}
+.fs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 clamp(28px,4vw,64px)}
+.fe{padding:26px 0 44px;border-top:1px solid #15180e33;display:flex;flex-direction:column;scroll-margin-top:110px;min-width:0}
+.fe:is(.lead2,.wide){grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px clamp(28px,4vw,64px)}.fe.lead2{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);border-top:2px solid var(--ink);padding-top:30px}
+.fe h3{font-size:clamp(1.55rem,2.15vw,2.1rem);letter-spacing:-.04em;font-weight:500;line-height:1.06}
+.fe.lead2 h3{font-size:clamp(2rem,3.2vw,3.2rem)}
+.fe .d{margin-top:8px;color:var(--ink-2)}
+.fe .pl2{margin-top:8px;font-size:16px;font-weight:600;color:var(--teal-ink)}
+.pic{margin-top:22px;min-width:0}:is(.lead2,.wide) .pic{margin-top:0}
+.fe:target h3{text-decoration:underline;text-decoration-color:var(--teal);text-underline-offset:7px}
+/* small working pictures */
+.sg{display:inline-flex;flex-wrap:wrap;gap:2px;padding:4px;border-radius:26px;box-shadow:inset 0 0 0 1.5px #15180e4d;max-width:100%}
+.sg button{min-height:44px;padding:0 15px;border-radius:99px;font-weight:600;font-size:16px;transition:.2s}
+.sg button:hover{background:#15180e12}.sg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.xl{font-size:clamp(2.2rem,4.9vw,5.2rem);letter-spacing:-.06em;line-height:1;font-weight:500;white-space:nowrap;margin-top:18px}
+.md{font-size:clamp(1.4rem,2vw,1.9rem);letter-spacing:-.04em;line-height:1.12;font-weight:500}
+.pic .li{border-color:#15180e24;padding:12px 0}.pic .li:last-child{border-bottom:1px solid #15180e24}
+.pic .note{margin-top:12px;font-size:16px}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.days button{min-height:112px;border-radius:12px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding-bottom:10px;font-weight:600;font-size:16px;background:linear-gradient(#15180e14,#15180e14);transition:.25s}
+.days button[aria-pressed=true]{background:linear-gradient(0deg,var(--citron) 72%,#15180e14 72%)}
+.days button:hover{box-shadow:inset 0 0 0 2px var(--ink)}
+.pic .bub{box-shadow:0 0 0 1px var(--rule-2)}.pic .bub.me{box-shadow:none}.pic .bub.them{background:var(--coral-soft);box-shadow:none}
+.pic .bub:first-child{margin-top:0}
+.pic .voice{height:86px}.pic .player{margin:0}.pic .scrub{height:84px}
+.wr{display:flex;gap:8px;margin-top:12px}.wr input{flex:1;min-width:0;min-height:48px;border-radius:99px;border:1.5px solid #15180e80;background:#fff;padding:0 18px}
+.wr input:focus{outline:0;border-color:var(--teal);box-shadow:0 0 0 2px var(--teal)}
+.say3{font-size:clamp(1.35rem,2vw,1.85rem);letter-spacing:-.035em;line-height:1.2;font-weight:500;color:var(--teal);margin:16px 0 0;text-wrap:balance}
+.pic .script button{grid-template-columns:62px 1fr;font-size:17px;padding:6px 8px;margin-left:-8px;min-height:44px}.pic .script .now{background:var(--citron)}
+.pic .meter{margin-top:14px}.pic .meter:first-child{margin-top:0}
+.pic .sw{border-top:1px solid #15180e24}
+.nohit{padding:90px 0 60px}.nohit p{font-size:clamp(1.8rem,3.4vw,3.2rem);letter-spacing:-.045em;line-height:1.08;margin-bottom:24px;overflow-wrap:anywhere}
+.mbar{display:none}
+.none0{background:var(--citron-2)}.none0 .callt{grid-template-columns:minmax(0,1fr)!important;padding-left:var(--pad)}.none0 :is(.rail,.beam),.mbar.none0{display:none!important}.none0 .nohit{padding-top:40px}
+@media(max-width:1180px){.idx{grid-template-columns:repeat(3,minmax(0,1fr))}.fe:is(.lead2,.wide){grid-template-columns:minmax(0,1fr)}}
+@media(max-width:1000px){.fs{grid-template-columns:minmax(0,1fr)}.callt{grid-template-columns:clamp(200px,25vw,260px) 60px minmax(0,1fr)}}
+@media(max-width:760px){
+ .fh .g{grid-template-columns:minmax(0,1fr)}.idx{grid-template-columns:repeat(2,minmax(0,1fr))}.idx a{font-size:16px;min-height:50px}
+ .callt{grid-template-columns:34px minmax(0,1fr);padding-right:28px}.rail{display:none}
+ .mbar{display:flex;position:sticky;top:68px;z-index:6;align-items:center;gap:14px;height:56px;padding:0 28px;background:#fdfef5f2;box-shadow:0 1px 0 var(--rule);font-weight:600}
+ .mbar b{font-size:27px;letter-spacing:-.05em;font-weight:500;min-width:2.5em}.mbar .sel{margin-left:auto}
+ .mbar .sel{flex:1}.mbar select{min-height:44px;width:100%;border:0;background:none;font:inherit;font-size:18px}
+ .fe{scroll-margin-top:140px}.mo{scroll-margin-top:100px}.mo>h2{font-size:17vw}.xl{font-size:10.6vw}
+}
+</style>
+</head><body data-shell="site" data-page="features"><main>
+<section class="fh"><div class="in"><div class="g"><h1>Every feature, in the order a call needs it.</h1>
+  <div><label class="look">Find a feature<input type="search" id="find" data-command placeholder="voicemail, hours, texts" autocomplete="off"></label>
+   <div class="plansel" id="plans" role="radiogroup" aria-label="Show features in a plan"></div></div></div>
+  <div class="idx" id="idx"></div><p class="cnt" id="cnt" role="status"></p></div></section>
+
+<div class="mbar" id="mbar"><b class="num" data-clk>0:00</b><label class="sel"><select aria-label="Go to a moment in the call" id="msel"></select></label></div>
+<div class="wrapbg"><div class="callt" id="callt">
+  <aside class="rail"><p class="clk num" data-clk data-standout="call-clock">0:00</p><p class="nowf" id="nowf"></p><nav aria-label="Moments in the call" id="rnav"></nav></aside>
+  <div class="beam" id="beam" data-component="tracing-beam" aria-hidden="true"><canvas></canvas></div>
+  <div id="body"></div>
+</div></div>
+<section class="endcta"><div class="in"><h2>Pick the number. The rest is ready.</h2><div class="cta"><a class="btn fill" href="start.html">Get a business number</a><a class="btn line" href="pricing.html">Compare plans</a></div></div></section>
+</main>
+<script type="module">
+const bub=(c,t)=>`<p class="bub ${c}">${t}</p>`,seg=(n,o,c=0)=>`<div class="sg" role="group" aria-label="${n}">${o.map((x,i)=>`<button data-s="${i}" aria-pressed="${i===c}">${x}</button>`).join("")}</div>`;
+const wireSeg=(r,f)=>{const g=$(".sg",r);g.onclick=e=>{const b=e.target.closest("button");if(!b)return;$$("button",g).forEach(x=>x.setAttribute("aria-pressed",x===b));f(+b.dataset.s)}};
+const sw=(t,s,on)=>`<label class="sw"><span>${t}${s?`<small>${s}</small>`:""}</span><input type="checkbox"${on?" checked":""}></label>`;
+const S="Every plan",BZ="Business and AI Receptionist",AI="AI Receptionist plan",DEMO="An example. Nothing real is sent.";
+const swap=(el,h)=>{el.innerHTML=h;if(!CALM)el.animate([{opacity:0,transform:"translateY(8px)"},{opacity:1,transform:"none"}],{duration:300,easing:"cubic-bezier(.2,1.1,.3,1)"})};
+const M=[
+ {id:"rings",w:"It rings",c:"c",at:0,q:"Dana Whitfield is calling (937) 555-0142.",f:[
+  {n:"Local and toll-free numbers",d:"Choose an area code near your customers, or a number that is free to call.",p:S,k:"phone number area code 800 buy",h:`${seg("Kind of number",["Local","Toll-free"])}<p class="xl num" data-o>(937) 555-0142</p><p class="note"><a href="lines.html" style="display:inline-flex;min-height:44px;align-items:center;font-weight:600">Search by area code or city</a></p>`,w:r=>wireSeg(r,i=>$("[data-o]",r).textContent=["(937) 555-0142","(800) 555-0199"][i])},
+  {n:"Several numbers",d:"One for the shop, one for new jobs. You see which one they called.",p:BZ,k:"lines multiple three numbers extra",h:`${li("(937) 555-0142","Main line")}${li("(937) 555-0118","New jobs")}${li("(800) 555-0199","Toll-free")}<p class="note">3 included. More are $5 a month each.</p>`},
+  {n:"Business hours",d:"Calls take one path when you are open and another when you are closed.",p:BZ,k:"open closed schedule after hours weekend",h:`<div class="days" role="group" aria-label="Days you are open">${["M","T","W","T","F","S","S"].map((x,i)=>`<button aria-pressed="${i<5}" aria-label="${["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"][i]}">${x}</button>`).join("")}</div><p class="note" data-o role="status"></p>`,w:r=>{const o=()=>{const n=$$(".days [aria-pressed=true]",r).length;$("[data-o]",r).textContent=n?`Open ${n} ${n==1?"day":"days"} a week, 8 AM to 5 PM. Press a day to change it.`:"Closed every day. All calls take the closed path."};$(".days",r).onclick=e=>{const b=e.target.closest("button");if(b){b.setAttribute("aria-pressed",b.getAttribute("aria-pressed")!=="true");o()}};o()}},
+  {n:"Call forwarding",d:"Ring the phone you carry. Choose what happens if you can’t pick up.",p:S,k:"forward ring my phone cell route",h:`<div data-o></div>${seg("If nobody picks up",["Then voicemail","Then Riley"])}`,w:r=>{const o=i=>$("[data-o]",r).innerHTML=li("Rings your phone","25 seconds")+li("Then",i?"Riley answers":"Voicemail",i?"Riley needs the AI Receptionist plan.":"They hear your message and leave theirs.")+'<p style="height:14px"></p>';wireSeg(r,o);o(0)}}]},
+ {id:"answered",w:"It’s answered",c:"t",at:6,q:"“Harbor Plumbing, this is Riley. How can I help?”",f:[
+  {n:"AI receptionist, day and night",d:"Riley picks up when you can’t, or takes every call if you prefer.",p:AI,k:"riley answering 24/7 robot assistant voice",h:`<p class="md" data-o></p><span class="voice" data-voice="x:.03-.11 x:.15-.23 r:.3-.62 k:.68-.95"></span>${sw("Riley answers calls","Turn it off and calls ring your phone or go to voicemail.",1)}`,w:r=>{const c=$("input",r),o=()=>$("[data-o]",r).textContent=c.checked?"Riley is on. 87 calls answered this month.":"Riley is off. Calls go to voicemail.";c.onchange=o;o()}},
+  {n:"Your own greeting",d:"Write what callers hear first.",p:S,k:"greeting welcome message custom",h:`<label class="f">Greeting<input value="You have reached Harbor Plumbing." maxlength="90"></label><p class="say3" data-o aria-live="polite"></p>`,w:r=>{const i=$("input",r),o=()=>$("[data-o]",r).textContent=`“${i.value.trim()||"You have reached Harbor Plumbing."}”`;i.oninput=o;o()}},
+  {n:"Voicemail",d:"Play it, call back or text back from your dashboard.",p:S,k:"message audio play missed",h:`<div data-p></div>${sw("Heard","(937) 555-0171, 12:10 PM",0)}`,w:r=>player($("[data-p]",r),{lines:[["k","Hi, I’m calling about the quote for the kitchen sink. Call me back when you can."]],secs:14,quiet:true,speed:1})},
+  {n:"Calling out",d:"Press Call. We ring your phone, then connect the customer, who sees your business number.",p:S,k:"outgoing call back dial caller id",h:`<div data-o>${li("Marcus Bell","(937) 555-0128")}${li("He sees","(937) 555-0142")}</div><button class="btn line small" style="margin-top:14px" data-c>Call Marcus</button>`,w:r=>{let t=[];$("[data-c]",r).onclick=()=>{t.forEach(clearTimeout);const o=$("[data-o]",r),s=(a,b)=>swap(o,li("Your phone",a)+li("Marcus Bell",b));s("Ringing","Waiting");t=[setTimeout(()=>s("You picked up","Ringing"),1300),setTimeout(()=>s("Connected","Connected"),2700)];$("[data-c]",r).textContent="Call again"}}}]},
+ {id:"understood",w:"It’s understood",c:"t",at:19,q:"“My water heater is leaking all over the garage.”",f:[
+  {n:"Answers from your notes",d:"Write your hours, services, prices and common questions. Riley says only what is there.",p:AI,k:"knowledge faq questions business information services prices",h:`${seg("Ask Riley",["Open Saturday?","Sump pumps?","Gas lines?"])}<p class="say3" style="font-size:clamp(1.6rem,2.9vw,2.9rem);line-height:1.08;min-height:3.3em" data-o aria-live="polite">“We’re open Monday to Friday, 8 AM to 5 PM.”</p>`,w:r=>wireSeg(r,i=>swap($("[data-o]",r),["“We’re open Monday to Friday, 8 AM to 5 PM.”","“Yes, we replace sump pumps, water heaters and disposals.”","“I don’t have that written down. Can I take a message?”"][i]))},
+  {n:"Passing a call to you",d:"List the people who take calls and when to put someone through.",p:AI,k:"transfer hand off person",h:`${bub("them","Can I talk to Sam?")}${bub("me","Sure, I’ll put you through.")}<div style="margin-top:16px">${li("Sam Rourke","Owner","When the caller asks for him")}</div>`},
+  {n:"Appointment requests",d:"Riley takes the day and time they want, inside hours you allow. You confirm it.",p:AI,k:"booking schedule calendar appointment time",h:`<p class="md">Dana asked for 8 AM tomorrow</p><p class="note" data-o role="status">Waiting for you</p><div class="acts" style="margin-top:14px"><button class="btn teal small" data-c>Confirm 8 AM</button></div>`,w:r=>{const b=$("[data-c]",r),o=$("[data-o]",r);b.onclick=()=>{b.hidden=true;o.textContent="Confirmed by you";kit.toast(DEMO,()=>{b.hidden=false;o.textContent="Waiting for you"})}}},
+  {n:"Name, voice and manner",d:"Choose how your receptionist sounds and how it speaks.",p:AI,k:"personality custom voices riley",h:`${seg("Manner",["Warm","Calm","Brief"])}<p class="say3" data-o aria-live="polite">“Thanks for calling. How can I help today?”</p><p class="note"><a href="receptionist.html#build" style="display:inline-flex;min-height:44px;align-items:center;font-weight:600">Build your own</a></p>`,w:r=>wireSeg(r,i=>swap($("[data-o]",r),["“Thanks for calling. How can I help today?”","“Harbor Plumbing. How can I help?”","“Harbor Plumbing. What do you need?”"][i]))}]},
+ {id:"written",w:"It’s written down",c:"t",at:62,q:"“8 AM tomorrow, please.”",f:[
+  {n:"Call summaries",d:"What they need, in a sentence, for every call Riley takes.",p:AI,k:"summary notes ai",h:`${seg("Call",["Dana","Owen","Lena"])}<p class="md" style="font-size:clamp(1.7rem,3vw,3rem);line-height:1.06;margin-top:20px;min-height:3.2em" data-o aria-live="polite">Water heater leaking, water is off. Asked for 8 AM tomorrow.</p>`,w:r=>wireSeg(r,i=>swap($("[data-o]",r),["Water heater leaking, water is off. Asked for 8 AM tomorrow.","Wants a price on replacing a sump pump. Asked for a call back today.","Kitchen tap dripping. Asked for Friday at 10 AM."][i]))},
+  {n:"The whole conversation",d:"Read every word of a call Riley took.",p:AI,k:"transcript text",h:`<div class="script">${[["r","Is the water shut off?"],["k","Yes, just now."],["r","I can ask for 8 AM tomorrow."],["k","Yes please."]].map((l,i)=>`<button class="${l[0]}${i==3?" now":""}"><i>${l[0]=="r"?"Riley":"Dana"}</i><span>${l[1]}</span></button>`).join("")}</div><p class="note">Press a line to mark it.</p>`,w:r=>$(".script",r).onclick=e=>{const b=e.target.closest("button");b&&$$(".script button",r).forEach(x=>x.classList.toggle("now",x===b))}},
+  {n:"Lead capture",d:"Decide what Riley asks for before the call ends.",p:AI,k:"leads name email reason contact details",h:`${["Name","Reason for calling","Address","Email"].map((x,i)=>sw(x,"",i<2)).join("")}<p class="note" data-o role="status"></p>`,w:r=>{const o=()=>{const l=$$(".sw",r).filter(s=>$("input",s).checked).map(s=>s.textContent.trim().toLowerCase());$("[data-o]",r).textContent=l.length?`Riley asks for: ${l.join(", ")}.`:"Riley saves only the caller’s number."};r.onchange=o;o()}},
+  {n:"Call history",d:"Every call, newest first. Show only what you want.",p:S,k:"log list missed incoming outgoing filter search",h:`${seg("Show",["All","Missed","Riley"])}<div data-o style="margin-top:14px"></div>`,w:r=>{const C=[["Dana Whitfield","6:42 PM","Riley",2],["(937) 555-0177","4:15 PM","Missed",1],["Marcus Bell","2:05 PM","You called",0],["Owen Hart","11:48 AM","Riley",2]],o=i=>$("[data-o]",r).innerHTML=C.filter(c=>!i||c[3]===i).map(c=>li(c[0],c[1],c[3]==1?`<span class="c">${c[2]}</span>`:c[2])).join("");wireSeg(r,o);o(0)}},
+  {n:"Call recording",d:"Off until you turn it on. Then callers are told at the start.",p:S,k:"record audio privacy",h:`${sw("Record calls","",0)}<p class="say3" data-o aria-live="polite"></p>`,w:r=>{const c=$("input",r),o=()=>$("[data-o]",r).textContent=c.checked?"“This call may be recorded. Harbor Plumbing, how can I help?”":"“Harbor Plumbing, how can I help?”";c.onchange=o;o()}}]},
+ {id:"texted",w:"It’s texted",c:"c",at:108,q:"The call ends after 1 minute 48 seconds.",f:[
+  {n:"Business texting",d:"Text customers from your business number. Carriers must approve your business registration before texts deliver, and we collect the details during setup.",p:S,k:"sms message text registration carriers",h:`<div data-o>${bub("them","Is the invoice for the disposal ready?")}${bub("me","Yes, I’ll send it over this afternoon.")}</div><form class="wr"><input aria-label="Reply to Priya Nair" placeholder="Reply to Priya" autocomplete="off"><button class="btn teal small">Send text</button></form>`,w:r=>$("form",r).onsubmit=e=>{e.preventDefault();const i=$("input",r),v=i.value.trim();if(!v){i.focus();return kit.toast("Write a message first.")}const p=Object.assign(document.createElement("p"),{className:"bub me",textContent:v});$("[data-o]",r).append(p);i.value="";kit.toast(DEMO,()=>p.remove())}},
+  {n:"Missed-call text-back",d:"Miss a call and they get your message by itself.",p:BZ,k:"automatic missed text back",h:`${sw("Text back missed calls","",1)}<div data-o>${bub("me","Sorry we missed you. This is Harbor Plumbing. What can we help with?")}</div>`,w:r=>$("input",r).onchange=e=>$("[data-o]",r).style.opacity=e.target.checked?1:.25},
+  {n:"Text after a Riley call",d:"One message you write, sent when the call ends.",p:AI,k:"follow-up follow up confirmation",h:`<p class="note" style="margin:0 0 10px">Dana’s call ended, 6:44 PM</p>${bub("me","Harbor Plumbing: thanks for calling. We have your request and will confirm it shortly.")}`},
+  {n:"Automatic replies",d:"Answer new texts when you can’t get to them.",p:S,k:"auto reply after hours always",h:`${seg("Reply by itself",["Off","After hours","Always"],1)}<div data-o style="margin-top:14px"></div>`,w:r=>{const o=i=>$("[data-o]",r).innerHTML=i?bub("them","Are you around tonight?")+bub("me",i==1?"Thanks for your text. We will reply when we open.":"Thanks for your text. We will reply soon."):bub("them","Are you around tonight?")+'<p class="note">Waits in your messages for you.</p>';wireSeg(r,o);o(1)}}]},
+ {id:"after",w:"And after",c:"",at:109,q:"Your hands are free. Everything is waiting in one place.",f:[
+  {n:"One shared inbox",d:"Calls, texts and voicemail with one customer, in one thread your team can read.",p:BZ,k:"team shared inbox messages thread",h:`${li("Dana Whitfield, call","6:42 PM","Riley took a request for 8 AM tomorrow.")}${li("Text to Dana","6:44 PM","Thanks for calling. We have your request.")}${li("Priya Nair, text","1:20 PM","Is the invoice for the disposal ready?")}`},
+  {n:"Contacts",d:"Keep names, numbers and what people called about in one list.",p:S,k:"people customers address book",h:`<label class="f">Find a contact<input type="search" placeholder="Name or number" autocomplete="off"></label><div data-o style="margin-top:14px"></div>`,w:r=>{const C=[["Dana Whitfield","555-0163"],["Marcus Bell","555-0128"],["Priya Nair","555-0150"],["Owen Hart","555-0134"],["Lena Ortiz","555-0106"]],i=$("input",r),o=()=>{const q=i.value.trim().toLowerCase(),m=C.filter(c=>c.join(" ").toLowerCase().includes(q)).slice(0,3);$("[data-o]",r).innerHTML=m.map(c=>li(c[0],"(937) "+c[1])).join("")||'<p class="note">Nobody by that name or number.</p>'};i.oninput=o;o()}},
+  {n:"Usage you can see",d:"What you have used, next to what your plan includes.",p:S,k:"billing minutes limit overage meter",h:meter("Call minutes",1140,2000)+meter("Texts",412,1000)+meter("AI minutes",162,300)},
+  {n:"A choice at the limit",d:"When your AI minutes run out, stop or keep going. You decide ahead of time.",p:AI,k:"overage extra minutes cost limit",h:`${seg("At 300 AI minutes",["Stop","Keep going"])}<p class="md" style="margin-top:18px" data-o aria-live="polite">Calls go to your phone or voicemail until your plan renews.</p>`,w:r=>wireSeg(r,i=>swap($("[data-o]",r),["Calls go to your phone or voicemail until your plan renews.","Riley keeps answering at $0.25 a minute."][i]))}]}];
+const slug=n=>n.toLowerCase().replace(/[^a-z0-9]+/g,"-"),ALL=M.flatMap(m=>m.f);
+$("#idx").innerHTML=M.map(m=>`<div data-im="${m.id}"><h2 class="${m.c}">${m.w}</h2>${m.f.map(f=>`<a href="#${slug(f.n)}">${f.n}</a>`).join("")}</div>`).join("");
+$("#body").innerHTML=M.map(m=>`<section class="mo" id="${m.id}"><h2 class="${m.c}">${m.w}.</h2><div class="fs">${m.f.map((f,i)=>`<article class="fe" id="${slug(f.n)}"><div><h3>${f.n}</h3><p class="d">${f.d}</p><p class="pl2">${f.p}</p></div><div class="pic">${f.h}</div></article>`).join("")}</div></section>`).join("")+`<div class="nohit" id="nohit" hidden><p></p><button class="btn fill">Show every feature</button></div>`;
+$$("#body [data-voice]").forEach(voice);ALL.forEach(f=>f.w&&f.w($("#"+slug(f.n)+" .pic")));
+$("#rnav").innerHTML=M.map(m=>`<a href="#${m.id}">${m.w}</a>`).join("");$("#msel").innerHTML=M.map(m=>`<option value="${m.id}">${m.w}</option>`).join("");
+$("#msel").onchange=e=>$("#"+e.target.value).scrollIntoView();
+const PL=["All plans","Starter Line","Business","AI Receptionist"];
+$("#plans").innerHTML=PL.map((p,i)=>`<label class="opt"><input type="radio" name="pl" value="${i}"${i?"":" checked"}>${p}</label>`).join("");
+function filter(){const q=$("#find").value.trim().toLowerCase(),pl=+$("[name=pl]:checked").value;let n=0;
+  M.forEach(m=>{let k=0;m.f.forEach((f,i)=>{const ok=(!q||`${f.n} ${f.d} ${f.k} ${m.w}`.toLowerCase().includes(q))&&(!pl||pl==3||f.p===S||(pl==2&&f.p===BZ));k+=ok;$("#"+slug(f.n)).hidden=!ok;$(`#idx a[href="#${slug(f.n)}"]`).hidden=!ok});
+    n+=k;const v=$$(".fe",$("#"+m.id)).filter(e=>!e.hidden);v.forEach((e,i)=>{e.classList.toggle("lead2",!i);e.classList.toggle("wide",i>0&&i===v.length-1&&v.length%2===0)});$("#"+m.id).hidden=!k;$(`[data-im="${m.id}"]`).hidden=!k;$(`#rnav a[href="#${m.id}"]`).hidden=!k;$(`#msel [value="${m.id}"]`).disabled=!k});
+  $("#cnt").textContent=q||pl?`${n} of ${ALL.length} features${pl?` in ${PL[pl]}`:""}${q?` for “${q}”`:""}`:`${ALL.length} features. Shown below with one shop’s example data.`;
+  $("#nohit").hidden=n>0;$(".wrapbg").classList.toggle("none0",!n);$("#mbar").classList.toggle("none0",!n);$("#nohit p").textContent=`Nothing here for “${q}”. Try calls, texts or hours.`;tick()}
+$("#find").oninput=filter;$("#plans").onchange=filter;$("#find").onkeydown=e=>{if(e.key==="Enter"&&!$("#cnt").textContent.startsWith("0"))$("#callt").scrollIntoView()};
+$("#nohit button").onclick=()=>{$("#find").value="";$("[name=pl]").checked=true;filter();$("#find").focus()};
+
+/* ---- the clock and the line beside the call ---- */
+const cv=$("#beam canvas"),beam=$("#beam");let raf=0,cur="";const tick=()=>{raf||=requestAnimationFrame(draw)};
+function draw(){raf=0;const secs=M.map(m=>({m,e:$("#"+m.id)})).filter(s=>!s.e.hidden),top=beam.getBoundingClientRect().top,line=innerHeight*.42;if(!secs.length)return;
+  const pos=secs.map(s=>{const r=s.e.getBoundingClientRect();return{m:s.m,a:r.top-top,b:r.bottom-top}}),y0=line-top;let i=0;while(i<pos.length-1&&y0>pos[i+1].a)i++;
+  const p=pos[i],nx=M[M.indexOf(p.m)+1],u=Math.max(0,Math.min(1,(y0-p.a)/(p.b-p.a))),t=Math.min(108,p.m.at+((nx?nx.at:108)-p.m.at)*u),txt=p.m.id==="after"?"1:48":mmss(t);
+  $$("[data-clk]").forEach(e=>e.textContent=txt);if(cur!==p.m.id){cur=p.m.id;$("#nowf").textContent=p.m.q;$("#msel").value=cur;$$("#rnav a").forEach(a=>a.getAttribute("href")==="#"+cur?a.setAttribute("aria-current","true"):a.removeAttribute("aria-current"))}
+  /* with reduced motion the whole line is drawn once and stands still */
+  const w=beam.clientWidth,h=CALM?beam.clientHeight:innerHeight,d=CALM?1:Math.min(devicePixelRatio||1,1.5);if(!w)return;if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d);cv.style.height=h+"px"}
+  const g=cv.getContext("2d"),off=CALM?0:Math.max(0,Math.min(-top,beam.clientHeight-h)),head=CALM?1e9:y0,ph=w<50,x0=ph?14:w*.42,am=ph?9:30;g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);g.lineCap=g.lineJoin="round";
+  for(const[lag,sc,lw,al]of[[15,.7,ph?1:1.6,.3],[0,1,ph?2.5:4,1]]){g.lineWidth=lw;g.globalAlpha=al;let col="";for(let y=0;y<=h;y+=2){const Y=y+off,s=pos.find(q=>Y>=q.a&&Y<q.b)||pos.at(-1),v=Y-s.a,k=s.m.id,done=Y<=head,cyc=k==="rings"?((v%420)<250?((v%62)<44?.34:0):0):k==="after"?0:ends((v%560)/470)*((v%560)<470?1:0),call=k==="rings"||(k==="understood"?Math.floor(v/560)%2===0:k==="texted"&&Math.floor(v/560)%2===1);
+    const x=x0+am*cyc*syll(Y*1.3)*sc*osc(Y-lag,0,k==="rings"?.42:.13)*(done?1:.55),c=k==="after"?(done?INK:"#a9ad9c"):call?(done?CORAL:"#f8c4b8"):(done?TEAL:"#a5cdc4");
+    if(c!==col){if(col){g.lineTo(x,y);g.stroke()}g.beginPath();g.moveTo(x,y);g.strokeStyle=col=c}else g.lineTo(x,y)}g.stroke()}
+  g.globalAlpha=1;if(!CALM&&head-off>0&&head-off<h){g.fillStyle=INK;g.beginPath();g.arc(x0,head-off,ph?7:11,0,7);g.fill()}}
+addEventListener("scroll",tick,{passive:true});addEventListener("resize",tick);new ResizeObserver(tick).observe($("#body"));filter();
+</script></body></html>

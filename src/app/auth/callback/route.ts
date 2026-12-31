@@ -15,5 +15,7 @@ export async function GET(request: Request) {
     }
   }
 
+  // The phone platform's customers go back to its own sign-in, never the hub's.
+  if (next.startsWith("/apps/business-phone/")) return NextResponse.redirect(`${origin}/apps/business-phone/login?trouble=1&next=${encodeURIComponent(next)}`);
   return NextResponse.redirect(`${origin}/login`);
 }

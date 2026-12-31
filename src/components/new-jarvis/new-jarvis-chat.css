@@ -31,16 +31,39 @@
   --njc-out: cubic-bezier(0.2, 0.8, 0.2, 1);
 
   flex-direction: row;
-  background: radial-gradient(90% 70% at 100% 0, #fff3cf, transparent 60%), var(--color-canvas);
+  position: relative;
+  isolation: isolate;
+  background: var(--color-canvas);
   color: var(--color-ink);
   font-family: var(--font-display);
   font-size: 17px;
   line-height: 1.5;
 }
+/* First light: the warm corner drifts slowly, on its own layer so nothing repaints. */
+.njc-room::before {
+  content: "";
+  position: absolute;
+  /* The box stays exactly the room's size and the GRADIENT drifts inside it.
+     It used to be inset:-20% with a translate+scale, which put 288px of light
+     outside the page at 1440 and 78px at 390 — measured as sideways scroll,
+     and a page that scrolls sideways on a phone is a fail. */
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(60% 50% at 82% 14%, #fff0c2, transparent 65%),
+    radial-gradient(45% 40% at 8% 92%, #bfe3d6, transparent 70%);
+  background-size: 150% 150%, 150% 150%;
+  background-position: 18% 10%, 82% 90%;
+  animation: njc-light 26s ease-in-out infinite alternate;
+  pointer-events: none;
+}
 /* With a bench beside it the talk side keeps the smaller share. */
 @media (min-width: 1024px) {
   .njc-room:has(> .njb) > :first-child { flex: 0 0 44%; min-width: 400px; }
 }
+/* Clips the drifting light; .wd-panel and the dock are position:fixed, so
+   they are unaffected. */
+.njc-room { overflow: clip; }
 .njc-room :focus-visible { outline: 3px solid var(--hud); outline-offset: 2px; }
 
 .njc { position: relative; display: flex; height: 100%; min-height: 0; overflow: hidden; }
@@ -133,7 +156,14 @@
 .njc-hero > :nth-child(5) { animation-delay: 240ms; }
 .njc-hero__title { font-size: clamp(36px, 5vw, 58px); font-weight: 700; line-height: 1.02; letter-spacing: -0.035em; text-wrap: balance; }
 .njc-hero__sub { max-width: 32em; margin: 14px 0 24px; font-size: 19px; color: var(--color-ink-muted); }
-.njc-hero__kinds { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.njc-hero__bar { position: relative; border-radius: 24px; }
+.njc-hero__bar[data-hop] { animation: njc-hop 420ms var(--njc-out); }
+.njc-hero__kinds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 18px; margin-top: 26px; }
+.njc-room .njc-hero__kinds .njc-chip { gap: 14px; min-height: 64px; padding: 8px 12px; background: none; font-size: 18px; font-weight: 700; line-height: 1.25; animation: njc-up 520ms var(--njc-out) backwards; animation-delay: calc(200ms + var(--i) * 45ms); }
+.njc-room .njc-hero__kinds .njc-chip:hover:not(:disabled) { background: var(--color-panel); box-shadow: var(--njc-lift); }
+.njc-hero__kinds .njc-chip > svg { box-sizing: content-box; padding: 11px; border-radius: 14px; background: var(--color-panel); color: var(--hud); transition: transform 300ms var(--njc-out), background-color 160ms, color 160ms; }
+.njc-hero__kinds .njc-chip:hover:not(:disabled) > svg { transform: rotate(-6deg) scale(1.08); background: var(--hud); color: #fff; }
+.njc-hero__kinds small { display: block; font-size: 15px; font-weight: 400; color: var(--color-ink-muted); }
 .njc-hero__try { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
 .njc-room .njc-try { background: none; box-shadow: inset 0 0 0 2px var(--color-line); }
 .njc-hero__note { max-width: 36em; margin-top: 20px; font-size: 15px; color: var(--color-ink-muted); }
@@ -149,6 +179,11 @@
 .njc-you[data-long] .njc-you__text { max-width: none; font-size: 18px; font-weight: 600; line-height: 1.45; letter-spacing: 0; max-height: 15em; overflow-y: auto; }
 .njc-you__media { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
 .njc-jarvis__body { min-width: 0; }
+/* Older turns settle in as they are scrolled to. The browser drives it, so a
+   long chat costs no script; where it is unsupported nothing is hidden. */
+@supports (animation-timeline: view()) {
+  .njc-turn:not(:last-child) { animation: njc-settle linear both; animation-timeline: view(); animation-range: entry 0% entry 60%; }
+}
 
 .njc-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-bottom: 6px; font-size: 14px; color: var(--color-ink-muted); }
 .njc-meta__name { font-weight: 700; color: var(--color-ink); }
@@ -212,8 +247,9 @@
 /* Attach and Send come from the shared composer; here they are this room's buttons. */
 .njc-room .njc-composer button:is(.h-10, .chat-send) { height: auto; min-height: 48px; border: 0; border-radius: 14px; font-size: 16px; font-weight: 600; letter-spacing: 0; }
 .njc-room .njc-composer button.h-10 { background: var(--njc-soft); }
-.njc-room .njc-composer .chat-send { background: var(--hud); box-shadow: none; color: #fff; }
-.njc-room .njc-composer .chat-send:disabled { background: var(--color-elevated); color: var(--color-ink-muted); }
+/* The page's primary action: 56px is the floor the house standard sets. */
+.njc-room .njc-composer .chat-send { min-height: 56px; padding-inline: 26px; background: var(--hud); box-shadow: none; color: #fff; }
+.njc-room .njc-composer .chat-send:is(:disabled, [aria-disabled="true"]) { background: var(--color-elevated); color: var(--color-ink-muted); }
 .njc-composer__media { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 14px 0; }
 
 .njc-more { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-bottom: 1px solid var(--color-line-soft); animation: njc-up 260ms var(--njc-out) backwards; }
@@ -276,6 +312,9 @@
 @media (max-width: 699px) {
   .njc-main { padding: 8px 10px 6px; }
   .njc-hero__sub { margin: 10px 0 18px; font-size: 17px; }
+  .njc-hero__kinds { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 18px; }
+  .njc-room .njc-hero__kinds .njc-chip { gap: 10px; padding: 6px 4px; font-size: 16px; }
+  .njc-hero__kinds .njc-chip > svg { padding: 9px; }
   .njc-stream { gap: 32px; padding: 16px 4px 24px; }
   .njc-you__text { font-size: 21px; }
   .njc-answer { font-size: 17px; }
@@ -287,8 +326,15 @@
 
 @keyframes njc-side-in { from { transform: translateX(-100%); } }
 @keyframes njc-up { from { opacity: 0; transform: translateY(16px); } }
+@keyframes njc-light { to { background-position: 52% 32%, 46% 64%; } }
+@keyframes njc-hop { 40% { transform: translateY(-9px) scale(1.01); } }
+@keyframes njc-settle { from { opacity: 0.25; transform: translateY(26px); } }
 @keyframes njc-dot { 0%, 100% { opacity: 0.25; transform: none; } 50% { opacity: 1; transform: translateY(-3px); } }
 
 @media (prefers-reduced-motion: reduce) {
+  /* The room's OWN ::before is the drifting first light, and a descendant
+     selector never reaches it — so it kept moving for someone who asked for
+     no motion. The room itself is listed for that reason. */
+  .njc-room, .njc-room::before, .njc-room::after,
   .njc-room *, .njc-room *::before, .njc-room *::after { animation: none !important; transition: none !important; }
 }

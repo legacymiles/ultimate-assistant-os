@@ -6,7 +6,7 @@
 //
 // Voice paths, best first:
 //   1. LiveTalking (C:\dev\livetalking :8010) — wav in, lip-synced face out
-//   2. /api/tts (Phonon, or Fish as its net) — wav played here
+//   2. Phonon on this PC, then /api/tts (Fish as its net) — wav played here
 //   3. The browser's own voice — always works, no key, no server
 // Each falls through to the next on failure, so a stream never goes silent.
 
@@ -17,6 +17,7 @@ import { ackFor } from "@/lib/ai-live-studio/command";
 import { Director, type Cue, type Direction, type Turn } from "@/lib/ai-live-studio/director";
 import { parseEvent, type EventKind } from "@/lib/ai-live-studio/events";
 import { LiveTalking } from "@/lib/ai-live-studio/livetalking";
+import { speakFirst } from "@/lib/voice-settings/localPhonon";
 import { REASON_LABEL } from "@/lib/ai-live-studio/moderation";
 import {
   DEFAULT_PERFORMANCE, MAX_AVOID, MAX_NOTES, expressionFor, motionFor, sanitizePerformance, speedFor,
@@ -599,17 +600,15 @@ export function useStudio(stageRef: RefObject<HTMLElement | null>) {
   expressionRef.current = expression;
 
   const synth = useCallback(async (text: string): Promise<Blob | null> => {
-    if (voiceModeRef.current === "browser") return null;
     const s = settingsRef.current;
+    const wire = { text, format: "wav", speed: speedFor(s, expressionRef.current), voiceId: s.voice };
+    // Phonon on this PC first, even when the server says it has no voice: the
+    // live site's server cannot reach 127.0.0.1, so "browser" there only means
+    // the SERVER has nothing — the tab may still have Phonon. pickOrder.ts.
     try {
       const ctrl = new AbortController();
       const t = setTimeout(() => ctrl.abort(), 12_000);
-      const res = await fetch("/api/tts", {
-        method: "POST",
-        signal: ctrl.signal,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text, format: "wav", speed: speedFor(s, expressionRef.current), voiceId: s.voice }),
-      });
+      const res = await speakFirst(wire, { signal: ctrl.signal, server: voiceModeRef.current !== "browser" });
       clearTimeout(t);
       if (!res.ok || res.headers.get("content-type")?.includes("application/json")) throw new Error("no audio");
       return await res.blob();

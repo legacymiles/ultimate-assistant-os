@@ -29,6 +29,7 @@ import { Storage } from "./Storage";
 import { Icon } from "../../icons";
 import { Brains } from "./Brains";
 import { Models } from "./Models";
+import { PickOrder } from "./PickOrder";
 import { SetModels } from "./SetModels";
 import { Spend, useRouterSpend, type RouterSettings } from "./Spend";
 import { ToolsNow } from "./ToolsNow";
@@ -224,6 +225,11 @@ export function RouterTab({
             </span>
           </div>
         </div>
+
+        {/* The order each job picks in, first of all: the owner's question is
+            "are you about to pick the wrong model first", and this answers it
+            for voice, pictures, video, reading, app calls, chat and music. */}
+        <PickOrder installed={all} scanned={Boolean(inv.scan)} />
 
         {/* What is SET, before what is available. These are the picks every app
             inherits without choosing — the ones the owner could not see. */}

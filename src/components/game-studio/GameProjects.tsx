@@ -16,6 +16,7 @@
 // ---------------------------------------------------------------------------
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { ChatComposer } from "@/components/chat-shell/ChatComposer";
 import { BorderBeam } from "@/components/ui/border-beam";
 import { NumberTicker } from "@/components/ui/number-ticker";
 import { GATE_LABEL, latestScorecard, type Gate } from "@/lib/game-studio/gates";
@@ -278,9 +279,20 @@ function NewGame({ onFile, busy }: { onFile: (text: string, extra: Record<string
   const [text, setText] = useState("");
   const [mode, setMode] = useState<RecreationMode>("creative");
   const [images, setImages] = useState<string[]>([]);
-  const add = async (files: FileList | null) => {
-    if (!files) return;
-    const picked = Array.from(files).filter((f) => /^image\/(png|jpe?g|webp)$/.test(f.type)).slice(0, 8 - images.length);
+  const [sending, setSending] = useState(false);
+  const send = async () => {
+    if (text.trim().length < 3 || sending) return;
+    setSending(true);
+    try {
+      await onFile(text.trim(), { mode, images });
+      setText("");
+      setImages([]);
+    } finally {
+      setSending(false);
+    }
+  };
+  const add = async (files: File[]) => {
+    const picked = files.filter((f) => /^image\/(png|jpe?g|webp)$/.test(f.type)).slice(0, 8 - images.length);
     const urls = await Promise.all(
       picked.map(
         (f) =>
@@ -295,41 +307,31 @@ function NewGame({ onFile, busy }: { onFile: (text: string, extra: Record<string
     setImages((x) => [...x, ...urls].slice(0, 8));
   };
   return (
-    <form
-      className="gp-new"
-      onSubmit={async (e) => {
-        e.preventDefault();
-        if (text.trim().length < 3) return;
-        await onFile(text.trim(), { mode, images });
-        setText("");
-        setImages([]);
-      }}
-    >
+    <section className="gp-new">
       <h3>New game or change</h3>
-      <label className="gp-label" htmlFor="gp-new-text">
-        Describe it, or name a game to improve
-      </label>
-      <textarea id="gp-new-text" rows={4} value={text} onChange={(e) => setText(e.target.value)} placeholder="An arena shooter like these clips, but with animals… / Make God's Army's maps darker" />
+      <ChatComposer
+        value={text}
+        onChange={setText}
+        onSend={() => void send()}
+        busy={sending}
+        canSend={text.trim().length >= 3}
+        placeholder="An arena shooter with animals… or name a game to improve"
+        label="Describe a game, or name one to improve"
+        accept="image/png,image/jpeg,image/webp"
+        maxAttachments={8}
+        attachments={images}
+        onAttach={(files) => void add(files)}
+        onRemoveAttachment={(n) => setImages((x) => x.filter((_, i) => i !== n))}
+        footnote={busy ? <span role="status">{busy}</span> : undefined}
+      />
       <div className="gp-new-row">
-        <label className="gp-attach">
-          <input type="file" accept="image/png,image/jpeg,image/webp" multiple onChange={(e) => void add(e.target.files)} />
-          Add pictures {images.length ? `(${images.length})` : ""}
-        </label>
         <select aria-label="Mode" value={mode} onChange={(e) => setMode(e.target.value as RecreationMode)}>
           <option value="creative">Creative improvement</option>
           <option value="faithful">Faithful recreation</option>
         </select>
       </div>
-      <button type="submit" className="gp-go" disabled={text.trim().length < 3}>
-        Send to Game Studio
-      </button>
-      {busy && (
-        <p className="gp-muted" role="status">
-          {busy}
-        </p>
-      )}
       <p className="gp-small">Jarvis chat and Claude Code file into the same projects — a game already here gets the request, not a copy.</p>
-    </form>
+    </section>
   );
 }
 

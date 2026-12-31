@@ -376,7 +376,9 @@ export function applyTool(doc: SourcingDoc, name: string, args: Record<string, u
       const flag = next.vendor.maker === "trading" ? " Labelled as a trading company, not the factory." : "";
       return {
         doc: next.doc,
-        said: `${existed ? "Updated" : "Saved"} ${next.vendor.name} on ${marketLabel(next.vendor.market)} - reliability ${rel.score}/100.${flag}`,
+        said: `${existed ? "Updated" : "Saved"} ${next.vendor.name} on ${marketLabel(next.vendor.market)} - reliability ${rel.score}/100.${flag}${
+          next.doc.products.some((p) => p.vendorId === next.vendor.id) ? "" : " No product of theirs is saved yet."
+        }`,
       };
     }
 
@@ -648,10 +650,124 @@ export function negotiationScript(doc: SourcingDoc, vendor: Vendor, product: Pro
  * "rate it 8" - so the dock still fills the database on a host with no key set.
  * Returns null when it is not sure, and then the model (or a plain answer) takes over.
  */
+// ---------------------------------------------------------------------------
+// A pasted listing link.
+//
+// The owner's whole workflow is: find it on Alibaba, copy the address, paste
+// it here. Before this, that sentence fell through every rule below and the
+// desk stayed empty while the chat said "ok" - the exact failure they
+// reported. A URL is not nothing: the host says which marketplace it is and
+// the path carries the listing's own title. Both are FACTS read off the link,
+// never a guess, and nothing else is filled in - no price, no MOQ, no GSM, no
+// supplier name. The clerk saves the row and asks for the rest.
+// ---------------------------------------------------------------------------
+
+const MARKET_HOSTS: [RegExp, Market][] = [
+  [/(^|\.)alibaba\./, "alibaba"],
+  [/(^|\.)1688\./, "1688"],
+  [/(^|\.)aliexpress\./, "aliexpress"],
+  [/made-?in-?china\./, "made-in-china"],
+  [/globalsources\./, "global-sources"],
+  [/(^|\.)dhgate\./, "dhgate"],
+  [/(^|\.)taobao\./, "taobao"],
+];
+
+/** The garment words a listing title actually uses, most specific first. */
+const TITLE_CATEGORY: [RegExp, Category][] = [
+  // A "hooded blanket cape" is a poncho, so cape and poncho are read before
+  // the word hooded, which would otherwise drag it into hoodies.
+  [/\b(poncho|cape|blanket\s*hood)/i, "ponchos"],
+  [/\b(matching\s*set|tracksuit|two\s*piece|2\s*piece)/i, "matching-sets"],
+  [/\bhoodie|\bhooded\b|\bpullover\b/i, "hoodies"],
+  [/\b(sweatshirt|crewneck|crew\s*neck)/i, "sweatshirts"],
+  [/\bsweat\s*pant/i, "sweatpants"],
+  [/\bjogger/i, "joggers"],
+  [/\bstreetwear\b/i, "streetwear"],
+];
+
+export interface Listing {
+  market: Market;
+  /** The listing's own title where the link carries one, else a plain reference to it. */
+  name: string;
+  /** The address with the tracking query taken off. */
+  url: string;
+  category?: Category;
+}
+
+/** Read what a marketplace URL genuinely says. Null when there is no URL in the text. */
+export function listingFromUrl(text: string): Listing | null {
+  const found = text.match(/https?:\/\/[^\s<>"')]+/i);
+  if (!found) return null;
+  let parsed: URL;
+  try {
+    parsed = new URL(found[0]);
+  } catch {
+    return null;
+  }
+
+  const host = parsed.hostname.toLowerCase();
+  const market = MARKET_HOSTS.find(([re]) => re.test(host))?.[1] ?? "other";
+
+  // Tracking parameters are not part of the listing, and keeping them makes
+  // the same product look like two different links a week later.
+  const url = `${parsed.origin}${parsed.pathname}`.replace(/\/$/, "");
+
+  const last = parsed.pathname.split("/").filter(Boolean).pop() ?? "";
+  const title = last
+    .replace(/\.(html?|htm|php|aspx)$/i, "")
+    .replace(/_\d{6,}$/, "")        // Alibaba hangs the listing id off the title
+    .replace(/[-_+]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  const id = (last.match(/(\d{5,})/) ?? [])[1] ?? "";
+  const label = MARKETS.find((m) => m.id === market)?.label ?? "Marketplace";
+  // A path that is only an id tells us nothing about the garment, so the row
+  // is named after the listing itself rather than given an invented name.
+  const name = title && !/^\d+$/.test(title) ? title : id ? `${label} listing ${id}` : `${label} listing`;
+
+  return {
+    market,
+    name,
+    url,
+    category: TITLE_CATEGORY.find(([re]) => re.test(name))?.[1],
+  };
+}
+
 export function offlineRead(doc: SourcingDoc, text: string): { name: string; args: Record<string, unknown> } | null {
   const t = text.trim();
   if (!t) return null;
   const low = t.toLowerCase();
+
+  // A link is unambiguous, so it is read before every rule below. Any figures
+  // typed in the same breath ("$7.95 moq 50 400gsm") are taken too, and a
+  // supplier already on the desk is matched by name - so one paste can be the
+  // whole row when the owner has the numbers to hand.
+  const listing = listingFromUrl(t);
+  if (listing) {
+    const rest = t.replace(/https?:\/\/[^\s<>"')]+/gi, " ");
+    const restLow = rest.toLowerCase();
+    const priceM = restLow.match(/\$\s*([\d.]+)/);
+    const moqL = restLow.match(/moq\s*(?:of)?\s*([\d]+)|minimum\s*(?:of)?\s*([\d]+)/);
+    const gsmL = restLow.match(/([\d]{2,4})\s*gsm/);
+    const named = findVendor(doc, rest.replace(/\b(add|save|this|vendor|supplier|product|please|from)\b/gi, " "));
+    return {
+      name: "save_product",
+      args: {
+        // With no supplier named, the row still has to live somewhere. A
+        // per-marketplace bucket says plainly that we do not know who makes
+        // it, instead of inventing a factory.
+        vendor: named?.name ?? `Unnamed ${MARKETS.find((m) => m.id === listing.market)?.label ?? "supplier"} supplier`,
+        name: listing.name,
+        market: listing.market,
+        url: listing.url,
+        category: listing.category ?? undefined,
+        unitPrice: priceM ? priceM[1] : undefined,
+        moq: moqL ? moqL[1] ?? moqL[2] : undefined,
+        gsm: gsmL ? gsmL[1] : undefined,
+      },
+    };
+  }
 
   // "show me the cheapest hoodies under $10 with moq under 50"
   //
@@ -718,6 +834,26 @@ export function offlineRead(doc: SourcingDoc, text: string): { name: string; arg
     // The vendor is whatever is left before the first comma, once the numbers are gone.
     const parts = t.split(/[,\n]/).map((x) => x.trim());
     const head = parts[0].replace(/\$\s*[\d.]+/g, "").trim();
+    // "Soaring Raven Hooded Blanket Cape Cotton, $12.40, moq 30" names a row
+    // that is already on the desk, not a new supplier. Read as a vendor it
+    // made a second copy of the product AND a supplier named after it - the
+    // duplicate the owner is never supposed to see. A product match wins.
+    const already = findProduct(doc, head);
+    if (already) {
+      return {
+        name: "save_product",
+        args: {
+          vendor: already.vendorId,
+          name: already.name,
+          url: already.url ?? undefined,
+          category: already.category,
+          unitPrice: price[1],
+          moq: moqM ? moqM[1] ?? moqM[2] : undefined,
+          gsm: gsmM ? gsmM[1] : undefined,
+          fabric: t.match(/(\d{1,3}\s*\/\s*\d{1,3}\s*[a-z-]+(?:\s+[a-z]+){0,2}|100\s*%\s*[a-z]+(?:\s+[a-z]+){0,2})/i)?.[0],
+        },
+      };
+    }
     const vendor = findVendor(doc, head)?.name ?? (head.length >= 3 && !/^\d/.test(head) ? head : "");
     // The owner's OWN words for the product win over a name built out of its
     // category and weight. They typed "380gsm boxy hoodie" and the desk showed
@@ -774,8 +910,12 @@ export function systemNote(doc: SourcingDoc): string {
     "You are the sourcing clerk on the owner's Wholesale Vendor Sourcing desk. You do not describe the app - you OPERATE it with the tools you have been given.",
     "The owner resells clothing: ponchos, hoodies, sweatshirts, sweatpants, joggers, matching sets, streetwear and unique men's and women's pieces. They buy factory-direct, mostly on Alibaba, also 1688, AliExpress, Made-in-China and Global Sources.",
     "Rules: the moment they name a supplier, a price, an MOQ, a GSM, a fabric, a sample or an order, SAVE IT with a tool - do not ask permission first and do not promise to do it later. Prices you are given are dollars per piece.",
+    "A supplier and what they sell are two saves. save_vendor holds only the company: every product, price, MOQ, GSM or fabric goes in with save_product. So 'add Luoqi, hoodies at $8, MOQ 200' is save_vendor and then save_product.",
+    "When they paste a marketplace link, call save_product with that link and the title that is in it, then ask for the price and the MOQ. A reply with no tool call is a failure: saying you will add something is not adding it.",
     "Never invent a supplier, a price, a review score or a link. If you do not know a number, leave the field out and say what you still need.",
     "Say what you changed in one or two plain sentences, with the real figures. Name the catch: the cheapest row is rarely the best one.",
+    "When they ask you to FIND a supplier, search the web, open the pages that look right, and answer with names, prices, MOQs and links. Save the ones they pick, or all of them if they asked you to. Reading a link or a picture they sent: save every product you can really see on it, and put the link on the row.",
+    "A price in yuan or another currency is converted to dollars, and the original price goes in the notes.",
     "",
     `On the desk now: ${doc.vendors.length} suppliers, ${doc.products.length} products, ${doc.samples.length} samples, ${doc.purchases.length} orders.`,
   ];
@@ -806,4 +946,48 @@ export function systemNote(doc: SourcingDoc): string {
     )} per order, at ${doc.costing.qty} pieces.`,
   );
   return lines.join("\n");
+}
+
+/** Everything the harness needs to know about the desk before it thinks: the rules, the rows and the board. */
+export function deskBrief(doc: SourcingDoc): string {
+  const rows = rank(doc, { lane: "value" }).slice(0, 12);
+  const board = rows.length
+    ? `The board right now, best value first:\n${rows
+        .map(
+          (r, i) =>
+            `${i + 1}. ${r.product.name} [${r.product.id}] - ${r.vendor?.name ?? "?"} - lands ${money(r.landed.landedCents)}, quality ${r.quality.score}, reliability ${r.reliability.score}, value ${r.valueScore}`,
+        )
+        .join("\n")}`
+    : "The board is empty.";
+  return `${systemNote(doc)}\n\n${board}`;
+}
+
+export interface DeskRow {
+  name: string;
+  detail?: string;
+  figure?: string;
+  figureNote?: string;
+  best?: boolean;
+}
+
+/** The row a write left behind, for the chat's receipt. Null when there is nothing worth showing. */
+export function deskRow(doc: SourcingDoc, tool: string, args: Record<string, unknown>): DeskRow | null {
+  if (tool === "remove" || tool === "show" || tool === "draft_negotiation") return null;
+  const product = tool === "save_product" ? findProduct(doc, args.name, args.vendor) : args.product ? findProduct(doc, args.product, args.vendor) : null;
+  if (product) {
+    const vendor = doc.vendors.find((v) => v.id === product.vendorId);
+    const landed = product.unitCents ? landedCost(product, doc.costing) : null;
+    return {
+      name: product.name,
+      detail: [vendor?.name, `MOQ ${product.moq}`, product.gsm ? `${product.gsm}gsm` : "", typeof product.myRating === "number" ? `you rated it ${product.myRating}` : ""].filter(Boolean).join(" · "),
+      ...(landed ? { figure: money(landed.landedCents), figureNote: "landed" } : {}),
+      best: rank(doc, { lane: "value" })[0]?.product.id === product.id && doc.products.length > 1,
+    };
+  }
+  const vendor = findVendor(doc, tool === "save_vendor" ? args.name : args.vendor);
+  if (!vendor) return null;
+  return {
+    name: vendor.name,
+    detail: [marketLabel(vendor.market), vendor.maker === "factory" ? "Factory direct" : vendor.maker === "trading" ? "Middleman" : "", vendor.city].filter(Boolean).join(" · "),
+  };
 }

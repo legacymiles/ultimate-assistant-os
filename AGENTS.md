@@ -240,6 +240,11 @@ Vercel, project-linked, from GitHub `main`.
   `src/lib/jarvis-chat/purposes.ts`, or mount `<JarvisChatPane purpose="…" />`. A lane only
   changes what the chat reaches for first; it never removes a tool. A second chat loop means a
   second set of gates and a brain fallback that dead-ends.
+- **Every chat has ONE look, First Light** (owner, 2026-12-29: *"it needs to have 1 look … lock in
+  First Light and build it in every app"*). Mount `<JarvisChatPane>`, or `<ChatComposer>` for the
+  message box alone; the look is `src/components/chat-shell/first-light.css`. A page positions the
+  chat and never restyles it. Do not draw a new look or a new message box when asked for "the
+  universal chat": this is it. `npm run check:chats` fails both.
 - **`main` is the truth.** Before building on top of anything, `git fetch` and confirm
   you are not behind. Several checkouts of this repo exist on the owner's machine on
   different branches with different app counts; an app that looks missing is almost

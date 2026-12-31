@@ -5,7 +5,7 @@ import { canMove, orderNumber, statusFromJobs } from "./pipeline";
 import { isPng, readPngInfo, withPhys } from "./png";
 import { LANCELOT_M1630_PRO, effectiveDpi } from "./printers";
 import { quote } from "./pricing";
-import { activeZone, applyOps, layerBounds, newImageLayer, newProject, newTextLayer, switchGarment } from "./project";
+import { activeZone, applyOps, layerBounds, newImageLayer, newProject, newTextLayer, placeArt, switchGarment } from "./project";
 import { analyzePixels, checkProject, fineDetailRatio } from "./readiness";
 import type { DesignProject, ImageLayer, Order } from "./types";
 
@@ -147,7 +147,7 @@ describe("reducer", () => {
         if (!g.sides.includes(side)) continue;
         const z = activeZone(newProject(g.id), side)!.rect;
         // The hoodie front stops above its kangaroo pocket; everything else is 28 × 45.
-        const want = g.id === "tote" ? [28, 28] : g.id === "hoodie" && side === "front" ? [28, 28] : [28, 45];
+        const want = g.id === "tote" ? [28, 28] : g.id === "hoodie" && side === "front" ? [28, 35] : [28, 45];
         expect([g.id, side, z.w, z.h]).toEqual([g.id, side, ...want]);
       }
     }
@@ -157,6 +157,7 @@ describe("reducer", () => {
     const z = ZONES["hoodie-front"].rect;
     const bottomBelowCollar = -z.y + z.h / 2;
     expect(bottomBelowCollar).toBeLessThanOrEqual(36.2);
+    expect(-z.y - z.h / 2).toBeLessThanOrEqual(1.5); // starts up by the neck
     expect(getGarment("hoodie").zones).toContain("hoodie-front");
   });
 
@@ -164,9 +165,9 @@ describe("reducer", () => {
     let p = newProject("hoodie");
     p = withImage(p, [2000, 2000]).project;
     const r = applyOps(p, [{ op: "set-placement", side: "front", zoneId: "left-chest" }]);
-    expect(activeZone(r.project, "front")!.rect).toMatchObject({ w: 28, h: 28 });
+    expect(activeZone(r.project, "front")!.rect).toMatchObject({ w: 28, h: 35 });
     const old = { ...p, placements: { ...p.placements, front: "front-chest" as const } };
-    expect(activeZone(old, "front")!.rect).toMatchObject({ w: 28, h: 28 });
+    expect(activeZone(old, "front")!.rect).toMatchObject({ w: 28, h: 35 });
   });
 });
 
@@ -341,5 +342,29 @@ describe("photo mockups", () => {
         expect(y, s.id).toBeLessThan(1.2);
       }
     }
+  });
+});
+
+describe("placeArt — the artist's design on the shirt", () => {
+  const img = (assetId: string, w = 1000, h = 1200) => ({ assetId, src: `/a/${assetId}`, mime: "image/png", naturalW: w, naturalH: h, origin: "ai" as const, name: assetId });
+  const base = newProject();
+  const first = placeArt(base, "front", img("take-1"));
+  const moved = { ...base, layers: first.layers.map((l) => ({ ...l, x: 3, y: -20, rotation: 12 })) };
+
+  it("adds a layer when nothing is being replaced", () => {
+    expect(first.layers).toHaveLength(base.layers.length + 1);
+    expect(placeArt(moved, "front", img("take-2")).layers).toHaveLength(2);
+  });
+  it("puts a second take exactly where the first one was, not on top of it", () => {
+    const { layer, layers } = placeArt(moved, "front", img("take-2", 1600, 900), "take-1");
+    expect(layers).toHaveLength(1);
+    expect(layer).toMatchObject({ assetId: "take-2", x: 3, y: -20, rotation: 12 });
+    expect(layer.w / layer.h).toBeCloseTo(16 / 9, 1);
+    expect(layer.w * layer.h).toBeCloseTo(first.layer.w * first.layer.h, -1);
+  });
+  it("adds instead when the first take is gone, locked, or on another side", () => {
+    expect(placeArt(base, "front", img("take-2"), "take-1").layers).toHaveLength(1);
+    expect(placeArt({ ...moved, layers: moved.layers.map((l) => ({ ...l, locked: true })) }, "front", img("take-2"), "take-1").layers).toHaveLength(2);
+    expect(placeArt(moved, "back", img("take-2"), "take-1").layers).toHaveLength(2);
   });
 });

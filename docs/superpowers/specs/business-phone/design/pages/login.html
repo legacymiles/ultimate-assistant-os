@@ -1,0 +1,43 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Login, Legacy Line</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@300..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="ui.css"><script src="kit.js" defer></script><script src="shell.js" defer></script><script src="trace.js" defer></script><script src="login.js" defer></script>
+<style>
+.in1{position:relative;min-height:calc(100dvh - 80px);background:linear-gradient(180deg,var(--citron) 0,var(--citron) 30%,var(--citron-2) 78%,#f8fcd0);padding:clamp(34px,4.6vw,68px) 0 clamp(48px,5vw,80px);overflow:clip}
+.in1 .in{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);gap:40px clamp(40px,7vw,120px);align-items:start}
+.in1 h1{max-width:5.6em}
+.in1 .new{margin-top:28px}.in1 .new a{font-weight:600;text-underline-offset:5px;text-decoration-thickness:2px}
+.wire{position:absolute;z-index:1;left:0;right:0;bottom:clamp(56px,8vh,110px);height:clamp(200px,20vw,290px);pointer-events:none}
+.wire canvas{width:100%;height:100%;display:block}
+.sign{position:relative;z-index:3;background:#fff;border-radius:34px;padding:clamp(24px,2.7vw,40px)}
+.goog{width:100%;background:#fff;box-shadow:inset 0 0 0 2px var(--ink)}.goog:hover{background:var(--ink);color:#fff}.goog svg{width:22px;height:22px}
+.or{display:flex;align-items:center;gap:16px;margin:20px 0 14px;color:var(--ink-2);font-size:16px}.or::before,.or::after{content:"";flex:1;height:1px;background:var(--rule)}
+.sign .fg{gap:14px}.sign .f input{min-height:58px;font-size:19px}
+.pw{position:relative;display:block}.pw input{padding-right:92px!important}.pw button{position:absolute;right:7px;bottom:6px;min-height:46px;min-width:68px;padding:0 14px;border-radius:10px;text-align:center;font-weight:600;font-size:16px;color:var(--teal)}.pw button:hover{background:var(--teal-soft)}
+.sign .err{min-height:0;margin-top:6px}.sign .err:empty{display:none}
+.sign .btn[aria-busy=true]{background:var(--teal);color:#fff;pointer-events:none}
+.sign .go{width:100%;margin-top:18px}.fgt{min-height:46px;font-weight:600;font-size:16px;color:var(--teal);padding:0 10px;margin:8px 0 -10px -10px;border-radius:10px}.fgt:hover{background:var(--teal-soft)}
+.sign .tell{margin-bottom:18px;font-size:17px;line-height:1.4}
+.view{position:relative;z-index:3;margin-top:30px;grid-column:1/-1}.view p{font-size:16px;color:var(--ink-2)}
+.mock{background:#f8fcd0;padding:26px 0}.mock .in{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px}.mock p{font-size:16px;color:var(--ink-2)}
+.sent{display:grid;gap:14px}.sent h2{outline:0}.sent .big{font-size:clamp(1.25rem,2.6vw,1.8rem);letter-spacing:-.035em;line-height:1.15;font-weight:500;overflow-wrap:anywhere}
+@media(max-width:1000px){.in1 .in{grid-template-columns:minmax(0,1fr)}.in1 h1{max-width:none}.wire{position:relative;bottom:auto;height:130px;margin:6px 0}.in1{padding-bottom:40px;min-height:0;display:flex;flex-direction:column}.in1 .in{display:contents}.in1 .in>*{margin-left:var(--pad);margin-right:var(--pad)}.in1 .in>div:first-child{order:0}.wire{order:1}.sign{order:2;margin:0 14px!important;border-radius:28px}}
+</style></head><body data-shell="site" data-page="login"><main>
+<section class="in1"><div class="in">
+  <div><h1>Pick up where you left off.</h1><p class="lead new">No number yet? <a href="start.html">Get Started</a></p></div>
+  <form class="sign" id="sign" novalidate aria-label="Sign in">
+    <p class="tell bad" id="trouble" role="alert" hidden></p>
+    <button type="button" class="btn goog" id="goog"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285f4" d="M23 12.300c0-.8-.1-1.600-.2-2.300H12v4.400h6.200a5.300 5.300 0 0 1-2.300 3.500v2.900h3.700c2.200-2 3.400-5 3.400-8.500z"/><path fill="#34a853" d="M12 23.500c3.100 0 5.700-1 7.600-2.800l-3.700-2.900c-1 .7-2.300 1.100-3.900 1.100-3 0-5.500-2-6.400-4.700H1.800v3A11.500 11.500 0 0 0 12 23.500z"/><path fill="#fbbc05" d="M5.600 14.200a6.900 6.900 0 0 1 0-4.400v-3H1.800a11.500 11.500 0 0 0 0 10.400z"/><path fill="#ea4335" d="M12 5.100c1.700 0 3.200.6 4.400 1.700L19.700 3.500A11.500 11.500 0 0 0 1.800 6.800l3.800 3C6.500 7.100 9 5.100 12 5.100z"/></svg><span>Sign in with Google</span></button>
+    <p class="or">or</p>
+    <div class="fg"><label class="f">Email<input id="em" type="email" autocomplete="username" aria-describedby="emE"></label><p class="err" id="emE"></p>
+    <div class="pw"><label class="f">Password<input id="pw" type="password" autocomplete="current-password" aria-describedby="pwE"></label><button type="button" id="show" aria-pressed="false" aria-label="Show password">Show</button></div><p class="err" id="pwE" role="alert"></p></div>
+    <button class="btn fill go" id="go"><span>Sign in</span></button>
+    <button type="button" class="fgt" id="forgot">Forgot your password?</button>
+  </form></div>
+  <div class="wire" id="wire" data-standout="line-you-type" data-component="animated-beam"></div>
+</section>
+<section class="mock" aria-label="Mockup view"><div class="in"><p>Mockup view</p><div class="tabs" data-states role="group"><button data-v="normal" aria-pressed="true">Normal</button><button data-v="wrong" aria-pressed="false">Wrong password</button><button data-v="down" aria-pressed="false">Sign in not working</button><button data-v="sent" aria-pressed="false">Reset link sent</button></div><p>In this mockup, any email with a password of 8 characters or more goes in.</p></div></section>
+<dialog class="sheet" id="reset" aria-labelledby="rT"><button class="x" data-close>Close</button><form id="rf" novalidate><h2 id="rT">Reset your password</h2><p>We will email you a link to choose a new one.</p><label class="f" style="margin-top:20px">Email<input id="re" type="email" autocomplete="email" aria-describedby="reE"></label><p class="err" id="reE" role="alert"></p><div class="acts" style="margin-top:12px"><button class="btn fill">Email me the link</button></div></form>
+ <div class="sent" id="rs" hidden><h2 tabindex="-1">Check your email</h2><p class="big" id="rm"></p><p>If there is an account with that email, the link is on its way. It can take a few minutes. Look in spam too.</p><div class="acts" style="margin-top:8px"><button class="btn fill" data-close>Back to sign in</button><button class="btn line" id="other">Use another email</button></div></div></dialog>
+</main></body></html>

@@ -38,6 +38,11 @@
 // (the pane's BorderBeam), `controls` and `trailing` for its own dock buttons,
 // `onStop` for a turn you can call off. Keep adding props here; do not copy
 // this file.
+//
+// The look is LOCKED: First Light, the owner's pick of 2026-12-29 ("it needs to
+// have 1 look" · "lock in First Light and build it in every app"). It lives in
+// ./first-light.css and it is the same on a dark studio and a paper page. A host
+// gives this box a place to stand; it never gives it a skin.
 // ---------------------------------------------------------------------------
 
 import {
@@ -55,6 +60,9 @@ import {
   type RefObject,
 } from "react";
 import { useDictation } from "@/lib/new-jarvis/useDictation";
+import { njChat } from "@/lib/fonts";
+import { ModelPicker } from "@/components/new-jarvis/ModelPicker";
+import "./first-light.css";
 
 /** The tallest the box grows before it scrolls instead. About nine lines. */
 const MAX_HEIGHT = 240;
@@ -95,13 +103,6 @@ export function fileMatchesAccept(file: File, accept: string): boolean {
 
 function asAttachment(a: string | ChatAttachment): ChatAttachment {
   return typeof a === "string" ? { src: a, kind: "image" } : { kind: "image", ...a };
-}
-
-export interface ClearSteps {
-  ask: string;
-  askHint?: string;
-  settings: string;
-  settingsHint?: string;
 }
 
 export interface ChatComposerProps {
@@ -152,20 +153,15 @@ export interface ChatComposerProps {
    * which is all of them — gets it here rather than each one remembering.
    * Pass false only where the page already puts its own mic in `trailing`.
    */
-  /**
-   * Narrow column: keep every control's words, but put them on ONE row.
-   *
-   * In a 22rem studio column the full-size buttons wrapped — "Add a picture"
-   * on its own line, then Talk and Send on a second, three different heights
-   * between them. That is what the owner was looking at when he said the chat
-   * was ugly (2026-12-26). Compact shortens the attach label and matches all
-   * three heights; it never takes a word off a button, because an unlabelled
-   * icon is the failure this composer was built to end.
-   */
-  compact?: boolean;
   mic?: boolean;
   /** Words on the send button, for a page where "send" is not the verb ("Draw it"). */
   sendLabel?: string;
+  /**
+   * Marks Send as THIS page's one primary action (data-primary). Set it on a
+   * page whose main job is the chat; leave it off where the page's primary is
+   * something else, so a screen never carries two.
+   */
+  sendIsPrimary?: boolean;
   /** One line under the dock: what this will cost, why it is disabled, what went wrong. */
   footnote?: ReactNode;
   /**
@@ -207,10 +203,12 @@ export interface ChatComposerProps {
   /** Said to screen readers, since the box itself carries no visible label. */
   label?: string;
   className?: string;
-  /** "bar" is the one-line-dock look every chat uses. "clear" is the numbered two-step page the owner picked for Styleprint: 1 say it, 2 settings, then one big button. */
-  layout?: "bar" | "clear";
-  /** The step wording for layout "clear". */
-  clear?: ClearSteps;
+  /**
+   * The router: which model answers. Every chat that thinks passes this, so the
+   * same list sits in the same place everywhere. Left out only where no model
+   * is involved, because a picker that changes nothing is a lie.
+   */
+  model?: { value: string; onChange: (id: string) => void; cloudOnly?: boolean };
 }
 
 export function ChatComposer({
@@ -230,8 +228,8 @@ export function ChatComposer({
   controls,
   trailing,
   mic = true,
-  compact = false,
   sendLabel = "Send",
+  sendIsPrimary = false,
   footnote,
   above,
   overlay,
@@ -249,8 +247,7 @@ export function ChatComposer({
   dataAttrs,
   label = "Your message",
   className = "",
-  layout = "bar",
-  clear,
+  model,
 }: ChatComposerProps) {
   const own = useRef<HTMLTextAreaElement>(null);
   const box = textareaRef ?? own;
@@ -284,11 +281,8 @@ export function ChatComposer({
 
   const shown = attachments.map(asAttachment);
   const full = attachments.length >= maxAttachments;
-  // What the attach button says once something is on it. "3 pictures" is wrong
-  // when one of them is a song, so the noun follows what is really attached.
-  const attachedLabel = shown.every((a) => (a.kind ?? "image") === "image")
-    ? `${attachments.length} picture${attachments.length > 1 ? "s" : ""}`
-    : `${attachments.length} attached`;
+  // The word on the photo slot says what this chat really takes.
+  const slotWord = /video|audio|\*\/\*|\.(mp3|wav)/.test(accept) ? "Photo or clip" : "Photo";
   const canAttach = Boolean(onAttach || onAttachClick);
   const canSend = !busy && !disabled && (canSendProp ?? Boolean(value.trim() || attachments.length));
 
@@ -322,7 +316,11 @@ export function ChatComposer({
   );
 
   const send = () => {
-    if (canSend) onSend();
+    if (!canSend) return;
+    // The mic remembers what was in the box when it opened, so left running it
+    // would put the sent message straight back with the next word it heard.
+    talk.stop();
+    onSend();
   };
 
 
@@ -341,282 +339,185 @@ export function ChatComposer({
     },
   };
 
-  // The pieces both layouts share. Written once, placed by the layout.
-  const thumbsEl = (
-    <>
-      {shown.length ? (
-        <ul className="flex flex-wrap gap-2 px-3 pt-3">
-          {shown.map((a, n) => (
-            <li key={`${n}-${a.src.slice(24, 48)}`} className="relative">
-              {a.kind === "video" ? (
-                <video
-                  src={a.src}
-                  muted
-                  playsInline
-                  aria-label={a.name ?? `Attached clip ${n + 1}`}
-                  className="h-16 w-16 rounded-lg border border-line object-cover"
-                />
-              ) : a.kind === "file" ? (
-                <span className="grid h-16 w-16 place-items-center rounded-lg border border-line px-1 text-center text-[10px] leading-tight text-ink-muted">
-                  <span className="line-clamp-3 break-all">{a.name ?? "file"}</span>
-                </span>
-              ) : (
-                /* eslint-disable-next-line @next/next/no-img-element */
-                <img
-                  src={a.src}
-                  alt={a.name ?? `Attached picture ${n + 1}`}
-                  className="h-16 w-16 rounded-lg border border-line object-cover"
-                />
-              )}
-              {onRemoveAttachment ? (
-                <button
-                  type="button"
-                  onClick={() => onRemoveAttachment(n)}
-                  aria-label={`Remove ${a.name ?? `picture ${n + 1}`}`}
-                  className="absolute -right-1.5 -top-1.5 grid h-5 w-5 place-items-center rounded-full border border-line bg-elevated text-[11px] leading-none text-ink-muted transition hover:text-ink"
-                >
-                  ×
-                </button>
-              ) : null}
-            </li>
-          ))}
-        </ul>
-      ) : null}
-    </>
-  );
-  const fieldEl = (
-    <>
-      <textarea
-        id={boxId}
-        ref={box}
-        rows={1}
-        value={value}
-        disabled={disabled}
-        readOnly={readOnly}
-        placeholder={placeholder}
-        {...(maxLength ? { maxLength } : {})}
-        onChange={(e) => onChange(e.target.value)}
-        onClick={onClick}
-        onBlur={onBlur}
-        onFocus={onFocus}
-        onPaste={(e) => {
-          onPaste?.(e);
-          if (e.defaultPrevented) return;
-          const pics = Array.from(e.clipboardData.files).filter((f) => fileMatchesAccept(f, accept));
-          if (pics.length) {
-            e.preventDefault();
-            take(pics);
-          }
-        }}
-        onKeyDown={(e) => {
-          // The page first: an open @mention or /skill menu owns Enter and the
-          // arrows while it is up, and says so by preventing the default.
-          onKeyDown?.(e);
-          if (e.defaultPrevented) return;
-          // Enter sends; Shift+Enter is a new line. The one convention every
-          // chat the owner uses already follows.
-          if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-            e.preventDefault();
-            send();
-          }
-        }}
-        className="block w-full resize-none bg-transparent px-4 pb-2 pt-3.5 text-[14px] leading-6 text-ink outline-none placeholder:text-ink-faint disabled:opacity-60"
-      />
-    </>
-  );
-  const attachEl = (
-    <>
-        {canAttach ? (
-          <>
-            <input
-              ref={file}
-              type="file"
-              accept={accept}
-              multiple
-              // A visually hidden input is still an input: without a name, axe
-              // reports it as a critical "form elements must have labels", and
-              // a screen reader reaches an unexplained control. The visible
-              // button beside it is the label sighted people get.
-              aria-label="Attach a picture or a file"
-              className="sr-only"
-              onChange={(e) => {
-                take(e.target.files);
-                if (file.current) file.current.value = "";
-              }}
-            />
-            {/* The Obvious Features Law, in one control. This was a 32px
-                circle holding a bare grey "+" with no words, and the owner's
-                report was simply "i cant even see the button for uploading
-                images in the chat". A picture is the main thing you bring to
-                an image chat; it gets a real button that says so. */}
-            <button
-              type="button"
-              onClick={() => (onAttachClick ? onAttachClick() : file.current?.click())}
-              disabled={disabled || full}
-              title={full ? `${maxAttachments} is the most one message can carry.` : attachLabel}
-              className={`inline-flex shrink-0 items-center gap-2 rounded-full border border-line bg-elevated font-medium text-ink transition hover:border-brand hover:bg-brand/10 hover:text-brand disabled:opacity-40 ${
-                compact ? "h-11 gap-1.5 px-2.5 text-[14px]" : "h-10 px-3.5 text-[15px] sm:px-4"
-              }`}
-            >
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden>
-                <rect x="2.25" y="3.75" width="13.5" height="10.5" rx="2" stroke="currentColor" strokeWidth="1.5" />
-                <circle cx="6.75" cy="7.5" r="1.25" fill="currentColor" />
-                <path d="m3 12.25 3.5-3 2.75 2.25L12 9l3 3.25" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-              <span>{attachments.length ? attachedLabel : compact ? "Picture" : attachLabel}</span>
-            </button>
-          </>
-        ) : null}
-    </>
-  );
-  const micEl = (
-    <>
-          {mic ? (
-            <button
-              type="button"
-              onClick={pressMic}
-              title={talk.on ? "Stop listening" : "Talk instead of typing"}
-              aria-label={talk.on ? "Stop listening" : "Talk instead of typing"}
-              aria-pressed={talk.on}
-              data-on={talk.on || undefined}
-              className={`inline-flex shrink-0 items-center gap-2 rounded-full border font-medium transition ${
-                compact ? "h-11 gap-1.5 px-2.5 text-[14px]" : "h-10 px-3.5 text-[15px] sm:px-4"
-              } ${
-                talk.on
-                  ? "border-brand bg-brand/15 text-brand"
-                  : "border-line bg-elevated text-ink hover:border-brand hover:bg-brand/10 hover:text-brand"
-              }`}
-            >
-              {talk.on ? (
-                <span className="block h-2.5 w-2.5 animate-pulse rounded-[2px] bg-current" aria-hidden />
-              ) : (
-                <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden>
-                  <rect x="6.5" y="2.25" width="5" height="8.5" rx="2.5" stroke="currentColor" strokeWidth="1.5" />
-                  <path d="M4 8.25a5 5 0 0 0 10 0M9 13.25v2.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-                </svg>
-              )}
-              <span>{talk.on ? "Listening" : "Talk"}</span>
-            </button>
-          ) : null}
-    </>
-  );
-  const sendEl = (
-    <>
-          {/* While a turn runs, the one button calls it off rather than sitting
-              there as a spinner you cannot press. Without `onStop` it is the
-              spinner, because there is nothing to stop. Both buttons are the
-              same height as attach, and both say what they do: an unlabelled
-              icon is not a control. */}
-          {busy && onStop ? (
-            <button
-              type="button"
-              onClick={onStop}
-              title="Stop"
-              className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full border border-line bg-elevated px-3.5 text-sm font-medium text-ink transition hover:border-brand hover:bg-brand/10 hover:text-brand sm:px-4"
-            >
-              <span className="block h-2.5 w-2.5 rounded-[2px] bg-current" aria-hidden />
-              <span>Stop</span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={send}
-              disabled={!canSend}
-              title={sendLabel}
-              className={`chat-send relative inline-flex shrink-0 items-center gap-2 overflow-hidden font-bold tracking-wide text-white shadow-[0_10px_30px_rgba(124,92,255,.42)] transition hover:brightness-110 disabled:text-ink-faint disabled:shadow-none ${
-                compact ? "h-11 gap-1.5 rounded-full px-4 text-[14px]" : "h-12 rounded-2xl px-5 text-[16px] sm:px-6"
-              }`}
-            >
-              {/* The sheen is what tells the eye this is the one thing to press.
-                  Reduced-motion users get the button without the movement. */}
-              <span className="chat-send-sheen" aria-hidden />
-              <span className="relative">{sendLabel}</span>
-              {busy ? (
-                <span className="block h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
-              ) : (
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden>
-                  <path d="M8 13V3.5M3.75 7.5 8 3.25l4.25 4.25" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              )}
-            </button>
-          )}
-    </>
-  );
-  const footEl = (
-    <>
-      {talk.error || micNote ? (
-        <p className="border-t border-line-soft px-4 py-2 text-[15px] text-brand">{talk.error || micNote}</p>
-      ) : footnote ? (
-        <p className="border-t border-line-soft px-4 py-2 text-[15px] text-ink-muted">{footnote}</p>
-      ) : null}
-    </>
-  );
-
-  if (layout === "clear") {
-    return (
-      <div
-        className={`chat-composer chat-clear relative rounded-2xl border transition ${over ? "border-brand" : "border-line"} ${className}`}
-        {...dataAttrs}
-        {...dragProps}
-      >
-        {overlay}
-        {thumbsEl}
-        {above}
-        <label className="sr-only" htmlFor={boxId}>
-          {label}
-        </label>
-        <section className="cc-step">
-          <header className="cc-steplabel">
-            <span className="cc-num">1</span>
-            <h3>{clear?.ask ?? "What do you want?"}</h3>
-            {clear?.askHint ? <span>{clear.askHint}</span> : null}
-          </header>
-          {fieldEl}
-          <div className="cc-attach">{attachEl}</div>
-        </section>
-        <section className="cc-step">
-          <header className="cc-steplabel">
-            <span className="cc-num">2</span>
-            <h3>{clear?.settings ?? "Settings"}</h3>
-            {clear?.settingsHint ? <span>{clear.settingsHint}</span> : null}
-          </header>
-          <div className="cc-settings">{controls}</div>
-        </section>
-        <div className="cc-go">
-          {micEl}
-          {trailing}
-          {sendEl}
-        </div>
-        {footEl}
-      </div>
-    );
-  }
-
   return (
     <div
-      className={`chat-composer relative rounded-2xl border transition ${over ? "border-brand" : "border-line"} ${className}`}
+      className={`chat-composer ${njChat.variable} ${className}`}
+      data-skin="chat"
+      data-over={over || undefined}
       {...dataAttrs}
       {...dragProps}
     >
       {overlay}
-      {thumbsEl}
       {above}
       <label className="sr-only" htmlFor={boxId}>
         {label}
       </label>
-      {fieldEl}
-      {/* compact: in a 22rem studio column the full-size controls wrapped onto
-          two ragged rows. One row, no wrap, same height on all three. */}
-      <div className={compact ? "flex flex-nowrap items-center gap-1.5 px-2 pb-2" : "flex flex-wrap items-center gap-2 px-3 pb-3"}>
-        {attachEl}
-        {controls}
-        <span className="ml-auto flex shrink-0 items-center gap-2">
-          {micEl}
+      {talk.on ? (
+        <div className="cc-wave" aria-hidden>
+          {Array.from({ length: 24 }, (_, i) => (
+            <i key={i} style={{ animationDuration: `${380 + ((i * 97) % 340)}ms` }} />
+          ))}
+        </div>
+      ) : null}
+      <div className="cc-top" data-attach={canAttach || undefined} data-many={shown.length > 1 || undefined}>
+        {canAttach || shown.length ? (
+          <div className="cc-shots">
+            {shown.map((a, n) => (
+              <button
+                key={`${n}-${a.src.slice(24, 48)}`}
+                type="button"
+                className="cc-shot"
+                disabled={!onRemoveAttachment}
+                onClick={() => onRemoveAttachment?.(n)}
+                aria-label={`Remove ${a.name ?? (a.kind === "video" ? `clip ${n + 1}` : `picture ${n + 1}`)}`}
+              >
+                {a.kind === "video" ? (
+                  <video src={a.src} muted playsInline aria-hidden />
+                ) : a.kind === "file" ? (
+                  <span className="cc-shot__file">{a.name ?? "file"}</span>
+                ) : (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img src={a.src} alt={a.name ?? `Attached picture ${n + 1}`} />
+                )}
+                {onRemoveAttachment ? <em>Remove</em> : null}
+              </button>
+            ))}
+            {canAttach && !full ? (
+              <button
+                type="button"
+                className="cc-slot"
+                // The Obvious Features Law: the place a picture goes is a slot
+                // you can see, in every chat, with its word on it.
+                onClick={() => (onAttachClick ? onAttachClick() : file.current?.click())}
+                disabled={disabled}
+                title={attachLabel}
+                aria-label={attachLabel}
+              >
+                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <rect x="2.5" y="4" width="15" height="12" rx="2.5" />
+                  <circle cx="7" cy="8.3" r="1.3" />
+                  <path d="m3.5 14 4-3.6 3 2.6 2.5-2.4 4 3.6" />
+                </svg>
+                <span>{shown.length ? "Add more" : slotWord}</span>
+              </button>
+            ) : null}
+            {canAttach ? (
+              <input
+                ref={file}
+                type="file"
+                accept={accept}
+                multiple
+                tabIndex={-1}
+                // Hidden, but still an input: without a name axe reports a
+                // critical, and a screen reader meets an unexplained control.
+                aria-label="Attach a picture or a file"
+                className="sr-only"
+                onChange={(e) => {
+                  take(e.target.files);
+                  if (file.current) file.current.value = "";
+                }}
+              />
+            ) : null}
+          </div>
+        ) : null}
+        <textarea
+          id={boxId}
+          ref={box}
+          rows={1}
+          value={value}
+          disabled={disabled}
+          readOnly={readOnly}
+          placeholder={placeholder}
+          {...(maxLength ? { maxLength } : {})}
+          onChange={(e) => onChange(e.target.value)}
+          onClick={onClick}
+          onBlur={onBlur}
+          onFocus={onFocus}
+          onPaste={(e) => {
+            onPaste?.(e);
+            if (e.defaultPrevented) return;
+            const pics = Array.from(e.clipboardData.files).filter((f) => fileMatchesAccept(f, accept));
+            if (pics.length) {
+              e.preventDefault();
+              take(pics);
+            }
+          }}
+          onKeyDown={(e) => {
+            // The page first: an open @mention or /skill menu owns Enter and the
+            // arrows while it is up, and says so by preventing the default.
+            onKeyDown?.(e);
+            if (e.defaultPrevented) return;
+            // Enter sends; Shift+Enter is a new line. The one convention every
+            // chat the owner uses already follows.
+            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+              e.preventDefault();
+              send();
+            }
+          }}
+          className="cc-field"
+        />
+      </div>
+      <div className="cc-bar">
+        {mic ? (
+          <button type="button" onClick={pressMic} title={talk.on ? "Stop listening" : "Talk instead of typing"} aria-pressed={talk.on} className="jv-btn">
+            {talk.on ? (
+              <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden>
+                <rect x="5.5" y="5.5" width="9" height="9" rx="1.5" />
+              </svg>
+            ) : (
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <rect x="7.2" y="2.5" width="5.6" height="9.5" rx="2.8" />
+                <path d="M4.5 9.5a5.5 5.5 0 0 0 11 0M10 15v2.5" />
+              </svg>
+            )}
+            <span>{talk.on ? "Stop" : "Talk"}</span>
+          </button>
+        ) : null}
+        {model ? <ModelPicker value={model.value} onChange={model.onChange} cloudOnly={model.cloudOnly} up className="jv-btn cc-router" /> : null}
+        {controls ? <div className="cc-extras">{controls}</div> : null}
+        <span className="cc-end">
           {trailing}
-          {sendEl}
+          {/* While a turn runs, the one button calls it off rather than sitting
+              there as a spinner you cannot press. Without `onStop` it is the
+              spinner, because there is nothing to stop. */}
+          {busy && onStop ? (
+            <button type="button" onClick={onStop} title="Stop" className="jv-btn jv-go">
+              <span>Stop</span>
+              <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden>
+                <rect x="5.5" y="5.5" width="9" height="9" rx="1.5" />
+              </svg>
+            </button>
+          ) : (
+            <button
+              type="button"
+              // Not `disabled`: that leaves the tab order, so Send could not be
+              // reached by keyboard. It says it is unavailable instead, and a
+              // press with nothing typed puts the cursor where the words go.
+              onClick={() => (canSend ? send() : box.current?.focus())}
+              aria-disabled={canSend ? undefined : true}
+              data-primary={sendIsPrimary ? "" : undefined}
+              title={sendLabel}
+              className="chat-send jv-btn jv-go"
+            >
+              <span>{sendLabel}</span>
+              {busy ? (
+                <span className="cc-spin" aria-hidden />
+              ) : (
+                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <path d="M10 16V4.5M5 9.2l5-5 5 5" />
+                </svg>
+              )}
+            </button>
+          )}
         </span>
       </div>
-      {footEl}
+      {talk.error || micNote ? (
+        <p className="cc-foot" data-warn>
+          {talk.error || micNote}
+        </p>
+      ) : footnote ? (
+        <div className="cc-foot">{footnote}</div>
+      ) : null}
     </div>
   );
 }

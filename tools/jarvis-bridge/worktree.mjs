@@ -406,6 +406,23 @@ export async function landWorktree({ path, repo, base, message, merge = true, at
   return out;
 }
 
+/** The names at a worktree's top level that are links, not real folders. */
+export function reparsePoints(path, read = readdirSync, stat = lstatSync) {
+  let names = [];
+  try {
+    names = read(path);
+  } catch {
+    return [];
+  }
+  const out = [];
+  for (const name of names) {
+    try {
+      if (stat(join(path, name)).isSymbolicLink()) out.push(String(name));
+    } catch { /* unreadable is not a link we can unlink. */ }
+  }
+  return out;
+}
+
 /**
  * Unlink the node_modules junction WITHOUT touching what it points at.
  *
@@ -419,6 +436,25 @@ export async function landWorktree({ path, repo, base, message, merge = true, at
  * junction must be gone before git is allowed anywhere near the folder.
  */
 function unlinkModules(path) {
+  // Every link at the top level, not just node_modules. The hole is the
+  // RECURSION, so anything git could walk into has to be unlinked first — and
+  // scripts/verify-gate-hook.mjs already junctions node_modules somewhere else
+  // again, which is how a second one appears without this file changing.
+  for (const name of reparsePoints(path)) {
+    if (name !== "node_modules") {
+      try {
+        rmdirSync(join(path, name));
+      } catch {
+        throw Object.assign(
+          new Error(
+            `Could not unlink ${join(path, name)}. The worktree was left in place: removing it would ` +
+            `delete whatever that link points at, somewhere else on the disk.`,
+          ),
+          { status: 409 },
+        );
+      }
+    }
+  }
   const link = join(path, "node_modules");
   try {
     if (!existsSync(link)) return;
@@ -461,4 +497,113 @@ export async function removeWorktree({ path, repo, branch, deleteBranch = true }
   await git(["worktree", "prune"], repo).catch(() => "");
   if (deleteBranch && branch) await git(["branch", "-D", branch], repo).catch(() => "");
   return { removed: true };
+}
+
+/**
+ * Which worktrees have no thread left to own them.
+ *
+ * Pure, so the rule can be tested without a repository: it is the half that
+ * decides, and deciding wrongly here deletes somebody's work.
+ *
+ * A worktree folder is named `<slug>-<last 6 of the thread id>` by
+ * createWorktree, and that suffix is the only link back to the thread once the
+ * bridge has restarted — `sessions` is in memory, so a restart orphans every
+ * worktree at once. That restart is the whole leak: 80 folders and 40 GB
+ * appeared in 48 hours because nothing ever reconciled them afterwards.
+ *
+ * AGE IS DELIBERATELY NOT A SIGNAL. A thread the owner is still working in
+ * after a week must survive, and a folder abandoned a minute ago is already
+ * rubbish. Reaping on age is the version of this that eats live work.
+ *
+ * `live` are the ids of threads the bridge is running right now; `dirty` are
+ * the folders carrying uncommitted changes. Both are keeps.
+ */
+export function orphansOf({ dirs = [], live = [], dirty = [] } = {}) {
+  const owned = new Set(live.map((id) => String(id).slice(-6)).filter(Boolean));
+  const unsaved = new Set(dirty);
+  const reap = [];
+  const kept = [];
+  for (const name of dirs) {
+    const suffix = String(name).slice(-6);
+    if (owned.has(suffix)) {
+      kept.push({ name, why: "a thread is running in it" });
+      continue;
+    }
+    if (unsaved.has(name)) {
+      kept.push({ name, why: "it has uncommitted changes" });
+      continue;
+    }
+    reap.push(name);
+  }
+  return { reap, kept };
+}
+
+/** Read-only: does this worktree carry uncommitted work? */
+async function isDirty(path) {
+  // Deliberately NOT worktreeStatus, which runs `git add -A -N` to count lines.
+  // Touching the index of a folder that is about to be KEPT would leave the
+  // owner's thread changed by a cleanup that was supposed to look only.
+  try {
+    const out = await git(["status", "--porcelain=v1", "--untracked-files=all"], path);
+    return out.split("\n").some((l) => l.trim() !== "");
+  } catch {
+    // Unreadable is not empty. A folder git cannot speak for is left alone.
+    return true;
+  }
+}
+
+/**
+ * Remove every worktree whose thread is gone, and report what was kept.
+ *
+ * The branch is NEVER deleted. `agent_ran` records a run by its branch name,
+ * and a finished run's commits live there, so dropping the folder costs the
+ * owner nothing they can still reach — the branch is the record, the folder
+ * was only the workspace.
+ */
+export async function reapWorktrees({
+  repo = DEFAULT_REPO,
+  root = WORKTREE_ROOT,
+  live = [],
+  log = () => {},
+} = {}) {
+  if (!existsSync(root)) return { removed: [], kept: [], failed: [], bytes: 0 };
+
+  let names = [];
+  try {
+    names = readdirSync(root, { withFileTypes: true })
+      .filter((e) => e.isDirectory())
+      .map((e) => e.name);
+  } catch {
+    return { removed: [], kept: [], failed: [], bytes: 0 };
+  }
+
+  const dirty = [];
+  for (const name of names) {
+    if (await isDirty(join(root, name))) dirty.push(name);
+  }
+
+  const { reap, kept } = orphansOf({ dirs: names, live, dirty });
+  const removed = [];
+  const failed = [];
+  for (const name of reap) {
+    const path = join(root, name);
+    // A last guard against ever reaching outside the root: the folder must
+    // still resolve to a child of it after normalisation.
+    if (!resolve(path).startsWith(resolve(root) + sep)) {
+      failed.push({ name, why: "it does not sit under the worktree root" });
+      continue;
+    }
+    try {
+      await removeWorktree({ path, repo, branch: "", deleteBranch: false });
+      removed.push(name);
+    } catch (e) {
+      // unlinkModules refuses rather than risk the shared node_modules. That is
+      // a folder to report, never one to force.
+      failed.push({ name, why: String(e?.message ?? e) });
+    }
+  }
+  if (removed.length || failed.length) {
+    log(`reaped ${removed.length} worktree(s) whose thread is gone; kept ${kept.length}; ${failed.length} needs a hand`);
+  }
+  return { removed, kept, failed };
 }

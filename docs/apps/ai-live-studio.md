@@ -2,7 +2,8 @@
 
 Route: `/apps/ai-live-studio` · Category: Video · Live
 
-Record reviewed: 2026-12-17 — every chat on the page moved onto the hub's one shared composer.
+Record reviewed: 2026-12-30 — speaks with Phonon first (see Features).
+Before that, 2026-12-17 — every chat on the page moved onto the hub's one shared composer.
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -17,6 +18,11 @@ Design spec and plan: `docs/superpowers/specs/tiktok-live-voice-agent.md`, `docs
 
 ## Features
 
+- **Alex speaks with Phonon first** (owner, 2026-12-30: *"phonon should be the first voice model being
+  picked"*). The stream voice and the private talkback now ask Phonon on this PC before `/api/tts`,
+  even when the server reports no voice — on the live site the server cannot reach Phonon, so it
+  used to fall to fish.audio or the browser. Through `speakFirst()` in `voice-settings/localPhonon.ts`;
+  the order is `docs/pick-order.md`.
 - **Stage** — 9:16, the host's portrait (`public/ai-live-studio/alex.jpg`, 145 KB) breathing and gently swaying, until LiveTalking's lip-synced WebRTC stream is up. The live face is the default (2026-11-30) and **wakes up by itself** on opening the page (`src/lib/live-face/launch.ts` → the PC helper's `/face/start`); the portrait can still be picked under Avatar. States: off air, listening, thinking, speaking, AI paused.
 - **The key light** (`data-standout="voice-light"`) — the light around the stage is driven per frame by the host's real audio level (AnalyserNode on Phonon/Fish audio or the LiveTalking stream); a speech-shaped envelope for the browser voice, which reports no levels. Opacity/transform only.
 - **Live chat** — newest at the bottom with auto-scroll and a "N new" pill when scrolled up (deliberate exception to U6: the brief asked for a real livestream chat). Viewers, events (gift/follow/share) and the host's own lines are three different objects; the line being spoken is highlighted.

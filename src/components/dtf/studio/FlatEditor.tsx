@@ -2,13 +2,13 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getColor, getGarment, SIDE_LABEL } from "@/lib/dtf/garments";
-import { activeZone, layerBounds, sideLayers } from "@/lib/dtf/project";
+import { activeZone, layerBounds, placeArt, sideLayers } from "@/lib/dtf/project";
 import { layerOutsideZone } from "@/lib/dtf/readiness";
 import { drawLayers, loadDrawable } from "@/lib/dtf/render";
 import type { Layer, SideId, TextLayer } from "@/lib/dtf/types";
 import { photoExtent, photoFor } from "@/lib/dtf/mockups";
 import { photoMaps, pressPrint, tinted, type PhotoMaps } from "../mockup/photoRender";
-import { useStudio } from "./useStudio";
+import { useStudio, type ArtPreview } from "./useStudio";
 
 interface Props {
   side: SideId;
@@ -17,6 +17,10 @@ interface Props {
   onActivate?: () => void;
   /** 1 = the whole garment; above 1 the view closes in on the print area. */
   zoom?: number;
+  /** The artist's finished design, shown but not yet part of the order. */
+  art?: ArtPreview | null;
+  /** No "drop artwork here" line: another panel is already telling the person what to do. */
+  quiet?: boolean;
 }
 
 type Drag =
@@ -33,7 +37,7 @@ const SNAP_PX = 9;
 const SNAP_MIN_CM = 0.2;
 const SNAP_MAX_CM = 1.2;
 
-export default function FlatEditor({ side, compact, onActivate, zoom = 1 }: Props) {
+export default function FlatEditor({ side, compact, onActivate, zoom = 1, art = null, quiet = false }: Props) {
   const s = useStudio();
   const { project, selectedId, setSelectedId, dispatch, beginGesture, endGesture, mode } = s;
   const garment = getGarment(project.garmentId);
@@ -89,6 +93,13 @@ export default function FlatEditor({ side, compact, onActivate, zoom = 1 }: Prop
   }, [ext, size, compact, photo, zoom, zone]);
 
   const layers = sideLayers(project, side);
+  // What is drawn: the design, plus the artist's unkept picture on top (it can't be grabbed).
+  const shown = useMemo(() => {
+    const all = sideLayers(project, side);
+    if (!art) return all;
+    const placed = placeArt(project, side, { assetId: art.assetId, src: art.src, mime: "image/png", naturalW: art.width, naturalH: art.height, origin: "ai", name: art.name }, art.replaces);
+    return sideLayers({ ...project, layers: placed.layers }, side);
+  }, [project, side, art]);
 
   // ----- draw -----
   const raf = useRef(0);
@@ -119,7 +130,7 @@ export default function FlatEditor({ side, compact, onActivate, zoom = 1 }: Prop
         off.width = ow;
         off.height = oh;
       }
-      const missing = drawLayers(off.getContext("2d")!, layers, { extent: ext, pxPerCm: view.k * dpr, background: null });
+      const missing = drawLayers(off.getContext("2d")!, shown, { extent: ext, pxPerCm: view.k * dpr, background: null });
       if (photo && maps) {
         // The real garment, recoloured, with the print pressed into it.
         ctx.imageSmoothingQuality = "high";
@@ -136,11 +147,11 @@ export default function FlatEditor({ side, compact, onActivate, zoom = 1 }: Prop
         ctx.drawImage(off, tl.x * dpr, tl.y * dpr);
       }
       if (missing.length) {
-        Promise.all(layers.filter((l) => l.kind === "image").map((l) => loadDrawable((l as { src: string }).src))).then(() => setSize((x) => ({ ...x })));
+        Promise.all(shown.filter((l) => l.kind === "image").map((l) => loadDrawable((l as { src: string }).src))).then(() => setSize((x) => ({ ...x })));
       }
     });
     return () => cancelAnimationFrame(raf.current);
-  }, [view, ext, layers, size, photo, maps, color, editing]);
+  }, [view, ext, shown, size, photo, maps, color, editing]);
 
   // ----- hit testing -----
   const hit = useCallback(
@@ -404,8 +415,12 @@ export default function FlatEditor({ side, compact, onActivate, zoom = 1 }: Prop
           <div className="dtf-pulse text-[11px] tracking-[0.2em] text-[#8a8f99]">LOADING GARMENT</div>
         </div>
       )}
-      {editing && !layers.length && maps && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-3 text-center text-[12.5px] text-[#6b707a]">Drop artwork on the shirt — or use Upload</div>
+      {editing && !shown.length && maps && !quiet && (
+        // On a phone the zoom buttons sit bottom-right and nothing can be dragged in.
+        <div className="pointer-events-none absolute bottom-3 left-3 max-w-[calc(100%-230px)] text-[12.5px] text-[#6b707a] lg:inset-x-0 lg:max-w-none lg:text-center">
+          <span className="lg:hidden">Tap Upload to add art</span>
+          <span className="hidden lg:inline">Drop artwork on the shirt — or use Upload</span>
+        </div>
       )}
       {dropping && (
         <div className="pointer-events-none absolute inset-3 grid place-items-center rounded-2xl border border-dashed border-[var(--accent)] bg-[rgba(94,225,255,0.06)] text-[13px] text-[var(--accent)]">

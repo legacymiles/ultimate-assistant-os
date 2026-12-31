@@ -5,7 +5,8 @@
 // before generation."* So nothing is drawn by a message alone. The agent reads
 // the idea, asks what it must, and puts a confirm card on the table; only a
 // YES to that card — the Draw it button, or saying "yes", "draw it", "go" —
-// spends GPU minutes.
+// spends GPU minutes. When the artist has quick questions instead of a card
+// (interview.ts), answering the last one is the yes.
 //
 // The trap this file exists to avoid: "yes but make it red", "perfect, now
 // bigger text", "go darker" are CHANGES. Taking one of them as a yes would
@@ -102,7 +103,7 @@ export function busyLine(action: TurnAction | "read-style" | "drawing" | "cuttin
 
 /** The composer's placeholder per mode — the fastest way to say what the mode does. */
 export function placeholderFor(mode: CreateMode, drawn: boolean): string {
-  if (drawn) return "Say what to change — “bigger text”, “keep the raccoon, make it gold”…";
+  if (drawn) return "Change anything: “bigger title”";
   switch (mode) {
     case "portrait":
       return "Add a photo, then say the look — “make us a streetwear graphic”…";
@@ -111,7 +112,7 @@ export function placeholderFor(mode: CreateMode, drawn: boolean): string {
     case "style":
       return "Drop a shirt design you love — I'll read its style out of it…";
     default:
-      return "Tell the artist what goes on the shirt — “a raccoon stealing money, for a black tee”…";
+      return "What goes on the shirt?";
   }
 }
 
@@ -125,6 +126,6 @@ export function openingFor(mode: CreateMode): string {
     case "style":
       return "Drop a shirt design or artwork whose LOOK you love. I'll read how it was made — linework, inks, lettering, texture — into a style you can reuse on new designs. Tell me what to change, then say “save it”.";
     default:
-      return "Tell me what you want on the shirt — a character, a logo, a scene, words. Add reference pictures if you have them. I'll ask anything I need, then show you exactly what I'll draw before I draw it.";
+      return "Add a photo or tell me what you want on the shirt. I'll pitch an idea, ask two quick questions, then make it.";
   }
 }

@@ -1,0 +1,71 @@
+
+.bp :where(.pg-pricing) .est{padding:clamp(30px,4vw,56px) 0 clamp(64px,7vw,104px);background:linear-gradient(180deg,var(--citron) 0,var(--citron) 26%,var(--citron-2) 62%,var(--paper) 100%)}
+.bp :where(.pg-pricing) .est h1{max-width:9.5em}
+.bp :where(.pg-pricing) .ask{margin-top:clamp(30px,4vw,58px);font-size:clamp(1.5rem,2.75vw,2.65rem);line-height:1.72;letter-spacing:-.032em;font-weight:500;max-width:29em;text-wrap:pretty}
+.bp :where(.pg-pricing) .stp{display:inline-flex;align-items:center;vertical-align:middle;gap:2px;background:#fff;border-radius:999px;box-shadow:0 0 0 2px var(--ink);padding:4px;margin:0 .12em;line-height:1}
+.bp :where(.pg-pricing) .stp:focus-within{box-shadow:0 0 0 4px var(--teal)}
+.bp :where(.pg-pricing) .stp button{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-size:26px;line-height:1;transition:.2s}
+.bp :where(.pg-pricing) .stp button:hover{background:var(--ink);color:#fff}.bp :where(.pg-pricing) .stp button:active{transform:scale(.92)}.bp :where(.pg-pricing) .stp button svg{width:18px;height:18px}
+.bp :where(.pg-pricing) .stp input{width:2.2ch;height:46px;border:0;background:none;text-align:center;font-weight:600;letter-spacing:-.04em;padding:0;outline:0;appearance:textfield;font-size:clamp(1.5rem,2.2vw,2.1rem)}
+.bp :where(.pg-pricing) .stp.wide input{width:3.6ch}
+.bp :where(.pg-pricing) .who4{display:inline-flex;flex-wrap:wrap;gap:6px;vertical-align:middle;margin-left:.15em}
+.bp :where(.pg-pricing) .who4 button{min-height:50px;padding:0 20px;border-radius:999px;box-shadow:inset 0 0 0 2px var(--ink);font-size:18px;letter-spacing:-.01em;line-height:1.2;font-weight:600;transition:.2s}
+.bp :where(.pg-pricing) .who4 button:hover{background:#fff}.bp :where(.pg-pricing) .who4 [aria-checked=true]{background:var(--teal);color:#fff;box-shadow:none}
+.bp :where(.pg-pricing) .who4 [aria-checked=true]:hover{background:var(--teal-ink)}
+.bp :where(.pg-pricing) .mline{position:relative;z-index:2;height:clamp(230px,21vw,300px);margin-top:26px;cursor:ew-resize;touch-action:pan-y}
+.bp :where(.pg-pricing) .mline canvas{position:absolute;inset:0;width:100%;height:100%}
+.bp :where(.pg-pricing) .mline:focus-visible{outline-offset:-6px}
+.bp :where(.pg-pricing) .tick{position:absolute;top:26px;bottom:26px;border-left:2px solid #15180e59;pointer-events:none}
+.bp :where(.pg-pricing) .tick span{position:absolute;left:12px;bottom:-6px;white-space:nowrap;font-size:16px;line-height:1.25;font-weight:500}.bp :where(.pg-pricing) .tick b{display:block;font-weight:600}
+.bp :where(.pg-pricing) .now{position:absolute;top:0;pointer-events:none;font-size:clamp(1.15rem,1.6vw,1.5rem);font-weight:600;letter-spacing:-.02em;white-space:nowrap;line-height:1.2}
+.bp :where(.pg-pricing) .sum2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:36px clamp(40px,7vw,120px);margin-top:clamp(26px,3vw,44px);align-items:start}
+.bp :where(.pg-pricing) .tot{font-size:clamp(5.4rem,15.6vw,16.5rem);line-height:.8;letter-spacing:-.075em;font-weight:500;margin-left:-.04em;display:flex}
+.bp :where(.pg-pricing) .tot sup{font-size:.36em;line-height:1;letter-spacing:-.05em;margin:.03em 0 0 .1em}
+.bp :where(.pg-pricing) .fit{font-size:clamp(1.5rem,2.3vw,2.2rem);letter-spacing:-.035em;font-weight:500;line-height:1.12;margin-bottom:22px}
+.bp :where(.pg-pricing) .bill .li{border-color:var(--rule);font-size:18px}.bp :where(.pg-pricing) .bill .x{position:static;color:var(--coral-ink)}.bp :where(.pg-pricing) .bill .li:first-child{border-top:2px solid var(--ink)}
+.bp :where(.pg-pricing) .bill .li.x{min-width:0;min-height:0;padding:15px 0;border-radius:0;font-weight:500;font-size:18px}.bp :where(.pg-pricing) .bill .li.x:hover{background:none}
+.bp :where(.pg-pricing) .bill .acts{margin-top:24px}
+.bp :where(.pg-pricing) .rest{margin-top:26px;font-size:17px}.bp :where(.pg-pricing) .rest p{display:flex;justify-content:space-between;gap:20px;padding:7px 0;color:var(--ink-2)}
+.bp :where(.pg-pricing) .out3{margin:6px 0 16px}.bp :where(.pg-pricing) .out3 p{font-weight:600}.bp :where(.pg-pricing) .out3 .tog{margin-top:10px}.bp :where(.pg-pricing) .out3 .tog button{box-shadow:inset 0 0 0 1.5px var(--rule)}
+
+.bp :where(.pg-pricing) .cmp{width:100%;border-collapse:collapse;table-layout:fixed}
+.bp :where(.pg-pricing) .cmp th,.bp :where(.pg-pricing) .cmp td{text-align:left;padding:17px 20px 17px 0;border-bottom:1px solid var(--rule);font-weight:400;vertical-align:top;line-height:1.35}
+.bp :where(.pg-pricing) .cmp col.a{width:30%}
+.bp :where(.pg-pricing) .cmp tbody th{font-weight:500}.bp :where(.pg-pricing) .cmp tbody th small{display:block;color:var(--ink-2);font-size:16px;font-weight:400}
+.bp :where(.pg-pricing) .cmp td{font-variant-numeric:tabular-nums;font-weight:500}.bp :where(.pg-pricing) .cmp td.no{color:var(--ink-2);font-weight:400}
+.bp :where(.pg-pricing) .cmp thead th{border-bottom:2px solid var(--ink);padding-bottom:30px;vertical-align:bottom}
+.bp :where(.pg-pricing) .cmp thead b{display:block;font-size:clamp(1.25rem,1.7vw,1.6rem);font-weight:500;letter-spacing:-.025em}
+.bp :where(.pg-pricing) .cmp thead strong{display:block;font-weight:500;font-size:clamp(3.6rem,6.6vw,7rem);letter-spacing:-.065em;line-height:1;margin:6px 0 4px}
+.bp :where(.pg-pricing) .cmp thead span{display:block;color:var(--ink-2);font-size:16px;margin-bottom:20px;min-height:3em}
+.bp :where(.pg-pricing) .cmp .ai{padding-left:28px;background:var(--teal);color:#fff;border-color:#ffffff33}
+.bp :where(.pg-pricing) .cmp thead .ai{border-radius:30px 30px 0 0;padding-top:34px;border-bottom-color:#fff6}.bp :where(.pg-pricing) .cmp thead .ai span{color:#d4ede6}
+.bp :where(.pg-pricing) .cmp .ai .btn{background:var(--citron);color:var(--ink);box-shadow:none}.bp :where(.pg-pricing) .cmp .ai .btn:hover{background:#fff}.bp :where(.pg-pricing) .cmp .ai :focus-visible{outline-color:#fff}
+.bp :where(.pg-pricing) .cmp tbody:last-of-type tr:last-child .ai{border-radius:0 0 30px 30px;border-bottom:0}
+.bp :where(.pg-pricing) .cmp .grp th{padding-top:46px;font-size:clamp(1.5rem,2.1vw,2rem);letter-spacing:-.035em;border-bottom-color:var(--ink)}.bp :where(.pg-pricing) .cmp .grp td{padding:0;border-bottom-color:var(--ink)}.bp :where(.pg-pricing) .cmp .grp .ai{border-bottom-color:#fff6}
+.bp :where(.pg-pricing) .cmp td.hot{color:var(--coral-ink)}.bp :where(.pg-pricing) .cmp td.ai.hot{color:#fff}
+.bp :where(.pg-pricing) .cmp tbody tr:not(.grp):hover>:not(.ai){background:#e3f24f3d}
+.bp :where(.pg-pricing) .pickp{display:none}
+.bp :where(.pg-pricing) .capt{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:20px 60px;align-items:end;margin-bottom:clamp(30px,4vw,60px)}.bp :where(.pg-pricing) .capt h2{margin:0}
+.bp :where(.pg-pricing) .qa{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:10px clamp(40px,7vw,120px);padding:30px 0;border-top:1px solid #15180e3d}
+.bp :where(.pg-pricing) .qa h3{font-size:clamp(1.5rem,2.5vw,2.35rem);letter-spacing:-.036em;line-height:1.08;font-weight:500}.bp :where(.pg-pricing) .qa p{max-width:36em;font-size:19px}
+.bp :where(.pg-pricing) .qa:last-child{border-bottom:1px solid #15180e3d}
+.bp :where(.pg-pricing) .endcta .voice{height:clamp(120px,13vw,190px);margin-bottom:30px}
+@media(max-width:1100px){.bp :where(.pg-pricing) .sum2{grid-template-columns:minmax(0,1fr)}.bp :where(.pg-pricing) .cmp .btn{padding:8px 14px;white-space:normal;text-align:center;line-height:1.15;border-radius:24px}.bp :where(.pg-pricing) .cmp .ai{padding-left:18px;padding-right:12px}}
+@media(max-width:760px){
+ .bp :where(.pg-pricing) .ask{font-size:1.52rem;line-height:2.65}.bp :where(.pg-pricing) .stp button{width:44px;height:44px}.bp :where(.pg-pricing) .stp input{height:44px;font-size:1.45rem}.bp :where(.pg-pricing) .who4{display:flex;margin:6px 0 0}.bp :where(.pg-pricing) .who4 button{font-size:17px;padding:0 16px}
+ .bp :where(.pg-pricing) .mline{height:250px;margin-bottom:34px}.bp :where(.pg-pricing) .tick span{left:0;bottom:-46px}.bp :where(.pg-pricing) .tot{font-size:31vw}
+ .bp :where(.pg-pricing) .capt,.bp :where(.pg-pricing) .qa{grid-template-columns:minmax(0,1fr)}
+ .bp :where(.pg-pricing) .pickp{display:grid;grid-template-columns:repeat(3,1fr);gap:0;position:sticky;top:68px;z-index:6;background:var(--paper);padding:10px 0;margin-bottom:10px}
+ .bp :where(.pg-pricing) .pickp button{min-height:50px;padding:4px 6px;text-align:center;font-weight:600;font-size:16px;line-height:1.1;border-radius:999px}.bp :where(.pg-pricing) .pickp button:hover{background:#15180e12}.bp :where(.pg-pricing) .pickp [aria-pressed=true]{background:var(--ink);color:#fff}
+ .bp :where(.pg-pricing) .cmp col{display:none}.bp :where(.pg-pricing) .cmp{table-layout:auto}.bp :where(.pg-pricing) .cmp thead th:first-child{display:none}.bp :where(.pg-pricing) .cmp thead tr{display:block}.bp :where(.pg-pricing) .cmp thead th{display:block;border:0}.bp :where(.pg-pricing) .cmp thead span{min-height:0}
+ .bp :where(.pg-pricing) .cmp,.bp :where(.pg-pricing) .cmp thead,.bp :where(.pg-pricing) .cmp tbody{display:block}.bp :where(.pg-pricing) .cmp tbody tr{display:flex;border-bottom:1px solid var(--rule)}.bp :where(.pg-pricing) .cmp tbody th{flex:1.25;border:0;padding-right:12px}.bp :where(.pg-pricing) .cmp tbody td{flex:1;border:0;padding-right:0;text-align:right}
+ .bp :where(.pg-pricing) .cmp thead strong{font-size:6.4rem}.bp :where(.pg-pricing) .cmp thead .ai{border-radius:28px;padding:28px 24px}.bp :where(.pg-pricing) .cmp tbody .ai{background:none;color:inherit;padding-left:0}.bp :where(.pg-pricing) .cmp tbody td.ai.hot{color:var(--coral-ink)}
+ .bp :where(.pg-pricing) .cmp .grp{border-color:var(--ink)}.bp :where(.pg-pricing) .cmp .grp td{display:none!important}
+ .bp :where(.pg-pricing) .cmp .away{display:none}
+}
+
+/* ---- what the real page adds ---- */
+.bp :where(.pg-pricing) .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.bp :where(.pg-pricing) .cmpsec{padding-top:clamp(40px,5vw,72px)}.bp :where(.pg-pricing) .fit span{color:var(--ink-2)}
+.bp :where(.pg-pricing) .stp button:disabled{opacity:.35}.bp :where(.pg-pricing) .stp button:disabled:hover{background:none;color:inherit}
+.bp :where(.pg-pricing) .tot sup{position:static;vertical-align:baseline}

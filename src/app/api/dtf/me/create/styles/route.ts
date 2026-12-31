@@ -6,7 +6,7 @@
 //      rename { id, name }
 //      delete { id }             own styles only; starters are read-only
 //      favorite { id, on }
-//      use { id }                counted when a design is drawn in it ("Popular")
+//      use { id }                counted and dated when a design is drawn in it ("Popular", "Last used")
 //      preview { id, assetId }   a design drawn in this style becomes its card picture
 import { caller, errorResponse, HttpError, requireUser } from "@/lib/dtf/server/access";
 import { allStyles, changeCreate, readCreate } from "@/lib/dtf/server/create";
@@ -51,7 +51,7 @@ export async function POST(req: Request) {
             if (!a || a.userId !== user.id) s.referenceAssetId = undefined;
           }
           const i = doc.styles.findIndex((x) => x.id === s.id);
-          if (i >= 0) doc.styles[i] = { ...s, createdAt: doc.styles[i].createdAt, uses: doc.styles[i].uses, favorite: doc.styles[i].favorite, previewAssetId: s.previewAssetId ?? doc.styles[i].previewAssetId };
+          if (i >= 0) doc.styles[i] = { ...s, createdAt: doc.styles[i].createdAt, uses: doc.styles[i].uses, favorite: doc.styles[i].favorite, lastUsedAt: doc.styles[i].lastUsedAt, previewAssetId: s.previewAssetId ?? doc.styles[i].previewAssetId };
           else doc.styles.unshift(s);
           return doc.styles.find((x) => x.id === s.id)!;
         }
@@ -84,14 +84,20 @@ export async function POST(req: Request) {
           const s = own(id);
           if (s) {
             if (action === "favorite") s.favorite = body.on === true ? true : undefined;
-            if (action === "use") s.uses += 1;
+            if (action === "use") {
+              s.uses += 1;
+              s.lastUsedAt = now;
+            }
             if (action === "preview") s.previewAssetId = idOf(body.assetId) || s.previewAssetId;
             return s;
           }
           if (!id.startsWith("starter-") || !any(id)) throw new HttpError(404, "That style isn't here any more.");
           const mark = (doc.starterMarks[id] ??= {});
           if (action === "favorite") mark.favorite = body.on === true;
-          if (action === "use") mark.uses = (mark.uses ?? 0) + 1;
+          if (action === "use") {
+            mark.uses = (mark.uses ?? 0) + 1;
+            mark.lastUsedAt = now;
+          }
           return any(id)!;
         }
         default:

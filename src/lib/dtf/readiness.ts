@@ -315,10 +315,10 @@ export function checkProject({ project, printer, safeWidthMm, stats }: CheckInpu
         });
       }
       if (s.semiRatio > 0.12 && !vector) {
-        add("edges", "warn", `${img.name} has soft, see-through areas (${Math.round(s.semiRatio * 100)}% of it). DTF prints those as speckled or haloed.`, {
+        add("edges", "info", `${img.name} fades out in places (${Math.round(s.semiRatio * 100)}% of it). Wide fades print as fine dots that blend into the shirt.`, {
           layerId: l.id,
           side,
-          fix: "Avoid glows, drop shadows and feathered edges; keep shapes solid.",
+          fix: "Keep it on the shirt colour it was made for, so the fade matches the fabric.",
           data: { semiPct: Math.round(s.semiRatio * 100) },
         });
       }

@@ -1,0 +1,11 @@
+// Text under 15px, targets under 44px and weak contrast on both proofs, phone and laptop.
+import { createRequire } from "node:module"; import path from "node:path"; import { homedir } from "node:os";
+const pw = createRequire(path.join(homedir(), ".claude/tools/dev-team/x.js"))("playwright-core"); const b = await pw.chromium.launch({ channel: "chrome" });
+await Promise.all(["email.html", "email.html#trading", "creator.html", "creator.html#explore", "creator.html#activity", "creator.html#me", "creator.html#create"].flatMap((f) => [1440, 390].map(async (w) => { const p = await b.newPage({ viewport: { width: w, height: 850 } }); await p.goto("file:///" + path.resolve("screens").replace(/\\/g, "/") + "/" + f); await p.waitForTimeout(900);
+ const r = await p.evaluate(() => { const lum = (c) => { const [r, g, b] = c.match(/[\d.]+/g).map(Number).map((v) => (v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const out = { small: new Set(), tiny: new Set(), weak: new Set() }; const root = document.querySelector("dialog[open]") || document.body;
+  for (const e of root.querySelectorAll("*")) { const q = e.getBoundingClientRect(), s = getComputedStyle(e); if (!q.width || s.visibility === "hidden") continue;
+   if (e.matches("button,a") && (q.height < 43.5 || q.width < 43.5)) out.tiny.add((e.textContent.trim() || e.ariaLabel).slice(0, 20) + " " + Math.round(q.width) + "x" + Math.round(q.height));
+   if (![...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue; if (parseFloat(s.fontSize) < 15) out.small.add(e.textContent.trim().slice(0, 20));
+   let a = e, bg = "", pic = false; while (a) { const c = getComputedStyle(a); if (c.backgroundImage !== "none") { pic = true; break; } if (!/rgba\(.*, 0\)|transparent/.test(c.backgroundColor)) { bg = c.backgroundColor; break; } a = a.parentElement; } if (pic || /rgba/.test(bg)) continue; const [x, y] = [lum(s.color), lum(bg || "rgb(255,255,255)")].sort((m, n) => n - m); const k = (x + 0.05) / (y + 0.05); if (k < (parseFloat(s.fontSize) >= 24 ? 3 : 4.5)) out.weak.add(e.textContent.trim().slice(0, 20) + " " + k.toFixed(1)); }
+  return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, [...v]])); }); console.log(f, w, JSON.stringify(r)); await p.close(); }))); await b.close();

@@ -612,6 +612,22 @@ export const PROJECTS: CatalogProject[] = [
     hue: [190, 150],
   },
   {
+    slug: "images-videos",
+    title: "Images & Videos",
+    tag: "Every photo and video, sorted by who's in it and safe in your Drive",
+    category: "Apps",
+    overview:
+      "Tip in a thousand phone photos and they fall into piles by who is in them, which you keep, fix or name before anything is filed. " +
+      "Faces are matched on your own device, and naming one teaches it. Originals go to your own Google Drives, filling one and moving to the next, " +
+      "with a receipt on every photo saying which Drive and folder it is in and when it was last checked. A nightly check repairs what it can and " +
+      "lists the phone photos that are safe to delete. Find anything by asking (\"Brandy at Christmas\"), by words, by spoken notes or by what was said in a video. " +
+      "Clients get a private room to watch cuts, pin notes to the moment and send footage. Clears out doubles and blurry shots.",
+    status: "live",
+    appUrl: "/apps/images-videos",
+    iconStyle: "rings",
+    hue: [25, 90],
+  },
+  {
     slug: "vendor-sourcing",
     title: "Wholesale Vendor Sourcing",
     tag: "Factory-direct clothing suppliers, priced landed",
@@ -842,6 +858,22 @@ export const PROJECTS: CatalogProject[] = [
     iconStyle: "mesh",
     hue: [78, 196],
     noPreview: true,
+  },
+  {
+    slug: "business-phone",
+    title: "Legacy Line",
+    tag: "Business phone numbers with an AI receptionist, ready to sell",
+    category: "Apps",
+    overview:
+      "A complete business phone company in one site. The public pages sell monthly plans; each customer gets a dashboard with their " +
+      "numbers, calls, texts, contacts, voicemail, billing and an AI receptionist that answers, takes down the job and texts the " +
+      "caller back. The owner's side (/apps/business-phone-admin) runs it: customers, number orders, plans and prices, usage, margins, " +
+      "support, logs, and a Connections page that tests every key and takes the owner's own line live. Numbers, calls and texts are " +
+      "real ones through Telnyx and payments go through Stripe; until those are connected the site says so and sells nothing.",
+    status: "live",
+    appUrl: "/apps/business-phone",
+    iconStyle: "orbit",
+    hue: [68, 172],
   },
   {
     slug: "dtf-studio",
@@ -1218,6 +1250,8 @@ export function getProject(slug: string): CatalogProject | null {
  * panel. Neither is wanted, so they keep the animated icon instead.
  */
 const UNPREVIEWABLE = new Set([
+  // Family photos and client videos.
+  "images-videos",
   // The owner's own 3D library; it polls and holds their uploads.
   "3d-assets",
   // Their supplier prices, sample verdicts and what they paid - trade secrets.

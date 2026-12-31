@@ -16,6 +16,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { JarvisChatPane } from "@/components/jarvis-chat/JarvisChatPane";
+import { njChat } from "@/lib/fonts";
 import { Manifest } from "./Manifest";
 import { Loupe } from "./Weave";
 import { AddPanel, ComparePanel, CostingPanel, MessagesPanel, SamplesPanel } from "./Panels";
@@ -47,17 +48,10 @@ function Mark({ d }: { d: string }) {
 
 export function VendorSourcingApp() {
   const desk = useDesk();
-  const { view, filters, setFilters, setLane, loading, busy, problem, said, setSaid, setProblem, signedOut, run, ask, reload } = desk;
+  const { view, filters, setFilters, setLane, loading, busy, problem, said, setSaid, setProblem, signedOut, run, hands, reload } = desk;
   const [ask$, setAsk] = useState<{ text: string; at: number } | undefined>(undefined);
-  // The clerk is always there, but it is the bottom EDGE of the desk, not half
-  // of it: open it is capped and scrolls, and this closes it to a slim bar when
-  // the owner wants the whole index. A labelled button, never a stray chevron.
-  // Open on a laptop, shut on a phone - and decided on the client only, so the
-  // server and the first paint agree.
-  //
-  // Measured at 375x812: the open dock is 339px, 42% of the screen, and it put
-  // the whole board below the fold. The board is the point of this page; the
-  // clerk is one tap away under a 44px button that says what it does.
+  // Open beside the desk on a laptop. Shut on a phone, where open it covers the
+  // board, and decided in CSS for the first paint so nothing jumps.
   const [dockOpen, setDockOpen] = useState(true);
   const [hydrated, setHydrated] = useState(false);
   useEffect(() => {
@@ -66,7 +60,6 @@ export function VendorSourcingApp() {
   }, []);
 
   const dockRef = useRef<HTMLDivElement | null>(null);
-  const deskRef = useRef<HTMLDivElement | null>(null);
 
   /** Put words in the composer and bring the dock into view. Never sends for them. */
   const prompt = useCallback((text: string) => {
@@ -78,28 +71,13 @@ export function VendorSourcingApp() {
     });
   }, []);
 
-  // The desk owes the fixed dock exactly as much room as the dock really takes.
-  // A hand-kept number drifts the moment the pane grows a row - and then the
-  // last section sits under the clerk where nobody finds it. So it is measured.
-  useEffect(() => {
-    const dock = dockRef.current;
-    const desk = deskRef.current;
-    if (!dock || !desk) return;
-    const sync = () => desk.style.setProperty("--vs-dock", `${Math.ceil(dock.getBoundingClientRect().height)}px`);
-    sync();
-    if (typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(sync);
-    ro.observe(dock);
-    return () => ro.disconnect();
-  }, [dockOpen]);
-
   const go = (id: string) => document.getElementById(`vs-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
 
   const rows = view?.rows ?? [];
   const s = view?.summary;
 
   return (
-    <div className="vs" ref={deskRef}>
+    <div className="vs" data-chat={dockOpen ? "open" : "shut"} data-hydrated={hydrated ? "1" : undefined}>
       {/* The first thing a keyboard reaches. Without it, tab one landed on a
           button sitting behind the fixed clerk and nothing visibly happened. */}
       <a className="vs-skip" href="#vs-index">
@@ -111,7 +89,7 @@ export function VendorSourcingApp() {
           <h1>The cheapest factory, without the cheap garment.</h1>
           <p className="vs-lede">
             Every supplier you find on {HUNTING.slice(0, -1).join(", ")} and {HUNTING.at(-1)}, with the only figure that decides anything —
-            what one piece costs landed on your table, and what is left after you sell it. Tell the chat at the bottom what you found; it
+            what one piece costs landed on your table, and what is left after you sell it. Tell Jarvis what you found; it
             saves it, prices it and ranks it.
           </p>
 
@@ -123,7 +101,7 @@ export function VendorSourcingApp() {
 
           <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center" }}>
             <button type="button" className="vs-btn vs-btn-primary" data-primary onClick={() => prompt("")}>
-              Tell the chat what you found
+              Tell Jarvis what you found
             </button>
             <button type="button" className="vs-btn vs-btn-lg" onClick={() => go("add")}>
               Or add it by hand
@@ -316,58 +294,15 @@ export function VendorSourcingApp() {
         </section>
       </div>
 
-      {/* --- The harness, docked --- */}
-      <div className="vs-dock" ref={dockRef} data-open={dockOpen} data-hydrated={hydrated ? "1" : undefined}>
-        <div className="vs-dock-inner">
-          <div className="vs-dock-head">
-            <span className="vs-dock-title">
-              <span className="vs-pulse" aria-hidden="true" />
-              <em>Sourcing clerk</em>
-              <span style={{ fontWeight: 400, color: "var(--vs-ink-3)", fontSize: 15 }}>
-                — it saves what you say straight into the database
-              </span>
-            </span>
-            <button
-              type="button"
-              className="vs-dock-toggle"
-              aria-expanded={dockOpen}
-              onClick={() => setDockOpen((v) => !v)}
-            >
-              {dockOpen ? "Hide the clerk" : "Open the clerk"}
-            </button>
-          </div>
-          <div className="vs-dock-body">
-          <JarvisChatPane
-            purpose="sourcing"
-            queueFolder="app:vendor-sourcing"
-            accent="#2f5bea"
-            shell={false}
-            brainWhenAlone
-            ask={ask$}
-            className="vs-chat"
-            onJob={async ({ text, files }) => {
-              // Every turn runs here, against this account's desk: the model picks
-              // from the eleven tools and each one really writes. Pictures ride
-              // along so a pasted listing screenshot can be read off.
-              const images = await Promise.all(
-                files
-                  .filter((f) => f.type.startsWith("image/"))
-                  .slice(0, 4)
-                  .map(
-                    (f) =>
-                      new Promise<string>((resolve) => {
-                        const reader = new FileReader();
-                        reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : "");
-                        reader.onerror = () => resolve("");
-                        reader.readAsDataURL(f);
-                      }),
-                  ),
-              );
-              return ask(text, images.filter(Boolean));
-            }}
-          />
-          </div>
-        </div>
+      {/* The one Jarvis chat, holding this desk's own tools (useDesk.hands). */}
+      <div className="vs-chat-side" ref={dockRef}>
+        {dockOpen ? (
+          <JarvisChatPane purpose="sourcing" queueFolder="app:vendor-sourcing" ask={ask$} hands={hands} onHide={() => setDockOpen(false)} className="vs-chat-pane" />
+        ) : (
+          <button type="button" className={`jv-open ${njChat.variable}`} aria-expanded={false} onClick={() => setDockOpen(true)}>
+            Ask Jarvis
+          </button>
+        )}
       </div>
     </div>
   );

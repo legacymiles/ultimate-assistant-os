@@ -1,0 +1,20 @@
+{
+ "project": "The one Jarvis chat",
+ "screens": [
+  {
+   "id": "first-light",
+   "title": "1. First Light: the one you picked on Dec 28",
+   "file": "screens/first-light.html"
+  },
+  {
+   "id": "one-line",
+   "title": "2. One Line: new",
+   "file": "screens/one-line.html"
+  },
+  {
+   "id": "night-green",
+   "title": "3. Night Green: from the Forms chat you picked",
+   "file": "screens/night-green.html"
+  }
+ ]
+}

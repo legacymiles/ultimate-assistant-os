@@ -1,0 +1,15 @@
+.bp .pg-home{position:relative}
+.bp :where(.pg-home) .call-line{position:absolute;left:0;top:0;z-index:1;pointer-events:none;width:100%}
+.bp :where(.pg-home) .find input::placeholder{color:#15180e80}
+.bp :where(.pg-home) .features .note{margin-top:28px}
+.bp :where(.pg-home) .plans:not(:has(>:nth-child(3):last-child)){grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr))}
+/* only when the owner has saved real reviews */
+.bp :where(.pg-home) .reviews{background:var(--paper)}
+.bp :where(.pg-home) .reviews ul{margin-top:clamp(32px,4vw,60px);border-top:2px solid var(--ink)}
+.bp :where(.pg-home) .reviews li{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,.6fr);gap:16px clamp(36px,6vw,100px);align-items:end;padding:30px 0;border-bottom:1px solid var(--rule)}
+.bp :where(.pg-home) .reviews blockquote{font-size:clamp(1.4rem,2.5vw,2.3rem);line-height:1.18;letter-spacing:-.03em;text-wrap:pretty}
+.bp :where(.pg-home) .reviews b{display:block;font-weight:600}.bp :where(.pg-home) .reviews span{color:var(--ink-2)}
+@media(max-width:760px){
+ .bp :where(.pg-home) .feat{gap:0}.bp :where(.pg-home) .flist{display:contents}
+ .bp :where(.pg-home) .reviews li{grid-template-columns:minmax(0,1fr)}
+}

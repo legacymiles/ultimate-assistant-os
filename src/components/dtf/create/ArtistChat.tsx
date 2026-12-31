@@ -8,42 +8,43 @@
 // talk to … when a image is created in the ai agent tab it can either be put on a
 // shirt or saved to the explore page as a reusable style."*
 //
-// This was the Create page; it is now one panel (board: design/studio-ai/):
-//   modes    AI Design · Portrait · Meme & Quote · Style · Edit layout (the
-//            Studio's own layout assistant, AiPanel, kept as the fifth mode)
-//   chat     the shared ChatComposer with the Brain and Style pickers; the
-//            artist answers with a "Like this?" card and nothing is drawn until
-//            the person says yes (turn.ts decides what a yes is)
-//   result   the artwork with its measured alpha, then the two big buttons —
-//            Put it on shirt (a layer on the Studio garment, right there) and
-//            Save style to Explore (its look read into a reusable style) — and
-//            versions, Restore/Remove background, variations, the print file.
+// One chat, no modes (owner, 31 Dec 2026: *"remove all those buttons and colors …
+// add a new styles button, when this is clicked a pop up appears"*). The pick is
+// direction 2, "Polished": docs/superpowers/specs/dtf-studio-create/design/styles-popup/.
+//   ask      the artist answers with an idea, then up to two quick questions —
+//            which look, any words — tapped or typed (interview.ts). The last
+//            answer is the go-ahead; nothing is drawn before it. When there is
+//            nothing left to ask, a "Like this?" card waits for a yes.
+//   styles   one Styles button in the message box opens every style in Explore
+//   result   the design shows on the Studio's shirt; Keep this one lands it as a
+//            layer, and every other tool sits behind More tools
+// Reading a style out of a picture is reached from Explore (?mode=style).
 //
 // Drawing happens in THIS tab (the Worker can't reach the PC): drawDesign in
 // src/lib/dtf/create/client.ts. PC off → the confirmed brief goes to In Queue.
 // ---------------------------------------------------------------------------
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { ChatComposer } from "@/components/chat-shell/ChatComposer";
 import "./create.css";
-import { nudge } from "./nudge";
-import { ModelPicker } from "@/components/new-jarvis/ModelPicker";
 import { api as dtfApi } from "@/lib/dtf/client";
 import { cardLines, draftBrief, hexToRgb, keyFor, styleFromBrief, lowContrastInks, placementOf, printPixels, shirtFromWords, shirtName } from "@/lib/dtf/create/brief";
 import { assetUrl, checkWords, createApi, crop, cutout, drawDesign, exportPrintPng, measure, queueBrief, recolor, uploadRef, type DrawnVersion } from "@/lib/dtf/create/client";
 import type { AlphaReport } from "@/lib/dtf/create/alpha";
 import { trimBox } from "@/lib/dtf/create/alpha";
 import { addVersion, canRedo, canUndo, currentVersion, goTo, newDesign, redo, undo } from "@/lib/dtf/create/library";
+import { coverFor, coverForWords } from "@/lib/dtf/create/covers";
+import { applyAnswer, matchAnswer, type Choice, type Question } from "@/lib/dtf/create/interview";
 import { styleUsable } from "@/lib/dtf/create/styles";
 import { actionFor, busyLine, isDrawYes, openingFor, placeholderFor } from "@/lib/dtf/create/turn";
-import { MODES, PLACEMENTS, PORTRAIT_STYLES, type CreateMode, type Design, type DesignBrief, type DesignVersion, type Placement, type ShirtStyle } from "@/lib/dtf/create/types";
+import { MODES, PLACEMENTS, type CreateMode, type Design, type DesignBrief, type DesignVersion, type Placement, type ShirtStyle } from "@/lib/dtf/create/types";
 import { useStyles } from "@/lib/dtf/create/useCreateData";
 import { DEFAULT_BRAIN } from "@/lib/image-studio/styleprint/brains";
 import { reportCaught } from "@/lib/site-errors/client";
-import { StylePicker } from "./StylePicker";
 import { StyleProfile, type Sample } from "./StyleProfile";
 
-const POT_INK: Record<CreateMode, string> = { design: "#5ee1ff", portrait: "#f2b33d", meme: "#ff5a36", style: "#a796ff" };
+const StylesPopup = dynamic(() => import("./StylesPopup"), { ssr: false });
 
 const SHIRTS = [
   { hex: "#121212", name: "Black" },
@@ -81,6 +82,8 @@ interface Msg {
   pics?: string[];
   ideas?: string[];
   card?: { lines: { label: string; value: string }[]; title: string };
+  /** A quick question; `picked` once it is answered. */
+  quiz?: { q: Question; picked?: Choice };
   notes?: string[];
   queue?: boolean;
   redraw?: boolean;
@@ -109,36 +112,17 @@ type Action = { label: string; run: () => void };
 
 export interface ArtistChatProps {
   /** Lands a finished design on the Studio garment, as a layer. */
-  onPutOnShirt: (a: { assetId: string; width: number; height: number; name: string }) => void;
+  onPutOnShirt: (a: { assetId: string; width: number; height: number; name: string; replaces?: string | null }) => void;
   /** The garment colour on the Studio stage — what the artist designs for. */
   shirtHex: string;
   /** null while the account is still being read — no sign-in prompt flashes. */
   signedIn: boolean | null;
-  /** The fifth mode: the Studio's own layout assistant. */
-  onLayout: () => void;
-  /** A mode picked from the bar while Edit layout was showing. */
-  requestMode?: { mode: CreateMode; n: number };
-  hidden?: boolean;
-}
-
-/** The five modes, one bar — the same bar shows over Edit layout. */
-export function ModeBar({ mode, layout, onMode, onLayout }: { mode: CreateMode | null; layout: boolean; onMode: (m: CreateMode) => void; onLayout: () => void }) {
-  return (
-    <div className="pmodes" role="group" aria-label="What are you making?" data-component="magicui-dock">
-      {MODES.map((m) => (
-        <button key={m.id} type="button" aria-pressed={!layout && mode === m.id} onClick={() => onMode(m.id)} style={{ ["--c" as string]: POT_INK[m.id] }} title={m.line}>
-          {m.label}
-        </button>
-      ))}
-      <button type="button" aria-pressed={layout} onClick={onLayout} style={{ ["--c" as string]: "#5be3a4" }} title="Move, resize and restyle what's already on the shirt">
-        Edit layout
-      </button>
-    </div>
-  );
+  /** The finished design, shown on the garment until it is kept or replaced. */
+  onPreview: (a: { assetId: string; src: string; width: number; height: number; name: string; replaces?: string | null } | null) => void;
 }
 
 export function ArtistChat(props: ArtistChatProps) {
-  const { styles, act: styleAct } = useStyles();
+  const { styles, act: styleAct, loading: stylesLoading, error: stylesError, reload: reloadStyles } = useStyles();
   const [note, setNote] = useState<{ text: string; tone: Tone; action?: Action; id: number } | null>(null);
   const toast = useCallback((text: string, tone: Tone = "ok", action?: Action) => setNote({ text, tone, action, id: Date.now() }), []);
   useEffect(() => {
@@ -154,6 +138,10 @@ export function ArtistChat(props: ArtistChatProps) {
   const [refIds, setRefIds] = useState<string[]>([]);
   const [brief, setBrief] = useState<DesignBrief | null>(null);
   const [awaiting, setAwaiting] = useState(false);
+  /** The quick questions still open, first one on screen. */
+  const [quiz, setQuiz] = useState<Question[]>([]);
+  const [picking, setPicking] = useState(false);
+  const [keptId, setKeptId] = useState<string | null>(null);
   const [design, setDesign] = useState<Design | null>(null);
   const designRef = useRef<Design | null>(null);
   const [fresh, setFresh] = useState<Record<string, string>>({});
@@ -177,6 +165,7 @@ export function ArtistChat(props: ArtistChatProps) {
   const [widthCm, setWidthCm] = useState(28);
 
   const log = useRef<HTMLDivElement>(null);
+  const tools = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
   const style = useMemo(() => styles.find((s) => s.id === styleId) ?? null, [styles, styleId]);
   const v = design ? currentVersion(design) : null;
@@ -185,6 +174,13 @@ export function ArtistChat(props: ArtistChatProps) {
 
   // The garment on the stage is the shirt the artist designs for.
   useEffect(() => setShirt(props.shirtHex), [props.shirtHex]);
+
+  // The design on screen is the one on the shirt, until it is kept as a layer.
+  const { onPreview } = props;
+  useEffect(() => {
+    onPreview(v && src && design && mode !== "style" && v.assetId !== keptId ? { assetId: v.assetId, src, width: v.width, height: v.height, name: design.name, replaces: keptId } : null);
+  }, [onPreview, v, src, design, mode, keptId]);
+  useEffect(() => () => onPreview(null), [onPreview]);
 
   // ----- arrival: ?mode= ?style= ?design= ------------------------------------------
   useEffect(() => {
@@ -248,7 +244,12 @@ export function ArtistChat(props: ArtistChatProps) {
   }, []);
 
   useEffect(() => {
-    log.current?.scrollTo({ top: log.current.scrollHeight });
+    const box = log.current;
+    if (!box) return;
+    // A question taller than the window is shown from its first line, not its last answer.
+    const ask = [...box.querySelectorAll<HTMLElement>(".quiz:not([data-done])")].pop();
+    const top = ask && !busy ? box.scrollTop + ask.getBoundingClientRect().top - box.getBoundingClientRect().top - 12 : Infinity;
+    box.scrollTo({ top: Math.min(top, box.scrollHeight) });
   }, [msgs, busy]);
 
   // The "alpha ✓" is measured from the saved file, never assumed.
@@ -267,16 +268,16 @@ export function ArtistChat(props: ArtistChatProps) {
   const push = (m: Omit<Msg, "id">) => setMsgs((list) => [...list, msg(m)]);
 
   const switchMode = (m: CreateMode) => {
-    if (m === mode) {
-      // Already here: point at where to start.
-      box.current?.focus();
-      nudge(document.querySelector(".dtfc .composer"), { scroll: true });
-      return;
-    }
+    if (m !== mode) startOver(m);
+  };
+
+  /** A clean chat. The finished design stays in My designs, and a kept one stays on the shirt. */
+  const startOver = (m: CreateMode = mode) => {
     setMode(m);
     setMsgs([]);
     setBrief(null);
     setAwaiting(false);
+    setQuiz([]);
     setDesign(null);
     designRef.current = null;
     setPending([]);
@@ -286,14 +287,9 @@ export function ArtistChat(props: ArtistChatProps) {
     setSamples([]);
     setSavedStyle(false);
     setMore(false);
+    setKeptId(null);
+    setStyleId(undefined);
   };
-
-  // A mode chosen from the bar while Edit layout was showing.
-  const req = props.requestMode;
-  useEffect(() => {
-    if (req) switchMode(req.mode);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [req?.n]);
 
   // ----- persistence -----------------------------------------------------------------
   const persist = useCallback(
@@ -339,7 +335,10 @@ export function ArtistChat(props: ArtistChatProps) {
 
   // ----- drawing ------------------------------------------------------------------------
   const draw = async (b: DesignBrief, opts: { count?: number; note?: string; startVariant?: number } = {}) => {
+    // The look travels in the brief, so an answer given a moment ago is the one drawn.
+    const look = styles.find((s) => s.id === b.styleId) ?? null;
     setAwaiting(false);
+    setQuiz([]);
     setBusy(busyLine("drawing"));
     // "Inspire" references shaped the plan in words; shown to Flux, it would edit
     // the picture's own subject back in. Portraits always need the faces.
@@ -353,7 +352,7 @@ export function ArtistChat(props: ArtistChatProps) {
     if (refining && cur && alpha?.realAlpha && b.keep.length) keepRefs.unshift(cur.assetId);
     let n = 0;
     try {
-      const res = await drawDesign(b, style, {
+      const res = await drawDesign(b, look, {
         count: opts.count ?? b.variations,
         refIds: keepRefs.slice(0, 3),
         startVariant: opts.startVariant,
@@ -362,7 +361,8 @@ export function ArtistChat(props: ArtistChatProps) {
           n++;
           setFresh((f) => ({ ...f, [one.version.assetId]: one.preview }));
           const d = designRef.current;
-          const next = d ? addVersion({ ...d, brief: b }, one.version) : newDesign(b, one.version);
+          const used: DesignBrief = one.faded ? { ...b, finish: "fade" } : b;
+          const next = d ? addVersion({ ...d, brief: used }, one.version) : newDesign(used, one.version);
           designRef.current = next;
           setDesign(next);
           setBusy(`${busyLine("drawing")} ${n} of ${opts.count ?? b.variations} done`);
@@ -385,15 +385,18 @@ export function ArtistChat(props: ArtistChatProps) {
         adopt(shown);
       }
       // Popularity only; never blocks the art.
-      if (styleId) styleAct({ action: "use", id: styleId }).catch(() => undefined);
+      if (look) styleAct({ action: "use", id: look.id }).catch(() => undefined);
       const notes = res.drawn.map((x) => x.note).filter((x): x is string => !!x);
       const real = res.drawn.filter((x) => x.report.realAlpha).length;
       push({
         role: "ai",
         text:
-          `${res.drawn.length === 1 ? "Here it is" : `Here are ${res.drawn.length} versions — tap one under the artwork to switch`}. ` +
-          `${real === res.drawn.length ? "The flat backdrop is cut to real transparency (checked, not assumed)." : "It was kept whole — press Remove background if it should sit on the shirt with no backdrop."} ` +
-          `Drawn by ${res.drawn[0].version.drawnBy ?? "your PC"}. Put it on the shirt, save its look to Explore, or tell me what to change.`,
+          (res.drawn.length > 1 ? `${res.drawn.length} versions, tap one to see it on the shirt. ` : "Done. ") +
+          (real !== res.drawn.length
+            ? "It kept its background. Remove it in More tools if you want it gone."
+            : res.drawn[0].faded
+              ? `The whole scene stays and melts into the ${shirtLabelOf(b.shirtColor)} shirt, no box around it.`
+              : "The background is cut away clean."),
         notes,
       });
       window.setTimeout(() => void proofRead(res.drawn[0].preview, b), 0);
@@ -417,17 +420,17 @@ export function ArtistChat(props: ArtistChatProps) {
       }
       if (!b.text.length) {
         // No words were asked for: stray lettering is the mistake to catch.
-        if (r.read.replace(/[^A-Z]/g, "").length >= 3) push({ role: "ai", text: `You asked for no words, but the drawer added lettering (“${r.read}”). Draw it again, or erase it in the Studio.`, redraw: true });
+        if (r.read.replace(/[^A-Z]/g, "").length >= 3) push({ role: "ai", text: `You asked for no words, but the drawer added lettering (“${r.read}”). Try another, or erase it on the shirt.`, redraw: true });
         return;
       }
       if (r.ok) {
-        push({ role: "ai", text: `Spelling checked: ${b.text.map((t) => `“${t}”`).join(", ")} ${b.text.length === 1 ? "is" : "are"} on the artwork exactly as you confirmed.` });
+        push({ role: "ai", text: `Spelling checked: ${b.text.map((t) => `“${t}”`).join(", ")} is right.` });
         return;
       }
       const wrong = [...r.missing.map((m) => `“${m}” isn't on it as written`), ...r.nearMisses.map((w) => `“${w}” is misspelled`)];
       push({
         role: "ai",
-        text: `Check the lettering before you print: ${wrong.join("; ")}. I read “${r.read || "no words"}”. The local drawer is weak at letters — draw it again, or put the words on in the Studio's text tool, where they're set in a real font.`,
+        text: `Check the lettering before you print: ${wrong.join("; ")}. I read “${r.read || "no words"}”. Try another, or add the words with the Text tool, where they're set in a real font.`,
         redraw: true,
       });
     } catch (err) {
@@ -442,13 +445,65 @@ export function ArtistChat(props: ArtistChatProps) {
     if (!brief) return;
     setBusy("Sending it to your PC's queue…");
     try {
-      const r = await queueBrief(brief, style, refIds);
+      const r = await queueBrief(brief, styles.find((s) => s.id === brief.styleId) ?? null, refIds);
       push({ role: "ai", text: r === "already" ? "That one is already in your PC's queue." : "Sent to your PC's queue (In Queue › DTF Studio). It'll be drawn as soon as the PC is on." });
     } catch (err) {
       reportCaught(err, "dtf-create/queue");
       toast("It couldn't be sent to the queue. Try again in a moment.", "err", { label: "Try again", run: () => void toQueue() });
     } finally {
       setBusy(null);
+    }
+  };
+
+  // ----- the quick questions ------------------------------------------------------------
+  /** Settle the question on screen: keep the answer, ask the next one, or draw. */
+  const answer = (c: Choice) => {
+    const [q, ...rest] = quiz;
+    if (!q || !brief || busy) return;
+    const next = applyAnswer(brief, q, c, styles);
+    setBrief(next);
+    if (q.step === "style") setStyleId(next.styleId);
+    setMsgs((list) => {
+      const at = list.findLastIndex((m) => m.quiz && !m.quiz.picked);
+      const done = list.map((m, i) => (i === at ? { ...m, quiz: { q, picked: c } } : m));
+      return rest.length ? [...done, msg({ role: "ai", text: "", quiz: { q: rest[0] } })] : done;
+    });
+    setQuiz(rest);
+    if (!rest.length) void draw(next);
+  };
+
+  // ----- the Styles popup ----------------------------------------------------------------
+  /** A style from the popup lands wherever the conversation is. */
+  const takeStyle = (s: ShirtStyle) => {
+    setPicking(false);
+    const asked: Question = { step: "style", ask: "", choices: [] };
+    const choice: Choice = { id: "popup", label: s.name, styleId: s.id, line: "From Styles" };
+    if (quiz[0]?.step === "style") return answer(choice);
+    setStyleId(s.id);
+    if (design && !busy) {
+      push({ role: "you", text: `Use ${s.name}` });
+      const next = applyAnswer(design.brief, asked, choice, styles);
+      setBrief(next);
+      return void draw(next, { count: 1, startVariant: design.versions.length, note: s.name });
+    }
+    if (!brief) return void box.current?.focus();
+    const next = applyAnswer(brief, asked, choice, styles);
+    setBrief(next);
+    if (awaiting) push({ role: "ai", text: "", card: { lines: cardLines(next, s), title: "Like this?" } });
+  };
+
+  const clearStyle = () => {
+    setPicking(false);
+    setStyleId(undefined);
+    if (brief) setBrief({ ...brief, styleId: undefined });
+  };
+
+  const favourite = async (s: ShirtStyle) => {
+    if (!signedIn) return toast("Sign in to keep favourites.", "err");
+    try {
+      await styleAct({ action: "favorite", id: s.id, on: !s.favorite });
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "That favourite didn't save.", "err");
     }
   };
 
@@ -474,12 +529,19 @@ export function ArtistChat(props: ArtistChatProps) {
     if (pics.length) setRefIds(allRefs);
 
     if (action === "draw" && brief) return draw(brief);
+    if (quiz.length && brief && !pics.length) {
+      if (isDrawYes(said)) return draw(brief);
+      const c = matchAnswer(quiz[0], said, styles);
+      if (c) return answer(c);
+    }
+    // Not an answer: the artist hears it, and asks again if it still needs to.
+    setQuiz([]);
     if (action === "save-style") return saveStyle();
     if (mode === "style") return styleTurn(said, allRefs, pics.map((p) => p.id));
 
     setBusy(busyLine(action));
     try {
-      const history = msgs.slice(-10).map((m) => ({ role: m.role === "you" ? ("user" as const) : ("assistant" as const), content: m.text }));
+      const history = msgs.slice(-10).map((m) => ({ role: m.role === "you" ? ("user" as const) : ("assistant" as const), content: m.text || (m.quiz ? `${m.quiz.q.ask}${m.quiz.picked ? ` (they picked: ${m.quiz.picked.label})` : ""}` : "") })).filter((m) => m.content);
       const r = await createApi.chat({
         mode,
         message: said,
@@ -490,21 +552,25 @@ export function ArtistChat(props: ArtistChatProps) {
         styleId,
         referenceAssetIds: allRefs,
         brain,
+        interview: !design,
       });
+      const ask = r.brief && !design ? (r.questions ?? []) : [];
       if (r.brief) {
         setBrief(r.brief);
-        setAwaiting(true);
+        setQuiz(ask);
+        setAwaiting(!ask.length);
         if (r.brief.shirtColor) setShirt(r.brief.shirtColor);
         setPlacement(r.brief.placement);
         setWidthCm(r.brief.widthCm);
       }
       push({
         role: "ai",
-        text: [r.reply, r.question].filter(Boolean).join("\n\n"),
-        ideas: r.ideas.length ? r.ideas : undefined,
-        card: r.brief ? { lines: r.card.length ? r.card : cardLines(r.brief, style), title: design ? "Change it like this?" : "Like this?" } : undefined,
+        text: [r.reply, ask.length ? null : r.question].filter(Boolean).join("\n\n"),
+        ideas: !ask.length && r.ideas.length ? r.ideas : undefined,
+        card: r.brief && !ask.length ? { lines: r.card.length ? r.card : cardLines(r.brief, style), title: design ? "Change it like this?" : "Like this?" } : undefined,
         notes: [...r.notes, ...(r.offline ? ["The AI artist is offline, so this plan came from the shop's own rules — it still draws the same way."] : [])],
       });
+      if (ask.length) push({ role: "ai", text: "", quiz: { q: ask[0] } });
     } catch (err) {
       reportCaught(err, "dtf-create/chat");
       push({ role: "ai", text: err instanceof Error ? `I couldn't answer that: ${err.message}` : "I couldn't answer that — try again." });
@@ -538,7 +604,7 @@ export function ArtistChat(props: ArtistChatProps) {
       if (s) {
         setDraft(s);
         setSavedStyle(true);
-        push({ role: "ai", text: `Saved “${s.name}” to Explore. It's in the style picker on every mode now.` });
+        push({ role: "ai", text: `Saved “${s.name}” to Explore. It's in Styles too.` });
         toast(`“${s.name}” is in Explore.`, "ok", { label: "Open Explore", run: () => (window.location.href = `/apps/dtf-studio/explore?open=${s.id}`) });
       }
     } catch (err) {
@@ -644,11 +710,20 @@ export function ArtistChat(props: ArtistChatProps) {
       adopt(addVersion(d, { id: `ver_${Math.random().toString(36).slice(2, 10)}`, assetId: raw, width: size.w, height: size.h, note: "background restored", transparentShare: 0, createdAt: new Date().toISOString() }));
     });
 
-  /** "Put it on shirt": a layer on the Studio garment, right there. */
-  const putOnShirt = () => {
+  /** "Keep this one": the previewed design becomes a layer on the garment, right there. */
+  const keep = () => {
     if (!v || !design) return;
-    props.onPutOnShirt({ assetId: v.assetId, width: v.width, height: v.height, name: design.name });
-    push({ role: "ai", text: "It's on the shirt — drag, resize or rotate it on the stage, then Add to bag. Keep talking to me to change the artwork." });
+    setKeptId(v.assetId);
+    props.onPutOnShirt({ assetId: v.assetId, width: v.width, height: v.height, name: design.name, replaces: keptId === v.assetId ? null : keptId });
+    push({ role: "ai", text: "It's on your shirt. Move or resize it there, or tell me what to change." });
+  };
+
+  /** "Try another": the same idea drawn once more, next to the first. */
+  const again = (shirtColor?: string) => {
+    if (!design) return;
+    const b = { ...design.brief, ...(shirtColor ? { shirtColor } : {}) };
+    setBrief(b);
+    void draw(b, { count: 1, startVariant: design.versions.length, note: shirtColor ? `for ${shirtLabelOf(shirtColor)}` : "another take" });
   };
 
   /** "Save style to Explore": the design's LOOK read into a reusable style — never the picture itself. */
@@ -674,7 +749,7 @@ export function ArtistChat(props: ArtistChatProps) {
       const saved = await styleAct({ action: "save", style: { ...read.style, previewAssetId: v.assetId } });
       if (!saved) throw new Error("Explore didn't take it");
       setStyleId(saved.id);
-      push({ role: "ai", text: `Saved “${saved.name}” to Explore as a reusable style. It's picked in the Style menu now, so the next design comes out in this look.`, notes: read.notes, saved });
+      push({ role: "ai", text: `Saved “${saved.name}” to Explore as a reusable style. Your next design will use it.`, notes: read.notes, saved });
       toast(`“${saved.name}” is in Explore.`, "ok", { label: "Open Explore", run: () => (window.location.href = `/apps/dtf-studio/explore?open=${saved.id}`) });
     } catch (err) {
       reportCaught(err, "dtf-studio-ai/save-look");
@@ -706,7 +781,7 @@ export function ArtistChat(props: ArtistChatProps) {
 
   const variations = () => {
     if (!design) return;
-    void draw({ ...design.brief, styleId }, { count: 2, startVariant: design.versions.length, note: "variation" });
+    void draw(design.brief, { count: 2, startVariant: design.versions.length, note: "variation" });
   };
 
   const placementInfo = placementOf(placement);
@@ -732,27 +807,34 @@ export function ArtistChat(props: ArtistChatProps) {
     return w;
   }, [design, brief, shirt, v, enlarge, px.width, alpha]);
 
+  // A fade is made of the shirt's own colour, so another shirt needs its own drawing.
+  const wrongShirt = !!design && design.brief.finish === "fade" && nearestShirt(design.brief.shirtColor) !== nearestShirt(props.shirtHex);
+  const openQuiz = [...msgs].reverse().find((m) => m.quiz && !m.quiz.picked)?.id;
   const lastCardId = [...msgs].reverse().find((m) => m.card)?.id;
   const sendLabel = mode === "style" ? (draft && styleUsable(draft) && /^\s*(save|approve|keep it)/i.test(text) ? "Save it" : "Send") : awaiting && isDrawYes(text) ? "Draw it" : "Send";
 
   return (
-    <div className="dtfc dtfp" hidden={props.hidden}>
+    <div className="dtfc dtfp">
       <div className="ph">
-        <div className="pt">
-          <i aria-hidden>✦</i>
-          <strong>AI artist</strong>
-          <small>{mode === "style" ? "reads a look into a reusable style" : "confirms every idea before it's drawn"}</small>
-        </div>
-        <ModeBar mode={mode} layout={false} onMode={switchMode} onLayout={props.onLayout} />
+        <strong>{mode === "style" ? "Read a style" : "AI artist"}</strong>
+        {mode === "style" && (
+          <button className="cbtn xs" type="button" onClick={() => switchMode("design")}>
+            Back to designing
+          </button>
+        )}
+        {mode !== "style" && design && (
+          <button className="cbtn xs" type="button" onClick={() => startOver("design")} disabled={!!busy}>
+            New design
+          </button>
+        )}
       </div>
 
       <div className="log" ref={log} aria-live="polite" data-component="jarvis-chat">
             <div className="msg ai">
-              <span className="who ai">Artist</span>
               <div className="b">{openingFor(mode)}</div>
             </div>
             {msgs.map((m) => (
-              <div key={m.id} className={`msg ${m.role === "you" ? "me" : "ai"}`} style={m.card ? { maxWidth: "100%" } : undefined}>
+              <div key={m.id} className={`msg ${m.role === "you" ? "me" : "ai"}`} style={m.card || m.quiz ? { maxWidth: "100%", width: "100%" } : undefined}>
                 {m.pics?.length ? (
                   <div className="pics">
                     {m.pics.map((p) => (
@@ -761,6 +843,7 @@ export function ArtistChat(props: ArtistChatProps) {
                   </div>
                 ) : null}
                 {m.text && <div className="b">{m.text}</div>}
+                {m.quiz && <Quiz quiz={m.quiz} styles={styles} live={m.id === openQuiz && quiz.length > 0 && !busy} onPick={answer} />}
                 {m.ideas && (
                   <div className="quick">
                     {m.ideas.map((idea) => (
@@ -772,7 +855,6 @@ export function ArtistChat(props: ArtistChatProps) {
                 )}
                 {m.card && brief && (
                   <div className="confirm" data-standout={m.id === lastCardId ? "confirm-card" : undefined}>
-                    <span className="who ai">The plan</span>
                     <h2>{m.card.title}</h2>
                     <dl>
                       {m.card.lines.map((l) => (
@@ -823,8 +905,8 @@ export function ArtistChat(props: ArtistChatProps) {
                       Draw it again
                     </button>
                     {v && (
-                      <button className="cbtn sm" type="button" onClick={putOnShirt}>
-                        Put it on and fix the words with Text
+                      <button className="cbtn sm" type="button" onClick={keep}>
+                        Keep it and fix the words with Text
                       </button>
                     )}
                   </div>
@@ -857,21 +939,6 @@ export function ArtistChat(props: ArtistChatProps) {
                 )}
               </div>
             ))}
-          {mode === "portrait" && !design && (
-          <div>
-            <p className="lbl" style={{ marginBottom: 6 }}>
-              {PORTRAIT_STYLES.length} portrait looks — tap one
-            </p>
-            <div className="quick scroll" data-standout={!brief ? "treatment-rail" : undefined}>
-              {PORTRAIT_STYLES.map((p) => (
-                <button key={p.id} type="button" onClick={() => void send(`Make it ${p.label.toLowerCase()} style.`)} disabled={!!busy || (!refIds.length && !pending.length)} title={p.instruction}>
-                  {p.label}
-                </button>
-              ))}
-            </div>
-            {!refIds.length && !pending.length && <p className="note" style={{ color: "var(--ink-2)", fontSize: 14, margin: "6px 0 0" }}>Add a photo first — the looks need a face to work from.</p>}
-          </div>
-        )}
         {mode === "style" && draft && (
           <div className="pstyle">
             <p className="lbl">The style · {savedStyle ? "saved to Explore" : "draft — not saved"}</p>
@@ -891,7 +958,7 @@ export function ArtistChat(props: ArtistChatProps) {
                 const id = draft?.id;
                 switchMode("design");
                 setStyleId(id);
-                toast("Style picked — tell the artist what goes on the shirt.");
+                toast("Style picked. Tell the artist what goes on the shirt.");
               }}
               onRefine={() => box.current?.focus()}
             />
@@ -899,38 +966,31 @@ export function ArtistChat(props: ArtistChatProps) {
         )}
         {mode !== "style" && design && v && src && (
           <div className="result" data-standout="result-card">
-            <div className="art">
-              <img src={src} alt={design.name} />
-              {alpha ? <span className={alpha.realAlpha ? "ok" : "no"}>{alpha.realAlpha ? `✓ real alpha · ${Math.round(alpha.transparentShare * 100)}% clear` : "kept whole — with its backdrop"}</span> : <span>checking alpha…</span>}
-            </div>
-            <div className="acts big">
-              <button className="cbtn go" type="button" onClick={putOnShirt} disabled={!!busy}>
-                Put it on shirt
-              </button>
-              <button className="cbtn vi" type="button" onClick={() => void saveLook()} disabled={!!busy || !signedIn}>
-                Save style to Explore
-              </button>
-            </div>
-            <div className="row">
-              {v.rawAssetId ? (
-                <button className="cbtn xs" type="button" onClick={restoreBg} disabled={!!busy}>
-                  Restore background
+            {wrongShirt && (
+              <div className="swap">
+                <span>
+                  Made for a {shirtLabelOf(design.brief.shirtColor)} shirt. This one is {shirtLabelOf(nearestShirt(props.shirtHex) ?? props.shirtHex)}.
+                </span>
+                <button className="cbtn xs" type="button" onClick={() => again(nearestShirt(props.shirtHex) ?? props.shirtHex)} disabled={!!busy}>
+                  Draw it for this shirt
                 </button>
-              ) : (
-                <button className="cbtn xs" type="button" onClick={removeBg} disabled={!!busy}>
-                  Remove background
-                </button>
-              )}
-              <button className="cbtn xs" type="button" onClick={variations} disabled={!!busy}>
-                2 more
+              </div>
+            )}
+            <div className="acts">
+              <button className="cbtn go" type="button" onClick={keep} disabled={!!busy}>
+                {keptId === v.assetId ? "Add it again" : "Keep this one"}
               </button>
-              <button className="cbtn xs" type="button" onClick={exportPng} disabled={!!busy}>
-                Download PNG
+              <button className="cbtn" type="button" onClick={() => again()} disabled={!!busy}>
+                Try another
               </button>
-              <button className="cbtn xs" type="button" aria-expanded={more} onClick={() => setMore((x) => !x)}>
+              <button className="cbtn" type="button" onClick={() => setPicking(true)} disabled={!!busy}>
+                Change style
+              </button>
+              <button className="cbtn" type="button" aria-expanded={more} onClick={() => { setMore((x) => !x); if (!more) window.setTimeout(() => tools.current?.scrollIntoView({ block: "start", behavior: "smooth" }), 30); }}>
                 {more ? "Fewer tools" : "More tools"}
               </button>
             </div>
+            {design.versions.length > 1 && (
                   <div>
                     <p className="lbl">
                       Versions · {design.current + 1} of {design.versions.length}
@@ -962,12 +1022,21 @@ export function ArtistChat(props: ArtistChatProps) {
                       </button>
                     </div>
                   </div>
+            )}
 
             {more && (
               <>
-                  <div>
+                  <div ref={tools}>
                     <p className="lbl">Edit</p>
                     <div className="row">
+                      <button className="cbtn xs" type="button" onClick={() => void saveLook()} disabled={!!busy || !signedIn}>
+                        Save style to Explore
+                      </button>
+                      {v.rawAssetId && (
+                        <button className="cbtn xs" type="button" onClick={restoreBg} disabled={!!busy}>
+                          Restore background
+                        </button>
+                      )}
                       <button className="cbtn xs" type="button" onClick={removeBg} disabled={!!busy}>
                         Remove background
                       </button>
@@ -978,7 +1047,7 @@ export function ArtistChat(props: ArtistChatProps) {
                         Trim to the art
                       </button>
                       <button className="cbtn xs" type="button" onClick={variations} disabled={!!busy}>
-                        2 more variations
+                        Two more versions
                       </button>
                       <button
                         className="cbtn xs"
@@ -993,13 +1062,13 @@ export function ArtistChat(props: ArtistChatProps) {
                     </div>
                     {recolorFrom && (
                       <div className="row" style={{ marginTop: 10, alignItems: "center" }}>
-                        <span style={{ fontSize: 14, color: "var(--ink-2)" }}>Change</span>
+                        <span style={{ color: "var(--ink-2)" }}>Change</span>
                         {(design.brief.palette.length ? design.brief.palette : ["#ffffff"]).map((c) => (
                           <button key={c} type="button" className="chip" aria-pressed={recolorFrom === c} onClick={() => setRecolorFrom(c)} style={{ paddingRight: 16, outline: recolorFrom === c ? "2px solid var(--cyan)" : undefined }}>
                             <i style={{ width: 18, height: 18, borderRadius: 999, background: c, border: "2px solid #000" }} /> {c}
                           </button>
                         ))}
-                        <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 14 }}>
+                        <label style={{ display: "flex", alignItems: "center", gap: 8 }}>
                           to <input type="color" value={recolorTo} onChange={(e) => setRecolorTo(e.target.value)} style={{ width: 44, height: 44, border: 0, background: "none" }} aria-label="New colour" />
                         </label>
                         <button className="cbtn xs go" type="button" onClick={doRecolor} disabled={!!busy}>
@@ -1007,7 +1076,7 @@ export function ArtistChat(props: ArtistChatProps) {
                         </button>
                       </div>
                     )}
-                    <p className="hint">Bigger changes — new words, a different pose, other colours — just say them in the chat. The original is always kept.</p>
+                    <p className="tip">For new words, a new pose or other colours, just say so in the chat. The original is always kept.</p>
                   </div>
 
                   <div>
@@ -1125,31 +1194,76 @@ export function ArtistChat(props: ArtistChatProps) {
           onChange={setText}
           onSend={() => void send()}
           busy={!!busy}
-          placeholder={placeholderFor(mode, !!design)}
+          placeholder={quiz[0] ? (quiz[0].step === "style" ? "Tap an answer, or type your own" : "Tap one, or type your own words") : placeholderFor(mode, !!design)}
           label="Talk to the shop artist"
           sendLabel={sendLabel}
-          attachLabel={mode === "portrait" ? "Add a photo" : mode === "style" ? "Add a design to read" : "Add a reference"}
+          attachLabel={mode === "style" ? "Add a design to read" : "Add a photo"}
           attachments={pending.map((p) => p.url)}
           onAttach={(files) => void attach(files)}
           onRemoveAttachment={(i) => setPending((p) => p.filter((_, n) => n !== i))}
           maxAttachments={3}
           accept="image/png,image/jpeg,image/webp"
           textareaRef={box}
+          model={{
+            value: brain,
+            onChange: (id) => {
+              setBrain(id);
+              window.localStorage.setItem("dtf-create:brain", id);
+            },
+          }}
           controls={
-            <>
-              <ModelPicker
-                value={brain}
-                onChange={(id) => {
-                  setBrain(id);
-                  window.localStorage.setItem("dtf-create:brain", id);
-                }}
-                up
-                triggerLabel="Brain"
-              />
-              {mode !== "style" && <StylePicker styles={styles} value={styleId} onPick={setStyleId} />}
-            </>
+            mode !== "style" ? (
+              <button type="button" className="jv-btn" aria-haspopup="dialog" aria-pressed={!!style} onClick={() => setPicking(true)} disabled={!!busy} title={style ? `Style: ${style.name}` : "Pick a style"}>
+                {style && (style.previewAssetId || coverFor(style)) && <img className="dtfp-thumb" src={style.previewAssetId ? assetUrl(style.previewAssetId) : coverFor(style)!} alt="" />}
+                <span className="dtfp-pick">{style ? style.name : "Styles"}</span>
+              </button>
+            ) : null
           }
         />
+      </div>
+
+      {picking && (
+        <StylesPopup
+          styles={styles}
+          loading={stylesLoading}
+          error={stylesError}
+          onRetry={() => void reloadStyles()}
+          value={styleId}
+          useLabel={design ? "Redraw in this style" : "Use this style"}
+          onUse={takeStyle}
+          onClear={clearStyle}
+          onFavourite={(s) => void favourite(s)}
+          onClose={() => setPicking(false)}
+        />
+      )}
+    </div>
+  );
+}
+
+/** One quick question: four answers to tap, or just the one that was picked. */
+function Quiz({ quiz, styles, live, onPick }: { quiz: { q: Question; picked?: Choice }; styles: ShirtStyle[]; live: boolean; onPick: (c: Choice) => void }) {
+  const { q, picked } = quiz;
+  const art = (c: Choice) => {
+    if (q.step !== "style") return null;
+    const s = c.styleId ? styles.find((x) => x.id === c.styleId) : undefined;
+    return s?.previewAssetId ? assetUrl(s.previewAssetId) : ((s && coverFor(s)) ?? coverForWords(c.label));
+  };
+  return (
+    <div className="quiz" data-done={!!picked || undefined} data-step={q.step} role="group" aria-label={q.ask}>
+      <p>{q.ask}</p>
+      <div>
+        {(picked ? [picked] : q.choices).map((c) => {
+          const pic = art(c);
+          return (
+            <button key={c.id} type="button" aria-pressed={!!picked} disabled={!live} onClick={() => onPick(c)}>
+              {pic && <img src={pic} alt="" />}
+              <span>
+                <b>{c.label}</b>
+                {c.line && <small>{c.line}</small>}
+              </span>
+            </button>
+          );
+        })}
       </div>
     </div>
   );

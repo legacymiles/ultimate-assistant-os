@@ -75,9 +75,13 @@ export function modelLadder(model = "") {
 
 const SECRET_NAME = /(KEY|TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIAL|DATABASE_URL|COOKIES)/i;
 
+// Git's settings-by-environment (COUNT, KEY_0, VALUE_0…) go or stay as one: a count
+// without its keys stops git dead, and a value can carry a login.
+const GIT_ENV_CONFIG = /^GIT_CONFIG_(COUNT|KEY_\d+|VALUE_\d+)$/i;
+
 /** The environment a command runs in: everything but the keys. */
 export function safeEnv(env = process.env) {
-  return Object.fromEntries(Object.entries(env).filter(([k]) => !SECRET_NAME.test(k)));
+  return Object.fromEntries(Object.entries(env).filter(([k]) => !SECRET_NAME.test(k) && !GIT_ENV_CONFIG.test(k)));
 }
 
 /** Blanks every key value the bridge knows out of a text. */
@@ -472,6 +476,9 @@ export function startJarvis({
   cwd, emit, gate, strict = false, laneWrites = false, trust = "ask", project = false, model = "",
   alwaysAllowed = () => false, unattended = null, key = openRouterKey(), fetchImpl = fetch,
   system = systemPrompt(cwd), pauseMs = 5_000,
+  // The models to step through. One entry, "router", when the router's door
+  // picks: it does its own stepping behind that name.
+  models = modelLadder(model),
 }) {
   if (!key) throw Object.assign(new Error(NO_KEY), { status: 400 });
   const tools = makeTools({ cwd });
@@ -479,7 +486,6 @@ export function startJarvis({
   const trackPlan = makePlanTracker();
   const messages = [];
   const queue = [];
-  const models = modelLadder(model);
   let at = 0;
   let nextCall = 0;
   let busy = false;
@@ -505,7 +511,7 @@ export function startJarvis({
         if (e.status === 401) throw new Error("OpenRouter refused the key on this PC. Check it in Jarvis › Dashboard › Profile › Connections.");
         failures.set(using, scrub(e.message));
         at = (at + 1) % models.length;
-        emit({ kind: "note", text: `${using} couldn't take this step (${failures.get(using)}). Trying ${models[at]}.${spoke ? " It will say the last part again." : ""}` });
+        emit({ kind: "note", text: `${using} couldn't take this step (${failures.get(using)}). Trying ${models.length > 1 ? models[at] : "again"}.${spoke ? " It will say the last part again." : ""}` });
         if (n === models.length - 1) await new Promise((r) => setTimeout(r, pauseMs));
       }
     }

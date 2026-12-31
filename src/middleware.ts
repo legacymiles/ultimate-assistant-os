@@ -2,7 +2,9 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { APP_GATES, constantTimeEqual, gateHash } from "@/lib/appGate";
 import { PUBLIC_HOME, isOwner, parseOwnerEmails, routeAccess } from "@/lib/hubAccess";
+import { homeFor } from "@/lib/nav";
 import { httpsRedirect } from "@/lib/httpsOnly";
+import { isShopHost, shopRoute } from "@/lib/shop/site";
 
 /** Emails allowed into the private hub. Unset = nobody (fail-closed). */
 const OWNER_EMAILS = parseOwnerEmails(process.env.HUB_OWNER_EMAILS);
@@ -34,6 +36,12 @@ const UID_COOKIE = "hub_uid";
 
 /** API paths authenticated by a per-user token instead of a session. Exact matches only. */
 const TOKEN_AUTH_PATHS = new Set([
+  // Business phone platform: Telnyx and Stripe events (signature checked in each
+  // route before anything is read) and the retry tick (bearer secret).
+  "/api/business-phone/webhooks/telnyx",
+  "/api/business-phone/webhooks/telnyx/tool",
+  "/api/business-phone/webhooks/stripe",
+  "/api/business-phone/webhooks/tick",
   // Crash reports: public append-only ingest (client sites have no session),
   // and the bearer-token feed super-board reads. Both verify in the route.
   "/api/site-errors/report",
@@ -133,6 +141,13 @@ const TOKEN_AUTH_PATHS = new Set([
   "/api/3d-assets/publish",
   // The same PC asking what to build next and saying how it is going.
   "/api/3d-assets/worker",
+  // Pictures and video for sites that are already live. A visitor of a client
+  // site has no session here: these two only READ finished files, by site and slot.
+  "/api/site-media",
+  "/api/site-media/file",
+  // The same PC planning a site's slots, drawing them and handing them back —
+  // connector token, checked in the route.
+  "/api/site-media/runner",
   // Parked downloads, drained by the PC helper whenever it is next awake — the
   // phone cannot reach the helper itself, so the job waits here instead. Same
   // token and pinned account as the memory MCP. Exempt by exact match, and
@@ -256,6 +271,26 @@ export async function middleware(request: NextRequest) {
   );
   if (secure) return NextResponse.redirect(secure, 308);
 
+  // ----- Legacy Miles Shop: DTF Studio on its own domain ------------------
+  // On legacymileshop.com only the shop exists (lib/shop/site.ts): `/` is the
+  // studio, `/login` is the shop's own sign-in, and Jarvis or any other hub
+  // page goes back to the shop. APIs pass, so the harness keeps working; the
+  // access rules below still decide who may call each one.
+  const shop = isShopHost(request.headers.get("x-forwarded-host") ?? request.headers.get("host"))
+    ? shopRoute(path)
+    : null;
+  if (shop?.kind === "redirect") return NextResponse.redirect(publicUrl(request, shop.to));
+  const rewriteTo = shop?.kind === "rewrite" ? shop.to : null;
+  /** The path the access rules judge: the page actually served. */
+  const gatePath = rewriteTo ?? path;
+  /** Where a signed-in visitor who is not the owner is sent. */
+  const visitorHome = shop ? "/" : PUBLIC_HOME;
+  /** Carry on to the page — or, on the shop's host, to the page it stands for. */
+  const pass = () =>
+    rewriteTo
+      ? NextResponse.rewrite(new URL(rewriteTo + request.nextUrl.search, request.url), { request })
+      : NextResponse.next({ request });
+
   // ----- Token-authenticated ingest ---------------------------------------
   // Two callers have no Supabase session and never will, because they are not
   // browsers: the iPhone Shortcut that pushes photos, and the Game Creator
@@ -266,15 +301,15 @@ export async function middleware(request: NextRequest) {
   // by prefix: /api/dashboard/inbox (list), .../claim, .../token, and every
   // /api/game-creator route outside builder/* stay behind the session gate,
   // because those read owner data or mint the tokens themselves.
-  const access = routeAccess(path, TOKEN_AUTH_PATHS);
+  const access = routeAccess(gatePath, TOKEN_AUTH_PATHS);
   if (access === "token") return NextResponse.next();
 
   // ----- Supabase session refresh + login gate ----------------------------
   // No Supabase means no sign-in at all, so the per-app password is the only
   // door this deployment has. It is the one place a gate still bites.
-  if (!supabaseConfigured) return (await gateRedirect(request, path)) ?? NextResponse.next();
+  if (!supabaseConfigured) return (await gateRedirect(request, path)) ?? pass();
 
-  let response = NextResponse.next({ request });
+  let response = pass();
   const supabase = createServerClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     cookies: {
       getAll() {
@@ -282,7 +317,7 @@ export async function middleware(request: NextRequest) {
       },
       setAll(cookiesToSet: { name: string; value: string; options?: Record<string, unknown> }[]) {
         cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
-        response = NextResponse.next({ request });
+        response = pass();
         cookiesToSet.forEach(({ name, value, options }) =>
           response.cookies.set(name, value, options),
         );
@@ -298,12 +333,30 @@ export async function middleware(request: NextRequest) {
 
   // Friends Night Out is public: anyone may browse, signed in or not. The
   // session is still refreshed so a signed-in visitor stays signed in.
-  if (access === "public") return setUidCookie(response, user?.id ?? null);
+  if (access === "public") {
+    // `/` is two pages wearing one address: the pitch, for a stranger, and
+    // whichever home belongs to whoever is signed in. The fork lives HERE
+    // rather than in the page, because the page is a static prerender — a
+    // stranger is the common case and should come off the edge with nothing
+    // to render — and a static page cannot read a cookie. Deciding it in the
+    // page also made the redirect depend on whether Supabase's keys happened
+    // to be set at BUILD time, which is not something load-bearing should
+    // rest on.
+    if (user && path === "/") {
+      return setUidCookie(
+        NextResponse.redirect(publicUrl(request, homeFor(user.email, OWNER_EMAILS))),
+        user.id,
+      );
+    }
+    return setUidCookie(response, user?.id ?? null);
+  }
 
   if (access === "auth") {
     if (user && path.startsWith("/login")) {
+      // Straight to their home, not to `/`: `/` is the public pitch now and
+      // would only send them on again one hop later.
       return setUidCookie(
-        NextResponse.redirect(publicUrl(request, owner ? "/" : PUBLIC_HOME)),
+        NextResponse.redirect(publicUrl(request, homeFor(user.email, OWNER_EMAILS))),
         user.id,
       );
     }
@@ -334,7 +387,7 @@ export async function middleware(request: NextRequest) {
         user.id,
       );
     }
-    return setUidCookie(NextResponse.redirect(publicUrl(request, PUBLIC_HOME)), user.id);
+    return setUidCookie(NextResponse.redirect(publicUrl(request, visitorHome)), user.id);
   }
   return setUidCookie(response, user.id);
 }

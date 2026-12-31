@@ -113,7 +113,7 @@ function xmlSafe(s) {
  * would mean writing a shortcut into the Start menu, which is a bigger
  * intrusion than borrowing the host shell's.
  */
-export function toast({ title = SIGNED_OUT_TITLE, body = "", button = "", url = "" } = {}) {
+export function toast({ title = SIGNED_OUT_TITLE, body = "", button = "", url = "", tag = "jarvis-flow-signin", group = "jarvis-flow" } = {}) {
   if (process.platform !== "win32") return { sent: false, why: "not Windows" };
 
   const actions = button && url
@@ -135,8 +135,10 @@ export function toast({ title = SIGNED_OUT_TITLE, body = "", button = "", url = 
     "$t = New-Object Windows.UI.Notifications.ToastNotification $doc",
     // One tag, so a second nag REPLACES the first in the Action Center instead
     // of stacking six identical cards the owner has to dismiss one by one.
-    "$t.Tag = 'jarvis-flow-signin'",
-    "$t.Group = 'jarvis-flow'",
+    // gflow video passes its own tag, so "out of video credits" never replaces
+    // "Nano Banana is signed out" in the Action Center, or the other way round.
+    `$t.Tag = '${xmlSafe(tag).replace(/'/g, "")}'`,
+    `$t.Group = '${xmlSafe(group).replace(/'/g, "")}'`,
     "[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($AppId).Show($t)",
   ].join("\n");
 

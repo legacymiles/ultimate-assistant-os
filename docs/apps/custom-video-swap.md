@@ -2,7 +2,7 @@
 
 Route: `/apps/custom-video-swap` · Category: Video · Live
 
-Record reviewed: 2026-12-29
+Record reviewed: 2026-12-30
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -15,6 +15,7 @@ Recast any clip. Drop the driving video, a photo of each new character and the n
 
 ## Features
 
+- **One chat look, First Light (Dec 30 2026)** — the owner: *"lock in First Light and build it in every app"*. The casting chat wears the shared look.
 - **The casting sheet, opened by a sentence in any chat.** Say "use Brandy my persona and this
   video and make a video of her as the lady dancing" in the main chat, the Video Studio chat,
   Content Creator Studio or this app, and the casting sheet comes up over it with Brandy already in

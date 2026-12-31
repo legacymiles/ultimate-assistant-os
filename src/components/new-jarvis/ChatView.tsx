@@ -19,6 +19,7 @@ import { Icon } from "../icons";
 import { Markdown } from "../jarvis/Markdown";
 import { GateCard, ms, StepRow } from "./Blocks";
 import { ModelPicker } from "./ModelPicker";
+import { BorderBeam } from "../magicui/border-beam";
 import { ChatComposer } from "@/components/chat-shell/ChatComposer";
 import "./new-jarvis-chat.css";
 import { ACCEPT_CHAT_MEDIA, type ChatMedia } from "@/lib/new-jarvis/chatMedia";
@@ -183,9 +184,14 @@ export function ChatView({
     setSide(false);
     requestAnimationFrame(() => field.current?.focus());
   };
+  const [hop, setHop] = useState(0);
   const startNew = () => {
     onNew();
     setSide(false);
+    // Already on an empty chat there is nothing to clear, so the chat bar
+    // answers instead: it hops, with the cursor in it. A button that looks
+    // like it did nothing is the failure the owner cannot report.
+    if (empty) setHop((n) => n + 1);
     requestAnimationFrame(() => field.current?.focus());
   };
 
@@ -262,7 +268,7 @@ export function ChatView({
             <Icon.Menu width={18} height={18} aria-hidden />
             Chats
           </button>
-          <span className="njc-top__title">{current ? current.title : ""}</span>
+          {current ? <h2 className="njc-top__title">{current.title}</h2> : <span className="njc-top__title" />}
           <button type="button" className="njc-btn" onClick={startNew}>
             <Icon.Plus width={18} height={18} aria-hidden />
             New chat
@@ -275,16 +281,20 @@ export function ChatView({
             <p className="njc-hero__sub">
               Say it the way you’d say it out loud. I know your apps, so just use the name.
             </p>
-            {bar}
-            <div className="njc-hero__kinds" role="group" aria-label="Attach">
+            <div key={hop} className="njc-hero__bar" data-hop={hop || undefined} data-standout="chat-bar">
+              {bar}
+              <BorderBeam size={140} duration={9} borderWidth={3} colorFrom="#0b7a55" colorTo="#ffc94d" dataComponent="@magicui/border-beam" />
+            </div>
+            {/* What this page can do: an icon, a word and one line each. */}
+            <div className="njc-hero__kinds" role="group" aria-label="What I can work with" data-rail="chat">
               <button type="button" className="njc-chip" style={{ "--i": 0 } as React.CSSProperties} onClick={() => pickKind("image/*")}>
-                <Icon.Image width={14} height={14} /> Pictures
+                <Icon.Image width={20} height={20} /> <span>Pictures<small>Read or change a photo</small></span>
               </button>
               <button type="button" className="njc-chip" style={{ "--i": 1 } as React.CSSProperties} onClick={() => pickKind("video/*")}>
-                <Icon.Film width={14} height={14} /> Video
+                <Icon.Film width={20} height={20} /> <span>Video<small>Watch a clip for you</small></span>
               </button>
               <button type="button" className="njc-chip" style={{ "--i": 2 } as React.CSSProperties} onClick={() => pickKind("audio/*")}>
-                <Icon.Waveform width={14} height={14} /> Audio
+                <Icon.Waveform width={20} height={20} /> <span>Audio<small>Listen and write it down</small></span>
               </button>
               {/* The two that hand Jarvis a sense rather than a file. Same chip,
                   same stagger — they are the same kind of offer, so they should
@@ -297,7 +307,7 @@ export function ChatView({
                 onClick={() => composer.onBrowser?.()}
                 title={paired ? "Open a browser Jarvis can see and drive" : "Needs the local agent — connect this PC first"}
               >
-                <Icon.Globe width={14} height={14} /> Browser
+                <Icon.Globe width={20} height={20} /> <span>Browser<small>{paired ? "Use websites for you" : "Connect this PC first"}</small></span>
               </button>
               {/* NOT gated on `paired`, unlike Browser: the picture is taken in
                   this tab and never touches the local agent. */}
@@ -306,9 +316,12 @@ export function ChatView({
                 className="njc-chip"
                 style={{ "--i": 4 } as React.CSSProperties}
                 onClick={() => composer.onWatch?.()}
+                // The browser draws the picker, outside the page, so the dead
+                // button watcher sees nothing and logged every slow choice.
+                data-inert=""
                 title="Share your screen and talk to me about what's on it"
               >
-                <Icon.Eye width={14} height={14} /> Screen
+                <Icon.Eye width={20} height={20} /> <span>Screen<small>Talk about what you see</small></span>
               </button>
               <button
                 type="button"
@@ -318,7 +331,7 @@ export function ChatView({
                 onClick={() => composer.onForms?.()}
                 title={paired ? "Fill a form on the page from your Profile" : "Needs the local agent — connect this PC first"}
               >
-                <Icon.File width={14} height={14} /> Fill a form
+                <Icon.File width={20} height={20} /> <span>Fill a form<small>{paired ? "From your saved details" : "Connect this PC first"}</small></span>
               </button>
             </div>
             <ul className="njc-hero__try">
@@ -574,10 +587,11 @@ export function Turn({
           )}
 
           {/* The brain changed mid-turn — said quietly, above the answer. */}
-          {block.note && (
+          {/* Only when it did answer: "answered instead" above a failure was untrue. */}
+          {block.note && !block.error && (
             <>
               <p className="njc-note">{block.note}</p>
-              {!block.error && <FixOffer text={block.note} onFix={onFix} />}
+              <FixOffer text={block.note} onFix={onFix} />
             </>
           )}
 
@@ -715,6 +729,8 @@ function Composer({
           the mic in `trailing`. Listening still freezes the box and shows what
           it heard — that is `readOnly`, not a second textarea. */}
       <ChatComposer
+        // The chat IS this page, so Send is its one primary action.
+        sendIsPrimary
         // This chat puts its own wake-word mic in `trailing` (it SENDS what it
         // hears); the composer's built-in talk-to-type one would be a second.
         mic={false}
@@ -766,7 +782,7 @@ function Composer({
                     </button>
                   )}
                   {onWatch && (
-                    <button type="button" onClick={onWatch} className="njc-btn" title="Share your screen and talk to me about what's on it">
+                    <button type="button" onClick={onWatch} data-inert="" className="njc-btn" title="Share your screen and talk to me about what's on it">
                       <Icon.Eye width={18} height={18} aria-hidden /> Watch my screen
                     </button>
                   )}
@@ -831,7 +847,7 @@ function Composer({
               requestAnimationFrame(() => fieldRef.current?.focus());
             }} />
             {wide && docked && onWatch && (
-              <button type="button" className="njc-btn" onClick={onWatch} title="Share your screen and talk to me about what's on it">
+              <button type="button" className="njc-btn" onClick={onWatch} data-inert="" title="Share your screen and talk to me about what's on it">
                 <Icon.Eye width={18} height={18} aria-hidden /> Screen
               </button>
             )}

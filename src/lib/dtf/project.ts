@@ -163,6 +163,21 @@ export function newImageLayer(project: DesignProject, side: SideId, img: ImageSo
   };
 }
 
+/**
+ * The artist's artwork on a side: a new layer, or in the exact place of an earlier
+ * version of the same design (a second take must not stack on the first).
+ */
+export function placeArt(project: DesignProject, side: SideId, img: ImageSource, replaces?: string | null): { layer: ImageLayer; layers: Layer[] } {
+  const layer = newImageLayer(project, side, img);
+  const at = replaces ? project.layers.findIndex((l) => l.kind === "image" && l.side === side && l.assetId === replaces && !l.locked) : -1;
+  if (at < 0) return { layer, layers: [...project.layers, layer] };
+  const old = project.layers[at];
+  // Same area on the shirt, whatever the new picture's shape is.
+  const size = Math.sqrt((old.w * old.h) / (layer.w * layer.h));
+  const swapped: ImageLayer = { ...layer, x: old.x, y: old.y, rotation: old.rotation, w: round(layer.w * size), h: round(layer.h * size) };
+  return { layer: swapped, layers: project.layers.map((l, i) => (i === at ? swapped : l)) };
+}
+
 export function newTextLayer(project: DesignProject, side: SideId, text = "YOUR TEXT", at?: { x: number; y: number }): TextLayer {
   const zone = activeZone(project, side)?.rect ?? { x: 0, y: -25, w: 25, h: 30 };
   const dark = isDarkHex(getColor(getGarment(project.garmentId), project.colorId).hex);

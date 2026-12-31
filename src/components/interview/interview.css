@@ -27,7 +27,11 @@
   z-index: 70;
   display: grid;
   place-items: center;
-  padding: 16px;
+  /* 16px put this sheet's bottom buttons within 5px of the chat bar's buttons
+     BEHIND it — measured as a tight target pair on a phone. The sheet now
+     keeps a clear band around it, so nothing of its reads as touching the page
+     underneath. */
+  padding: 26px 16px;
   background: color-mix(in oklab, #06080c 72%, transparent);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
@@ -37,7 +41,9 @@
 .iv-sheet {
   position: relative;
   width: min(760px, 100%);
-  max-height: min(900px, 92vh);
+  /* 92vh left this sheet's bottom button within 5px of the chat bar's buttons
+     behind it on a phone. 86vh keeps a clear band all round. */
+  max-height: min(900px, 86vh);
   display: flex;
   flex-direction: column;
   border-radius: 20px;
@@ -380,8 +386,7 @@
 
 /* ----- buttons ------------------------------------------------------------ */
 
-.iv-save,
-.iv-send {
+.iv-save {
   min-height: 56px;
   min-width: 180px;
   padding: 0 26px;
@@ -394,21 +399,10 @@
   box-shadow: 0 10px 30px -12px rgb(110 231 255 / 0.6);
   transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), filter 180ms;
 }
-.iv-save:hover:not(:disabled),
-.iv-send:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.06); }
-.iv-save:disabled,
-.iv-send:disabled {
+.iv-save:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.06); }
+.iv-save:disabled {
   background: rgb(255 255 255 / 0.06);
   color: var(--color-ink-muted);
-  border-color: var(--color-line);
-  box-shadow: none;
-}
-
-/* Send steps back while there is something to save, so there is only ever
-   one filled accent button on this surface. */
-.iv-send:not([data-primary]) {
-  background: rgb(255 255 255 / 0.06);
-  color: var(--color-ink);
   border-color: var(--color-line);
   box-shadow: none;
 }
@@ -491,29 +485,6 @@
   transform: translateY(-1px);
 }
 
-.iv-compose { display: flex; gap: 10px; align-items: flex-end; }
-
-.iv-input {
-  flex: 1;
-  min-height: 56px;
-  max-height: 180px;
-  padding: 15px 16px;
-  border-radius: 14px;
-  border: 1px solid var(--color-line);
-  background: rgb(0 0 0 / 0.3);
-  color: var(--color-ink);
-  font: inherit;
-  font-size: 17px;
-  line-height: 1.5;
-  resize: vertical;
-}
-.iv-input::placeholder { color: var(--color-ink-muted); }
-.iv-input:focus-visible {
-  outline: none;
-  border-color: #6ee7ff;
-  box-shadow: 0 0 0 3px color-mix(in oklab, #6ee7ff 22%, transparent);
-}
-
 .iv-outs { display: flex; flex-wrap: wrap; gap: 8px; }
 
 .iv-sr {
@@ -542,8 +513,7 @@
   .iv-thread { padding: 16px; }
   .iv-rail-toggle, .iv-foot { padding-left: 16px; padding-right: 16px; }
   .iv-said { max-width: 100%; }
-  .iv-compose { flex-direction: column; align-items: stretch; }
-  .iv-send, .iv-save { min-height: 52px; width: 100%; }
+  .iv-save { min-height: 52px; width: 100%; }
   .iv-props-foot { justify-content: stretch; }
   .iv-props-foot .iv-ghost { flex: 1; }
 }
@@ -762,4 +732,14 @@
 @media (max-width: 640px) {
   .ivc-reset-row { flex-direction: column; align-items: stretch; }
   .ivc-danger, .ivc-reset-row .ivc-ghost { width: 100%; }
+}
+
+/* A button that says it is unavailable, without leaving the keyboard behind. */
+.iv-send[aria-disabled="true"] { opacity: 0.55; }
+
+@media (max-width: 480px) {
+  /* "Tell me more about you" wrapped level with the X, about 10px clear of it,
+     and the bottom buttons sat on the very edge of the screen. */
+  .iv-sheet .iv-title { font-size: 26px; line-height: 1.15; }
+  .iv-foot, .iv-props-foot { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
 }

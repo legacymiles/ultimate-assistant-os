@@ -2,7 +2,7 @@
 
 Route: `/apps/client-review` · Category: AI · Live
 
-Record reviewed: never — seeded from the edit log on 2026-11-13
+Record reviewed: 2026-12-30 — seeded from the edit log on 2026-11-13
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -15,6 +15,7 @@ Send each website client a private link: their site fills the screen with a drag
 
 ## Features
 
+- **One chat look, First Light (Dec 30 2026)** — the owner: *"lock in First Light and build it in every app"*. The box for talking to a running build is the shared one.
 _Seeded from this app's edit log. Rewrite it into plain features the next time the app is edited, then set Record reviewed._
 
 - **A client project knows what it was asked for (Dec 9 2026)** — a project now carries

@@ -60,6 +60,7 @@ import type { ClipLook } from "@/lib/seedance/vfx/look";
 import { techniqueById } from "@/lib/seedance/vfx/techniques";
 import { useStory } from "../story/useStory";
 import { StoryCard, type EffectNote } from "../story/StoryCard";
+import { ChatComposer } from "@/components/chat-shell/ChatComposer";
 import "./create.css";
 import "./wall.css";
 
@@ -202,18 +203,8 @@ export function CinemaCreate() {
   const endRef = useRef<HTMLDivElement>(null);
   const lastStory = useRef<HTMLLIElement>(null);
   const anyInput = useRef<HTMLInputElement>(null);
-  const compRef = useRef<HTMLFormElement>(null);
+  const compRef = useRef<HTMLDivElement>(null);
   const [compH, setCompH] = useState(120);
-
-  // The box grows with its words wherever they come from — typing, or an idea
-  // from the shelf dropped straight in. Sizing it only in onChange left a
-  // pressed idea clipped to one line.
-  useEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    el.style.height = "auto";
-    el.style.height = `${Math.min(140, el.scrollHeight)}px`;
-  }, [draft]);
 
   // The composer is fixed and grows (tray, photos, longer text). The page keeps
   // exactly that much room at the bottom, so it never covers the last reply's
@@ -852,7 +843,7 @@ export function CinemaCreate() {
         takeFiles(Array.from(e.dataTransfer.files));
       }}
     >
-      <a className="mvc-skip" href="#mvc-box">Skip to the prompt</a>
+      <a className="mvc-skip" href="#mvc-box" onClick={() => requestAnimationFrame(() => box.current?.focus())}>Skip to the prompt</a>
       <header className="mvc-top">
         <Link href="/" data-back className="mvc-back">← Back</Link>
         <b>Music Video Studio</b>
@@ -1036,14 +1027,10 @@ export function CinemaCreate() {
         <div ref={endRef} />
       </main>
 
-      <form
+      <div
         ref={compRef}
         className={`mvc-comp${dragging ? " is-drop" : ""}`}
         data-standout="the chat with the look and the cut sitting on it, each opening a picker of real frames"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void send();
-        }}
       >
         {foldable && (
           <button type="button" className="mvc-fold" aria-expanded={toolsOpen} onClick={() => setToolsOpen((v) => !v)}>
@@ -1114,77 +1101,74 @@ export function CinemaCreate() {
             <s>{saved.clips?.length ? `${saved.clips.length} to edit` : "I'll edit them"}</s>
           </button>
         </div>
-        <div className="mvc-line">
-          {tale && <button type="button" className="sty-btn" onClick={() => anyInput.current?.click()}>＋ Add<span className="mvc-sr"> a picture, a video or a song</span></button>}
-          <label htmlFor="mvc-box" className="mvc-sr">Describe the video you want</label>
-          <textarea
-            id="mvc-box"
-            ref={box}
-            rows={1}
+        {tale && (
+          <div className="mvc-acts">
+            <button type="button" className={`sty-btn${result ? "" : " sty-go"}`} onClick={accept} disabled={!plan || !song || !!work || !!story.busy}>{result ? "Make it again" : "Accept and make it"}</button>
+            {result && !work && <a className="sty-btn sty-go mvc-save" href={result.edit.url} download={`${title || "my video"} - ${result.styleName}.mp4`}>Save my video</a>}
+          </div>
+        )}
+        <div id="mvc-box" className="mvc-pop-wrap" tabIndex={-1}>
+          {menu === "coverage" && (
+            <div className="mvc-pop mvc-cov">
+              <h2>Visual coverage</h2>
+              <p>How much of the film each kind of footage gets. Always 100.</p>
+              <div className="mvc-seg">
+                <button type="button" aria-pressed={saved.coverage === "auto"} onClick={() => set({ coverage: "auto" })}>Let Jarvis decide</button>
+                <button type="button" aria-pressed={saved.coverage !== "auto"} onClick={() => set({ coverage: { ...mix } })}>Set it myself</button>
+              </div>
+              <div className="mvc-bar" aria-hidden="true">{COVERAGE_KINDS.map((k) => <i key={k.id} style={{ flex: mix[k.id], background: KIND_HUE[k.id] }} />)}</div>
+              {COVERAGE_KINDS.map((k) => (
+                <label key={k.id} className="mvc-sl">
+                  <span><i style={{ background: KIND_HUE[k.id] }} />{k.name}</span>
+                  <input type="range" min={0} max={100} value={mix[k.id]} disabled={saved.coverage === "auto"} onChange={(e) => setKind(k.id, Number(e.target.value))} style={{ accentColor: KIND_HUE[k.id] }} />
+                  <b>{mix[k.id]}</b>
+                </label>
+              ))}
+              <label className="mvc-sl">
+                <span><i style={{ background: "#ff7ab8" }} />Visual surprise</span>
+                <input type="range" min={0} max={100} value={Math.round(saved.surprise * 100)} onChange={(e) => set({ surprise: Number(e.target.value) / 100 })} style={{ accentColor: "#ff7ab8" }} />
+                <b>{Math.round(saved.surprise * 100)}</b>
+              </label>
+              <p className="mvc-why">
+                {saved.coverage === "auto"
+                  ? plan?.coverage.why.length ? `Jarvis chose these: ${plan.coverage.why.slice(0, 3).join("; ")}.` : "Jarvis sets these from the song once it has heard it."
+                  : "Move one and the others make room. Your mix is used for the next plan."}
+              </p>
+            </div>
+          )}
+          <ChatComposer
             value={draft}
+            onChange={setDraft}
+            onSend={() => void send()}
+            canSend={Boolean(draft.trim() || pending.length)}
+            busy={!!story.busy}
+            textareaRef={box}
             placeholder={tale ? "Tell me what to change…" : song ? (plan ? "Ask for a change…" : "Describe the video you want…") : "Drop your song, then describe it…"}
-            onChange={(e) => {
-              setDraft(e.target.value);
-              // Grow with the words, up to the CSS max, instead of scrolling a one-line box.
-              e.target.style.height = "auto";
-              e.target.style.height = `${Math.min(140, e.target.scrollHeight)}px`;
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault();
-                void send();
-              }
-            }}
+            label="Describe the video you want"
+            // The press comes back here and a drop is caught by the whole page, so
+            // a song, a video and a picture are each sorted by the one `takeFiles`.
+            onAttachClick={() => anyInput.current?.click()}
+            accept={`image/*,${VIDEO_ACCEPT},audio/*`}
+            attachLabel="Add a picture, a video or a song"
             onPaste={(e) => {
               const files = Array.from(e.clipboardData.files);
-              if (files.length) takeFiles(files);
+              if (!files.length) return;
+              e.preventDefault();
+              takeFiles(files);
             }}
+            controls={
+              <button type="button" className="jv-btn" title="How much of the film each kind of footage gets" aria-expanded={menu === "coverage"} onClick={() => setMenu(menu === "coverage" ? null : "coverage")}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12" /><circle cx="16" cy="6" r="2" /><circle cx="10" cy="12" r="2" /><circle cx="18" cy="18" r="2" /></svg>
+                Mix
+              </button>
+            }
           />
-          <div className="mvc-pop-wrap">
-            <button type="button" className="mvc-ic" aria-label="Visual coverage — advanced" aria-expanded={menu === "coverage"} onClick={() => setMenu(menu === "coverage" ? null : "coverage")}>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12" /><circle cx="16" cy="6" r="2" /><circle cx="10" cy="12" r="2" /><circle cx="18" cy="18" r="2" /></svg>
-              {tale && <span>Mix</span>}
-            </button>
-            {menu === "coverage" && (
-              <div className="mvc-pop mvc-cov">
-                <h2>Visual coverage</h2>
-                <p>How much of the film each kind of footage gets. Always 100.</p>
-                <div className="mvc-seg">
-                  <button type="button" aria-pressed={saved.coverage === "auto"} onClick={() => set({ coverage: "auto" })}>Let Jarvis decide</button>
-                  <button type="button" aria-pressed={saved.coverage !== "auto"} onClick={() => set({ coverage: { ...mix } })}>Set it myself</button>
-                </div>
-                <div className="mvc-bar" aria-hidden="true">{COVERAGE_KINDS.map((k) => <i key={k.id} style={{ flex: mix[k.id], background: KIND_HUE[k.id] }} />)}</div>
-                {COVERAGE_KINDS.map((k) => (
-                  <label key={k.id} className="mvc-sl">
-                    <span><i style={{ background: KIND_HUE[k.id] }} />{k.name}</span>
-                    <input type="range" min={0} max={100} value={mix[k.id]} disabled={saved.coverage === "auto"} onChange={(e) => setKind(k.id, Number(e.target.value))} style={{ accentColor: KIND_HUE[k.id] }} />
-                    <b>{mix[k.id]}</b>
-                  </label>
-                ))}
-                <label className="mvc-sl">
-                  <span><i style={{ background: "#ff7ab8" }} />Visual surprise</span>
-                  <input type="range" min={0} max={100} value={Math.round(saved.surprise * 100)} onChange={(e) => set({ surprise: Number(e.target.value) / 100 })} style={{ accentColor: "#ff7ab8" }} />
-                  <b>{Math.round(saved.surprise * 100)}</b>
-                </label>
-                <p className="mvc-why">
-                  {saved.coverage === "auto"
-                    ? plan?.coverage.why.length ? `Jarvis chose these: ${plan.coverage.why.slice(0, 3).join("; ")}.` : "Jarvis sets these from the song once it has heard it."
-                    : "Move one and the others make room. Your mix is used for the next plan."}
-                </p>
-              </div>
-            )}
-          </div>
-          <button type="submit" className="mvc-send" aria-label="Send" disabled={(!draft.trim() && !pending.length) || !!story.busy}>
-            {tale ? "Send" :             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" /></svg>}
-          </button>
-          {tale && <button type="button" className={`sty-btn${result ? "" : " sty-go"}`} onClick={accept} disabled={!plan || !song || !!work || !!story.busy}>{result ? "Make it again" : "Accept and make it"}</button>}
-          {tale && result && !work && <a className="sty-btn sty-go mvc-save" href={result.edit.url} download={`${title || "my video"} - ${result.styleName}.mp4`}>Save my video</a>}
         </div>
         <input ref={anyInput} type="file" accept={`image/*,${VIDEO_ACCEPT},audio/*,.mp3,.wav,.m4a,.flac,.ogg,.opus,.aac`} multiple hidden aria-label="Add a picture, a video or a song" onChange={(e) => { takeFiles(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
         <input ref={videoInput} type="file" accept={VIDEO_ACCEPT} multiple hidden aria-label="Add your videos" onChange={(e) => { void uploads.add(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
         <input ref={imageInput} type="file" accept="image/*" multiple hidden onChange={(e) => { void addImages(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
         <input ref={songInput} type="file" accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg,.opus,.aac" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) loadSong(f); e.target.value = ""; }} />
-      </form>
+      </div>
 
       {/* Under the chat, and only on the empty screen: once a conversation is
           going, the ideas are behind you and the thread is what matters. */}

@@ -20,15 +20,37 @@
 // readers announce it as an action with no destination.
 // ---------------------------------------------------------------------------
 
+import { PUBLIC_HOME, isOwner } from "@/lib/hubAccess";
+
 /** Jarvis's App plugins page — the shelf every app sits on. */
 export const JARVIS_PLUGINS = "/apps/jarvis?tab=plugins";
 
 /**
  * The homepage: Jarvis's Home pane — the greeting, the starred apps and the
- * widgets. `/` lands here (owner, 2026-12-16), and so does the PWA.
+ * widgets. The PWA opens here, and so does `/` once it knows who you are
+ * (owner, 2026-12-16). Since 2026-12-30 `/` itself is the public pitch, so
+ * that hop is a redirect in the middleware rather than the page's own job —
+ * see `homeFor` below.
  *
  * It is `/apps/jarvis` with no hash on purpose: the shell's default tab is the
  * Dashboard and the Dashboard's default pane is Home, so a bare address is
  * already the homepage and nothing has to be re-read from the URL.
  */
 export const JARVIS_HOME = "/apps/jarvis";
+
+/**
+ * Where a signed-in person's day starts.
+ *
+ * Since 2026-12-30 `/` is the public pitch, so anybody already signed in has
+ * to be sent on from it. Two callers in the middleware want that answer — the
+ * `/` fork and the `/login` fork — and they must not drift apart, so the rule
+ * is one tested function rather than the same ternary written twice.
+ *
+ * It lives in this file rather than in hubAccess because hubAccess is imported
+ * by `scripts/app-records.mjs` through Node's own type stripping, which
+ * resolves no `@/` alias; a browser-only module may import freely, a module
+ * those scripts read may not.
+ */
+export function homeFor(email: string | undefined | null, owners: readonly string[]): string {
+  return isOwner(email, owners) ? JARVIS_HOME : PUBLIC_HOME;
+}

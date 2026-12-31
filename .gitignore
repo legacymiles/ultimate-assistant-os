@@ -72,6 +72,17 @@ claude-code-backup.zip
 .std-safe.json.probe
 std-safe-reports/
 
+# Per-account local server docs written when an app runs without Supabase.
+# They hold the iPhone Shortcut push keys and the PC helper's pairing keys,
+# plus notes and crash reports off the owner's own devices. Never commit these.
+.find-my-life-keys.json
+.iphone-notes-keys.json
+.iphone-notes.local.json
+.text-inbox-keys.json
+.jarvis-remote-index.json
+.jarvis-remote.*.json
+.site-errors.json
+
 # Dance Vault — daily picks + cached clips
 .dances-daily.json
 public/dances/

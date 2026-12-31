@@ -129,6 +129,10 @@ export const FEATURES_LAW = [
   "8. Every feature in the spec is visible in a screenshot. If you cannot point at it in the 390px and the 1440px capture, the user cannot find it either.",
 ].join("\n");
 
+/** Four ways a site can look, picked by what it is for (owner, 2026-12-30). */
+export const LEVELS =
+  "Pick the level that fits: professional SaaS (software and tools: the product is the hero, calm, one accent), luxury editorial (premium brands, portfolios: photography, few words), futuristic cinematic (AI, tech, creators: light, depth, video or 3D) or experimental (sites that must stand out). Never turn a tool people work in into a toy or a prop (paper, wallets, islands): it reads as childish.";
+
 const registryList = Object.keys(REGISTRIES).join(", ");
 
 function standoutRule(surface: "website" | "app", paths: string[]): string {
@@ -176,7 +180,7 @@ function componentsSection(canInstall = true, soleSkill = false): string {
 function researchSection(mode: DesignMode): string {
   return [
     `Research before choosing${mode === "review" ? " (only when an edit adds something new to the site)" : ""}:`,
-    "- Look at 3–5 real, current references for THIS category and audience: Awwwards collections, recent.design (formerly Godly), the Aura gallery, and the named quality bar. Browse them; never scrape them and never copy a page — write down the one principle each teaches (how the hero works, how the type is set, the interaction people remember).",
+    "- Look at 3–5 real, current references for THIS category and audience: Awwwards collections, recent.design (formerly Godly), the Aura gallery, and the named quality bar. For real app screens Mobbin and Refero; for one part, unsection.com and footer.design; for components, also cult-ui.com and uiverse.io. Browse them; never scrape them and never copy a page — write down the one principle each teaches (how the hero works, how the type is set, the interaction people remember).",
     "- None of those three has an API or MCP. Do not claim to have used them programmatically.",
   ].join("\n");
 }
@@ -230,11 +234,11 @@ export function designIntelligenceBlock(o: DesignBriefOptions): string {
   }
 
   const steps = [
-    `1. Understand — who this is for, what it must make them feel, and the one thing they must remember. Write it in three lines before any code.${o.mode === "redesign" ? " For a redesign, also list what the current site does (the functionality inventory) and what reads as generic on it today." : ""}`,
-    "2. Research — see below. Real references for this category, not memory.",
+    `1. Understand — what this is FOR, in the request's own words; who it is for; what it must make them feel. Name the well-known product it could be mistaken for and how it differs, then list what people expect of this kind of site and where each lives (a social app: feed, explore, an editable profile, activity, one Create button with AI inside). Write it before any code. ${LEVELS}${o.mode === "redesign" ? " For a redesign, also list what the current site does (the functionality inventory) and what reads as generic on it today." : ""}`,
+    "2. Research — see below. Look at real sites of this kind before the first idea, not memory.",
     `3. Choose a direction — run ${skill} and commit to ONE distinctive direction it proposes for this project (type pairing, colour world within the house tokens, layout logic, motion personality). Say it in 4–6 lines. It must be specific to this project: if it would suit any other site, it is not a direction. The house standard below is the floor it works on, not a substitute for it.`,
     "4. Find and implement real components and effects — see below.",
-    "5. Build it cohesive — one system of tokens, every screen and state (hover, focus, loading, empty, error) in the same language, real content throughout, motion that means something.",
+    "5. Build it cohesive — one system of tokens, every screen and state (hover, focus, loading, empty, error) in the same language, real content throughout, motion that means something (GSAP for scroll scenes, Motion for React, Three.js for 3D, Spline or Rive only with a real scene file). Real pictures and video in every slot, never a blank coloured box: a slot with no art yet shows a finished still.",
     `6. Preview, inspect, test and refine — the design check below${o.soleSkill ? "" : ", then impeccable's closing pass"}.`,
   ];
 

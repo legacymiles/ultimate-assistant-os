@@ -86,11 +86,16 @@ export function routes({ sdk = true, key = openRouterKey() } = {}) {
  * the Claude Code child — empty for your plan, the OpenRouter redirect for the
  * API. Throws a plain sentence for a pick it cannot run, never a stack.
  */
-export function resolvePick(pick, { key } = {}) {
+// `login` is injectable for ONE reason: loginEnv() reads a token file on this
+// PC, so a test asserting "no extra env" passed only while nobody had minted a
+// login, and started failing for every session the moment somebody did (the
+// Stop hook runs verify, so that reads as "your work is not finished").
+// Production callers never pass it.
+export function resolvePick(pick, { key, login = loginEnv } = {}) {
   const v = String(pick ?? "").trim();
 
   if (!v || v === "claude" || v === "claude-subscription") {
-    return { harness: "claude", model: "", route: "subscription", env: { ...loginEnv() } };
+    return { harness: "claude", model: "", route: "subscription", env: { ...login() } };
   }
   if (v === "jarvis") return { harness: "jarvis", model: "", route: "jarvis", env: {} };
   if (v.startsWith(JARVIS_PREFIX)) {
@@ -107,7 +112,7 @@ export function resolvePick(pick, { key } = {}) {
     if (!SAFE_ID.test(model) || model.includes("/")) {
       throw Object.assign(new Error(`"${model}" isn't a Claude model name.`), { status: 400 });
     }
-    return { harness: "claude", model, route: "subscription", env: { ...loginEnv() } };
+    return { harness: "claude", model, route: "subscription", env: { ...login() } };
   }
 
   if (v.startsWith(OPENROUTER_PREFIX)) {
@@ -144,7 +149,7 @@ export function resolvePick(pick, { key } = {}) {
   // owner has minted one, which is what makes a subscription thread survive the
   // desktop app refreshing its own auth in memory. Empty when there is none, so
   // this can only add a working login, never remove one.
-  if (SAFE_ID.test(v) && !v.includes("/")) return { harness: "claude", model: v, route: "subscription", env: { ...loginEnv() } };
+  if (SAFE_ID.test(v) && !v.includes("/")) return { harness: "claude", model: v, route: "subscription", env: { ...login() } };
   throw Object.assign(new Error(`"${v}" isn't a model the harness knows how to run.`), { status: 400 });
 }
 

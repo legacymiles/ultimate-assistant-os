@@ -109,6 +109,9 @@ export function deletesOnlyInside(command) {
   return deletes > 0;
 }
 
+/** `git push`, with git's own options between the two words (`git -C app push`). */
+const GIT_PUSH = /\bgit(\.exe)?(\s+(-[Cc]\s+("[^"]*"|'[^']*'|\S+)|--[\w-]+(=\S+)?))*\s+push\b/i;
+
 /** Commands that look, even though they arrive through a runner. */
 const SAFE_COMMAND =
   /^\s*(git\s+(status|diff|log|show|branch|rev-parse|ls-files|blame)|ls|dir|cat|type|head|tail|wc|find|grep|rg|echo|pwd|node\s+--version|npm\s+(ls|view|run\s+(lint|typecheck|test))|npx\s+(tsc|vitest|eslint)|tsc|vitest|pnpm\s+(ls|view))\b/i;
@@ -243,24 +246,46 @@ export function pushIsGrave(command) {
   // (message from stdin) look like `push -f`: a quick edit sat on "Allow once"
   // for 17 minutes because of it (Personas Studio, 15 Nov 2026).
   const c = String(command ?? "");
-  const pushes = c.split(/&&|\|\||[;|\n]/).filter((s) => /\bgit\s+push\b/i.test(s));
+  const pushes = c.split(/&&|\|\||[;|\n]/).filter((s) => GIT_PUSH.test(s));
   return (pushes.length ? pushes : [c]).some(pushSegmentIsGrave);
+}
+
+/**
+ * The branches a push names, whatever comes after them. Reading only the end of
+ * the line let `git push origin main 2>&1` run with no card (30 Dec 2026).
+ */
+function pushTargets(segment) {
+  const from = segment.slice(segment.search(GIT_PUSH));
+  const rest = from.slice(from.match(GIT_PUSH)[0].length);
+  const names = [];
+  for (const word of rest.match(/"[^"]*"|'[^']*'|\S+/g) ?? []) {
+    if (/^(\d*|\*)?[<>]|^&/.test(word)) break;
+    if (!word.startsWith("-")) names.push(word.replace(/["')`}]/g, ""));
+  }
+  return names.slice(1); // the first is the remote
 }
 
 function pushSegmentIsGrave(segment) {
   const c = segment.trim();
   // `-f` is case-sensitive in git: `-F` is not a push flag at all.
-  if (/--force\b|--force-with-lease\b/i.test(c) || /(^|\s)-f(\s|$)/.test(c)) return true;
-  if (/--delete\b|--prune\b/i.test(c)) return true;
+  if (/--force\b|--force-with-lease\b/i.test(c) || /(^|\s)-[a-z]*f[a-z]*(\s|$)/.test(c)) return true;
+  if (/--delete\b|--prune\b|--mirror\b|--all\b/i.test(c)) return true;
   // `+refs/heads/x:refs/heads/y` is a force push wearing a different hat.
   if (/\s\+[^\s:]+:/.test(c)) return true;
   // main or master as the DESTINATION, in the shapes git accepts.
-  if (/:\s*(refs\/heads\/)?(main|master)\b/i.test(c)) return true;
-  if (/\bpush\b[^|;&]*\s(origin|upstream)\s+(main|master)\s*$/i.test(c)) return true;
+  if (/:\s*(refs\/heads\/)?(main|master)(?![\w./-])/i.test(c)) return true;
+  if (GIT_PUSH.test(c) && pushTargets(c).some((t) => /^\+?(refs\/heads\/)?(main|master)$/i.test(t))) return true;
   // `git push origin :branch` deletes it.
-  if (/\s:[^\s:]+\s*$/.test(c)) return true;
+  if (/\s:[^\s:]+(\s|$)/.test(c)) return true;
   return false;
 }
+
+/**
+ * Commands that change who this PC is signed in as, or put something live
+ * without a push: the same reach as a push to main, so they ask the same way.
+ */
+const ACCOUNT_OR_LIVE =
+  /\bgh(\.exe)?(\s+(-R|--repo)\s+\S+)?\s+(auth\s+(login|logout|refresh|setup-git|token)|pr\s+merge|repo\s+delete|secret\s+(set|delete|remove))\b|\bwrangler\s+(deploy|delete|rollback|secret)\b|\bnpm\s+publish\b/i;
 
 /** Tools that are the same ACT under different names. */
 const FAMILIES = new Map([
@@ -340,7 +365,10 @@ export function describeTool(name, input = {}, cwd = "") {
       why = localDelete
         ? "This deletes files inside this build's own worktree, nowhere else."
         : "This deletes files. It cannot be undone from here.";
-    } else if (/\bgit\s+push\b/i.test(command)) {
+    } else if (ACCOUNT_OR_LIVE.test(command)) {
+      risk = "grave";
+      why = "This changes a sign-in on this PC, or puts something live for other people.";
+    } else if (GIT_PUSH.test(command)) {
       const grave = pushIsGrave(command);
       risk = grave ? "grave" : "act";
       why = grave

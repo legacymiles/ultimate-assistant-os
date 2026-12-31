@@ -26,6 +26,7 @@ your browser via `localStorage`) and ships with seed projects, including the
 
 ## Features
 
+- **One chat look, First Light (Dec 30 2026)** — the owner: *"lock in First Light and build it in every app"*. The Build Lab chat uses the shared box with the router in it.
 ### The gap auditor — what every app promised and never built (26 Dec 2026)
 
 `npm run gaps` reads every `docs/apps/<slug>.md` and ranks all 54 apps by what they promised in
@@ -226,7 +227,7 @@ failure.** Eight changes, most of them site-wide, all feeding this app's Crashin
 - Starting from an app never overwrites a section that already has words, and never brings back a rejected feature.
 - Reference pictures are only sent to models that can see them; a text-only model gets the notes, never a picture it can't read.
 
-Record reviewed: 2026-12-26 — the design brief gate and the gap auditor (`npm run gaps`), which measures what every app
+Record reviewed: 2026-12-30 — the design brief gate and the gap auditor (`npm run gaps`), which measures what every app
 promised and never built; before that, error handling across every app: failed requests and dead controls
 report themselves, errors are weighed and ranked, the worst file themselves as fix tasks, the live
 site is crawled nightly, and every failure now owes a trace, plain words and a button.

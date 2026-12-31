@@ -1,0 +1,98 @@
+{
+ "app": "Universal Jarvis chat",
+ "request": "mockups of the one universal Jarvis chat harness with router, mic and image placeholder, locked to a single look in every app; it searches the web, finishes tasks and adds entries from links",
+ "personality": {
+  "for": "one owner who drops a photo or a link into any of their apps and expects the job done",
+  "feeling": [
+   "dependable",
+   "quick-handed",
+   "familiar"
+  ],
+  "metaphor": "the same right-hand person walking with you from room to room",
+  "voice": "says what got done, shows it, asks one question"
+ },
+ "lead": {
+  "skill": "interactive-web-studio",
+  "why": "the proof is live: you switch the app behind it and the chat does not move, while the work lands inside the conversation"
+ },
+ "specialists": [
+  "animate",
+  "impeccable"
+ ],
+ "layout": "conversation-first",
+ "directions": [
+  {
+   "name": "As asked",
+   "layout": "conversation-first",
+   "lead": "interactive-web-studio"
+  },
+  {
+   "name": "Polished",
+   "layout": "timeline-river",
+   "lead": "frontend-design:frontend-design"
+  },
+  {
+   "name": "Bold",
+   "layout": "morphing-object",
+   "lead": "interactive-web-studio"
+  }
+ ],
+ "references": [
+  {
+   "url": "https://kokonutui.com/docs/ai/ai-prompt",
+   "took": "the model menu lives in the message box, Send becomes Stop, files show as chips; its unlabelled plus and tiny text were rejected"
+  },
+  {
+   "url": "https://21st.dev/community/components/s/ai-chat",
+   "took": "sources read are shown in the answer; the all-white and all-black sameness of the gallery is what to avoid"
+  },
+  {
+   "url": "https://www.awwwards.com/inspiration/search?text=chat",
+   "took": "looked through the chat entries for how a conversation keeps its own identity on top of someone else's page"
+  },
+  {
+   "url": "https://magicui.design/docs/components/animated-list",
+   "took": "each step lands when its work lands"
+  }
+ ],
+ "assets": [
+  {
+   "skill": "promo-poster",
+   "makes": "reuses the garment photos and app key art already drawn for the owner's apps, inside the results"
+  }
+ ],
+ "signature": "the photo slot: a visible empty frame in the message box that your picture drops into and then travels up into the conversation",
+ "components": [
+  {
+   "name": "AI Input Selector",
+   "registry": "kokonut",
+   "job": "input"
+  },
+  {
+   "name": "Model router menu",
+   "registry": "base-ui",
+   "job": "select"
+  },
+  {
+   "name": "Animated List steps",
+   "registry": "magicui",
+   "job": "list"
+  },
+  {
+   "name": "Morphing Popover",
+   "registry": "motion-primitives",
+   "job": "dialog"
+  }
+ ],
+ "axes": {
+  "ground": "a self-lit panel that brings its own morning sky into any app, whatever colour that app is",
+  "palette": "spruce ink, one leaf green that only means go, straw-yellow sun in the corner",
+  "type": "one grotesk; what you said is the headline, what got done is the body",
+  "layout": "a column that stands beside every app at the same size and place",
+  "hero": "the photo slot and message box, always in the same spot",
+  "signature": "the app changes behind it and the chat stays put",
+  "imagery": "the owner's own product photo carried from slot to result",
+  "motion": "a picture travels from slot to thread, steps tick in, results open downward"
+ },
+ "dir": "docs/mockups/universal-chat"
+}

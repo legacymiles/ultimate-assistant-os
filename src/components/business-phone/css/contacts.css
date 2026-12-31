@@ -1,0 +1,51 @@
+
+.bp :where(.pg-contacts) .reqs{background:var(--citron);border-radius:22px;padding:18px 24px 20px;margin-bottom:22px;scroll-margin-top:20px}
+.bp :where(.pg-contacts) .reqs>h2{font-size:21px;letter-spacing:-.025em;font-weight:600;line-height:1.2}
+.bp :where(.pg-contacts) .reqs ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));margin-top:12px}
+.bp :where(.pg-contacts) .reqs li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 24px;align-items:start;padding-right:24px}
+.bp :where(.pg-contacts) .reqs li+li{padding-left:28px;border-left:1px solid #15180e33}
+.bp :where(.pg-contacts) .reqs .w{font-size:58px;letter-spacing:-.06em;font-weight:500;line-height:.95;white-space:nowrap}.bp :where(.pg-contacts) .reqs .w small{display:block;font-size:17px;letter-spacing:0;line-height:1.3;margin-top:6px}
+.bp :where(.pg-contacts) .reqs .who2{font-weight:600;font-size:19px;min-height:44px;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:4px;margin-top:-8px}.bp :where(.pg-contacts) .reqs .who2:hover{color:var(--teal)}
+.bp :where(.pg-contacts) .reqs .acts{grid-column:1/-1;margin-top:12px}
+@media(min-width:1001px){.bp :where(.pg-contacts) .reqs li:only-child{grid-column:1/-1;grid-template-columns:auto minmax(0,1fr) auto;padding:0}.bp :where(.pg-contacts) .reqs li:only-child .acts{grid-column:3;align-self:center;margin:0}}
+.bp :where(.pg-contacts) .bookc{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:20px;align-items:start}
+.bp :where(.pg-contacts) .cl li+li{border-top:1px solid var(--rule-2)}
+.bp :where(.pg-contacts) .cl button[data-id]{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:0 12px;align-items:center;width:calc(100% + 24px);margin:0 -12px;padding:10px 12px;border-radius:14px;min-height:66px;transition:background .15s}
+.bp :where(.pg-contacts) .cl button[data-id]:hover{background:#f5f8df}.bp :where(.pg-contacts) .cl [aria-current]{background:var(--teal-soft)!important}
+.bp :where(.pg-contacts) .cl svg{width:34px;height:20px}.bp :where(.pg-contacts) .cl b{display:block;font-weight:600}.bp :where(.pg-contacts) .cl span span{display:block;font-size:16px;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bp :where(.pg-contacts) .cl time{font-size:16px;color:var(--ink-2);align-self:start;padding-top:1px}
+.bp :where(.pg-contacts) .cl .want{color:var(--teal-ink)!important;font-weight:500}
+.bp :where(.pg-contacts) .one h2{font-size:34px;letter-spacing:-.04em;font-weight:600;line-height:1.05}
+.bp :where(.pg-contacts) .one .rec-top .no{color:var(--ink);font-size:22px;letter-spacing:-.025em;margin-top:6px}
+.bp :where(.pg-contacts) .one .acts{margin:16px 0 0}
+.bp :where(.pg-contacts) .hl{position:relative;height:132px;margin:20px -8px 0;border-radius:16px;background:linear-gradient(90deg,#fbfde6,#eef8f1)}
+.bp :where(.pg-contacts) .hl canvas{position:absolute;inset:0;z-index:1;pointer-events:none;width:100%;height:100%}
+.bp :where(.pg-contacts) .hl div{position:absolute;inset:0;display:flex}
+.bp :where(.pg-contacts) .hl button{flex:1;min-width:0;display:flex;align-items:flex-end;justify-content:center;padding-bottom:7px;font-size:16px;color:var(--ink-2);border-radius:16px;transition:background .15s;white-space:nowrap}
+.bp :where(.pg-contacts) .hl button:hover{background:#e3f24f4d}.bp :where(.pg-contacts) .hl [aria-pressed=true]{color:var(--ink);font-weight:600;background:#e3f24f80}
+.bp :where(.pg-contacts) .tl{position:relative;margin-top:16px;padding-left:30px}
+.bp :where(.pg-contacts) .tl::before{content:"";position:absolute;left:8px;top:16px;bottom:20px;width:2px;background:var(--rule)}
+.bp :where(.pg-contacts) .tl li{position:relative;padding:9px 12px;border-radius:14px;margin-left:-6px;transition:background .2s}
+.bp :where(.pg-contacts) .tl li::before{content:"";position:absolute;left:-21px;top:16px;width:12px;height:12px;border-radius:50%;background:#8b9465;box-shadow:0 0 0 4px #fff}
+.bp :where(.pg-contacts) .tl .riley::before{background:var(--teal)}.bp :where(.pg-contacts) .tl .miss::before{background:var(--coral)}
+.bp :where(.pg-contacts) .tl li[aria-current]{background:var(--teal-soft)}
+.bp :where(.pg-contacts) .tl p{display:flex;gap:12px;justify-content:space-between;font-weight:600}.bp :where(.pg-contacts) .tl p time{font-weight:400;font-size:16px;color:var(--ink-2);white-space:nowrap}
+.bp :where(.pg-contacts) .tl .bub{display:block;padding:9px 15px;margin:5px 0 0;border-radius:18px 18px 18px 5px;background:#15180e0d}.bp :where(.pg-contacts) .tl .bub.me{background:var(--teal);border-radius:18px 18px 5px 18px}
+.bp :where(.pg-contacts) .tl small{display:block;font-size:16px;color:var(--ink-2);margin-top:2px}
+.bp :where(.pg-contacts) .notes{margin-top:18px;padding-top:16px;border-top:1px solid var(--rule)}
+.bp :where(.pg-contacts) .back{display:none}
+.bp :where(.pg-contacts) .wk{margin-top:14px;display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--rule);padding-top:10px;flex-wrap:wrap}
+@media(max-width:1240px) and (min-width:1001px){.bp :where(.pg-contacts) .bookc{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}}
+@media(max-width:1000px){
+ .bp :where(.pg-contacts) .bookc{display:block}.bp :where(.pg-contacts) .one{display:none}.bp :where(.pg-contacts) .open .one{display:block}.bp :where(.pg-contacts) .open .left{display:none}.bp :where(.pg-contacts) .back{display:inline-flex}
+ .bp :where(.pg-contacts) .reqs{padding:16px 18px 18px}.bp :where(.pg-contacts) .reqs li{padding:0;gap:4px 18px}.bp :where(.pg-contacts) .reqs li+li{padding:16px 0 0;border-left:0;border-top:1px solid #15180e33;margin-top:18px}.bp :where(.pg-contacts) .reqs .w{font-size:46px}
+
+ .bp :where(.pg-contacts):has(.open) :is(.reqs,.tools,.dbar){display:none}.bp :where(.pg-contacts) .hl button{letter-spacing:-.03em}.bp :where(.pg-contacts) .tl p{display:block}.bp :where(.pg-contacts) .tl p time{display:block}
+}
+
+/* what the real page adds */
+.bp :where(.pg-contacts) .big{font-size:clamp(2rem,4vw,3.2rem)}
+.bp :where(.pg-contacts) .tl p a{text-underline-offset:4px;text-decoration-thickness:1px}.bp :where(.pg-contacts) .tl p a:hover{color:var(--teal)}
+.bp :where(.pg-contacts) .tl .acts{margin:8px 0 2px;align-items:center}.bp :where(.pg-contacts) .tl .request::before{background:var(--citron);box-shadow:0 0 0 2px var(--ink),0 0 0 4px #fff}
+.bp :where(.pg-contacts) .tl .bub.me{color:#fff}.bp :where(.pg-contacts) .tl .bub{overflow-wrap:anywhere;white-space:pre-wrap}
+@media(max-width:760px){.bp :where(.pg-contacts) .reqs .w small{white-space:normal;max-width:7.5em}}

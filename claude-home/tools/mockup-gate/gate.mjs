@@ -102,9 +102,17 @@ const BUILD = [
   /\bmake\s+it\s+(cooler|nicer|prettier|better\s+looking|less\s+boring|more\s+\w+)\b/i,
 ];
 
-/** Words that mean "do not stop to design" -- these win over BUILD. */
+/** The owner saying "do not stop to design" -- always wins. */
+const EXPLICIT_SKIP = /\b(no\s+mock\s?ups?|just\s+do\s+it|just\s+show\s+me|quick\s+(one|fix|change|edit|version)|rough\s+(draft|version|one)|hot\s?fix|one-?liner)\b/i;
+
+/**
+ * Words that mean a short message is a repair or a deploy, not a look. Only for SHORT messages:
+ * until 2026-12-30 one "test" or "error" anywhere in a 400-word app idea switched the gate off,
+ * which is one of the two reasons boards "only come in sometimes" (the other: see mine()).
+ */
+const SHORT = 45;
 const SKIP = [
-  /\b(quick|quickly|rough|scratch|just\s+show\s+me|no\s+mock\s?ups?|just\s+do\s+it|hot\s?fix|one-?liner)\b/i,
+  /\b(quick|quickly|rough|scratch)\b/i,
   /\b(fix|broken|breaks|error|errors|crash|crashes|failing|fails|bug|regression|typo|does\s*n[o']t\s+work|doing\s+nothing)\b/i,
   /\b(push|deploy|commit|merge|rebase|verify|test|tests)\b/i,
 ];
@@ -126,8 +134,11 @@ if (mode === "skill") {
 if (mode === "prompt") {
   const prompt = String(input.prompt || "");
   if (!prompt.trim()) bail();
+  // A background task finishing is not the owner asking for a screen.
+  if (/^\s*(\[SYSTEM NOTIFICATION|<task-notification>)/.test(prompt)) bail();
 
-  const skipped = SKIP.find((re) => re.test(prompt));
+  const short = prompt.trim().split(/\s+/).length <= SHORT;
+  const skipped = EXPLICIT_SKIP.test(prompt) || (short && SKIP.some((re) => re.test(prompt)));
   const matched = BUILD.find((re) => re.test(prompt));
 
   if (skipped || !matched) {
@@ -158,23 +169,23 @@ if (mode === "prompt") {
       hookSpecificOutput: {
         hookEventName: "UserPromptSubmit",
         additionalContext:
-          "[mockup-gate] This request has a screen in it. Before any page, component or stylesheet may be " +
-          "written, IN THIS ORDER: (A) read the request for its personality and INVOKE the design skill " +
-          "that fits it best with the Skill tool (interactive-web-studio, awwwards, hallmark, taste-skill, " +
-          "cinematic-ui, soft-skill, brutalist-skill, minimalist-skill, frontend-design:frontend-design … " +
-          "see ~/.claude/skills/house-standard/references/personality.md); (B) write the design brief " +
-          "(personality, lead skill + why, a layout archetype that is NOT a card/tile grid, three " +
-          "directions on three different layouts, the signature moment, four+ registry components " +
-          "incl. a control, the eight axes) and pass `node ~/.claude/tools/mockup-gate/brief.mjs " +
-          "<brief.json>` (--example prints one, --grammar the choices); (C) the two boards: (1) three " +
-          "coded style directions from the brief, (2) once " +
-          "they pick, every page a user walks through, each card carrying its screen id. Both are " +
-          "written in parallel as coded HTML, never an image model, and a board only counts once it " +
-          "is ON THEIR SCREEN (SendUserFile, or published with the link given). Record it with " +
+          "[mockup-gate] This request has a screen in it. PURPOSE BEFORE LOOK, in this order: " +
+          "(A) `node ~/.claude/tools/mockup-gate/brief.mjs --start \"<the owner's words>\" --dir <project>/design` " +
+          "- one command that works out what KIND of site this is, photographs real sites of that kind at " +
+          "once (about 30 s, 1 s when cached) and writes a half-filled brief: the job, the screens that " +
+          "kind needs, layouts, components, pictures and video. (B) Read the contact.jpg it names and " +
+          "INVOKE the lead skill with the Skill tool, in the same turn. (C) Fill every blank and \"?\" and " +
+          "pass `brief.mjs <brief.json>`. A stranger must know what the site is for in five seconds; a prop " +
+          "world (paper, wallets, islands, toys) is refused where people come to work - the owner calls it " +
+          "childish. (D) Three style directions as coded HTML, ONE SUBAGENT EACH in one message, using " +
+          "~/.claude/tools/mockup-kit/kit.js for behaviour and real pictures, never blank boxes; then, once " +
+          "picked, every page a user walks through, 3-5 screens per subagent. A board counts only once it is ON " +
+          "THEIR SCREEN (SendUserFile, or published with the link given); record it with " +
           "`node ~/.claude/tools/dev-team/board.mjs <dir> --shown \"how you delivered it\"`. " +
-          "Writes to src/lib, src/app/api, migrations, tests and scripts are NOT gated -- build the " +
-          "data layer while they review. If this genuinely has nothing visible, say so and run " +
-          "`board.mjs <dir> --skip \"<why>\"`.",
+          "src/lib, src/app/api, migrations, tests and scripts are NOT gated - build the data layer while " +
+          "they review. After it is live, queue its pictures and video: `node tools/site-media/site-media.mjs " +
+          "plan <brief.json> --site <slug>` in the plugins app. If this genuinely has nothing visible, say so " +
+          "and run `board.mjs <dir> --skip \"<why>\"`.",
       },
     }),
   );
@@ -215,6 +226,13 @@ const GATED = [
 if (EXEMPT.some((re) => re.test(p))) bail();
 if (!GATED.some((re) => re.test(p))) bail();
 
+/**
+ * Is this receipt from THIS session? Several sessions run at once here, and the ledger is shared, so
+ * matching on time alone let any other session's board open this one's gate. Receipts written before
+ * 2026-12-30, or from a shell with no session id, carry none and still count by time.
+ */
+const mine = (e) => !e.session || String(e.session).replace(/[^A-Za-z0-9_-]/g, "") === sessionId;
+
 /** A delivery recorded by board.mjs --shown / --skip after the gate was armed. */
 function deliveredSince(iso) {
   try {
@@ -223,7 +241,7 @@ function deliveredSince(iso) {
     for (const line of lines) {
       try {
         const d = JSON.parse(line);
-        if (Date.parse(d.at) >= since) return d;
+        if (Date.parse(d.at) >= since && mine(d)) return d;
       } catch {
         // One malformed line must not hide the receipts after it.
       }
@@ -242,7 +260,7 @@ function briefSince(iso) {
     for (const line of lines) {
       try {
         const b = JSON.parse(line);
-        if (Date.parse(b.at) >= since) return b;
+        if (Date.parse(b.at) >= since && mine(b)) return b;
       } catch {
         // A malformed line must not hide the briefs after it.
       }
@@ -270,7 +288,7 @@ if (!skippedAll?.skipped) {
     deny(
       `Blocked by the design gate: ${rel0} has a screen in it, and no design skill has been invoked for this build ("${state.matched}").\n\n` +
       `The owner, 2026-12-26: "this has to use a design skills from now on as an enforeced rule. every single time … it has to think of which design skills will be best for the users request." Naming a skill in a sentence does not count - invoke it with the Skill tool.\n\n` +
-      `  1. Read the request: who is it for, how should it FEEL, what world does it live in?\n` +
+      `  1. node ~/.claude/tools/mockup-gate/brief.mjs --start "<request>" --dir <project>/design - what is this site FOR, and what do real ones look like?\n` +
       `  2. Pick the lead that fits (node ~/.claude/tools/mockup-gate/brief.mjs --grammar lists them with what each is for) and INVOKE it, plus its specialists (animate, scroll-craft, promo-poster, webgl-trail-reveal, dataviz…).\n` +
       `  3. Then the brief (brief.mjs), then the boards.\n\n` +
       `src/lib, src/app/api, migrations, tests and scripts are not gated.`,
@@ -281,9 +299,9 @@ if (!skippedAll?.skipped) {
     deny(
       `Blocked by the design gate: ${rel0} has a screen in it, and there is no design brief for this build yet. Lead skill invoked: ${usedLead.join(", ")}.\n\n` +
       `The owner, 2026-12-26: "they need personality … every website has the same boring look with big blocks and tiles … it shouldnt have the exact same layout as before just square boring blocks with a new background color."\n\n` +
-      `  node ~/.claude/tools/mockup-gate/brief.mjs --example > <project>/design/brief.json   (then make it THIS request's)\n` +
+      `  node ~/.claude/tools/mockup-gate/brief.mjs --start "<the owner's words>" --dir <project>/design   (then fill every blank and "?")\n` +
       `  node ~/.claude/tools/mockup-gate/brief.mjs <project>/design/brief.json\n\n` +
-      `It checks: a personality from the request (not "modern, clean, sleek"), the lead skill and why, a layout archetype that is not a card/tile grid, three directions on three different layouts, a signature moment, four+ registry components including a control, and eight axes that differ from the last three builds in ~/.claude/aios/design-bank.md.`,
+      `It checks: what the site is for and where each thing that kind of site needs lives, three real sites like it that were really photographed, the pictures and moving pieces planned, the lead skill and why, a layout archetype that is not a card/tile grid, three directions on three different layouts, a signature moment, four+ registry components including a control, and eight axes that differ from the last three builds in ~/.claude/aios/design-bank.md.`,
     );
   }
   const briefLead = String(brief.lead || "");

@@ -20,6 +20,7 @@
 // ---------------------------------------------------------------------------
 
 import { useEffect, useRef, useState } from "react";
+import { ChatComposer } from "../chat-shell/ChatComposer";
 import { Icon } from "../icons";
 import { BuiltPanel } from "./BuiltPanel";
 import {
@@ -255,26 +256,18 @@ export function DraftStudio({
         to correct without starting the note over.
       */}
       {!built && (
-        <form
-          className="ipn-draft-say"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (words.trim()) void revise();
-          }}
-        >
-          <input
-            className="ipn-input"
-            value={words}
-            onChange={(e) => setWords(e.target.value)}
-            placeholder="Tell Jarvis what to change — “take the login bit out”"
-            aria-label="Tell Jarvis what to change about this request"
-            disabled={Boolean(job) || disabled}
-          />
-          <button type="submit" className="ipn-btn ipn-btn--big" disabled={!words.trim() || Boolean(job) || disabled}>
-            <Icon.Chat width={13} height={13} aria-hidden />
-            {job === "revise" ? "Changing…" : "Change it"}
-          </button>
-        </form>
+        <ChatComposer
+          value={words}
+          onChange={setWords}
+          onSend={() => void revise()}
+          busy={job === "revise"}
+          disabled={Boolean(job) || disabled}
+          sendLabel="Change it"
+          placeholder="Tell Jarvis what to change: “take the login bit out”"
+          label="Tell Jarvis what to change about this request"
+          // The server reads this much and no more.
+          maxLength={600}
+        />
       )}
 
       <p className="ipn-draft-hint">

@@ -1,0 +1,26 @@
+/* What the approved player needs once the video in it is real. Base look: tokens.css. */
+.iv .player{
+& .screen{background:#000}
+& video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+& video[data-hidden=true]{visibility:hidden}
+& .noprev{position:absolute;inset:0}
+& .cover{position:absolute;inset:0;width:100%;border:0;background:none;padding:0}
+& .cover span{position:absolute;left:14px;bottom:14px;background:#111;color:#fff;font-weight:800;padding:8px 14px;border-radius:8px}
+& .scrub{position:absolute;inset:0;width:100%;height:44px;margin:0;opacity:0;cursor:pointer}
+& .track:has(.scrub:focus-visible)::before{outline:3px solid #fff;outline-offset:4px}
+& .track::after{content:"";position:absolute;left:var(--t,0%);top:12px;width:20px;height:20px;translate:-50%;border-radius:50%;background:#fff;pointer-events:none}
+& .pin{z-index:1}
+& .pin:hover{background:#fff}
+& :focus-visible{outline-color:#fff}
+& .clk{font-variant-numeric:tabular-nums;font-weight:700}
+& .wide{background:none;color:#fff;box-shadow:inset 0 0 0 2px #fff8}
+& .msg{position:absolute;inset:0;z-index:2;display:grid;align-content:center;justify-items:center;gap:12px;padding:18px;background:#111d;text-align:center;font-weight:600;overflow:auto}
+& .msg .btn{background:#fff;color:#111}
+& .msg .btn.line{background:none;color:#fff}
+& .aside{margin-top:10px;font-size:16px}
+&:fullscreen{display:flex;flex-direction:column;border-radius:0}
+&:fullscreen .screen{flex:1;aspect-ratio:auto}
+}
+@media(max-width:820px){.iv .player{& .pbar{flex-wrap:wrap;justify-content:space-between}
+& .track{order:-1;flex:1 1 100%;margin:0 12px}
+& .msg{font-size:16px;gap:8px;padding:10px}}}

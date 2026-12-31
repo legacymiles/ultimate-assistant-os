@@ -1,0 +1,459 @@
+{
+ "apps": [
+  {
+   "slug": "jarvis",
+   "name": "Jarvis",
+   "cat": "AI",
+   "tag": "The assistant that can actually reach your computer",
+   "href": "/apps/jarvis"
+  },
+  {
+   "slug": "realtime-agent",
+   "name": "Realtime Agent",
+   "cat": "AI",
+   "tag": "Every agent in one place, and not one of them can bill you",
+   "href": "/apps/realtime-agent"
+  },
+  {
+   "slug": "friends-night-out",
+   "name": "Friends Night Out",
+   "cat": "Apps",
+   "tag": "Find the night nobody posted about",
+   "href": "/apps/friends-night-out"
+  },
+  {
+   "slug": "viral-studio-content",
+   "name": "Viral Studio Content",
+   "cat": "Video",
+   "tag": "Paste it, hover it, keep it",
+   "href": "/apps/viral-studio-content"
+  },
+  {
+   "slug": "ai-rankings",
+   "name": "AI Rankings",
+   "cat": "AI",
+   "tag": "Public AI model leaderboard",
+   "href": "/apps/ai-rankings"
+  },
+  {
+   "slug": "prompt-architect",
+   "name": "Prompt Architect",
+   "cat": "AI",
+   "tag": "Idea → amazing prompt",
+   "href": "/apps/prompt-architect"
+  },
+  {
+   "slug": "website-redesigner",
+   "name": "Website Redesigner",
+   "cat": "Websites",
+   "tag": "URL → redesign + build prompt",
+   "href": "/apps/website-redesigner"
+  },
+  {
+   "slug": "cook-connect",
+   "name": "Cook Connect",
+   "cat": "Apps",
+   "tag": "Cook together, then play each other",
+   "href": "/apps/cook-connect"
+  },
+  {
+   "slug": "jarvis-audio-studio",
+   "name": "Jarvis Audio Studio",
+   "cat": "Music",
+   "tag": "Find it, file it, make it",
+   "href": "/apps/jarvis-audio-studio"
+  },
+  {
+   "slug": "seedance-studio",
+   "name": "Music Video Studio",
+   "cat": "Video",
+   "tag": "Audio-driven video engine",
+   "href": "/apps/seedance-studio"
+  },
+  {
+   "slug": "client-review",
+   "name": "Client Review",
+   "cat": "AI",
+   "tag": "Send clients their site, collect edits, ship v2",
+   "href": "/apps/client-review"
+  },
+  {
+   "slug": "projects-timeline",
+   "name": "Self-Improving Apps",
+   "cat": "AI",
+   "tag": "Your apps, and what should happen to each one next",
+   "href": "/apps/projects-timeline"
+  },
+  {
+   "slug": "gods-eye-view",
+   "name": "God's Eye View",
+   "cat": "Apps",
+   "tag": "A spy-satellite view of the real, live planet",
+   "href": "/apps/gods-eye-view"
+  },
+  {
+   "slug": "kart-showcase",
+   "name": "APEX/01 Kart Teardown",
+   "cat": "Websites",
+   "tag": "Interactive 3D showcase",
+   "href": "/apps/kart-showcase"
+  },
+  {
+   "slug": "fire-reveal",
+   "name": "EMBER Reveal",
+   "cat": "Image",
+   "tag": "WebGL image reveal",
+   "href": "/apps/fire-reveal"
+  },
+  {
+   "slug": "h3-experiments",
+   "name": "H3 Prompt Lab",
+   "cat": "Video",
+   "tag": "The self-improving MiniMax H3 prompting lab",
+   "href": "/apps/h3-experiments"
+  },
+  {
+   "slug": "image-studio",
+   "name": "Image Studio",
+   "cat": "Image",
+   "tag": "Specialist image agents",
+   "href": "/apps/image-studio"
+  },
+  {
+   "slug": "website-studio",
+   "name": "Website Studio",
+   "cat": "Websites",
+   "tag": "Build it, redesign it, edit it live — one workspace",
+   "href": "/apps/website-studio"
+  },
+  {
+   "slug": "app-builder",
+   "name": "App Builder",
+   "cat": "AI",
+   "tag": "Idea or screen recording → a commercial-grade app",
+   "href": "/apps/app-builder"
+  },
+  {
+   "slug": "youtube-videos",
+   "name": "YouTube videos",
+   "cat": "AI",
+   "tag": "Paste a video link now, watch it later",
+   "href": "/apps/youtube-videos"
+  },
+  {
+   "slug": "profiles",
+   "name": "Profiles",
+   "cat": "AI",
+   "tag": "Every person, business and job in your life — told to Jarvis, filed for you",
+   "href": "/apps/profiles"
+  },
+  {
+   "slug": "iphone-notes",
+   "name": "iPhone Notes",
+   "cat": "AI",
+   "tag": "Your notes, read by Jarvis — you approve every one",
+   "href": "/apps/iphone-notes"
+  },
+  {
+   "slug": "text-inbox",
+   "name": "Text Inbox",
+   "cat": "AI",
+   "tag": "Your texts, answered in your voice — you approve every reply",
+   "href": "/apps/text-inbox"
+  },
+  {
+   "slug": "jarvis-remote",
+   "name": "Jarvis Remote",
+   "cat": "Utilities",
+   "tag": "One remote for the things around you",
+   "href": "/apps/jarvis-remote"
+  },
+  {
+   "slug": "find-my-life",
+   "name": "Find My Life",
+   "cat": "AI",
+   "tag": "Every device and thing you own, on one radar",
+   "href": "/apps/find-my-life"
+  },
+  {
+   "slug": "vendor-sourcing",
+   "name": "Wholesale Vendor Sourcing",
+   "cat": "Apps",
+   "tag": "Factory-direct clothing suppliers, priced landed",
+   "href": "/apps/vendor-sourcing"
+  },
+  {
+   "slug": "3d-assets",
+   "name": "3D Assets",
+   "cat": "Image",
+   "tag": "Real 3D machines, three at a time, on a drafting table",
+   "href": "/apps/3d-assets"
+  },
+  {
+   "slug": "personas-studio",
+   "name": "Content Creator Studio",
+   "cat": "AI",
+   "tag": "Run every creator persona — ideas, auto-posting, analytics",
+   "href": "/apps/personas-studio"
+  },
+  {
+   "slug": "money-agent-studio",
+   "name": "Money Agent Studio",
+   "cat": "Video",
+   "tag": "Agents that make videos that make money",
+   "href": "/apps/money-agent-studio"
+  },
+  {
+   "slug": "ai-live-studio",
+   "name": "AI Live Studio",
+   "cat": "Video",
+   "tag": "A real-time AI host for TikTok LIVE",
+   "href": "/apps/ai-live-studio"
+  },
+  {
+   "slug": "workflow-maker",
+   "name": "Workflow Maker",
+   "cat": "Video",
+   "tag": "Show it any process — it builds the working tool",
+   "href": "/apps/workflow-maker"
+  },
+  {
+   "slug": "custom-video-swap",
+   "name": "Custom Video Swap",
+   "cat": "Video",
+   "tag": "New characters, a new world, the original motion",
+   "href": "/apps/custom-video-swap"
+  },
+  {
+   "slug": "motion-lab",
+   "name": "Motion Lab",
+   "cat": "Video",
+   "tag": "A song becomes a 3D world that lands on every note",
+   "href": "/apps/motion-lab"
+  },
+  {
+   "slug": "video-director",
+   "name": "Video Director Chat",
+   "cat": "Video",
+   "tag": "A specialist film director for every kind of video",
+   "href": "/apps/video-director"
+  },
+  {
+   "slug": "game-creator",
+   "name": "Game Creator",
+   "cat": "Apps",
+   "tag": "Describe a game → Unreal Engine builds it",
+   "href": "/apps/game-creator"
+  },
+  {
+   "slug": "reverse-engineer-studio",
+   "name": "Reverse Engineer Anything Studio",
+   "cat": "Apps",
+   "tag": "Screenshot, recording, link or ZIP in; a tested app out",
+   "href": "/apps/reverse-engineer-studio"
+  },
+  {
+   "slug": "dtf-studio",
+   "name": "DTF Studio",
+   "cat": "Apps",
+   "tag": "Design it on the real garment — the shop prints it",
+   "href": "/apps/dtf-studio"
+  },
+  {
+   "slug": "game-studio",
+   "name": "Game Studio",
+   "cat": "Apps",
+   "tag": "Make a game, finish the ones in progress",
+   "href": "/apps/game-studio"
+  },
+  {
+   "slug": "item-storm-arena",
+   "name": "Item Storm Arena",
+   "cat": "Apps",
+   "tag": "An interactive gravity playground",
+   "href": "/apps/item-storm-arena"
+  },
+  {
+   "slug": "realtime-lucy",
+   "name": "Realtime Lucy",
+   "cat": "Video",
+   "tag": "Your webcam, re-imagined live by a world model",
+   "href": "/apps/realtime-lucy"
+  },
+  {
+   "slug": "ea-world",
+   "name": "Expert Advisor World",
+   "cat": "Utilities",
+   "tag": "The trading-bot vault",
+   "href": "/apps/ea-world"
+  },
+  {
+   "slug": "ea-lab",
+   "name": "EA Lab",
+   "cat": "Utilities",
+   "tag": "Test your trading bots",
+   "href": "/apps/ea-lab"
+  },
+  {
+   "slug": "trading-studio",
+   "name": "Trading Studio",
+   "cat": "Utilities",
+   "tag": "Every trading-bot tool, one front door",
+   "href": "/apps/trading-studio"
+  },
+  {
+   "slug": "financial-bible",
+   "name": "Financial Bible",
+   "cat": "Utilities",
+   "tag": "The book of money plays",
+   "href": "/apps/financial-bible"
+  },
+  {
+   "slug": "baby-no-scroll",
+   "name": "Baby No Scroll",
+   "cat": "Apps",
+   "tag": "Hand over the screen, not the device",
+   "href": "/apps/baby-no-scroll"
+  },
+  {
+   "slug": "dump-finder",
+   "name": "Dump Finder",
+   "cat": "Utilities",
+   "tag": "Where this load can go, and how far it is",
+   "href": "/apps/dump-finder"
+  },
+  {
+   "slug": "buildflip-2",
+   "name": "BuildFlip 2",
+   "cat": "Apps",
+   "tag": "Know if a build makes money before you buy a single board",
+   "href": "/apps/buildflip-2"
+  },
+  {
+   "slug": "search-infrastructure",
+   "name": "Search Infrastructure",
+   "cat": "Utilities",
+   "tag": "One search endpoint for every app and agent",
+   "href": "/apps/search-infrastructure"
+  },
+  {
+   "slug": "queue-247",
+   "name": "24/7 Queue",
+   "cat": "AI",
+   "tag": "The command center for every autonomous AI task",
+   "href": "/apps/queue-247"
+  },
+  {
+   "slug": "gods-army",
+   "name": "God's Army",
+   "cat": "Apps",
+   "tag": "Your team sees angels. Their team sees demons.",
+   "href": "/apps/gods-army"
+  }
+ ],
+ "chapters": [
+  {
+   "name": "AI",
+   "apps": [
+    "Jarvis",
+    "Realtime Agent",
+    "AI Rankings",
+    "Prompt Architect",
+    "Client Review",
+    "Self-Improving Apps",
+    "App Builder",
+    "YouTube videos",
+    "Profiles",
+    "iPhone Notes",
+    "Text Inbox",
+    "Find My Life",
+    "Content Creator Studio",
+    "24/7 Queue"
+   ]
+  },
+  {
+   "name": "Image",
+   "apps": [
+    "EMBER Reveal",
+    "Image Studio",
+    "3D Assets"
+   ]
+  },
+  {
+   "name": "Video",
+   "apps": [
+    "Viral Studio Content",
+    "Music Video Studio",
+    "H3 Prompt Lab",
+    "Money Agent Studio",
+    "AI Live Studio",
+    "Workflow Maker",
+    "Custom Video Swap",
+    "Motion Lab",
+    "Video Director Chat",
+    "Realtime Lucy"
+   ]
+  },
+  {
+   "name": "Music",
+   "apps": [
+    "Jarvis Audio Studio"
+   ]
+  },
+  {
+   "name": "Websites",
+   "apps": [
+    "Website Redesigner",
+    "APEX/01 Kart Teardown",
+    "Website Studio"
+   ]
+  },
+  {
+   "name": "Apps",
+   "apps": [
+    "Friends Night Out",
+    "Cook Connect",
+    "God's Eye View",
+    "Wholesale Vendor Sourcing",
+    "Game Creator",
+    "Reverse Engineer Anything Studio",
+    "DTF Studio",
+    "Game Studio",
+    "Item Storm Arena",
+    "Baby No Scroll",
+    "BuildFlip 2",
+    "God's Army"
+   ]
+  },
+  {
+   "name": "Utilities",
+   "apps": [
+    "Jarvis Remote",
+    "Expert Advisor World",
+    "EA Lab",
+    "Trading Studio",
+    "Financial Bible",
+    "Dump Finder",
+    "Search Infrastructure"
+   ]
+  }
+ ],
+ "lines": [
+  {
+   "text": "make me a music video for this song",
+   "slug": "seedance-studio"
+  },
+  {
+   "text": "find me a dinner I can cook tonight",
+   "slug": "cook-connect"
+  },
+  {
+   "text": "build me a website for my barber",
+   "slug": "website-studio"
+  },
+  {
+   "text": "backtest this trading idea",
+   "slug": "ea-lab"
+  }
+ ]
+}

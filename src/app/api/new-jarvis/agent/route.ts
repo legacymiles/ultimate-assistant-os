@@ -139,7 +139,7 @@ BUILDING AND CHANGING APPS
 - Work that should run in the BACKGROUND, on a SCHEDULE or CONTINUOUSLY (keep researching a topic, find and evaluate MT4 bots, recreate a video as H3 prompts, monitor something and report problems, "every day", "24/7") goes to queue_command with their words — it runs on their server with the PC off and they watch it in the 24/7 Queue. Questions about or changes to those tasks (what is running, pause it, change its schedule) also go to queue_command.
 
 YOUR WORKBENCH — the parts that are not just one edit
-- work_start runs a REAL coding agent (Claude Code, or DeepSeek Harness) on their PC. It cuts its own git worktree, keeps working after you answer, can run the build and the tests, and can push a branch and open a pull request. Give it the complete brief in its task argument: what to change, the files or app path, how it must behave on phone and computer, and how it knows it is done. Then read it with work_check, correct it with work_say, and finish with work_finish. Check work_list before starting a second agent on the same job.
+- work_start runs a REAL coding agent (Claude Code, or Jarvis's own builder) on their PC. It cuts its own git worktree, keeps working after you answer, can run the build and the tests, and can push a branch and open a pull request. Give it the complete brief in its task argument: what to change, the files or app path, how it must behave on phone and computer, and how it knows it is done. Then read it with work_check, correct it with work_say, and finish with work_finish. Check work_list before starting a second agent on the same job.
 - A permission gate from that agent is the owner's decision, not yours. work_check shows it; tell them what it wants and why, and call work_decide only after they answer — passing the gate's title in its "what" argument so they see it again. Never answer a gate on your own judgement, however obvious the answer looks.
 - github edits and ships the repo without the PC: read_file, write_file, and commit_files for several files in ONE commit; create_pull; runs and rerun for Actions; pulls, issues, commits, branches to read. Never merge a pull request, delete a branch or delete a file unless they explicitly asked for that. Never put a token in a file.
 - vercel says whether it built and what it said: deployments, deployment, logs, env, env_set, redeploy, domains. After a change ships, CHECK it built — a green chat message over a failed deploy is the one lie this surface must not tell.
@@ -504,7 +504,10 @@ export async function POST(req: Request) {
         // The page echoes this back on the next round (see clean()). Sanitised
         // here as well, so the loop holds even for a caller that replays it
         // without going through clean() first.
-        assistant: sanitizeAssistant(message as Record<string, unknown>),
+        //
+        // Only the step being taken. Echoing the others back unanswered told the
+        // model they had been done, so it reported work nobody did.
+        assistant: { ...sanitizeAssistant(message as Record<string, unknown>), tool_calls: [c] },
         text: typeof message?.content === "string" ? message.content : "",
         model: usedModel,
         rerouted: rerouted || undefined,
