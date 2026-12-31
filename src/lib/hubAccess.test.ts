@@ -40,6 +40,10 @@ describe("routeAccess", () => {
   });
 
   it("opens the legal pages platforms require, and only those", () => {
+    expect(routeAccess("/legal", TOKEN)).toBe("public");
+    expect(routeAccess("/about", TOKEN)).toBe("public");
+    expect(routeAccess("/about/anything", TOKEN)).toBe("owner");
+    expect(routeAccess("/", TOKEN)).toBe("owner");
     expect(routeAccess("/legal/privacy", TOKEN)).toBe("public");
     expect(routeAccess("/legal/terms", TOKEN)).toBe("public");
     expect(routeAccess("/legal/data-deletion", TOKEN)).toBe("public");
