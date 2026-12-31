@@ -175,6 +175,26 @@ zone is chosen in the step before it.
 4. **Disconnect the Vercel GitHub integration**, or every pull request keeps showing a failing
    Vercel check that means nothing.
 
+## The shop's own copy (frozen until you say so)
+
+legacymileshop.com is moving to its own Worker, `legacy-miles-shop` (`wrangler.shop.jsonc`), built
+only from the `shop` branch. Pushing to `main` then updates bighomieai.com and leaves the shop as it
+is. To update the shop, move `shop` up to `main`. Both still share one database.
+
+1. Cloudflare → **Workers & Pages → Create → Connect to Git** → this repository. Name it
+   `legacy-miles-shop`, production branch `shop`, build command `npm run cf:build`, deploy command
+   `npx wrangler deploy -c wrangler.shop.jsonc`. Turn **off** builds for other branches.
+2. Copy the environment variables. Cloudflare will not show existing secret values, so paste them
+   from the PC's `.env.local`. `NEXT_PUBLIC_*` go in **both** *Build variables* and *Variables and
+   Secrets*; everything else goes in *Variables and Secrets*, as **Secret**.
+3. Open the new Worker's `workers.dev` address and check the studio loads and signs in. Add that
+   address to Supabase → Authentication → URL Configuration → Redirect URLs.
+4. Cut-over (one change, shop offline for a few minutes): remove the two `legacymileshop.com` routes
+   from `wrangler.jsonc`, add them to `wrangler.shop.jsonc`, and attach both domains to
+   `legacy-miles-shop` under *Settings → Domains & Routes*.
+
+Until step 4 is done, every push to `main` still updates the shop.
+
 ## What this costs
 
 **The free plan cannot run this site.** Cloudflare allows **10ms of CPU per request** on Workers

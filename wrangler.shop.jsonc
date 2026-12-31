@@ -1,0 +1,23 @@
+{
+  // Legacy Miles Shop's OWN Worker (owner, 2026-12-31: "freeze the shop").
+  // Built by Cloudflare from the `shop` branch only, so it changes only when
+  // that branch is moved. Steps: docs/hosting-cloudflare.md › The shop's own copy.
+  // Everything but `name` and the self-reference must match wrangler.jsonc
+  // (src/lib/shop/wrangler.test.ts).
+  //
+  // No "routes" yet on purpose: legacymileshop.com still points at the main
+  // Worker until the cut-over.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "legacy-miles-shop",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-09-15",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "images": { "binding": "IMAGES" },
+  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "legacy-miles-shop" }],
+  "observability": { "enabled": true },
+  "upload_source_maps": false,
+  "previews": {},
+  "workers_dev": true,
+  "preview_urls": true
+}
