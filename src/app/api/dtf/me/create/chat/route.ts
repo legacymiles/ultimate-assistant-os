@@ -1,13 +1,16 @@
 // POST /api/dtf/me/create/chat — one turn with the shirt artist.
 //
-// Body: { mode, message, history?, brief?, drawn?, shirtColor?, styleId?, referenceAssetIds?, brain? }
-// Reply: { reply, question, ideas, brief, card, notes, offline? }
+// Body: { mode, message, history?, brief?, drawn?, shirtColor?, styleId?, referenceAssetIds?, brain?, interview? }
+// Reply: { reply, question, ideas, brief, card, notes, questions?, offline? }
+//
+// `interview: true` on a first idea also returns the two quick multiple-choice
+// questions (src/lib/dtf/create/interview.ts); the browser walks through them.
 //
 // Nothing is drawn here. The artist answers with a brief (the confirm card);
 // the browser draws only after the person says yes to it.
 import { shirtFromWords } from "@/lib/dtf/create/brief";
 import { errorResponse, HttpError, requireUser } from "@/lib/dtf/server/access";
-import { artistTurn, findStyle, loadRefs, readCreate } from "@/lib/dtf/server/create";
+import { allStyles, artistTurn, findStyle, loadRefs, readCreate } from "@/lib/dtf/server/create";
 import { bumpAiUsage } from "@/lib/dtf/server/store";
 import { cleanBrief } from "@/lib/dtf/create/brief";
 import { brainToSend } from "@/lib/image-studio/styleprint/brains";
@@ -47,6 +50,8 @@ export async function POST(req: Request) {
       // A colour named in the words ("for a white tee") beats the swatch left at its default.
       shirtColor: shirtFromWords(message) ?? (typeof body.shirtColor === "string" && /^#[0-9a-f]{6}$/i.test(body.shirtColor) ? body.shirtColor.toLowerCase() : undefined),
       style,
+      interview: body.interview === true,
+      styles: allStyles(doc),
       refs: refs.urls,
       brain: typeof body.brain === "string" && body.brain ? brainToSend(body.brain) : undefined,
     });

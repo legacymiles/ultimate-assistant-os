@@ -12,6 +12,7 @@
 // page only draws.
 // ---------------------------------------------------------------------------
 
+import { PRINT_SHIRT_STYLES } from "@/lib/print-styles";
 import { copyName } from "./names";
 import { STYLE_CATEGORIES, TRAIT_IDS, TRAIT_LABELS, type ShirtStyle, type StyleCategory, type TraitId } from "./types";
 
@@ -73,6 +74,8 @@ export function cleanStyle(input: unknown, now = new Date().toISOString()): Shir
     prompt: scrubSubject(clip(o.prompt, MAX_PROMPT)),
     referenceAssetId: clip(o.referenceAssetId, 80) || undefined,
     previewAssetId: clip(o.previewAssetId, 80) || undefined,
+    finish: o.finish === "fade" || o.finish === "cut" ? o.finish : undefined,
+    lastUsedAt: clip(o.lastUsedAt, 40) || undefined,
     origin,
     favorite: o.favorite === true ? true : undefined,
     uses: Math.max(0, Math.round(Number(o.uses) || 0)),
@@ -87,13 +90,13 @@ export function cleanStyle(input: unknown, now = new Date().toISOString()): Shir
  * background trait is left out on purpose — the background rule belongs to
  * brief.ts, which knows whether this design is transparent.
  */
-export function styleBlock(s: ShirtStyle, opts: { noText?: boolean } = {}): string {
+export function styleBlock(s: ShirtStyle, opts: { noText?: boolean; scene?: boolean } = {}): string {
   // A design with no words must not inherit the style's lettering: its saved
   // prompt and typography trait made Flux paint gibberish titles on a "no words"
   // cat (29 Dec 2026). Then only the traits are used, typography left out.
   const prompt = opts.noText ? "" : s.prompt.trim();
-  const traits = TRAIT_IDS.filter((id) => id !== "background" && !(opts.noText && id === "typography") && s.traits[id]?.trim())
-    .map((id) => `${TRAIT_LABELS[id].toLowerCase()}: ${s.traits[id].replace(/[.\s]+$/, "")}`)
+  const traits = TRAIT_IDS.filter((id) => (id !== "background" || opts.scene) && !(opts.noText && id === "typography") && s.traits[id]?.trim())
+    .map((id) => `${id === "background" ? "setting" : TRAIT_LABELS[id].toLowerCase()}: ${s.traits[id].replace(/[.\s]+$/, "")}`)
     .join("; ");
   const body = prompt || traits;
   return `Style "${s.name}" — apply this visual language to the new subject, do not copy any earlier design: ${body.replace(/[.\s]+$/, "")}.${s.colors.length ? ` Signature inks: ${s.colors.join(", ")}.` : ""}`;
@@ -110,7 +113,7 @@ export type ExploreSort = "featured" | "recent" | "popular" | "name";
 
 export interface ExploreQuery {
   q?: string;
-  category?: StyleCategory | "All" | "Favourites" | "Mine";
+  category?: StyleCategory | "All" | "Favourites" | "Last used" | "Mine";
   sort?: ExploreSort;
 }
 
@@ -125,13 +128,15 @@ export function exploreList(styles: ShirtStyle[], query: ExploreQuery): ShirtSty
   const out = styles.filter((s) => {
     if (cat === "Favourites" && !s.favorite) return false;
     if (cat === "Mine" && s.origin === "starter") return false;
-    if (cat !== "All" && cat !== "Favourites" && cat !== "Mine" && s.category !== cat) return false;
+    if (cat === "Last used" && !s.lastUsedAt) return false;
+    if (cat !== "All" && cat !== "Favourites" && cat !== "Last used" && cat !== "Mine" && s.category !== cat) return false;
     if (!words.length) return true;
     const hay = searchText(s);
     return words.every((w) => hay.includes(w));
   });
   const sort = query.sort ?? "featured";
   return out.sort((a, b) => {
+    if (cat === "Last used") return (b.lastUsedAt ?? "").localeCompare(a.lastUsedAt ?? "");
     if (sort === "recent") return b.createdAt.localeCompare(a.createdAt);
     if (sort === "popular") return b.uses - a.uses || b.createdAt.localeCompare(a.createdAt);
     if (sort === "name") return a.name.localeCompare(b.name);
@@ -143,7 +148,7 @@ export function exploreList(styles: ShirtStyle[], query: ExploreQuery): ShirtSty
 
 /** A copy that is the person's own, with a name that says it is a copy. */
 export function duplicateStyle(s: ShirtStyle, now = new Date().toISOString(), taken: string[] = []): ShirtStyle {
-  return cleanStyle({ ...s, id: undefined, name: copyName(s.name, taken, 48), origin: "duplicate", uses: 0, favorite: false, createdAt: now }, now);
+  return cleanStyle({ ...s, id: undefined, name: copyName(s.name, taken, 48), origin: "duplicate", uses: 0, favorite: false, lastUsedAt: undefined, createdAt: now }, now);
 }
 
 /** Which categories actually have styles in them — Explore never shows an empty chip. */
@@ -358,4 +363,6 @@ export const STARTER_STYLES: ShirtStyle[] = [
     aesthetic: "Expensive, restrained",
     background: "Transparent",
   }, "Engraving lines at least 0.4 mm — DTF keeps more detail than screen print, but not hairlines."),
+  // The list shared with Styleprint. One object there is a style in both apps.
+  ...PRINT_SHIRT_STYLES,
 ];

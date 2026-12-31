@@ -24,7 +24,7 @@
 // ---------------------------------------------------------------------------
 
 import { BACKDROP_RULE, backdropFor } from "./craft";
-import { PLACEMENTS, PORTRAIT_STYLES, type ArtKind, type CreateMode, type DesignBrief, type Placement, type ShirtStyle } from "./types";
+import { PLACEMENTS, PORTRAIT_STYLES, type ArtKind, type CreateMode, type DesignBrief, type Finish, type Placement, type ShirtStyle } from "./types";
 import { cleanStyle, styleBlock } from "./styles";
 
 /** The three key colours, tried in order; the first far from every ink wins. */
@@ -34,7 +34,8 @@ export const KEYS = [
   { name: "pure blue", hex: "#0000ff" },
 ] as const;
 
-export type KeyColor = (typeof KEYS)[number];
+/** The flat colour around the art: a key to cut out, or the shirt's own colour to fade into. */
+export type KeyColor = { name: string; hex: string };
 
 export function hexToRgb(hex: string): [number, number, number] | null {
   const m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(hex.trim());
@@ -284,6 +285,7 @@ export function cleanBrief(input: unknown, fallbackMode: CreateMode = "design"):
     keep: list(o.keep, 8),
     avoid: list(o.avoid, 8),
     transparent: o.transparent !== false,
+    finish: o.finish === "fade" || o.finish === "cut" ? o.finish : undefined,
     refRole: o.refRole === "copy" || o.refRole === "inspire" ? o.refRole : undefined,
     portrait,
     variations: Math.max(1, Math.min(4, Math.round(Number(o.variations) || 1))),
@@ -335,7 +337,7 @@ export function cardLines(b: DesignBrief, style?: Pick<ShirtStyle, "name"> | nul
   }
   lines.push({ label: "Style", value: style?.name ?? (b.direction || "The artist's call") });
   lines.push({ label: "Inks", value: `${b.palette.length} colours for a ${shirtName(b.shirtColor)} shirt` });
-  lines.push({ label: "Print", value: `${placementOf(b.placement).label} · ${b.widthCm} × ${b.heightCm} cm · 300 DPI · ${b.transparent ? "transparent background" : "with a background"}` });
+  lines.push({ label: "Print", value: `${placementOf(b.placement).label} · ${b.widthCm} × ${b.heightCm} cm · 300 DPI · ${!b.transparent ? "with a background" : b.finish === "fade" ? "fades into the shirt, no border" : "transparent background"}` });
   if (b.keep.length) lines.push({ label: "Keep", value: b.keep.join(", ") });
   if (b.avoid.length) lines.push({ label: "Avoid", value: b.avoid.join(", ") });
   return lines;
@@ -378,10 +380,48 @@ export const SHIRT_NEGATIVE = [
   "tiny unreadable details",
 ];
 
+/** The same list for art that keeps its scene: a photograph is welcome, an edge around it is not. */
+const FADE_NEGATIVE = [
+  ...SHIRT_NEGATIVE.filter((n) => !["photograph", "poster", "gradient background", "full-frame scenery background", "blurry edges"].includes(n)),
+  "border",
+  "outline around the design",
+  "hard rectangular edge",
+  "badge or shield shape",
+  "torn paper edge",
+  "white halo",
+  "airbrushed plastic skin",
+];
+
+/** Neon and glow come from being asked for, never by default (the owner's shirt prompt). */
+const NEON = /\b(neon|glow\w*|led)\b/i;
+
+export interface FinishHints {
+  /** What the person said this turn. */
+  message?: string;
+  style?: ShirtStyle | null;
+}
+
+/**
+ * Fade or cut-out, for a design that has not been drawn yet. What the person
+ * says wins, then the look they picked, then the kind: a realistic scene keeps
+ * its scene and melts into the shirt; a badge or lettering is lifted off clean.
+ */
+export function finishFor(b: DesignBrief, hints: FinishHints = {}): Finish {
+  const said = hints.message ?? "";
+  if (/\b(cut ?out|no background|(remove|without|lose|drop|delete|take out) (the |a |any )?background|just the (person|people|subject|character))\b/i.test(said)) return "cut";
+  if (/\b(keep|leave|with) (the |my |its )?(background|scene|setting)\b|\bfade\b/i.test(said)) return "fade";
+  if (hints.style?.finish) return hints.style.finish;
+  if (b.finish) return b.finish;
+  if (["logo", "typography", "mascot", "vintage-emblem"].includes(b.kind)) return "cut";
+  return wantsRealism(b, hints.style) ? "fade" : "cut";
+}
+
 export interface DrawPrompt {
   prompt: string;
   negative: string;
   key: KeyColor;
+  /** How the surround is taken off after drawing. */
+  finish: Finish;
   width: number;
   height: number;
 }
@@ -396,7 +436,10 @@ export interface DrawPrompt {
  * four near-copies.
  */
 export function drawPrompt(b: DesignBrief, style?: ShirtStyle | null, variant = 0, opts: { refs?: number } = {}): DrawPrompt {
-  const key = keyFor([...b.palette, ...(style?.colors ?? [])]);
+  const fade = b.transparent && b.finish === "fade";
+  const key: KeyColor = fade ? { name: `${garmentTone(b.shirtColor)} fabric colour`, hex: b.shirtColor } : keyFor([...b.palette, ...(style?.colors ?? [])]);
+  // The reference IS the picture: the same people in the same place, made into art.
+  const fromPhoto = Boolean(opts.refs) && (b.kind === "portrait" || b.refRole === "copy");
   const size = drawSize(b);
   const parts: string[] = [];
   parts.push(
@@ -405,8 +448,13 @@ export function drawPrompt(b: DesignBrief, style?: ShirtStyle | null, variant = 
     // back as a tee mockup on the key colour). The garment only sets contrast.
     `T-shirt print artwork for DTF printing, made for ${garmentTone(b.shirtColor)} fabric — only the artwork itself: no T-shirt, no garment, no clothing, no mockup, no model wearing it, not a rectangular poster.`,
   );
+  if (fromPhoto && b.kind !== "portrait") {
+    parts.push("Build it from the reference photo: keep the same people or objects, the same faces, pose, clothes and setting, all clearly recognisable, and raise the drama with light, colour and depth.");
+  }
   if (b.kind === "portrait" && b.portrait) {
-    const treatment = PORTRAIT_STYLES.find((p) => p.id === b.portrait!.treatment)?.instruction ?? b.portrait.treatment;
+    const written = PORTRAIT_STYLES.find((p) => p.id === b.portrait!.treatment)?.instruction ?? b.portrait.treatment;
+    // Photoreal's own words ask for a backdrop, which would frame a picture that is meant to fade.
+    const treatment = fade ? written.replace(" — set inside a bold designed streetwear backdrop", "") : written;
     parts.push(
       `Portrait of the ${b.portrait.subjects === 1 ? "person" : `${b.portrait.subjects} people`} in the reference photo${b.portrait.subjects === 1 ? "" : "s"}, ${treatment}.`,
       `Keep every face recognisable: the same face shape, eyes, nose, mouth, hairline, skin tone and age${b.portrait.keep.length ? `, and keep ${b.portrait.keep.join(", ")}` : ""}.`,
@@ -422,11 +470,12 @@ export function drawPrompt(b: DesignBrief, style?: ShirtStyle | null, variant = 
       `The reference picture${opts.refs > 1 ? "s show" : " shows"} only the layout, style and finish to follow — draw the subject described here, not the character or object in the reference.`,
     );
   }
-  parts.push(`Composition: ${b.composition}.`);
+  // The portrait rule asks for a designed backdrop with an edge, which is a frame by another name.
+  parts.push(`Composition: ${fade && b.composition === COMPOSITION[b.kind].rule ? FADE_LAYOUT : b.composition}.`);
   // Real first (owner, 29 Dec 2026): unless a drawn look was asked for, the
   // people and things in it look photographed, inside a designed backdrop.
   if (wantsRealism(b, style)) parts.push(REALISM);
-  const backdrop = b.transparent ? backdropFor(`${b.composition} ${b.direction}`, variant) : null;
+  const backdrop = b.transparent && !fade && !style?.finish ? backdropFor(`${b.composition} ${b.direction}`, variant) : null;
   if (backdrop) parts.push(`Behind the subject, ${backdrop}.`);
   if (variant > 0) parts.push(VARIANTS[(variant - 1) % VARIANTS.length]);
   if (b.text.length) {
@@ -434,7 +483,7 @@ export function drawPrompt(b: DesignBrief, style?: ShirtStyle | null, variant = 
       `Lettering, spelled exactly and nothing else: ${b.text.map((t) => `"${t}"`).join(", then ")}.${b.typography ? ` ${b.typography}.` : ""} Typography is part of the artwork, integrated with the illustration, never a plain sentence floating in the middle.`,
     );
   }
-  if (style) parts.push(styleBlock(style, { noText: !b.text.length }));
+  if (style) parts.push(styleBlock(style, { noText: !b.text.length, scene: fade && !fromPhoto }));
   else if (b.direction) parts.push(`Art direction: ${b.direction}.`);
   // After the style, so a style built around lettering can't talk the drawer back into it.
   if (!b.text.length) parts.push("No text, no letters, no words, no title anywhere in the artwork.");
@@ -443,7 +492,13 @@ export function drawPrompt(b: DesignBrief, style?: ShirtStyle | null, variant = 
   );
   if (b.keep.length) parts.push(`Keep exactly: ${b.keep.join(", ")}.`);
   if (b.avoid.length) parts.push(`Do not include: ${b.avoid.join(", ")}.`);
-  if (b.transparent) {
+  if (!NEON.test(`${b.subject} ${b.direction} ${b.composition} ${b.typography} ${style?.name ?? ""} ${style?.traits.technique ?? ""} ${style?.traits.lighting ?? ""}`)) {
+    parts.push("No neon outlines and no glow around the people: clean, natural photographic light.");
+  }
+  if (fade) {
+    parts.push(FADE_RULE);
+    parts.push(`The outermost margin on all four sides is one flat, solid ${key.name} (${key.hex}), and the scene dissolves gradually into exactly that colour.`);
+  } else if (b.transparent) {
     parts.push(BACKDROP_RULE);
     parts.push(
       `Everything outside the design is one perfectly flat, solid ${key.name} (${key.hex}) from edge to edge — no shadow, no texture, no gradient, no floor, no vignette, no checkerboard. Never use ${key.name} inside the artwork.`,
@@ -453,8 +508,9 @@ export function drawPrompt(b: DesignBrief, style?: ShirtStyle | null, variant = 
   }
   return {
     prompt: parts.join(" ").replace(/\s+/g, " ").trim(),
-    negative: [...SHIRT_NEGATIVE, ...b.avoid].join(", "),
+    negative: [...(fade ? FADE_NEGATIVE : SHIRT_NEGATIVE), ...b.avoid].join(", "),
     key,
+    finish: fade ? "fade" : "cut",
     width: size.width,
     height: size.height,
   };
@@ -466,6 +522,10 @@ const DRAWN_LOOK = /\b(cartoon|anime|vector|flat|comic|illustrat|sketch|pencil|i
 /** Real first: the photoreal block applies unless the brief, the style or the kind asks for a drawn look. */
 export function wantsRealism(b: DesignBrief, style?: ShirtStyle | null): boolean {
   if (b.kind === "logo" || b.kind === "typography") return false;
+  // A catalogue look says for itself whether it is a photograph.
+  if (style?.finish && b.kind !== "portrait") {
+    return !DRAWN_LOOK.test(`${b.subject} ${b.direction}`) && (style.finish === "fade" || /photo/i.test(style.traits?.technique ?? ""));
+  }
   if (b.kind === "portrait") return !b.portrait || b.portrait.treatment === "photoreal";
   const said = `${b.subject} ${b.direction} ${b.composition} ${style ? `${style.name} ${style.traits?.technique ?? ""}` : ""}`;
   return !DRAWN_LOOK.test(said);
@@ -473,6 +533,12 @@ export function wantsRealism(b: DesignBrief, style?: ShirtStyle | null): boolean
 
 const REALISM =
   "Render it PHOTOREALISTIC — it should look like a real photograph: real skin texture and pores, individual hair strands, real catchlights in the eyes, real fabric, chrome and fur, natural key light with a crisp rim light, 85 mm lens, tack sharp. Not a painting, not a cartoon, not airbrushed plastic skin.";
+
+const FADE_LAYOUT = "the main subject large and centred, faces clear, the setting around it kept but quieter, the title directly under or across the lower third, open space all round";
+
+/** Handed to the drawer on every fading design. */
+const FADE_RULE =
+  "Keep the scene behind the subject. No frame, no border, no outline, no badge, no box: the picture has no visible edge, its outer parts break up softly into smoke, light, dust or loose fragments and disappear. The subject and the lettering stay solid and sharp and never touch the edge of the image.";
 
 const VARIANTS = [
   "Variation: push the silhouette — a bolder, more dynamic pose and a tighter lockup.",
