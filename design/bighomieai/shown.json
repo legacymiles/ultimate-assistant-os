@@ -1,0 +1,14 @@
+{
+ "deliveries": [
+  {
+   "at": "2026-12-30T19:54:21.168Z",
+   "how": "SendUserFile in chat: all three direction HTML files plus board.html, delivered as rendered files the owner can open and interact with",
+   "screens": 3
+  },
+  {
+   "at": "2026-12-30T23:48:11.593Z",
+   "how": "SendUserFile in chat: board-standalone.html, one self-contained file with all six screens inlined, rendered in the owner's panel at 390 and 1440",
+   "screens": 6
+  }
+ ]
+}

@@ -1,0 +1,580 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Big Homie AI — one chat, 50 apps, free</title>
+<meta name="mockup-label" content="Bold — the site is the machine">
+<meta name="mockup-reading" content="A bright, daylit desktop OS: a dock of all 50 real apps, draggable windows already running, and the chat open on arrival.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Archivo:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  /* ───────── tokens: DAYLIGHT WORKSHOP ─────────
+     Bright, hot, citrus. Not dawn-blue haze (dir 1), not bone paper (dir 2). */
+  :root{
+    --ink:#171208;            /* graphite-brown ink */
+    --ink-2:#4a4134;
+    --cream:#fff8ec;
+    --paper:#fffdf7;
+    --citrus:#ff5a1f;         /* signal: the thing you can press */
+    --acid:#caf24a;           /* highlight */
+    --sky:#1fb6ff;            /* cold accent against all the warmth */
+    --grape:#5b2bd9;
+    --line:rgba(23,18,8,.14);
+    --line-2:rgba(23,18,8,.28);
+    --shadow: 0 1px 0 var(--ink), 0 18px 40px -14px rgba(23,18,8,.45);
+    --r:14px;
+    --bar:46px;
+    --dock:104px;
+    --d:.22s cubic-bezier(.2,.8,.2,1);
+    --display:"Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+    --text:"Archivo", ui-sans-serif, system-ui, sans-serif;
+    --mono:"JetBrains Mono", ui-monospace, monospace;
+  }
+  *,*::before,*::after{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; font-family:var(--text); color:var(--ink); background:var(--cream);
+    overflow-x:hidden;
+  }
+  :focus-visible{outline:3px solid var(--grape); outline-offset:2px; border-radius:4px}
+
+  /* ───────── the wallpaper: a hot, daylit sky over a striped workshop floor ───────── */
+  .wall{position:fixed; inset:0; z-index:0; overflow:hidden; background:
+      radial-gradient(120% 90% at 82% -10%, #ffd27a 0%, #ffb44f 22%, rgba(255,180,79,0) 58%),
+      linear-gradient(176deg, #bfe9ff 0%, #ffeccd 46%, #fff8ec 70%, #ffe7bd 100%);
+  }
+  .wall::before{ /* sunburst rays from the top-right sun */
+    content:""; position:absolute; width:190vmax; height:190vmax; right:-55vmax; top:-100vmax;
+    background:repeating-conic-gradient(from 0deg at 50% 50%, rgba(255,255,255,.55) 0deg 3.2deg, rgba(255,255,255,0) 3.2deg 9deg);
+    animation:spin 160s linear infinite; transform-origin:50% 50%;
+  }
+  .wall::after{ /* halftone dots + horizon band */
+    content:""; position:absolute; inset:0;
+    background-image:radial-gradient(rgba(23,18,8,.14) 1px, transparent 1.4px);
+    background-size:16px 16px; opacity:.5;
+    -webkit-mask-image:linear-gradient(180deg, transparent 40%, #000 100%);
+            mask-image:linear-gradient(180deg, transparent 40%, #000 100%);
+  }
+  .sun{position:absolute; right:7vw; top:-7vh; width:34vmin; height:34vmin; border-radius:50%;
+    background:radial-gradient(circle at 50% 50%, #fff 0 36%, #ffcf5e 48%, rgba(255,207,94,0) 72%);
+    filter:blur(2px);}
+  .stripes{position:absolute; left:0; right:0; bottom:0; height:38vh;
+    background:repeating-linear-gradient(104deg, rgba(255,90,31,.17) 0 26px, rgba(255,90,31,0) 26px 72px);
+    -webkit-mask-image:linear-gradient(180deg, transparent, #000 60%);
+            mask-image:linear-gradient(180deg, transparent, #000 60%);}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* ───────── menu bar ───────── */
+  .menubar{
+    position:sticky; top:0; z-index:60; height:var(--bar); display:flex; align-items:center; gap:14px;
+    padding:0 14px; background:rgba(255,253,247,.78); backdrop-filter:blur(14px) saturate(1.3);
+    border-bottom:1.5px solid var(--ink);
+  }
+  .brand{font-family:var(--display); font-weight:800; font-size:17px; letter-spacing:-.02em; text-transform:uppercase;
+    display:flex; align-items:center; gap:8px; white-space:nowrap}
+  .brand i{width:16px;height:16px;border-radius:4px;background:var(--citrus);border:1.5px solid var(--ink);display:block;
+    box-shadow:3px 3px 0 var(--acid)}
+  .mb-items{display:flex; gap:2px; margin-left:4px}
+  .mb{font:500 13px/1 var(--text); color:var(--ink); background:none; border:0; padding:8px 10px; border-radius:8px; cursor:pointer}
+  .mb:hover{background:var(--acid)} .mb:active{transform:translateY(1px)}
+  .mb-right{margin-left:auto; display:flex; align-items:center; gap:10px}
+  .meter{font:700 11px/1 var(--mono); letter-spacing:.06em; text-transform:uppercase; color:var(--ink-2);
+    border:1.5px solid var(--line-2); border-radius:999px; padding:6px 10px; white-space:nowrap}
+  .meter b{color:var(--citrus)}
+  .slash{font:700 11px/1 var(--mono); border:1.5px solid var(--ink); background:var(--paper); border-radius:6px; padding:5px 7px}
+  .signin{font:700 13px/1 var(--text); background:var(--citrus); color:#fff; border:1.5px solid var(--ink);
+    padding:9px 14px; border-radius:999px; cursor:pointer; box-shadow:3px 3px 0 var(--ink); transition:transform var(--d), box-shadow var(--d)}
+  .signin:hover{transform:translate(-1px,-1px); box-shadow:4px 4px 0 var(--ink)}
+  .signin:active{transform:translate(2px,2px); box-shadow:0 0 0 var(--ink)}
+
+  /* ───────── the desktop ───────── */
+  .desk{position:relative; z-index:10; min-height:calc(100svh - var(--bar));
+    padding-bottom:calc(var(--dock) + 18px)}
+
+  /* the claim, painted ON the wallpaper, behind the windows */
+  .claim{position:absolute; inset:auto auto 0 0; z-index:1; padding:0 clamp(14px,3vw,40px) 0;
+    bottom:calc(var(--dock) + 10px); pointer-events:none; max-width:min(92vw,980px)}
+  .claim h1{font-family:var(--display); font-weight:800; margin:0;
+    font-size:clamp(40px,8.4vw,112px); line-height:.86; letter-spacing:-.045em; text-transform:uppercase}
+  .claim h1 em{font-style:normal; display:block; color:var(--citrus); -webkit-text-stroke:2px var(--ink)}
+  .claim .num{font-family:var(--display); font-weight:800; font-size:clamp(100px,22vw,290px); line-height:.76;
+    letter-spacing:-.06em; color:transparent; -webkit-text-stroke:3px var(--ink); display:block}
+  .claim p{font:500 clamp(14px,1.5vw,18px)/1.35 var(--text); max-width:30ch; margin:12px 0 0; color:var(--ink)}
+  .claim p b{background:var(--acid); box-shadow:0 0 0 4px var(--acid); border-radius:2px}
+
+  /* ───────── windows ───────── */
+  .win{
+    position:absolute; z-index:20; width:min(440px, calc(100vw - 28px)); background:var(--paper);
+    border:1.5px solid var(--ink); border-radius:var(--r); box-shadow:var(--shadow);
+    display:flex; flex-direction:column; overflow:hidden;
+    animation:pop .26s cubic-bezier(.2,.9,.25,1.1) both;
+  }
+  @keyframes pop{from{transform:scale(.94) translateY(10px); opacity:0}}
+  .win[data-closing]{animation:away .18s ease-in forwards}
+  @keyframes away{to{transform:scale(.92); opacity:0}}
+  .win:focus-visible{outline:3px solid var(--grape); outline-offset:3px}
+  .win[data-front]{box-shadow:0 1px 0 var(--ink), 0 30px 60px -18px rgba(23,18,8,.55)}
+  .titlebar{display:flex; align-items:center; gap:8px; padding:8px 10px; cursor:grab;
+    background:var(--cream); border-bottom:1.5px solid var(--ink); touch-action:none; user-select:none}
+  .titlebar:active{cursor:grabbing}
+  .win[data-front] .titlebar{background:linear-gradient(90deg, var(--acid), #eaff9e)}
+  .dots{display:flex; gap:6px}
+  .dot{width:15px;height:15px;border-radius:50%;border:1.5px solid var(--ink);background:var(--paper);cursor:pointer;
+    padding:0; display:grid; place-items:center; font:700 9px/1 var(--mono); color:transparent}
+  .dot:hover{color:var(--ink)}
+  .dot.x:hover{background:var(--citrus); color:#fff}
+  .dot.m:hover{background:var(--acid)}
+  .wtitle{font:700 12px/1 var(--mono); letter-spacing:.02em; text-transform:uppercase; flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .wtag{font:700 10px/1 var(--mono); border:1.5px solid var(--ink); border-radius:999px; padding:4px 7px; background:var(--paper)}
+  .wbody{padding:14px; font-size:14px; overflow:auto; max-height:min(52vh,420px)}
+  .wbody h3{font-family:var(--display); font-weight:700; font-size:20px; letter-spacing:-.02em; margin:0 0 6px}
+  .wbody p{margin:0 0 10px; color:var(--ink-2); line-height:1.5}
+
+  /* chat window */
+  .msg{border:1.5px solid var(--line-2); border-radius:12px; padding:10px 12px; margin-bottom:10px; background:var(--cream)}
+  .msg.me{background:var(--paper); border-style:dashed}
+  .starters{display:grid; gap:8px}
+  .starter{display:flex; align-items:center; gap:10px; width:100%; text-align:left; cursor:pointer;
+    font:500 13.5px/1.3 var(--text); color:var(--ink); background:var(--paper);
+    border:1.5px solid var(--ink); border-radius:10px; padding:10px 12px; transition:transform var(--d), background var(--d)}
+  .starter:hover{background:var(--acid); transform:translateX(3px)}
+  .starter:active{transform:translateX(3px) translateY(1px)}
+  .starter span{margin-left:auto; font:700 10px/1 var(--mono); color:var(--ink-2); white-space:nowrap}
+  .starter:hover span{color:var(--ink)}
+  .ask{display:flex; gap:8px; margin-top:12px}
+  .ask input{flex:1; min-width:0; font:400 14px/1 var(--text); padding:11px 12px; border:1.5px solid var(--ink);
+    border-radius:10px; background:var(--paper); color:var(--ink)}
+  .ask button{font:700 13px/1 var(--text); padding:0 14px; border:1.5px solid var(--ink); border-radius:10px;
+    background:var(--citrus); color:#fff; cursor:pointer; box-shadow:2px 2px 0 var(--ink)}
+  .ask button:active{transform:translate(2px,2px); box-shadow:none}
+
+  /* real app screens */
+  .track{display:grid; grid-template-columns:72px 1fr; gap:6px; align-items:center; margin-bottom:6px}
+  .track b{font:700 10px/1 var(--mono); text-transform:uppercase; color:var(--ink-2)}
+  .bars{height:24px; border:1.5px solid var(--line-2); border-radius:6px; background:
+    repeating-linear-gradient(90deg, var(--sky) 0 3px, rgba(31,182,255,.18) 3px 7px); background-size:auto}
+  .bars.b2{background:repeating-linear-gradient(90deg, var(--grape) 0 2px, rgba(91,43,217,.14) 2px 9px)}
+  .bars.b3{background:repeating-linear-gradient(90deg, var(--citrus) 0 6px, rgba(255,90,31,.12) 6px 10px)}
+  .bars.b4{background:repeating-linear-gradient(90deg, var(--acid) 0 10px, rgba(202,242,74,.2) 10px 14px)}
+  .rows{border:1.5px solid var(--line-2); border-radius:10px; overflow:hidden}
+  .row{display:flex; gap:10px; align-items:center; padding:9px 11px; border-bottom:1px solid var(--line); font-size:13px}
+  .row:last-child{border-bottom:0}
+  .row:hover{background:var(--cream)}
+  .row k{font:700 10px/1 var(--mono); border:1.5px solid var(--line-2); border-radius:999px; padding:4px 6px; color:var(--ink-2)}
+  .row em{margin-left:auto; font:700 11px/1 var(--mono); font-style:normal; color:var(--citrus)}
+  .tabs{display:flex; gap:6px; margin-bottom:10px}
+  .tab{font:700 11px/1 var(--mono); text-transform:uppercase; padding:8px 10px; border:1.5px solid var(--ink);
+    background:var(--paper); border-radius:999px; cursor:pointer}
+  .tab[aria-selected="true"]{background:var(--ink); color:var(--paper)}
+  .curve{width:100%; height:92px; display:block; border:1.5px solid var(--line-2); border-radius:10px; background:var(--cream)}
+  .stand{height:120px; border:1.5px dashed var(--line-2); border-radius:10px; display:grid; place-items:center;
+    background:linear-gradient(135deg, var(--cream), var(--paper)); position:relative; overflow:hidden}
+  .stand b{font-family:var(--display); font-weight:800; font-size:46px; letter-spacing:-.04em; color:transparent;
+    -webkit-text-stroke:2px var(--line-2)}
+  .stand::after{content:""; position:absolute; inset:0;
+    background:repeating-linear-gradient(45deg, rgba(23,18,8,.05) 0 8px, transparent 8px 18px)}
+  .note{font:700 10px/1.4 var(--mono); text-transform:uppercase; letter-spacing:.06em; color:var(--ink-2); margin-top:10px}
+
+  /* ───────── dock ───────── */
+  .dockwrap{position:fixed; left:0; right:0; bottom:0; z-index:55; padding:0 10px 10px;
+    display:flex; justify-content:center; pointer-events:none}
+  .dockbar{pointer-events:auto; max-width:min(1480px, 100%); display:flex; align-items:flex-end; gap:12px;
+    background:rgba(255,253,247,.86); backdrop-filter:blur(16px) saturate(1.3);
+    border:1.5px solid var(--ink); border-radius:18px; padding:8px 12px; box-shadow:0 14px 36px -16px rgba(23,18,8,.6);
+    overflow-x:auto; overflow-y:hidden; scrollbar-width:thin}
+  .group{display:flex; flex-direction:column; gap:4px; flex:0 0 auto}
+  .group > b{font:700 9px/1 var(--mono); letter-spacing:.1em; text-transform:uppercase; color:var(--ink-2); padding-left:2px}
+  .group .icons{display:flex; align-items:flex-end; gap:4px}
+  .group + .group{border-left:1.5px solid var(--line); padding-left:12px}
+  .app{position:relative; flex:0 0 auto; width:42px; height:42px; border-radius:11px; border:1.5px solid var(--ink);
+    cursor:pointer; display:grid; place-items:center; padding:0; background:var(--paper);
+    font:700 13px/1 var(--display); color:var(--ink); transition:transform var(--d), width var(--d), height var(--d), background var(--d);
+    transform-origin:bottom center}
+  .app:hover,.app:focus-visible{transform:scale(1.42) translateY(-8px); z-index:2; background:var(--acid)}
+  .app:active{transform:scale(1.2) translateY(-2px)}
+  .app[data-open-win]::after{content:""; position:absolute; bottom:-5px; left:50%; translate:-50% 0;
+    width:5px; height:5px; border-radius:50%; background:var(--citrus)}
+  .app .lab{position:absolute; bottom:calc(100% + 10px); left:50%; translate:-50% 0; white-space:nowrap;
+    font:700 10px/1 var(--mono); background:var(--ink); color:var(--paper); padding:6px 8px; border-radius:6px;
+    opacity:0; pointer-events:none; transition:opacity var(--d)}
+  .app:hover .lab,.app:focus-visible .lab{opacity:1}
+  .app[data-cat="AI"]{background:#e8f6ff} .app[data-cat="Apps"]{background:#fff0e4}
+  .app[data-cat="Video"]{background:#f1e9ff} .app[data-cat="Utilities"]{background:#f3ffdc}
+  .app[data-cat="Websites"]{background:#fff6d6} .app[data-cat="Image"]{background:#ffe9f2}
+  .app[data-cat="Music"]{background:#e3fff4}
+  .tray{display:flex; align-items:flex-end; gap:4px; flex:0 0 auto}
+  .tray:not(:empty){border-left:1.5px solid var(--line); padding-left:12px}
+  .mini{font:700 10px/1 var(--mono); border:1.5px solid var(--ink); background:var(--cream); border-radius:8px;
+    padding:8px 9px; cursor:pointer; max-width:120px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .mini:hover{background:var(--acid)}
+
+  /* ───────── spotlight ───────── */
+  dialog{border:0; padding:0; background:transparent; max-width:min(620px,94vw); width:100%}
+  dialog::backdrop{background:rgba(23,18,8,.42); backdrop-filter:blur(3px)}
+  .spot{background:var(--paper); border:1.5px solid var(--ink); border-radius:16px; box-shadow:var(--shadow); overflow:hidden}
+  .spot input{width:100%; font:600 18px/1 var(--text); padding:16px 18px; border:0; border-bottom:1.5px solid var(--ink);
+    background:var(--cream); color:var(--ink)}
+  .spot input:focus{outline:none; background:var(--paper)}
+  .spotlist{max-height:48vh; overflow:auto; padding:6px}
+  .spot-item{display:flex; gap:10px; align-items:center; width:100%; text-align:left; cursor:pointer;
+    font:500 14px/1 var(--text); padding:10px 12px; border:0; border-radius:9px; background:transparent; color:var(--ink)}
+  .spot-item:hover,.spot-item:focus-visible{background:var(--acid)}
+  .spot-item k{margin-left:auto; font:700 10px/1 var(--mono); text-transform:uppercase; color:var(--ink-2)}
+  .spotfoot{display:flex; gap:12px; padding:10px 14px; border-top:1.5px solid var(--line);
+    font:700 10px/1 var(--mono); text-transform:uppercase; color:var(--ink-2)}
+
+  /* ───────── about this machine (the footer) ───────── */
+  .about{position:relative; z-index:12; background:var(--ink); color:var(--cream);
+    border-top:1.5px solid var(--ink); padding:clamp(28px,5vw,64px) clamp(16px,4vw,48px) calc(var(--dock) + 30px)}
+  .about h2{font-family:var(--display); font-weight:800; text-transform:uppercase; letter-spacing:-.03em;
+    font-size:clamp(26px,5vw,54px); margin:0 0 6px}
+  .about h2 em{font-style:normal; color:var(--acid)}
+  .about > p{max-width:48ch; color:#e9e0cf; margin:0 0 28px; font-size:15px; line-height:1.55}
+  .cols{display:grid; gap:26px; grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+  .cols h4{font:700 10px/1 var(--mono); letter-spacing:.14em; text-transform:uppercase; color:var(--acid); margin:0 0 10px}
+  .cols ul{list-style:none; margin:0; padding:0; display:grid; gap:5px}
+  .cols a{color:#f6eedf; text-decoration:none; font-size:13px; border-bottom:1px solid transparent}
+  .cols a:hover{color:#fff; border-bottom-color:var(--citrus)}
+  .legal{display:flex; flex-wrap:wrap; gap:14px; align-items:center; margin-top:30px; padding-top:18px;
+    border-top:1px solid rgba(255,248,236,.2); font:700 11px/1 var(--mono); text-transform:uppercase; color:#cfc4b0}
+  .legal a{color:#cfc4b0; text-decoration:none}
+  .legal a:hover{color:var(--acid)}
+
+  #kit-toast{position:fixed; left:50%; bottom:calc(var(--dock) + 18px); translate:-50% 20px; z-index:90;
+    background:var(--ink); color:var(--cream); font:600 13px/1 var(--text); padding:12px 16px; border-radius:999px;
+    display:flex; gap:12px; align-items:center; opacity:0; pointer-events:none; transition:opacity var(--d), translate var(--d)}
+  #kit-toast[data-on]{opacity:1; translate:-50% 0; pointer-events:auto}
+  #kit-toast button{background:var(--acid); border:0; border-radius:999px; padding:6px 10px; font:700 11px/1 var(--mono); cursor:pointer}
+
+  /* ───────── phone: the desktop degrades to one honest stack ───────── */
+  @media (max-width:760px){
+    :root{--dock:76px}
+    .mb-items{display:none}
+    .claim{position:static; padding:22px 16px 10px}
+    .claim .num{font-size:33vw}
+    .desk{display:flex; flex-direction:column; gap:14px; padding:0 14px calc(var(--dock) + 24px)}
+    .win{position:static !important; width:100% !important; animation:none}
+    .titlebar{cursor:default}
+    .dot.m{display:none}
+    .dockbar{border-radius:14px; padding:6px 8px; gap:8px}
+    .group + .group{padding-left:8px}
+    .app{width:38px;height:38px;font-size:12px}
+    .app:hover,.app:focus-visible{transform:scale(1.1) translateY(-3px)}
+    .group > b{display:none}
+    .wbody{max-height:none}
+  }
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:.001ms !important; animation-iteration-count:1 !important; transition-duration:.001ms !important}
+    .wall::before{animation:none}
+  }
+</style>
+</head>
+<body>
+
+<div class="wall" aria-hidden="true"><span class="sun"></span><span class="stripes"></span></div>
+
+<!-- ───────── menu bar ───────── -->
+<header class="menubar">
+  <div class="brand"><i></i> Big Homie AI</div>
+  <nav class="mb-items" aria-label="Menu">
+    <button class="mb" id="mb-apps">Apps</button>
+    <button class="mb" id="mb-chat">Chat</button>
+    <button class="mb" id="mb-about">About this machine</button>
+  </nav>
+  <div class="mb-right">
+    <p class="meter" aria-live="polite" id="meter"><b id="openCount">0</b> windows open · <b>50</b> apps</p>
+    <button class="slash" id="slashBtn" title="Search all 50 apps">/ search</button>
+    <button class="signin" data-toast="Sign in only when you want to keep what you made.">Sign in</button>
+  </div>
+</header>
+
+<!-- ───────── the desktop ───────── -->
+<main class="desk" id="desk">
+  <section class="claim">
+    <h1>One chat.<em>Fifty apps.</em></h1>
+    <span class="num" data-count="50" aria-label="50 apps">50</span>
+    <p><b>Free. No card. No trial.</b> It runs on my own machine, which is why it costs nothing.</p>
+  </section>
+</main>
+
+<!-- ───────── dock ───────── -->
+<div class="dockwrap">
+  <div class="dockbar" id="dock" role="toolbar" aria-label="All 50 apps"></div>
+</div>
+
+<!-- ───────── spotlight ───────── -->
+<dialog id="spot" aria-label="Search all 50 apps">
+  <div class="spot">
+    <input id="spotq" type="search" placeholder="Open an app…  (try: Cook Connect)" data-filter="q" data-items=".spot-item" data-empty="spot-empty" autocomplete="off">
+    <div class="spotlist" id="spotlist"></div>
+    <p id="spot-empty" hidden style="padding:14px 18px;margin:0;font:600 13px/1 var(--text)">No app by that name. All 50 are in the dock.</p>
+    <div class="spotfoot"><span>↵ open</span><span>esc close</span><span>50 apps · free</span></div>
+  </div>
+</dialog>
+
+<!-- ───────── about this machine = the footer ───────── -->
+<footer class="about" id="about">
+  <h2>About this machine<em>.</em></h2>
+  <p>One assistant, fifty apps and studios, built by one person and run from one chat.
+     It runs on my own machine, which is why it costs nothing. Sign in only when you want to keep what you made.</p>
+  <div class="cols" id="cols"></div>
+  <div class="legal">
+    <span>Free. No card. No trial.</span>
+    <span>·</span>
+    <span>Made by Joshua</span>
+    <span>·</span>
+    <a href="#about">Privacy</a><a href="#about">Terms</a><a href="#about">Contact</a>
+    <span>·</span>
+    <span>bighomieai.com</span>
+  </div>
+</footer>
+
+<script src="../kit.js" defer></script>
+<script>
+(() => {
+  /* ── the real catalog, from CONTENT.md ── */
+  const CATS = [
+    ["AI", ["Jarvis","Realtime Agent","AI Rankings","Prompt Architect","Client Review","Self-Improving Apps","App Builder","YouTube videos","Profiles","iPhone Notes","Text Inbox","Find My Life","Content Creator Studio","24/7 Queue"]],
+    ["Apps", ["Friends Night Out","Cook Connect","God's Eye View","Wholesale Vendor Sourcing","Game Creator","Reverse Engineer Anything Studio","DTF Studio","Game Studio","Item Storm Arena","Baby No Scroll","BuildFlip 2","God's Army"]],
+    ["Video", ["Viral Studio Content","Music Video Studio","H3 Prompt Lab","Money Agent Studio","AI Live Studio","Workflow Maker","Custom Video Swap","Motion Lab","Video Director Chat","Realtime Lucy"]],
+    ["Utilities", ["Jarvis Remote","Expert Advisor World","EA Lab","Trading Studio","Financial Bible","Dump Finder","Search Infrastructure"]],
+    ["Websites", ["Website Redesigner","APEX/01 Kart Teardown","Website Studio"]],
+    ["Image", ["EMBER Reveal","Image Studio","3D Assets"]],
+    ["Music", ["Jarvis Audio Studio"]]
+  ];
+  const ALL = CATS.flatMap(([c, names]) => names.map((n) => ({ name:n, cat:c })));
+  const catOf = (n) => (ALL.find((a) => a.name === n) || {}).cat || "AI";
+  const initials = (n) => n.replace(/[^A-Za-z0-9 /]/g," ").split(/[\s/]+/).filter(Boolean).slice(0,2).map((w)=>w[0]).join("").toUpperCase();
+  const esc = (s) => s.replace(/[&<>"]/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+  /* ── window bodies: the five we can show honestly, from CONTENT.md + the real app structure ── */
+  const BODIES = {
+    "Jarvis": () => `
+      <h3>Ask it anything. It opens the app that answers.</h3>
+      <div class="msg">Fifty apps are on this machine. Pick a line, or type your own.</div>
+      <div class="starters">
+        ${[["Make me a music video for this song","Music Video Studio"],
+           ["Find me a dinner I can cook tonight","Cook Connect"],
+           ["Build me a website for my barber","Website Studio"],
+           ["Backtest this trading idea","EA Lab"]]
+          .map(([line, app]) => `<button class="starter" data-opens="${esc(app)}">“${esc(line)}”<span>→ ${esc(app)}</span></button>`).join("")}
+      </div>
+      <form class="ask" data-ask><input aria-label="Ask Big Homie AI" placeholder="Or type what you want made…"><button type="submit">Send</button></form>
+      <p class="note">Free. No card. No trial. Sign in only when you want to keep what you made.</p>`,
+
+    "Music Video Studio": () => `
+      <h3>Song → plan → scenes → clips → final.</h3>
+      <div class="track"><b>Song</b><div class="bars"></div></div>
+      <div class="track"><b>Plan</b><div class="bars b2"></div></div>
+      <div class="track"><b>Scenes</b><div class="bars b3"></div></div>
+      <div class="track"><b>Clips</b><div class="bars b4"></div></div>
+      <div class="track"><b>Final</b><div class="bars"></div></div>
+      <p class="note">Rendered on my own machine · one of the 10 Video apps</p>`,
+
+    "Cook Connect": () => `
+      <div class="tabs" role="tablist" aria-label="Cook Connect sides">
+        <button class="tab" role="tab" data-tab="cc:cookbook" aria-selected="true">Cookbook</button>
+        <button class="tab" role="tab" data-tab="cc:connect" aria-selected="false" tabindex="-1">Connect</button>
+      </div>
+      <div data-panel="cc:cookbook">
+        <h3>Find me a dinner I can cook tonight.</h3>
+        <div class="rows">
+          <div class="row"><k>Dinner</k> Add a recipe <em>open</em></div>
+          <div class="row"><k>Feed</k> Cooks you follow <em>open</em></div>
+          <div class="row"><k>Explore</k> Recipes, cooks, groups <em>open</em></div>
+          <div class="row"><k>Mine</k> My recipes <em>open</em></div>
+        </div>
+      </div>
+      <div data-panel="cc:connect" hidden>
+        <h3>The other side: play.</h3>
+        <div class="rows">
+          <div class="row"><k>Game</k> Spades <em>play</em></div>
+          <div class="row"><k>Game</k> Chess <em>play</em></div>
+          <div class="row"><k>Board</k> Leaderboards <em>open</em></div>
+        </div>
+      </div>
+      <p class="note">Two apps, one account · one of the 12 Apps</p>`,
+
+    "Website Studio": () => `
+      <h3>Build me a website for my barber.</h3>
+      <div class="rows">
+        <div class="row"><k>Source</k> Client Review projects <em>live</em></div>
+        <div class="row"><k>Source</k> App Builder drafts <em>draft</em></div>
+        <div class="row"><k>Source</k> Catalog apps <em>ready</em></div>
+      </div>
+      <p class="note" style="margin-bottom:10px">“My websites” is a view, not a folder — nothing is copied.</p>
+      <div class="stand" aria-hidden="true"><b>WS</b></div>`,
+
+    "EA Lab": () => `
+      <h3>Backtest this trading idea.</h3>
+      <svg class="curve" viewBox="0 0 320 92" role="img" aria-label="Equity curve from a headless backtest">
+        <polyline fill="none" stroke="#1fb6ff" stroke-width="2.5" points="4,80 30,74 54,76 78,62 100,66 124,50 150,54 176,38 200,44 226,28 252,32 278,18 314,12"/>
+        <polyline fill="none" stroke="rgba(23,18,8,.25)" stroke-width="1" stroke-dasharray="3 4" points="4,46 314,46"/>
+      </svg>
+      <p class="note" style="margin-bottom:10px">Drop an .ex4 in the inbox · headless backtest on the idle machine</p>
+      <div class="rows"><div class="row"><k>Next</k> Expert Advisor World <em>open</em></div><div class="row"><k>Next</k> Trading Studio <em>open</em></div></div>`
+  };
+  const generic = (name) => `
+      <h3>${esc(name)}</h3>
+      <p>One of the fifty. It opens inside the chat — nothing to install, nothing to pay.</p>
+      <div class="stand" aria-hidden="true"><b>${esc(initials(name))}</b></div>
+      <p class="note">${esc(catOf(name))} · free · sign in only to keep what you made</p>`;
+
+  /* ── window manager ── */
+  const desk = document.getElementById("desk"), dock = document.getElementById("dock");
+  const tray = document.createElement("div"); tray.className = "tray"; tray.id = "tray";
+  const open = new Map(); let z = 20;
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const phone = () => matchMedia("(max-width:760px)").matches;
+  const count = () => { document.getElementById("openCount").textContent = [...open.values()].filter((w) => !w.hidden).length; };
+
+  function front(win){ win.style.zIndex = ++z; document.querySelectorAll(".win[data-front]").forEach((w)=>w.removeAttribute("data-front")); win.dataset.front=""; }
+
+  function openWin(name, pos){
+    if (open.has(name)) { const w = open.get(name); w.hidden = false; delete w.dataset.min; front(w); count(); w.focus(); w.scrollIntoView({block:"nearest", behavior: calm ? "auto" : "smooth"}); return w; }
+    const win = document.createElement("section");
+    win.className = "win"; win.tabIndex = 0; win.setAttribute("role","dialog"); win.setAttribute("aria-label", name + " window");
+    win.innerHTML = `
+      <div class="titlebar">
+        <div class="dots">
+          <button class="dot x" data-act="close" aria-label="Close ${esc(name)}">×</button>
+          <button class="dot m" data-act="min" aria-label="Minimise ${esc(name)}">–</button>
+        </div>
+        <h2 class="wtitle">${esc(name)}</h2>
+        <span class="wtag">${esc(catOf(name))}</span>
+      </div>
+      <div class="wbody">${(BODIES[name] || (() => generic(name)))()}</div>`;
+    desk.appendChild(win);
+    if (!phone()) {
+      const w = win.offsetWidth, h = win.offsetHeight || 300;
+      const maxX = Math.max(8, desk.clientWidth - w - 14), maxY = Math.max(8, desk.clientHeight - h - 120);
+      const p = pos || { x: Math.min(maxX, 60 + Math.round(Math.random()*maxX*0.6)), y: Math.min(maxY, 24 + Math.round(Math.random()*120)) };
+      win.style.left = Math.max(8, Math.min(maxX, p.x)) + "px";
+      win.style.top  = Math.max(8, Math.min(maxY, p.y)) + "px";
+    }
+    open.set(name, win); front(win); count(); markDock();
+    win.addEventListener("pointerdown", () => front(win));
+    win.addEventListener("focusin", () => front(win));
+    win.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); closeWin(name); } });
+    win.querySelector('[data-act="close"]').addEventListener("click", (e) => { e.stopPropagation(); closeWin(name); });
+    win.querySelector('[data-act="min"]').addEventListener("click", (e) => { e.stopPropagation(); minWin(name); });
+    drag(win);
+    win.querySelectorAll("[data-opens]").forEach((b) => b.addEventListener("click", () => {
+      const target = b.dataset.opens;
+      openWin(target);
+      window.kit?.toast(`Opened ${target} — it runs right here.`);
+    }));
+    const form = win.querySelector("[data-ask]");
+    if (form) form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const said = form.querySelector("input").value.trim();
+      const hit = ALL.find((a) => said && a.name.toLowerCase().includes(said.toLowerCase().split(" ").slice(-1)[0]));
+      window.kit?.toast(said ? `Reaching for ${ (hit||{name:"Jarvis"}).name }…` : "Type a line, or pick one above.");
+      if (said) openWin((hit || { name:"Jarvis" }).name);
+      form.reset();
+    });
+    return win;
+  }
+  function closeWin(name){
+    const w = open.get(name); if (!w) return;
+    w.dataset.closing = "";
+    setTimeout(() => { w.remove(); open.delete(name); count(); markDock(); }, calm ? 0 : 180);
+    document.querySelector(`.mini[data-for="${CSS.escape(name)}"]`)?.remove();
+    window.kit?.toast(`Closed ${name}`, () => openWin(name));
+  }
+  function minWin(name){
+    const w = open.get(name); if (!w) return;
+    w.hidden = true; w.dataset.min = ""; count();
+    if (!tray.isConnected) dock.appendChild(tray);
+    if (!tray.querySelector(`.mini[data-for="${CSS.escape(name)}"]`)) {
+      const chip = document.createElement("button");
+      chip.className = "mini"; chip.dataset.for = name; chip.textContent = name;
+      chip.setAttribute("aria-label", "Restore " + name);
+      chip.addEventListener("click", () => { chip.remove(); openWin(name); });
+      tray.appendChild(chip);
+    }
+  }
+  function drag(win){
+    const bar = win.querySelector(".titlebar");
+    bar.addEventListener("pointerdown", (e) => {
+      if (phone() || e.target.closest("button")) return;
+      front(win);
+      const r = win.getBoundingClientRect(), d = desk.getBoundingClientRect();
+      const ox = e.clientX - r.left, oy = e.clientY - r.top;
+      bar.setPointerCapture(e.pointerId);
+      const move = (m) => {
+        win.style.left = Math.max(4, Math.min(desk.clientWidth - win.offsetWidth - 4, m.clientX - d.left - ox)) + "px";
+        win.style.top  = Math.max(4, Math.min(desk.clientHeight - 60, m.clientY - d.top - oy)) + "px";
+      };
+      const up = () => { bar.removeEventListener("pointermove", move); bar.removeEventListener("pointerup", up); };
+      bar.addEventListener("pointermove", move); bar.addEventListener("pointerup", up);
+    });
+  }
+
+  /* ── dock ── */
+  CATS.forEach(([cat, names]) => {
+    const g = document.createElement("div"); g.className = "group";
+    g.innerHTML = `<b>${esc(cat)} ${names.length}</b><div class="icons"></div>`;
+    const icons = g.querySelector(".icons");
+    names.forEach((n) => {
+      const b = document.createElement("button");
+      b.className = "app"; b.dataset.cat = cat; b.dataset.app = n;
+      b.setAttribute("aria-label", `${n} — ${cat}`);
+      b.innerHTML = `${esc(initials(n))}<span class="lab">${esc(n)}</span>`;
+      b.addEventListener("click", () => openWin(n));
+      icons.appendChild(b);
+    });
+    dock.appendChild(g);
+  });
+  function markDock(){
+    document.querySelectorAll(".app").forEach((b) => b.toggleAttribute("data-open-win", open.has(b.dataset.app)));
+  }
+
+  /* ── spotlight ── */
+  const spot = document.getElementById("spot"), spotq = document.getElementById("spotq");
+  document.getElementById("spotlist").innerHTML = ALL.map((a) =>
+    `<button class="spot-item" data-app="${esc(a.name)}">${esc(a.name)}<k>${esc(a.cat)}</k></button>`).join("");
+  document.getElementById("spotlist").addEventListener("click", (e) => {
+    const b = e.target.closest(".spot-item"); if (!b) return;
+    spot.close(); openWin(b.dataset.app);
+  });
+  const openSpot = () => { spot.showModal(); spotq.value = ""; spotq.dispatchEvent(new Event("input", {bubbles:true})); spotq.focus(); };
+  document.getElementById("slashBtn").addEventListener("click", openSpot);
+  document.getElementById("mb-apps").addEventListener("click", openSpot);
+  document.getElementById("mb-chat").addEventListener("click", () => openWin("Jarvis"));
+  document.getElementById("mb-about").addEventListener("click", () => document.getElementById("about").scrollIntoView({behavior: calm ? "auto" : "smooth"}));
+  spotq.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); const first = [...document.querySelectorAll(".spot-item")].find((x) => !x.hidden); if (first) { spot.close(); openWin(first.dataset.app); } }
+    if (e.key === "ArrowDown") { e.preventDefault(); [...document.querySelectorAll(".spot-item")].find((x) => !x.hidden)?.focus(); }
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "/" && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName) && !e.target.isContentEditable && !spot.open) { e.preventDefault(); openSpot(); }
+  });
+
+  /* ── the footer's four columns: every app by category ── */
+  document.getElementById("cols").innerHTML =
+    CATS.map(([cat, names]) => `<div><h4>${esc(cat)} · ${names.length}</h4><ul>${names.map((n) =>
+      `<li><a href="#" data-app="${esc(n)}">${esc(n)}</a></li>`).join("")}</ul></div>`).join("") +
+    `<div><h4>What it costs</h4><ul>
+       <li><a href="#about">Nothing — free, no card, no trial</a></li>
+       <li><a href="#about">It runs on my own machine</a></li>
+       <li><a href="#about">Sign in only to keep what you made</a></li>
+     </ul></div>`;
+  document.getElementById("cols").addEventListener("click", (e) => {
+    const a = e.target.closest("[data-app]"); if (!a) return;
+    e.preventDefault(); window.scrollTo({top:0, behavior: calm ? "auto" : "smooth"}); openWin(a.dataset.app);
+  });
+
+  /* ── on arrival: the chat and two apps already running ── */
+  addEventListener("DOMContentLoaded", () => {
+    const wide = desk.clientWidth;
+    openWin("Music Video Studio", { x: Math.round(wide * 0.52), y: 16 });
+    openWin("Cook Connect",       { x: Math.round(wide * 0.60), y: 300 });
+    openWin("Jarvis",             { x: 28, y: 48 });
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,773 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Big Homie AI — fifty apps, one chat</title>
+<meta name="mockup-label" content="Polished">
+<meta name="mockup-reading" content="Bone paper, flat daylight, one clay accent. The stage is the hero: a real app runs in a framed area above the prompt, and the four starting lines switch it with a calm crossfade. Below the fold, the fifty apps are a typographic index with a keyboard-driven category control, not a tile grid.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400..700;1,400..600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#f7f3ec; --paper-2:#fffdf8; --paper-3:#efe9dd;
+  --ink:#16130e; --ink-70:#4a443a; --ink-45:#7d7568; --rule:#e2dacb; --rule-2:#d2c8b4;
+  --clay:#b4431c; --clay-ink:#8c3313; --clay-wash:#f6e6dc;
+  --sans:"Instrument Sans",-apple-system,"Segoe UI",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",monospace;
+  --pad:clamp(20px,4.5vw,64px); --max:1240px;
+  --r:14px; --r-s:9px;
+  --lift:0 1px 0 rgba(22,19,14,.04), 0 28px 60px -44px rgba(22,19,14,.45);
+  --ease:cubic-bezier(.2,.7,.2,1);
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:var(--paper); color:var(--ink);
+  font-family:var(--sans); font-size:17px; line-height:1.55;
+  font-variant-numeric:tabular-nums; -webkit-font-smoothing:antialiased;
+}
+h1,h2,h3,p,ul,ol,figure{margin:0}
+ul,ol{list-style:none;padding:0}
+a{color:inherit;text-decoration:none}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--clay);outline-offset:3px;border-radius:4px}
+.mono{font-family:var(--mono);font-size:.78em;letter-spacing:.02em}
+.wrap{max-width:var(--max);margin:0 auto;padding-inline:var(--pad)}
+.skip{position:absolute;left:-9999px;top:8px;background:var(--ink);color:var(--paper);padding:10px 14px;border-radius:8px;z-index:50}
+.skip:focus{left:12px}
+
+/* ---------- top bar ---------- */
+.bar{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--paper) 88%,transparent);
+  backdrop-filter:saturate(1.1) blur(8px);border-bottom:1px solid var(--rule)}
+.bar-in{display:flex;align-items:center;gap:18px;height:58px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;letter-spacing:-.015em}
+.brand i{width:9px;height:9px;border-radius:50%;background:var(--clay);display:block;flex:none}
+.bar-hint{margin-left:auto;color:var(--ink-45);font-family:var(--mono);font-size:12.5px;display:none}
+@media(min-width:900px){.bar-hint{display:block}}
+kbd{font-family:var(--mono);font-size:11.5px;border:1px solid var(--rule-2);border-bottom-width:2px;border-radius:5px;padding:1px 5px;background:var(--paper-2)}
+.btn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--ink);background:var(--ink);color:var(--paper-2);
+  padding:9px 16px;border-radius:999px;font-weight:500;font-size:15px;cursor:pointer;transition:background .18s var(--ease),transform .12s var(--ease)}
+.btn:hover{background:var(--clay-ink);border-color:var(--clay-ink)}
+.btn:active{transform:translateY(1px)}
+.btn-quiet{background:transparent;color:var(--ink);border-color:var(--rule-2)}
+.btn-quiet:hover{background:var(--paper-2);border-color:var(--ink);color:var(--ink)}
+.bar .btn{margin-left:auto}
+@media(min-width:900px){.bar .btn{margin-left:0}}
+
+/* ---------- hero ---------- */
+.hero{padding:clamp(22px,3vw,34px) 0 clamp(36px,6vw,72px)}
+.hero-head{display:grid;gap:10px;max-width:62ch}
+.eyebrow{font-family:var(--mono);font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-45)}
+h1{font-size:clamp(34px,5.2vw,60px);line-height:1.0;letter-spacing:-.035em;font-weight:600;text-wrap:balance}
+h1 .fifty{font-variant-numeric:tabular-nums;color:var(--clay)}
+.lede{color:var(--ink-70);font-size:clamp(16px,1.4vw,17.5px);max-width:52ch}
+.tally{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:baseline;padding-top:4px;font-family:var(--mono);font-size:13px;color:var(--ink-45)}
+.tally b{font-size:15px;color:var(--ink);font-weight:500}
+
+/* ---------- the stage ---------- */
+.stage-wrap{margin-top:clamp(20px,2.6vw,28px)}
+.stage{position:relative;aspect-ratio:4/3;border:1px solid var(--rule-2);border-radius:var(--r);
+  background:var(--paper-2);box-shadow:var(--lift);overflow:hidden}
+@media(min-width:720px){.stage{aspect-ratio:2/1}}
+@media(min-width:1100px){.stage{aspect-ratio:3.1/1}}
+.stage [data-panel]{position:absolute;inset:0}
+[data-panel]:not([hidden]){animation:rise .5s var(--ease) both}
+@keyframes rise{from{opacity:0;transform:translateY(10px) scale(.994)}to{opacity:1;transform:none}}
+.stage-foot{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:10px 2px 0;
+  font-family:var(--mono);font-size:12px;color:var(--ink-45)}
+.live{display:inline-flex;align-items:center;gap:7px;color:var(--ink-70)}
+.live i{width:7px;height:7px;border-radius:50%;background:var(--clay);display:block;animation:pulse 2.4s var(--ease) infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+
+/* app chrome shared */
+.app{height:100%;display:flex;flex-direction:column;background:var(--paper-2)}
+.app-bar{display:flex;align-items:center;gap:10px;padding:9px 14px;border-bottom:1px solid var(--rule);
+  font-family:var(--mono);font-size:12px;color:var(--ink-45);flex:none}
+.app-bar b{color:var(--ink);font-weight:500;letter-spacing:-.01em}
+.app-bar .sep{margin-left:auto;text-align:right}
+@media(max-width:600px){.app-bar span:not(.sep){display:none}}
+.app-body{flex:1;min-height:0;display:grid}
+
+/* A — Music Video Studio */
+.mv{grid-template-columns:1fr;grid-template-rows:1fr auto}
+@media(min-width:720px){.mv{grid-template-columns:1fr 210px;grid-template-rows:1fr auto}}
+.mv-frame{position:relative;background:#0f1a24;overflow:hidden;display:grid;place-items:center}
+.mv-frame svg{width:100%;height:100%;display:block;object-fit:cover}
+.mv-tag{position:absolute;left:10px;bottom:10px;font-family:var(--mono);font-size:11px;color:#f3e7dd;
+  background:rgba(15,26,36,.72);border:1px solid rgba(243,231,221,.25);padding:3px 8px;border-radius:999px}
+.mv-shots{border-left:1px solid var(--rule);padding:10px 12px;display:none;overflow:hidden}
+@media(min-width:720px){.mv-shots{display:block}}
+.mv-shots h4{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-45);font-weight:500;margin-bottom:8px}
+.mv-shots li{display:flex;gap:10px;font-size:13px;padding:5px 0;border-bottom:1px dotted var(--rule)}
+.mv-shots li:last-child{border:0}
+.mv-shots time{font-family:var(--mono);font-size:11.5px;color:var(--ink-45)}
+.mv-shots li[aria-current]{color:var(--clay-ink);font-weight:500}
+.mv-time{grid-column:1/-1;border-top:1px solid var(--rule);padding:10px 14px;position:relative}
+.wave{display:flex;align-items:flex-end;gap:2px;height:38px}
+.wave span{flex:1;background:var(--rule-2);border-radius:1px;min-height:2px}
+.wave span.hot{background:var(--clay)}
+.clips{display:flex;gap:3px;margin-top:7px}
+.clips i{height:9px;border-radius:2px;background:var(--clay-wash);border:1px solid #e4cfc2;display:block}
+.playhead{position:absolute;top:8px;bottom:8px;left:38%;width:1px;background:var(--ink)}
+.playhead::before{content:"";position:absolute;top:-1px;left:-3px;width:7px;height:7px;background:var(--ink);border-radius:2px}
+
+/* B — Cook Connect */
+.cook{grid-template-columns:1fr;gap:0}
+@media(min-width:720px){.cook{grid-template-columns:1.1fr .9fr}}
+.cook-main{padding:clamp(14px,2.2vw,26px);display:grid;align-content:start;gap:12px}
+.cook-main h3{font-size:clamp(20px,2.6vw,30px);letter-spacing:-.028em;line-height:1.06;font-weight:600}
+.meta{display:flex;flex-wrap:wrap;gap:6px}
+.meta span{font-family:var(--mono);font-size:11px;border:1px solid var(--rule-2);border-radius:999px;padding:2px 9px;color:var(--ink-70)}
+.meta span.rank{background:var(--clay);border-color:var(--clay);color:#fff}
+.cook-steps{display:grid;gap:7px;counter-reset:s}
+.cook-steps li{display:flex;gap:10px;font-size:14px;color:var(--ink-70);line-height:1.45}
+.cook-steps li::before{counter-increment:s;content:counter(s);font-family:var(--mono);font-size:11px;color:var(--clay);
+  border:1px solid var(--rule-2);border-radius:50%;width:20px;height:20px;display:grid;place-items:center;flex:none;background:var(--paper-2)}
+.cook-side{border-top:1px solid var(--rule);padding:clamp(14px,2.2vw,26px);background:var(--paper);display:grid;align-content:start;gap:10px}
+@media(min-width:720px){.cook-side{border-top:0;border-left:1px solid var(--rule)}}
+.cook-side h4{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-45);font-weight:500}
+.cook-side li{display:flex;justify-content:space-between;gap:12px;font-size:13.5px;padding:4px 0;border-bottom:1px dotted var(--rule)}
+.cook-side li span{font-family:var(--mono);font-size:12px;color:var(--ink-45)}
+
+/* C — Website Studio */
+.site{grid-template-rows:auto 1fr}
+.url{display:flex;align-items:center;gap:8px;padding:8px 14px;border-bottom:1px solid var(--rule);background:var(--paper)}
+.url .pill{font-family:var(--mono);font-size:11.5px;background:var(--paper-2);border:1px solid var(--rule-2);border-radius:999px;padding:3px 12px;color:var(--ink-70)}
+.url .pill b{color:var(--ink);font-weight:500}
+.mini{padding:clamp(16px,3vw,34px) clamp(16px,4vw,48px);display:grid;gap:16px;align-content:center;background:
+  linear-gradient(180deg,#fffdf8,#f4eee3)}
+.mini-nav{display:flex;gap:16px;align-items:center;font-size:12px;color:var(--ink-45);border-bottom:1px solid var(--rule);padding-bottom:10px}
+.mini-nav b{font-size:14px;color:var(--ink);letter-spacing:-.02em;margin-right:auto}
+.mini h3{font-size:clamp(22px,3.6vw,42px);letter-spacing:-.035em;line-height:.98;font-weight:600;max-width:14ch}
+.mini-row{display:flex;flex-wrap:wrap;gap:10px 28px;align-items:center}
+.price{display:flex;gap:10px;align-items:baseline;font-family:var(--mono);font-size:12.5px;color:var(--ink-70)}
+.price b{color:var(--ink);font-weight:500}
+.fake-cta{background:var(--clay);color:#fff;border-radius:999px;padding:7px 16px;font-size:13px;font-weight:500}
+
+/* D — EA Lab */
+.ea{grid-template-columns:1fr;grid-template-rows:1fr auto}
+@media(min-width:720px){.ea{grid-template-columns:1fr 230px;grid-template-rows:1fr}}
+.ea-chart{padding:14px;display:grid}
+.ea-chart svg{width:100%;height:100%;display:block;overflow:visible}
+.ea-stats{border-top:1px solid var(--rule);padding:14px;display:grid;gap:2px;align-content:start;background:var(--paper)}
+@media(min-width:720px){.ea-stats{border-top:0;border-left:1px solid var(--rule)}}
+.ea-stats div{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px dotted var(--rule);font-size:13.5px}
+.ea-stats dt{color:var(--ink-45);font-size:12.5px}
+.ea-stats dd{margin:0;font-family:var(--mono);font-size:13px}
+.ea-stats .up{color:var(--clay-ink)}
+
+/* ---------- ask ---------- */
+.ask{margin-top:clamp(16px,2vw,20px);display:flex;gap:10px;align-items:center;
+  border:1px solid var(--rule-2);background:var(--paper-2);border-radius:999px;padding:7px 7px 7px 20px;
+  box-shadow:0 1px 0 rgba(22,19,14,.03);transition:border-color .18s var(--ease),box-shadow .18s var(--ease)}
+.ask:focus-within{border-color:var(--ink);box-shadow:0 0 0 4px var(--clay-wash)}
+.ask input{flex:1;min-width:0;border:0;background:none;padding:10px 0;font-size:clamp(15.5px,1.7vw,18px);letter-spacing:-.01em}
+.ask input::placeholder{color:var(--ink-45)}
+.ask input:focus{outline:none}
+.ask .send{flex:none}
+.ask .send span{display:none}
+@media(min-width:560px){.ask .send span{display:inline}}
+.chips{margin-top:12px;display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--rule-2);background:transparent;border-radius:999px;padding:6px 13px;font-size:13.5px;
+  cursor:pointer;color:var(--ink-70);display:inline-flex;gap:9px;align-items:center;text-align:left;
+  transition:background .16s var(--ease),border-color .16s var(--ease),color .16s var(--ease),transform .12s var(--ease)}
+.chip em{font-style:normal;font-family:var(--mono);font-size:11px;color:var(--ink-45)}
+.chip:hover{background:var(--paper-2);border-color:var(--ink-45);color:var(--ink)}
+.chip:active{transform:translateY(1px)}
+.chip[aria-selected="true"]{background:var(--ink);border-color:var(--ink);color:var(--paper-2)}
+.chip[aria-selected="true"] em{color:#d8c9bb}
+.honest{margin-top:16px;color:var(--ink-45);font-size:14px}
+.honest b{color:var(--ink);font-weight:500}
+
+/* ---------- honest strip ---------- */
+.truth{border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);background:var(--paper-2)}
+.truth-in{display:grid;gap:0}
+@media(min-width:800px){.truth-in{grid-template-columns:repeat(3,1fr)}}
+.truth-in div{padding:clamp(18px,2.4vw,30px) 0;border-bottom:1px solid var(--rule)}
+@media(min-width:800px){.truth-in div{border-bottom:0;border-left:1px solid var(--rule);padding-inline:clamp(18px,2.4vw,34px)}
+  .truth-in div:first-child{border-left:0;padding-left:0}}
+.truth-in div:last-child{border-bottom:0}
+.truth-in h3{font-family:var(--mono);font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--clay);font-weight:500;margin-bottom:6px}
+.truth-in p{color:var(--ink-70);font-size:15.5px;max-width:34ch}
+
+/* ---------- the index ---------- */
+.index{padding:clamp(44px,6vw,86px) 0 clamp(30px,4vw,54px)}
+.index-head{display:grid;gap:12px;max-width:58ch}
+h2{font-size:clamp(28px,4.2vw,46px);letter-spacing:-.032em;line-height:1.02;font-weight:600}
+.index-head p{color:var(--ink-70)}
+.tabs{margin:clamp(22px,3vw,34px) 0 0;display:flex;gap:4px;overflow-x:auto;scrollbar-width:thin;
+  border-bottom:1px solid var(--rule);padding-bottom:0}
+.tab{border:0;background:none;cursor:pointer;padding:10px 14px 12px;border-bottom:2px solid transparent;
+  color:var(--ink-45);font-size:14.5px;white-space:nowrap;display:inline-flex;gap:8px;align-items:baseline;
+  transition:color .16s var(--ease),border-color .16s var(--ease)}
+.tab em{font-style:normal;font-family:var(--mono);font-size:11.5px}
+.tab:hover{color:var(--ink)}
+.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--clay);font-weight:500}
+.tab[aria-selected="true"] em{color:var(--clay)}
+.find{margin-top:18px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--rule-2);padding:0 2px 8px;max-width:420px}
+.find input{flex:1;border:0;background:none;padding:4px 0;font-size:15.5px}
+.find input:focus{outline:none}
+.find:focus-within{border-bottom-color:var(--ink)}
+.find svg{flex:none;color:var(--ink-45)}
+
+.rows{margin-top:10px;border-top:1px solid var(--rule)}
+.row{border-bottom:1px solid var(--rule)}
+.row-main{display:grid;grid-template-columns:1fr auto;gap:4px 18px;padding:14px 2px;align-items:baseline;
+  transition:background .16s var(--ease),padding-left .18s var(--ease)}
+@media(min-width:760px){.row-main{grid-template-columns:minmax(200px,22ch) 1fr auto}}
+.row:hover .row-main,.row:focus-within .row-main{background:var(--paper-2);padding-left:12px}
+.row-name{font-size:17px;letter-spacing:-.018em;font-weight:500}
+.row-what{color:var(--ink-70);font-size:14.5px;grid-column:1/-1}
+@media(min-width:760px){.row-what{grid-column:auto}}
+.row-go{font-family:var(--mono);font-size:11.5px;color:var(--ink-45);opacity:0;transform:translateX(-4px);
+  transition:opacity .18s var(--ease),transform .18s var(--ease);justify-self:end;white-space:nowrap}
+.row:hover .row-go,.row:focus-within .row-go{opacity:1;transform:none;color:var(--clay-ink)}
+.row-peek{display:grid;grid-template-rows:0fr;transition:grid-template-rows .32s var(--ease)}
+.row:hover .row-peek,.row:focus-within .row-peek{grid-template-rows:1fr}
+.peek-clip{overflow:hidden;min-height:0}
+.peek{display:flex;gap:14px;align-items:center;margin:0 2px 14px;padding:12px 14px;background:var(--paper-2);
+  border:1px solid var(--rule);border-radius:var(--r-s)}
+.peek svg{flex:none;width:116px;height:72px;border-radius:6px;background:var(--paper-3);display:block;border:1px solid var(--rule)}
+.peek-txt{display:grid;gap:5px;min-width:0}
+.peek-txt b{font-weight:500;font-size:14.5px;letter-spacing:-.015em}
+.peek-meta{display:flex;flex-wrap:wrap;gap:6px}
+.peek-meta span{font-family:var(--mono);font-size:10.5px;border:1px solid var(--rule-2);border-radius:999px;padding:2px 8px;color:var(--ink-45)}
+.peek-meta span.on{border-color:var(--clay);color:var(--clay-ink)}
+.empty{padding:28px 2px;color:var(--ink-45);font-size:15px}
+
+/* ---------- footer ---------- */
+footer{border-top:1px solid var(--rule-2);background:var(--paper-2);margin-top:clamp(30px,5vw,70px)}
+.foot{display:grid;gap:30px;padding-block:clamp(34px,5vw,64px) 26px}
+@media(min-width:720px){.foot{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:1040px){.foot{grid-template-columns:repeat(4,1fr);gap:26px}}
+.foot h4{font-family:var(--mono);font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-45);font-weight:500;margin-bottom:10px}
+.foot h4 + h4{margin-top:22px}
+.foot li a{font-size:14px;color:var(--ink-70);display:inline-block;padding:2.5px 0;transition:color .14s var(--ease)}
+.foot li a:hover{color:var(--clay-ink)}
+.foot-say{color:var(--ink-70);font-size:14.5px;max-width:30ch;margin-bottom:14px}
+.foot-bottom{border-top:1px solid var(--rule);padding-block:16px 30px;display:flex;flex-wrap:wrap;gap:10px 20px;
+  align-items:center;font-family:var(--mono);font-size:11.5px;color:var(--ink-45)}
+.foot-bottom a{text-decoration:underline;text-underline-offset:3px}
+.foot-bottom a:hover{color:var(--clay-ink)}
+.foot-bottom .sp{margin-left:auto}
+
+/* ---------- dialog / toast ---------- */
+dialog{border:1px solid var(--rule-2);border-radius:var(--r);background:var(--paper-2);color:var(--ink);
+  padding:clamp(22px,3vw,34px);max-width:min(440px,92vw);box-shadow:var(--lift)}
+dialog::backdrop{background:rgba(22,19,14,.3)}
+dialog h3{font-size:24px;letter-spacing:-.025em;font-weight:600;margin-bottom:8px}
+dialog p{color:var(--ink-70);font-size:15px;margin-bottom:8px}
+dialog .row-btns{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+#kit-toast{position:fixed;left:50%;bottom:22px;translate:-50% 0;background:var(--ink);color:var(--paper-2);
+  padding:10px 16px;border-radius:999px;font-size:14px;display:none;gap:12px;align-items:center;z-index:60}
+#kit-toast[data-on]{display:flex}
+#kit-toast button{background:none;border:0;color:#e9b79f;text-decoration:underline;cursor:pointer;font-size:14px}
+
+[data-in]{opacity:0;transform:translateY(14px);transition:opacity .6s var(--ease),transform .6s var(--ease)}
+[data-in][data-seen]{opacity:1;transform:none}
+
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important}
+  [data-in]{opacity:1;transform:none}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#index">Skip to the fifty apps</a>
+
+<header class="bar">
+  <div class="wrap bar-in">
+    <a class="brand" href="#top"><i></i>Big Homie AI</a>
+    <p class="bar-hint">Press <kbd>/</kbd> to search all 50 · <kbd>Ctrl</kbd>+<kbd>K</kbd> for the command list</p>
+    <button class="btn" data-open="signin">Sign in</button>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <div class="wrap">
+      <div class="hero-head">
+        <p class="eyebrow">bighomieai.com</p>
+        <h1>One chat. <span class="fifty">50</span> apps I built myself.</h1>
+        <p class="lede">Type a sentence and the app that answers it opens on the stage and gets to work. Videos, websites, trading tools, a cookbook, games.</p>
+        <p class="tally"><b><span data-count="50">50</span> apps</b> · <b>7 categories</b> · <b>free</b> · no card, no trial</p>
+      </div>
+
+      <div class="stage-wrap">
+        <div class="stage" id="stage" aria-live="polite">
+
+          <!-- A — Music Video Studio -->
+          <div role="tabpanel" aria-label="Music Video Studio on the stage" data-panel="stage:music">
+            <div class="app">
+              <div class="app-bar"><b>Music Video Studio</b><span>cutting to the track</span><span class="sep">00:42 / 03:18 · 31 shots</span></div>
+              <div class="app-body mv">
+                <div class="mv-frame">
+                  <svg viewBox="0 0 640 360" preserveAspectRatio="xMidYMax slice" role="img" aria-label="A frame from the video being cut: three figures on a rooftop at dusk">
+                    <defs>
+                      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0" stop-color="#1d3146"/><stop offset=".55" stop-color="#6b4a44"/><stop offset="1" stop-color="#c06a3a"/>
+                      </linearGradient>
+                    </defs>
+                    <rect width="640" height="360" fill="url(#sky)"/>
+                    <circle cx="470" cy="236" r="52" fill="#f0a35e" opacity=".92"/>
+                    <path d="M0 262h640v98H0z" fill="#131d27"/>
+                    <path d="M0 262l78-34 54 20 70-46 66 30 92-52 84 44 68-26 128 54v30H0z" fill="#182633"/>
+                    <g fill="#0d151d">
+                      <rect x="94" y="196" width="34" height="68"/><rect x="138" y="214" width="22" height="50"/>
+                      <rect x="516" y="204" width="40" height="60"/><rect x="568" y="222" width="26" height="42"/>
+                    </g>
+                    <g fill="#0b1219">
+                      <circle cx="252" cy="236" r="13"/><path d="M239 252h26l8 56h-42z"/>
+                      <circle cx="312" cy="228" r="14"/><path d="M298 245h28l10 63h-48z"/>
+                      <circle cx="372" cy="238" r="12"/><path d="M360 253h24l7 55h-38z"/>
+                    </g>
+                    <g opacity=".22" fill="#f6e7d8">
+                      <rect y="40" width="640" height="1"/><rect y="124" width="640" height="1"/><rect y="300" width="640" height="1"/>
+                    </g>
+                  </svg>
+                  <span class="mv-tag">shot 14 — rooftop, dusk, wide</span>
+                </div>
+                <div class="mv-shots">
+                  <h4>Shot list</h4>
+                  <ul>
+                    <li><time>00:31</time>Street, low angle</li>
+                    <li aria-current="true"><time>00:42</time>Rooftop, wide</li>
+                    <li><time>00:58</time>Close, hands</li>
+                    <li><time>01:14</time>Crowd, slow</li>
+                    <li><time>01:33</time>Headlights pass</li>
+                  </ul>
+                </div>
+                <div class="mv-time">
+                  <div class="wave" data-wave="64" aria-hidden="true"></div>
+                  <div class="clips" aria-hidden="true"></div>
+                  <span class="playhead"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- B — Cook Connect -->
+          <div role="tabpanel" aria-label="Cook Connect on the stage" data-panel="stage:cook" hidden>
+            <div class="app">
+              <div class="app-bar"><b>Cook Connect</b><span>from what you already have in</span><span class="sep">4 matches tonight</span></div>
+              <div class="app-body cook">
+                <div class="cook-main">
+                  <h3>Chicken thighs, rice, one pan</h3>
+                  <p class="meta"><span>40 min</span><span>4 servings</span><span>one pan</span><span class="rank">my rank 8 / 10</span></p>
+                  <ol class="cook-steps">
+                    <li>Salt the thighs and leave them skin up while the oven warms to 220°C.</li>
+                    <li>Brown them skin down in the dry pan, eight minutes, don't move them.</li>
+                    <li>Lift them out. Rice, stock and the onion straight into the fat.</li>
+                    <li>Thighs back on top, oven, 22 minutes. Rest it five before you lift the lid.</li>
+                  </ol>
+                </div>
+                <div class="cook-side">
+                  <h4>What it uses</h4>
+                  <ul>
+                    <li>Chicken thighs<span>6</span></li>
+                    <li>Long grain rice<span>300 g</span></li>
+                    <li>Chicken stock<span>600 ml</span></li>
+                    <li>Onion<span>1 large</span></li>
+                    <li>Smoked paprika<span>2 tsp</span></li>
+                    <li>Butter<span>30 g</span></li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- C — Website Studio -->
+          <div role="tabpanel" aria-label="Website Studio on the stage" data-panel="stage:site" hidden>
+            <div class="app">
+              <div class="app-bar"><b>Website Studio</b><span>building · 6 pages</span><span class="sep">preview, unpublished</span></div>
+              <div class="app-body site">
+                <div class="url"><span class="pill"><b>the-barber</b>.bighomieai.com</span><span class="pill">live in 40 s</span></div>
+                <div class="mini">
+                  <div class="mini-nav"><b>The Barber</b><span>Cuts</span><span>Prices</span><span>Hours</span><span>Book</span></div>
+                  <h3>Walk in. Sit down. Out in twenty.</h3>
+                  <div class="mini-row">
+                    <p class="price">Skin fade <b>£14</b></p>
+                    <p class="price">Beard <b>£8</b></p>
+                    <p class="price">Both <b>£20</b></p>
+                    <span class="fake-cta">Book a chair</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- D — EA Lab -->
+          <div role="tabpanel" aria-label="EA Lab on the stage" data-panel="stage:ea" hidden>
+            <div class="app">
+              <div class="app-bar"><b>EA Lab</b><span>backtest finished</span><span class="sep">EURUSD · M5 · 2024–2026</span></div>
+              <div class="app-body ea">
+                <div class="ea-chart">
+                  <svg viewBox="0 0 560 220" role="img" aria-label="Equity curve rising from 10,000 to 16,420 with one drawdown">
+                    <g stroke="#e2dacb" stroke-width="1">
+                      <line x1="0" y1="20" x2="560" y2="20"/><line x1="0" y1="70" x2="560" y2="70"/>
+                      <line x1="0" y1="120" x2="560" y2="120"/><line x1="0" y1="170" x2="560" y2="170"/>
+                      <line x1="0" y1="200" x2="560" y2="200"/>
+                    </g>
+                    <polyline fill="none" stroke="#b4431c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"
+                      points="0,196 40,188 80,178 120,182 160,160 200,150 240,163 280,138 320,120 360,126 400,96 440,74 480,80 520,52 560,34"/>
+                    <polyline fill="none" stroke="#7d7568" stroke-width="1.2" stroke-dasharray="3 4"
+                      points="0,196 560,150"/>
+                    <circle cx="560" cy="34" r="3.5" fill="#b4431c"/>
+                  </svg>
+                </div>
+                <dl class="ea-stats">
+                  <div><dt>Net profit</dt><dd class="up">+6,420.00</dd></div>
+                  <div><dt>Win rate</dt><dd>58.4 %</dd></div>
+                  <div><dt>Max drawdown</dt><dd>-11.2 %</dd></div>
+                  <div><dt>Trades</dt><dd>1,284</dd></div>
+                  <div><dt>Profit factor</dt><dd>1.61</dd></div>
+                  <div><dt>Ran on</dt><dd>my own PC</dd></div>
+                </dl>
+              </div>
+            </div>
+          </div>
+
+        </div>
+        <p class="stage-foot">
+          <span class="live"><i></i>Running on the stage now</span>
+          <span>Nothing here needs a sign-in. Signing in is how you keep it.</span>
+        </p>
+      </div>
+
+      <form class="ask" id="ask" autocomplete="off">
+        <label class="mono" for="prompt" style="color:var(--ink-45)">Ask</label>
+        <input id="prompt" data-command name="prompt" value="Make me a music video for this song"
+               placeholder="Type what you want made…">
+        <button class="btn send" type="submit">Start <span>it</span></button>
+      </form>
+
+      <ul class="chips" role="tablist" aria-label="Four lines to start with">
+        <li role="presentation"><button class="chip" role="tab" data-tab="stage:music" aria-selected="true" tabindex="0">Make me a music video for this song <em>Music Video Studio</em></button></li>
+        <li role="presentation"><button class="chip" role="tab" data-tab="stage:cook" aria-selected="false" tabindex="-1">Find me a dinner I can cook tonight <em>Cook Connect</em></button></li>
+        <li role="presentation"><button class="chip" role="tab" data-tab="stage:site" aria-selected="false" tabindex="-1">Build me a website for my barber <em>Website Studio</em></button></li>
+        <li role="presentation"><button class="chip" role="tab" data-tab="stage:ea" aria-selected="false" tabindex="-1">Backtest this trading idea <em>EA Lab</em></button></li>
+      </ul>
+
+      <p class="honest"><b>Free. No card. No trial.</b> It runs on my own machine, which is why it costs nothing.</p>
+    </div>
+  </section>
+
+  <section class="truth">
+    <div class="wrap truth-in">
+      <div data-in><h3>What it costs</h3><p>Nothing. No card, no trial, no plan to pick.</p></div>
+      <div data-in><h3>Why it can be free</h3><p>It runs on my own machine, which is why it costs nothing.</p></div>
+      <div data-in><h3>When you sign in</h3><p>Sign in only when you want to keep what you made.</p></div>
+    </div>
+  </section>
+
+  <section class="index" id="index">
+    <div class="wrap">
+      <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+        <symbol id="m-ai" viewBox="0 0 74 48"><rect width="74" height="48" fill="#efe9dd"/><rect x="8" y="9" width="58" height="8" rx="4" fill="#d2c8b4"/><rect x="8" y="22" width="40" height="6" rx="3" fill="#e2dacb"/><rect x="8" y="33" width="30" height="6" rx="3" fill="#b4431c" opacity=".75"/></symbol>
+        <symbol id="m-apps" viewBox="0 0 74 48"><rect width="74" height="48" fill="#efe9dd"/><g fill="#d2c8b4"><rect x="9" y="9" width="16" height="13" rx="3"/><rect x="29" y="9" width="16" height="13" rx="3"/><rect x="49" y="9" width="16" height="13" rx="3"/><rect x="9" y="26" width="16" height="13" rx="3"/><rect x="49" y="26" width="16" height="13" rx="3"/></g><rect x="29" y="26" width="16" height="13" rx="3" fill="#b4431c" opacity=".75"/></symbol>
+        <symbol id="m-video" viewBox="0 0 74 48"><rect width="74" height="48" fill="#efe9dd"/><rect x="8" y="10" width="44" height="28" rx="3" fill="#d2c8b4"/><path d="M28 18l12 6-12 6z" fill="#fffdf8"/><g fill="#b4431c" opacity=".75"><rect x="57" y="10" width="9" height="6" rx="2"/><rect x="57" y="21" width="9" height="6" rx="2"/><rect x="57" y="32" width="9" height="6" rx="2"/></g></symbol>
+        <symbol id="m-util" viewBox="0 0 74 48"><rect width="74" height="48" fill="#efe9dd"/><polyline points="8,38 20,30 30,33 42,18 54,22 66,10" fill="none" stroke="#b4431c" stroke-width="2.4"/><g fill="#d2c8b4"><rect x="8" y="41" width="58" height="2"/></g></symbol>
+        <symbol id="m-web" viewBox="0 0 74 48"><rect width="74" height="48" fill="#efe9dd"/><rect x="8" y="9" width="58" height="30" rx="3" fill="#fffdf8" stroke="#d2c8b4"/><rect x="8" y="9" width="58" height="7" rx="3" fill="#d2c8b4"/><rect x="13" y="21" width="24" height="4" rx="2" fill="#b4431c" opacity=".75"/><rect x="13" y="29" width="40" height="3" rx="1.5" fill="#e2dacb"/></symbol>
+        <symbol id="m-image" viewBox="0 0 74 48"><rect width="74" height="48" fill="#efe9dd"/><rect x="8" y="9" width="58" height="30" rx="3" fill="#d2c8b4"/><circle cx="25" cy="20" r="5" fill="#b4431c" opacity=".8"/><path d="M8 39l18-14 12 9 11-8 17 13z" fill="#fffdf8" opacity=".85"/></symbol>
+        <symbol id="m-music" viewBox="0 0 74 48"><rect width="74" height="48" fill="#efe9dd"/><g fill="#d2c8b4"><rect x="10" y="20" width="4" height="9" rx="2"/><rect x="18" y="14" width="4" height="21" rx="2"/><rect x="26" y="18" width="4" height="13" rx="2"/><rect x="42" y="12" width="4" height="25" rx="2"/><rect x="50" y="19" width="4" height="11" rx="2"/><rect x="58" y="16" width="4" height="17" rx="2"/></g><rect x="34" y="9" width="4" height="31" rx="2" fill="#b4431c" opacity=".8"/></symbol>
+      </svg>
+
+      <div class="index-head">
+        <h2>All 50, in plain words.</h2>
+        <p>Seven categories. Every one of them opens from the same chat. Hover a row to see where it sits.</p>
+      </div>
+
+      <div class="tabs" role="tablist" aria-label="App categories">
+        <button class="tab" role="tab" data-tab="cat:ai" aria-selected="true" tabindex="0">AI <em>14</em></button>
+        <button class="tab" role="tab" data-tab="cat:apps" aria-selected="false" tabindex="-1">Apps <em>12</em></button>
+        <button class="tab" role="tab" data-tab="cat:video" aria-selected="false" tabindex="-1">Video <em>10</em></button>
+        <button class="tab" role="tab" data-tab="cat:util" aria-selected="false" tabindex="-1">Utilities <em>7</em></button>
+        <button class="tab" role="tab" data-tab="cat:web" aria-selected="false" tabindex="-1">Websites <em>3</em></button>
+        <button class="tab" role="tab" data-tab="cat:image" aria-selected="false" tabindex="-1">Image <em>3</em></button>
+        <button class="tab" role="tab" data-tab="cat:music" aria-selected="false" tabindex="-1">Music <em>1</em></button>
+      </div>
+
+      <div class="find">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="5" stroke="currentColor" stroke-width="1.6"/><path d="M11 11l4 4" stroke="currentColor" stroke-width="1.6"/></svg>
+        <input id="find" type="search" data-filter="q" data-items=".row" data-empty="noapps" placeholder="Search all 50 apps" aria-label="Search all 50 apps">
+      </div>
+      <p class="empty" id="noapps" hidden>Nothing by that name. Try “video”, “trading” or “website”.</p>
+
+      <ul class="rows" role="tabpanel" aria-label="AI" data-panel="cat:ai">
+        <li class="row"><a class="row-main" href="#top"><span class="row-name">Jarvis</span><span class="row-what">the one chat that opens everything else</span><span class="row-go">Open in the chat &#8594;</span></a>
+          <div class="row-peek"><div class="peek-clip"><div class="peek"><svg viewBox="0 0 74 48" aria-hidden="true"><use href="#m-ai"/></svg><div class="peek-txt"><b>Jarvis</b><p class="peek-meta"><span class="on">AI</span><span>free</span><span>no card</span><span>opens in the chat</span></p><p style="color:var(--ink-45);font-size:13px">Nothing to install. Nothing to pay. Sign in only to keep what it makes.</p></div></div></div></div></li>
+        <li class="row"><a class="row-main" href="#top"><span class="row-name">Realtime Agent</span><span class="row-what">talks out loud and watches the screen with you</span><span class="row-go">Open in the chat &#8594;</span></a>
+          <div class="row-peek"><div class="peek-clip"><div class="peek"><svg viewBox="0 0 74 48" aria-hidden="true"><use href="#m-ai"/></svg><div class="peek-txt"><b>Realtime Agent</b><p class="peek-meta"><span class="on">AI</span><span>free</span><span>no card</span><span>opens in the chat</span></p><p style="color:var(--ink-45);font-size:13px">Nothing to install. Nothing to pay. Sign in only to keep what it makes.</p></div></div></div></div></li>
+        <li class="row"><a class="row-main" href="#top"><span class="row-name">AI Rankings</span><span class="row-what">a three-pane database of which model is best at what</span><span class="row-go">Open in the chat &#8594;</span></a>
+          <div class="row-peek"><div class="peek-clip"><div class="peek"><svg viewBox="0 0 74 48" aria-hidden="true"><use href="#m-ai"/></svg><div class="peek-txt"><b>AI Rankings</b><p class="peek-meta"><span class="on">AI</span><span>free</span><span>no card</span><span>opens in the chat</span></p><p style="color:var(--ink-45);font-size:13px">Nothing to install. Nothing to pay. Sign in only to keep what it makes.</p></div></div></div></div></li>
+        <li class="row"><a class="row-main" href="#top"><span class="row-name">Prompt Architect</span><span class="row-what">interviews a vague idea into a build prompt</span><span class="row-go">Open in the chat &#8594;</span></a>
+          <div class="row-peek"><div class="peek-clip"><div class="peek"><svg viewBox="0 0 74 48" aria-hidden="true"><use href="#m-ai"/></svg><div class="peek-txt"><b>Prompt Architect</b><p class="peek-meta"><span class="on">AI</span><span>free</span><span>no card</span><span>opens in the chat</span></p><p style="color:var(--ink-45);font-size:13px">Nothing to install. Nothing to pay. Sign in only to keep what it makes.</p></div></div></div></div></li>
+        <li class="row"><a class="row-main" href="#top"><span class="row-name">Client Review</span><span class="row-what">send a client their site, collect their edits, ship v2</span><span class="row-go">Open in the chat &#8594;</span></a>
+          <div class="row-peek"><div class="peek-clip"><div class="peek"><svg viewBox="0 0 74 48" aria-hidden="true"><use href="#m-ai"/></svg><div class="peek-txt"><b>Client Review</b><p class="peek-meta"><span class="on">AI</span><span>free</span><span>no card</span><span>opens in the chat</span></p><p style="color:var(--ink-45);font-size:13px">Nothing to install. Nothing to pay. Sign in only to keep what it makes.</p></div></div></div></div></li>
+        <li class="row"><a class="row-main" href="#top"><span class="row-name">Self-Improving Apps</span><span class="row-what">the apps read their own records and build what is missing</span><span class="row-go">Open in the chat &#8594;</span></a>
+          <div class="row-peek"><div class="peek-clip"><div class="peek"><svg viewBox="0 0 74 48" aria-hidden="true"><use href="#m-ai"/></svg><div class="peek-txt"><b>Self-Improving Apps</b><p class="peek-meta"><span class="on">AI</span><span>free</span><span>no card</span><span>opens in the chat</span></p><p style="color:var(--ink-45);font-size:13px">Nothing to install. Nothing to pay. Sign in only to keep what it makes.</p></div></div></div></div></li>
+        <li class="row"><a class="row-main" href="#top"><span class="row-name">App Builder</span><span class="row-what">an idea or a screen recording becomes a working app</span><span class="row-go">Open in the chat &#8594;</span></a>
+          <div class="row-peek"><div class="peek-clip"><div class="peek"><svg viewBox="0 0 74 48" aria-hidden="true"><use href="#m-ai"/></svg><div class="peek-txt"><b>App Builder</b><p class="peek-meta"><span class="on">AI</span><span>free</span><span>no card</span><span>opens in the chat</span></p><p style="color:var(--ink-45);font-size:13px">Nothing to install. Nothing to pay. Sign in only to keep what it makes.</p></div></div></div></div></li>
+        <li class="row"><a class="row-main" href="#top"><span class="row-name">YouTube videos</span><span class="row-what">paste a link, watch it later, get picks that fit</span><span class="row-go">Open in the chat &#8594;</span></a>
+          <div class="row-peek"><div class="peek-clip"><div class="peek"><svg viewBox="0 0 74 48" aria-hidden="true"><use href="#m-ai"/></svg><div class="peek-txt"><b>YouTube videos</b><p class="peek-meta"><span class="on">AI</span><span>free</span><span>no card</span><span>opens in the chat</span></p><p style="color:var(--ink-45);font-size:13px">Nothing to install. Nothing to pay. Sign in only to keep what it makes.</p></div></div></div></div></li>
+        <li class="row"><a class="row-main" href="#top"><span class="row-name">Profiles</span><span class="row-what">one identity per person, used by every other app</span><span class="row-go">Open in the chat &#8594;</span></a>
+          <div class="row-peek"><div class="peek-clip"><div class="peek"><svg viewBox="0 0 74 48" aria-hidden="true"><use href="#m-ai"/></svg><div class="peek-txt"><b>Profiles</b><p class="peek-meta"><span class="on">AI</span><span>free</span><span>no card</span><span>opens in the chat</span></p><p style="color:var(--ink-45);font-size:13px">Nothing to install. Nothing to pay. Sign in only to keep what it makes.</p></div></div></div></div></li>
+        <li class="row"><a class="row-main" href="#top"><span class="row-name">iPhone Notes</span><span class="row-what">a note on the phone becomes a proposal to approve</span><span class="row-go">Open in the chat &#8594;</span></a>
+          <div class="row-peek"><div class="peek-clip"><div class="peek"><svg viewBox="0 0 74 48" aria-hidden="true"><use href="#m-ai"/></svg><div class="peek-txt"><b>iPhone Notes</b><p class="peek-meta"><span class="on">AI</span><span>free</span><span>no card</span><span>opens in the chat</span></p><p style="color:var(--ink-45);font-size:13px">Nothing to install. Nothing to pay. Sign in only to keep what it makes.</p></div></div></div></div></li>
+        <li class="row"><a class="row-main" href="#top"><span class="row-name">Text Inbox</span><span class="row-what">drafts the reply in your own voice; the phone sends it</span><span class="row-go">Open in the chat &#8594;</span></a>
+          <div class="row-peek"><div class="peek-clip"><div class="peek"><svg viewBox="0 0 74 48" aria-hidden="true"><use href="#m-ai"/></svg><div class="peek-txt"><b>Text Inbox</b><p class="peek-meta"><span class="on">AI</span><span>free</span><span>no card</span><span>opens in the chat</span></p><p style="color:var(--ink-45);font-size:13px">Nothing to install. Nothing to pay. Sign in only to keep what it makes.</p></div></div></div></div></li>
+        <li class="row"><a class="row-main" href="#top"><span class="row-name">Find My Life</span><span class="row-what">every device and thing you own on one radar</span><span class="row-go">Open in the chat &#8594;</span></a>
+          <div class="row-peek"><div class="peek-clip"><div class="peek"><svg viewBox="0 0 74 48" aria-hidden="true"><use href="#m-ai"/></svg><div class="peek-txt"><b>Find My Life</b><p class="peek-meta"><span class="on">AI</span><span>free</span><span>no card</span><span>opens in the chat</span></p><p style="color:var(--ink-45);font-size:13px">Nothing to install. Nothing to pay. Sign in only to keep what it makes.</p></div></div></div></div></li>
+        <li class="row"><a class="row-main" href="#top"><span class="row-name">Content Creator Studio</span><span class="row-what">the week of posts, planned and queued in one place</span><span class="row-go">Open in the chat &#8594;</span></a>
+          <div class="row-peek"><div class="peek-clip"><div class="peek"><svg viewBox="0 0 74 48" aria-hidden="true"><use href="#m-ai"/></svg><div class="peek-txt"><b>Content Creator Studio</b><p class="peek-meta"><span class="on">AI</span><span>free</span><span>no card</span><span>opens in the chat</span></p><p style="color:var(--ink-45);font-size:13px">Nothing to install. Nothing to pay. Sign in only to keep what it makes.</p></div></div></div></div></li>
+        <li class="row"><a class="row-main" href="#top"><span class="row-name">24/7 Queue</span><span class="row-what">the jobs that keep running while you sleep</span><span class="row-go">Open in the chat &#8594;</span></a>
+          <div class="row-peek"><div class="peek-clip"><div class="peek"><svg viewBox="0 0 74 48" aria-hidden="true"><use href="#m-ai"/></svg><div class="peek-txt"><b>24/7 Queue</b><p class="peek-meta"><span class="on">AI</span><span>free</span><span>no card</span><span>opens in the chat</span></p><p style="color:var(--ink-45);font-size:13px">Nothing to install. Nothing to pay. Sign in only to keep what it makes.</p></div></div></div></div></li>
+      </ul>
+
+      <ul class="rows" role="tabpanel" aria-label="Apps" data-panel="cat:apps" hidden>
+        <li class="row"><a class="row-main" href="#top"><span class="row-name">Friends Night Out</span><span class="row-what">finds the night out nobody else has found yet</span><span class="row-go">Open in the chat &#8594;</span></a>
+          <div class="row-peek"><div class="peek-clip"><div class="peek"><svg viewBox="0 0 74 48" aria-hidden="true"><use href="#m-apps"/></svg><div class="peek-txt"><b>Friends Night Out</b><p class="peek-meta"><span class="on">Apps</span><span>free</span><span>no card</span><span>opens in the chat</span></p><p style="color:var(--ink-45);font-size:13px">Nothing to install. Nothing to pay. Sign in only to keep what it makes.</p></div></div></div></div></li>
+        <li class="row"><a class="row-main" href="#top"><span class="row-name">Cook Connect</span><span class="row-what">a cookbook and a card table in one account</span><span class="row-go">Open in the chat &#8594;</span></a>
+          <div class="row-peek"><div class="peek-clip"><div class="peek"><svg viewBox="0 0 74 48" aria-hidden="true"><use href="#m-apps"/></svg><div class="peek-txt"><b>Cook Connect</b><p class="peek-meta"><span class="on">Apps</span><span>free</span><span>no card</span><span>opens in the chat</span></p><p style="color:var(--ink-45);font-size:13px">Nothing to install. Nothing to pay. Sign in only to keep what it makes.</p></div></div></div></div></li>
+        <li class="row"><a class="row-main" href="#top"><span class="row-name">God&#39;s Eye View</span><span class="row-what">a satellite globe you can fly anywhere</span><span class="row-go">Open in the chat &#8594;</span></a>
+          <div class="row-peek"><div class="peek-clip"><div class="peek"><svg viewBox="0 0 74 48" aria-hidden="true"><use href="#m-apps"/></svg><div class="peek-txt"><b>God&#39;s Eye View</b><p class="peek-meta"><span class="on">Apps</span><span>free</span><span>no card</span><span>opens in the chat</span></p><p style="color:var(--ink-45);font-size:13px">Nothing to install. Nothing to pay. Sign in only to keep what it makes.</p></div></div></div></div></li>
+        <li class="row"><a class="row-main" href="#top"><span class="row-name">Wholesale Vendor Sourcing</span><span class="row-what">finds the people who actually hold the stock</span><span class="row-go">Open in the chat &#8594;</span></a>
+          <div class="row-peek"><div class="peek-clip"><div class="peek"><svg viewBox="0 0 74 48" aria-hidden="true"><use href="#m-apps"/></svg><div class="peek-txt"><b>Wholesale Vendor Sourcing</b><p class="peek-meta"><span class="on">Apps</span><span>free</span><span>no card</span><span>opens in the chat</span></p><p style="color:var(--ink-45);font-size:13px">Nothing to install. Nothing to pay. Sign in only to keep what it makes.</p></div></div></div></div></li>
+        <li class="row"><a class="row-main" href="#top"><span class="row-name">Game Creator</span><span class="row-what">type the game, get the game</span><span class="row-go">Open in the chat &#8594;</span></a>
+          <div class="row-peek"><div class="peek-clip"><div class="peek"><svg viewBox="0 0 74 48" aria-hidden="true"><use href="#m-apps"/></svg><div class="peek-txt"><b>Game Creator</b><p class="peek-meta"><span class="on">Apps</span><span>free</span><span>no card</span><span>opens in the chat</span></p><p style="color:var(--ink-45);font-size:13px">Nothing to install. Nothing to pay. Sign in only to keep what it makes.</p></div></div></div></div></li>
+        <li class="row"><a class="row-main" href="#top"><span class="row-name">Reverse Engineer Anything Studio</span><span class="row-what">take a thing apart and keep the blueprint</span><span class="row-go">Open in the chat &#8594;</span></a>
+          <div class="row-peek"><div class="peek-clip"><div class="peek"><svg viewBox="0 0 74 48" aria-hidden="true"><use href="#m-apps"/></svg><div class="peek-txt"><b>Reverse Engineer Anything Studio</b><p class="peek-meta"><span class="on">Apps</span><span>free</span><span>no card</span><span>opens in the chat</span></p><p style="color:var(--ink-45);font-size:13px">Nothing to install. Nothing to pay. Sign in only to keep what it makes.</p></div></div></div></div></li>
+        <li class="row"><a class="row-main" href="#top"><span class="row-name">DTF Studio</span><span class="row-what">real-photo apparel prints, ready for production</span><span class="row-go">Open in the chat &#8594;</span></a>
+          <div class="row-peek"><div class="peek-clip"><div class="peek"><svg viewBox="0 0 74 48" aria-hidden="true"><use href="#m-apps"/></svg><div class="peek-txt"><b>DTF Studio</b><p class="peek-meta"><span class="on">Apps</span><span>free</span><span>no card</span><span>opens in the chat</span></p><p style="color:var(--ink-45);font-size:13px">Nothing to install. Nothing to pay. Sign in only to keep what it makes.</p></div></div></div></div></li>
+        <li class="row"><a class="row-main" href="#top"><span class="row-name">Game Studio</span><span class="row-what">one home for the games, finished and not</span><span class="row-go">Open in the chat &#8594;</span></a>
+          <div class="row-peek"><div class="peek-clip"><div class="peek"><svg viewBox="0 0 74 48" aria-hidden="true"><use href="#m-apps"/></svg><div class="peek-txt"><b>Game Studio</b><p class="peek-meta"><span class="on">Apps</span><span>free</span><span>no card</span><span>opens in the chat</span></p><p style="color:var(--ink-45);font-size:13px">Nothing to install. Nothing to pay. Sign in only to keep what it makes.</p></div></div></div></div></li>
+        <li class="row"><a class="row-main" href="#top"><span class="row-name">Item Storm Arena</span><span class="row-what">dodge the storm, hold the ring</span><span class="row-go">Open in the chat &#8594;</span></a>
+          <div class="row-peek"><div class="peek-clip"><div class="peek"><svg viewBox="0 0 74 48" aria-hidden="true"><use href="#m-apps"/></svg><div class="peek-txt"><b>Item Storm Arena</b><p class="peek-meta"><span class="on">Apps</span><span>free</span><span>no card</span><span>opens in the chat</span></p><p style="color:var(--ink-45);font-size:13px">Nothing to install. Nothing to pay. Sign in only to keep what it makes.</p></div></div></div></div></li>
+        <li class="row"><a class="row-main" href="#top"><span class="row-name">Baby No Scroll</span><span class="row-what">hand a toddler the phone, not the whole phone</span><span class="row-go">Open in the chat &#8594;</span></a>
+          <div class="row-peek"><div class="peek-clip"><div class="peek"><svg viewBox="0 0 74 48" aria-hidden="true"><use href="#m-apps"/></svg><div class="peek-txt"><b>Baby No Scroll</b><p class="peek-meta"><span class="on">Apps</span><span>free</span><span>no card</span><span>opens in the chat</span></p><p style="color:var(--ink-45);font-size:13px">Nothing to install. Nothing to pay. Sign in only to keep what it makes.</p></div></div></div></div></li>
+        <li class="row"><a class="row-main" href="#top"><span class="row-name">BuildFlip 2</span><span class="row-what">run the numbers on a flip before you buy it</span><span class="row-go">Open in the chat &#8594;</span></a>
+          <div class="row-peek"><div class="peek-clip"><div class="peek"><svg viewBox="0 0 74 48" aria-hidden="true"><use href="#m-apps"/></svg><div class="peek-txt"><b>BuildFlip 2</b><p class="peek-meta"><span class="on">Apps</span><span>free</span><span>no card</span><span>opens in the chat</span></p><p style="color:var(--ink-45);font-size:13px">Nothing to install. Nothing to pay. Sign in only to keep what it makes.</p></div></div></div></div></li>
+        <li class="row"><a class="row-main" href="#top"><span class="row-name">God&#39;s Army</span><span class="row-what">a standing crew of agents that work without you</span><span class="row-go">Open in the chat &#8594;</span></a>
+          <div class="row-peek"><div class="peek-clip"><div class="peek"><svg viewBox="0 0 74 48" aria-hidden="true"><use href="#m-apps"/></svg><div class="peek-txt"><b>God&#39;s Army</b><p class="peek-meta"><span class="on">Apps</span><span>free</span><span>no card</span><span>opens in the chat</span></p><p style="color:var(--ink-45);font-size:13px">Nothing to install. Nothing to pay. Sign in only to keep what it makes.</p></div></div></div></div></li>
+      </ul>
+
+      <ul class="rows" role="tabpanel" aria-label="Video" data-panel="cat:video" hidden>
+        <li class="row"><a class="row-main" href="#top"><span class="row-name">Viral Studio Content</span><span class="row-what">a wall of clips that plays on hover, filed by mood</span><span class="row-go">Open in the chat &#8594;</span></a>
+          <div class="row-peek"><div class="peek-clip"><div class="peek"><svg viewBox="0 0 74 48" aria-hidden="true"><use href="#m-video"/></svg><div class="peek-txt"><b>Viral Studio Content</b><p class="peek-meta"><span class="on">Video</span><span>free</span><span>no card</span><span>opens in the chat</span></p><p style="color:var(--ink-45);font-size:13px">Nothing to install. Nothing to pay. Sign in only to keep what it makes.</p></div></div></div></div></li>
+        <li class="row"><a class="row-main" href="#top"><span class="row-name">Music Video Studio</span><span class="row-what">a song goes in, a cut video comes out</span><span class="row-go">Open in the chat &#8594;</span></a>
+          <div class="row-peek"><div class="peek-clip"><div class="peek"><svg viewBox="0 0 74 48" aria-hidden="true"><use href="#m-video"/></svg><div class="peek-txt"><b>Music Video Studio</b><p class="peek-meta"><span class="on">Video</span><span>free</span><span>no card</span><span>opens in the chat</span></p><p style="color:var(--ink-45);font-size:13px">Nothing to install. Nothing to pay. Sign in only to keep what it makes.</p></div></div></div></div></li>
+        <li class="row"><a class="row-main" href="#top"><span class="row-name">H3 Prompt Lab</span><span class="row-what">one guide, every technique, measured</span><span class="row-go">Open in the chat &#8594;</span></a>
+          <div class="row-peek"><div class="peek-clip"><div class="peek"><svg viewBox="0 0 74 48" aria-hidden="true"><use href="#m-video"/></svg><div class="peek-txt"><b>H3 Prompt Lab</b><p class="peek-meta"><span class="on">Video</span><span>free</span><span>no card</span><span>opens in the chat</span></p><p style="color:var(--ink-45);font-size:13px">Nothing to install. Nothing to pay. Sign in only to keep what it makes.</p></div></div></div></div></li>
+        <li class="row"><a class="row-main" href="#top"><span class="row-name">Money Agent Studio</span><span class="row-what">agents that make videos that make money</span><span class="row-go">Open in the chat &#8594;</span></a>
+          <div class="row-peek"><div class="peek-clip"><div class="peek"><svg viewBox="0 0 74 48" aria-hidden="true"><use href="#m-video"/></svg><div class="peek-txt"><b>Money Agent Studio</b><p class="peek-meta"><span class="on">Video</span><span>free</span><span>no card</span><span>opens in the chat</span></p><p style="color:var(--ink-45);font-size:13px">Nothing to install. Nothing to pay. Sign in only to keep what it makes.</p></div></div></div></div></li>
+        <li class="row"><a class="row-main" href="#top"><span class="row-name">AI Live Studio</span><span class="row-what">a face that talks back, live</span><span class="row-go">Open in the chat &#8594;</span></a>
+          <div class="row-peek"><div class="peek-clip"><div class="peek"><svg viewBox="0 0 74 48" aria-hidden="true"><use href="#m-video"/></svg><div class="peek-txt"><b>AI Live Studio</b><p class="peek-meta"><span class="on">Video</span><span>free</span><span>no card</span><span>opens in the chat</span></p><p style="color:var(--ink-45);font-size:13px">Nothing to install. Nothing to pay. Sign in only to keep what it makes.</p></div></div></div></div></li>
+        <li class="row"><a class="row-main" href="#top"><span class="row-name">Workflow Maker</span><span class="row-what">watch a process once, keep it as a workflow</span><span class="row-go">Open in the chat &#8594;</span></a>
+          <div class="row-peek"><div class="peek-clip"><div class="peek"><svg viewBox="0 0 74 48" aria-hidden="true"><use href="#m-video"/></svg><div class="peek-txt"><b>Workflow Maker</b><p class="peek-meta"><span class="on">Video</span><span>free</span><span>no card</span><span>opens in the chat</span></p><p style="color:var(--ink-45);font-size:13px">Nothing to install. Nothing to pay. Sign in only to keep what it makes.</p></div></div></div></div></li>
+        <li class="row"><a class="row-main" href="#top"><span class="row-name">Custom Video Swap</span><span class="row-what">put new people into an old clip</span><span class="row-go">Open in the chat &#8594;</span></a>
+          <div class="row-peek"><div class="peek-clip"><div class="peek"><svg viewBox="0 0 74 48" aria-hidden="true"><use href="#m-video"/></svg><div class="peek-txt"><b>Custom Video Swap</b><p class="peek-meta"><span class="on">Video</span><span>free</span><span>no card</span><span>opens in the chat</span></p><p style="color:var(--ink-45);font-size:13px">Nothing to install. Nothing to pay. Sign in only to keep what it makes.</p></div></div></div></div></li>
+        <li class="row"><a class="row-main" href="#top"><span class="row-name">Motion Lab</span><span class="row-what">motion cut to the music, not to a template</span><span class="row-go">Open in the chat &#8594;</span></a>
+          <div class="row-peek"><div class="peek-clip"><div class="peek"><svg viewBox="0 0 74 48" aria-hidden="true"><use href="#m-video"/></svg><div class="peek-txt"><b>Motion Lab</b><p class="peek-meta"><span class="on">Video</span><span>free</span><span>no card</span><span>opens in the chat</span></p><p style="color:var(--ink-45);font-size:13px">Nothing to install. Nothing to pay. Sign in only to keep what it makes.</p></div></div></div></div></li>
+        <li class="row"><a class="row-main" href="#top"><span class="row-name">Video Director Chat</span><span class="row-what">talk a shot list into being</span><span class="row-go">Open in the chat &#8594;</span></a>
+          <div class="row-peek"><div class="peek-clip"><div class="peek"><svg viewBox="0 0 74 48" aria-hidden="true"><use href="#m-video"/></svg><div class="peek-txt"><b>Video Director Chat</b><p class="peek-meta"><span class="on">Video</span><span>free</span><span>no card</span><span>opens in the chat</span></p><p style="color:var(--ink-45);font-size:13px">Nothing to install. Nothing to pay. Sign in only to keep what it makes.</p></div></div></div></div></li>
+        <li class="row"><a class="row-main" href="#top"><span class="row-name">Realtime Lucy</span><span class="row-what">one button, and she is listening</span><span class="row-go">Open in the chat &#8594;</span></a>
+          <div class="row-peek"><div class="peek-clip"><div class="peek"><svg viewBox="0 0 74 48" aria-hidden="true"><use href="#m-video"/></svg><div class="peek-txt"><b>Realtime Lucy</b><p class="peek-meta"><span class="on">Video</span><span>free</span><span>no card</span><span>opens in the chat</span></p><p style="color:var(--ink-45);font-size:13px">Nothing to install. Nothing to pay. Sign in only to keep what it makes.</p></div></div></div></div></li>
+      </ul>
+
+      <ul class="rows" role="tabpanel" aria-label="Utilities" data-panel="cat:util" hidden>
+        <li class="row"><a class="row-main" href="#top"><span class="row-name">Jarvis Remote</span><span class="row-what">the PC in your pocket</span><span class="row-go">Open in the chat &#8594;</span></a>
+          <div class="row-peek"><div class="peek-clip"><div class="peek"><svg viewBox="0 0 74 48" aria-hidden="true"><use href="#m-util"/></svg><div class="peek-txt"><b>Jarvis Remote</b><p class="peek-meta"><span class="on">Utilities</span><span>free</span><span>no card</span><span>opens in the chat</span></p><p style="color:var(--ink-45);font-size:13px">Nothing to install. Nothing to pay. Sign in only to keep what it makes.</p></div></div></div></div></li>
+        <li class="row"><a class="row-main" href="#top"><span class="row-name">Expert Advisor World</span><span class="row-what">every trading bot, filed and argued with</span><span class="row-go">Open in the chat &#8594;</span></a>
+          <div class="row-peek"><div class="peek-clip"><div class="peek"><svg viewBox="0 0 74 48" aria-hidden="true"><use href="#m-util"/></svg><div class="peek-txt"><b>Expert Advisor World</b><p class="peek-meta"><span class="on">Utilities</span><span>free</span><span>no card</span><span>opens in the chat</span></p><p style="color:var(--ink-45);font-size:13px">Nothing to install. Nothing to pay. Sign in only to keep what it makes.</p></div></div></div></div></li>
+        <li class="row"><a class="row-main" href="#top"><span class="row-name">EA Lab</span><span class="row-what">drop a bot in, backtest it overnight</span><span class="row-go">Open in the chat &#8594;</span></a>
+          <div class="row-peek"><div class="peek-clip"><div class="peek"><svg viewBox="0 0 74 48" aria-hidden="true"><use href="#m-util"/></svg><div class="peek-txt"><b>EA Lab</b><p class="peek-meta"><span class="on">Utilities</span><span>free</span><span>no card</span><span>opens in the chat</span></p><p style="color:var(--ink-45);font-size:13px">Nothing to install. Nothing to pay. Sign in only to keep what it makes.</p></div></div></div></div></li>
+        <li class="row"><a class="row-main" href="#top"><span class="row-name">Trading Studio</span><span class="row-what">replay, terminals and the calculator in one room</span><span class="row-go">Open in the chat &#8594;</span></a>
+          <div class="row-peek"><div class="peek-clip"><div class="peek"><svg viewBox="0 0 74 48" aria-hidden="true"><use href="#m-util"/></svg><div class="peek-txt"><b>Trading Studio</b><p class="peek-meta"><span class="on">Utilities</span><span>free</span><span>no card</span><span>opens in the chat</span></p><p style="color:var(--ink-45);font-size:13px">Nothing to install. Nothing to pay. Sign in only to keep what it makes.</p></div></div></div></div></li>
+        <li class="row"><a class="row-main" href="#top"><span class="row-name">Financial Bible</span><span class="row-what">two ledgers, reconciled</span><span class="row-go">Open in the chat &#8594;</span></a>
+          <div class="row-peek"><div class="peek-clip"><div class="peek"><svg viewBox="0 0 74 48" aria-hidden="true"><use href="#m-util"/></svg><div class="peek-txt"><b>Financial Bible</b><p class="peek-meta"><span class="on">Utilities</span><span>free</span><span>no card</span><span>opens in the chat</span></p><p style="color:var(--ink-45);font-size:13px">Nothing to install. Nothing to pay. Sign in only to keep what it makes.</p></div></div></div></div></li>
+        <li class="row"><a class="row-main" href="#top"><span class="row-name">Dump Finder</span><span class="row-what">where to take it, and what they charge</span><span class="row-go">Open in the chat &#8594;</span></a>
+          <div class="row-peek"><div class="peek-clip"><div class="peek"><svg viewBox="0 0 74 48" aria-hidden="true"><use href="#m-util"/></svg><div class="peek-txt"><b>Dump Finder</b><p class="peek-meta"><span class="on">Utilities</span><span>free</span><span>no card</span><span>opens in the chat</span></p><p style="color:var(--ink-45);font-size:13px">Nothing to install. Nothing to pay. Sign in only to keep what it makes.</p></div></div></div></div></li>
+        <li class="row"><a class="row-main" href="#top"><span class="row-name">Search Infrastructure</span><span class="row-what">the free search every other app runs on</span><span class="row-go">Open in the chat &#8594;</span></a>
+          <div class="row-peek"><div class="peek-clip"><div class="peek"><svg viewBox="0 0 74 48" aria-hidden="true"><use href="#m-util"/></svg><div class="peek-txt"><b>Search Infrastructure</b><p class="peek-meta"><span class="on">Utilities</span><span>free</span><span>no card</span><span>opens in the chat</span></p><p style="color:var(--ink-45);font-size:13px">Nothing to install. Nothing to pay. Sign in only to keep what it makes.</p></div></div></div></div></li>
+      </ul>
+
+      <ul class="rows" role="tabpanel" aria-label="Websites" data-panel="cat:web" hidden>
+        <li class="row"><a class="row-main" href="#top"><span class="row-name">Website Redesigner</span><span class="row-what">read a site, get three ways to rebuild it</span><span class="row-go">Open in the chat &#8594;</span></a>
+          <div class="row-peek"><div class="peek-clip"><div class="peek"><svg viewBox="0 0 74 48" aria-hidden="true"><use href="#m-web"/></svg><div class="peek-txt"><b>Website Redesigner</b><p class="peek-meta"><span class="on">Websites</span><span>free</span><span>no card</span><span>opens in the chat</span></p><p style="color:var(--ink-45);font-size:13px">Nothing to install. Nothing to pay. Sign in only to keep what it makes.</p></div></div></div></div></li>
+        <li class="row"><a class="row-main" href="#top"><span class="row-name">APEX/01 Kart Teardown</span><span class="row-what">a racing kart taken apart as you scroll</span><span class="row-go">Open in the chat &#8594;</span></a>
+          <div class="row-peek"><div class="peek-clip"><div class="peek"><svg viewBox="0 0 74 48" aria-hidden="true"><use href="#m-web"/></svg><div class="peek-txt"><b>APEX/01 Kart Teardown</b><p class="peek-meta"><span class="on">Websites</span><span>free</span><span>no card</span><span>opens in the chat</span></p><p style="color:var(--ink-45);font-size:13px">Nothing to install. Nothing to pay. Sign in only to keep what it makes.</p></div></div></div></div></li>
+        <li class="row"><a class="row-main" href="#top"><span class="row-name">Website Studio</span><span class="row-what">every site you own, in one tab</span><span class="row-go">Open in the chat &#8594;</span></a>
+          <div class="row-peek"><div class="peek-clip"><div class="peek"><svg viewBox="0 0 74 48" aria-hidden="true"><use href="#m-web"/></svg><div class="peek-txt"><b>Website Studio</b><p class="peek-meta"><span class="on">Websites</span><span>free</span><span>no card</span><span>opens in the chat</span></p><p style="color:var(--ink-45);font-size:13px">Nothing to install. Nothing to pay. Sign in only to keep what it makes.</p></div></div></div></div></li>
+      </ul>
+
+      <ul class="rows" role="tabpanel" aria-label="Image" data-panel="cat:image" hidden>
+        <li class="row"><a class="row-main" href="#top"><span class="row-name">EMBER Reveal</span><span class="row-what">drag the cursor and the picture burns through</span><span class="row-go">Open in the chat &#8594;</span></a>
+          <div class="row-peek"><div class="peek-clip"><div class="peek"><svg viewBox="0 0 74 48" aria-hidden="true"><use href="#m-image"/></svg><div class="peek-txt"><b>EMBER Reveal</b><p class="peek-meta"><span class="on">Image</span><span>free</span><span>no card</span><span>opens in the chat</span></p><p style="color:var(--ink-45);font-size:13px">Nothing to install. Nothing to pay. Sign in only to keep what it makes.</p></div></div></div></div></li>
+        <li class="row"><a class="row-main" href="#top"><span class="row-name">Image Studio</span><span class="row-what">specialist agents, one picture at a time</span><span class="row-go">Open in the chat &#8594;</span></a>
+          <div class="row-peek"><div class="peek-clip"><div class="peek"><svg viewBox="0 0 74 48" aria-hidden="true"><use href="#m-image"/></svg><div class="peek-txt"><b>Image Studio</b><p class="peek-meta"><span class="on">Image</span><span>free</span><span>no card</span><span>opens in the chat</span></p><p style="color:var(--ink-45);font-size:13px">Nothing to install. Nothing to pay. Sign in only to keep what it makes.</p></div></div></div></div></li>
+        <li class="row"><a class="row-main" href="#top"><span class="row-name">3D Assets</span><span class="row-what">models made on this machine, free</span><span class="row-go">Open in the chat &#8594;</span></a>
+          <div class="row-peek"><div class="peek-clip"><div class="peek"><svg viewBox="0 0 74 48" aria-hidden="true"><use href="#m-image"/></svg><div class="peek-txt"><b>3D Assets</b><p class="peek-meta"><span class="on">Image</span><span>free</span><span>no card</span><span>opens in the chat</span></p><p style="color:var(--ink-45);font-size:13px">Nothing to install. Nothing to pay. Sign in only to keep what it makes.</p></div></div></div></div></li>
+      </ul>
+
+      <ul class="rows" role="tabpanel" aria-label="Music" data-panel="cat:music" hidden>
+        <li class="row"><a class="row-main" href="#top"><span class="row-name">Jarvis Audio Studio</span><span class="row-what">download it, file it, or write it from nothing</span><span class="row-go">Open in the chat &#8594;</span></a>
+          <div class="row-peek"><div class="peek-clip"><div class="peek"><svg viewBox="0 0 74 48" aria-hidden="true"><use href="#m-music"/></svg><div class="peek-txt"><b>Jarvis Audio Studio</b><p class="peek-meta"><span class="on">Music</span><span>free</span><span>no card</span><span>opens in the chat</span></p><p style="color:var(--ink-45);font-size:13px">Nothing to install. Nothing to pay. Sign in only to keep what it makes.</p></div></div></div></div></li>
+      </ul>
+
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <div>
+        <h4>AI <span style="color:var(--rule-2)">14</span></h4>
+        <ul><li><a href="#index">Jarvis</a></li><li><a href="#index">Realtime Agent</a></li><li><a href="#index">AI Rankings</a></li><li><a href="#index">Prompt Architect</a></li><li><a href="#index">Client Review</a></li><li><a href="#index">Self-Improving Apps</a></li><li><a href="#index">App Builder</a></li><li><a href="#index">YouTube videos</a></li><li><a href="#index">Profiles</a></li><li><a href="#index">iPhone Notes</a></li><li><a href="#index">Text Inbox</a></li><li><a href="#index">Find My Life</a></li><li><a href="#index">Content Creator Studio</a></li><li><a href="#index">24/7 Queue</a></li></ul>
+    </div>
+    <div>
+        <h4>Apps <span style="color:var(--rule-2)">12</span></h4>
+        <ul><li><a href="#index">Friends Night Out</a></li><li><a href="#index">Cook Connect</a></li><li><a href="#index">God&#39;s Eye View</a></li><li><a href="#index">Wholesale Vendor Sourcing</a></li><li><a href="#index">Game Creator</a></li><li><a href="#index">Reverse Engineer Anything Studio</a></li><li><a href="#index">DTF Studio</a></li><li><a href="#index">Game Studio</a></li><li><a href="#index">Item Storm Arena</a></li><li><a href="#index">Baby No Scroll</a></li><li><a href="#index">BuildFlip 2</a></li><li><a href="#index">God&#39;s Army</a></li></ul>
+    </div>
+    <div>
+        <h4>Video <span style="color:var(--rule-2)">10</span></h4>
+        <ul><li><a href="#index">Viral Studio Content</a></li><li><a href="#index">Music Video Studio</a></li><li><a href="#index">H3 Prompt Lab</a></li><li><a href="#index">Money Agent Studio</a></li><li><a href="#index">AI Live Studio</a></li><li><a href="#index">Workflow Maker</a></li><li><a href="#index">Custom Video Swap</a></li><li><a href="#index">Motion Lab</a></li><li><a href="#index">Video Director Chat</a></li><li><a href="#index">Realtime Lucy</a></li></ul>
+        <h4>Music <span style="color:var(--rule-2)">1</span></h4>
+        <ul><li><a href="#index">Jarvis Audio Studio</a></li></ul>
+    </div>
+    <div>
+        <h4>Utilities <span style="color:var(--rule-2)">7</span></h4>
+        <ul><li><a href="#index">Jarvis Remote</a></li><li><a href="#index">Expert Advisor World</a></li><li><a href="#index">EA Lab</a></li><li><a href="#index">Trading Studio</a></li><li><a href="#index">Financial Bible</a></li><li><a href="#index">Dump Finder</a></li><li><a href="#index">Search Infrastructure</a></li></ul>
+        <h4>Websites <span style="color:var(--rule-2)">3</span></h4>
+        <ul><li><a href="#index">Website Redesigner</a></li><li><a href="#index">APEX/01 Kart Teardown</a></li><li><a href="#index">Website Studio</a></li></ul>
+        <h4>Image <span style="color:var(--rule-2)">3</span></h4>
+        <ul><li><a href="#index">EMBER Reveal</a></li><li><a href="#index">Image Studio</a></li><li><a href="#index">3D Assets</a></li></ul>
+      <h4>What it costs</h4>
+      <p class="foot-say">Nothing. No card, no trial. It runs on my own machine, which is why it costs nothing.</p>
+      <h4>Who made it</h4>
+      <p class="foot-say">Joshua built all 50 of these himself, one at a time, and keeps building.</p>
+      <button class="btn btn-quiet" data-open="signin">Sign in to keep what you make</button>
+    </div>
+  </div>
+  <div class="wrap foot-bottom">
+    <span>Big Homie AI — 50 apps, one chat, free</span>
+    <span class="sp"><a href="#index">Privacy</a></span>
+    <span><a href="#index">Terms</a></span>
+    <span><a href="#index">Cookies</a></span>
+    <span><a href="#index">Contact</a></span>
+  </div>
+</footer>
+
+<dialog id="signin" aria-labelledby="signin-h">
+  <h3 id="signin-h">Sign in to keep it</h3>
+  <p>Everything on this page runs without an account. Sign in only when you want the video, the site or the backtest to still be here tomorrow.</p>
+  <p><b>Free. No card. No trial.</b></p>
+  <div class="row-btns">
+    <button class="btn" data-toast="This is a mockup — no account was made">Continue with Google</button>
+    <button class="btn btn-quiet" data-close>Not yet</button>
+  </div>
+</dialog>
+
+<script src="../kit.js" defer></script>
+<script>
+(() => {
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // the rise-on-scroll reveal. kit.js does this too; this is the net, so the honest lines
+  // are never invisible if the kit fails to load from ../kit.js
+  const reveal = (el) => el.setAttribute("data-seen", "");
+  const rising = [...document.querySelectorAll("[data-in]")];
+  if (calm || !("IntersectionObserver" in window)) rising.forEach(reveal);
+  else {
+    const seen = new IntersectionObserver((list) => list.forEach((e) => {
+      if (!e.isIntersecting) return;
+      seen.unobserve(e.target); reveal(e.target);
+    }), { rootMargin: "0px 0px -12% 0px", threshold: 0.01 });
+    rising.forEach((el) => seen.observe(el));
+    addEventListener("load", () => setTimeout(() => rising.forEach((el) => {
+      const r = el.getBoundingClientRect();
+      if (r.top < innerHeight && r.bottom > 0) reveal(el);
+    }), 1200));
+  }
+
+  // waveform + clip strip for the Music Video Studio stage, drawn rather than pasted
+  const wave = document.querySelector("[data-wave]");
+  if (wave) {
+    const n = Number(wave.dataset.wave);
+    for (let i = 0; i < n; i++) {
+      const b = document.createElement("span");
+      const h = 6 + Math.abs(Math.sin(i * 0.7) * 22) + Math.abs(Math.sin(i * 0.23) * 12);
+      b.style.height = h.toFixed(1) + "px";
+      if (i / n > 0.33 && i / n < 0.41) b.classList.add("hot");
+      wave.append(b);
+    }
+    const clips = document.querySelector(".clips");
+    [18, 9, 14, 7, 22, 11, 19].forEach((w) => {
+      const c = document.createElement("i"); c.style.flex = w; clips.append(c);
+    });
+  }
+
+  // the prompt and the stage are the same thing: typing a line picks the app
+  const lines = {
+    "stage:music": "Make me a music video for this song",
+    "stage:cook": "Find me a dinner I can cook tonight",
+    "stage:site": "Build me a website for my barber",
+    "stage:ea": "Backtest this trading idea",
+  };
+  const prompt = document.getElementById("prompt");
+  document.addEventListener("kit:tab", (e) => {
+    if (lines[e.detail]) prompt.value = lines[e.detail];
+  });
+
+  const match = (text) => {
+    const t = text.toLowerCase();
+    if (/music|song|video|clip/.test(t)) return "stage:music";
+    if (/dinner|cook|recipe|eat|food|tonight/.test(t)) return "stage:cook";
+    if (/site|website|barber|page|landing|shop/.test(t)) return "stage:site";
+    if (/backtest|trade|trading|ea|forex|strategy/.test(t)) return "stage:ea";
+    return null;
+  };
+  let typed;
+  prompt.addEventListener("input", () => {
+    clearTimeout(typed);
+    typed = setTimeout(() => { const k = match(prompt.value); if (k) window.kit.pick(k); }, 260);
+  });
+  document.getElementById("ask").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const k = match(prompt.value);
+    if (k) { window.kit.pick(k); window.kit.toast("Opened on the stage — sign in to keep what it makes"); }
+    else window.kit.toast("Nothing here answers that yet — try one of the four lines");
+  });
+
+  // Home / End on both tab strips (the kit covers the arrow keys and roving tabindex)
+  document.addEventListener("keydown", (e) => {
+    const t = e.target.closest?.("[data-tab]");
+    if (!t || (e.key !== "Home" && e.key !== "End")) return;
+    const group = t.dataset.tab.split(":")[0];
+    const all = [...document.querySelectorAll('[data-tab^="' + group + ':"]')].filter((x) => x.offsetParent);
+    const next = e.key === "Home" ? all[0] : all[all.length - 1];
+    e.preventDefault(); window.kit.pick(next.dataset.tab); next.focus();
+  });
+
+  // "/" jumps to the index search
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "/" && !/input|textarea/i.test(e.target.tagName)) {
+      e.preventDefault(); document.getElementById("find").focus({ preventScroll: false });
+    }
+  });
+
+  // searching looks across all seven categories, then falls back to the picked one
+  const find = document.getElementById("find");
+  const panels = [...document.querySelectorAll('[data-panel^="cat:"]')];
+  let picked = "cat:ai";
+  document.addEventListener("kit:tab", (e) => { if (e.detail.startsWith("cat:")) picked = e.detail; });
+  find.addEventListener("input", () => {
+    const q = find.value.trim();
+    if (q) panels.forEach((p) => { p.hidden = false; });
+    else panels.forEach((p) => { p.hidden = p.dataset.panel !== picked; });
+  });
+})();
+</script>
+</body>
+</html>
