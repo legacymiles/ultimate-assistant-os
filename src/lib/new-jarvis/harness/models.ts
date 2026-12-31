@@ -77,7 +77,7 @@ export const HARNESS_MODELS: HarnessModel[] = [
     short: "DeepSeek",
     label: "DeepSeek harness",
     route: "deepseek",
-    why: "DeepSeek's own harness (dsh) on this PC.",
+    why: "DeepSeek's harness runs commands without asking, so Jarvis's own builder does these runs for now.",
   },
 ];
 

@@ -1884,6 +1884,11 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
 
 ## Must keep working
 
+- **A chat shows an approval card before a delete, a push to main, a sign-in change, a PR merge or a
+  deploy** (owner, 2026-12-30: *"switch my chats"*), unless that chat is set to run without asking.
+  Chats run on Jarvis's own builder with the router picking the model, not on dsh; Claude chats
+  send those commands to the card even when a settings file allows them. Tests:
+  `harness-master.test.mjs`, `harness-claude.test.mjs`.
 - **A run nobody is watching meets the owner's rules before every command** (2026-12-30: a 24/7 run
   started `gh auth login` and no rule was asked). Unattended threads never run on dsh, which only
   asks before a command that writes files; they use the built-in builder, which checks every call,

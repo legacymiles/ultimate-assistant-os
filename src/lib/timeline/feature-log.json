@@ -1,19 +1,55 @@
 [
  {
-  "id": "3108986:business-phone",
+  "id": "ce810de8:front-page",
   "date": "2026-12-31",
-  "slug": "business-phone",
-  "title": "Urgent work comes first, phone pages are easier to scan, and sign-up is clear before numbers go on sale",
-  "detail": "- Owner's Overview and the customer Overview lead with what is waiting - Connections: a finished step is a short row, unfinished ones stand out - Phone: every filter shows, calls open as a list, log details open under the line pressed - Get Started asks for an account, not an area code, until number",
+  "slug": "front-page",
+  "title": "Bighomieai.com shows the 50 apps instead of a sign-in box",
+  "detail": "`/` was owner-only in the middleware, so a stranger who typed the domain got a sign-in box and nothing else — fifty finished apps behind a door with no sign on it. `/` is now public and renders the pitch; anybody already signed in is sent on to their own home by the middleware, which has the session",
   "group": "supporting",
   "source": "git"
  },
  {
-  "id": "3108986:projects-timeline",
+  "id": "ce810de8:fonts",
   "date": "2026-12-31",
+  "slug": "fonts",
+  "title": "Bighomieai.com shows the 50 apps instead of a sign-in box",
+  "detail": "`/` was owner-only in the middleware, so a stranger who typed the domain got a sign-in box and nothing else — fifty finished apps behind a door with no sign on it. `/` is now public and renders the pitch; anybody already signed in is sent on to their own home by the middleware, which has the session",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ce810de:front-page",
+  "date": "2026-12-31",
+  "slug": "front-page",
+  "title": "Bighomieai.com shows the 50 apps instead of a sign-in box",
+  "detail": "`/` was owner-only in the middleware, so a stranger who typed the domain got a sign-in box and nothing else — fifty finished apps behind a door with no sign on it. `/` is now public and renders the pitch; anybody already signed in is sent on to their own home by the middleware, which has the session",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ce810de:fonts",
+  "date": "2026-12-31",
+  "slug": "fonts",
+  "title": "Bighomieai.com shows the 50 apps instead of a sign-in box",
+  "detail": "`/` was owner-only in the middleware, so a stranger who typed the domain got a sign-in box and nothing else — fifty finished apps behind a door with no sign on it. `/` is now public and renders the pitch; anybody already signed in is sent on to their own home by the middleware, which has the session",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ea0a4150:jarvis",
+  "date": "2026-12-30",
+  "slug": "jarvis",
+  "title": "Chats ask before pushing to main, signing in or going live",
+  "detail": "Chats now run on Jarvis's own builder, with the router still picking the model. DeepSeek's harness ran commands without asking unless they wrote files; it is off unless JARVIS_DSH=1.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ea0a4150:projects-timeline",
+  "date": "2026-12-30",
   "slug": "projects-timeline",
-  "title": "Urgent work comes first, phone pages are easier to scan, and sign-up is clear before numbers go on sale",
-  "detail": "- Owner's Overview and the customer Overview lead with what is waiting - Connections: a finished step is a short row, unfinished ones stand out - Phone: every filter shows, calls open as a list, log details open under the line pressed - Get Started asks for an account, not an area code, until number",
+  "title": "Chats ask before pushing to main, signing in or going live",
+  "detail": "Chats now run on Jarvis's own builder, with the router still picking the model. DeepSeek's harness ran commands without asking unless they wrote files; it is off unless JARVIS_DSH=1.",
   "group": "supporting",
   "source": "git"
  },
@@ -1305,6 +1341,69 @@
   "source": "git"
  },
  {
+  "id": "bf1dff90:dashboard",
+  "date": "2026-12-30",
+  "slug": "dashboard",
+  "title": "Photos sorted into piles, kept in your own Google Drives, with private client rooms",
+  "detail": "Shoebox, in the Kitchen Table style: 17 pages, their routes, the tables and the database rules behind them.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "bf1dff90:images-videos",
+  "date": "2026-12-30",
+  "slug": "images-videos",
+  "title": "Photos sorted into piles, kept in your own Google Drives, with private client rooms",
+  "detail": "Shoebox, in the Kitchen Table style: 17 pages, their routes, the tables and the database rules behind them.",
+  "group": "core",
+  "source": "git"
+ },
+ {
+  "id": "bf1dff90:fonts",
+  "date": "2026-12-30",
+  "slug": "fonts",
+  "title": "Photos sorted into piles, kept in your own Google Drives, with private client rooms",
+  "detail": "Shoebox, in the Kitchen Table style: 17 pages, their routes, the tables and the database rules behind them.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "bf1dff90:identity",
+  "date": "2026-12-30",
+  "slug": "identity",
+  "title": "Photos sorted into piles, kept in your own Google Drives, with private client rooms",
+  "detail": "Shoebox, in the Kitchen Table style: 17 pages, their routes, the tables and the database rules behind them.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "bf1dff90:jarvis-chat",
+  "date": "2026-12-30",
+  "slug": "jarvis-chat",
+  "title": "Photos sorted into piles, kept in your own Google Drives, with private client rooms",
+  "detail": "Shoebox, in the Kitchen Table style: 17 pages, their routes, the tables and the database rules behind them.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "bf1dff90:jarvis",
+  "date": "2026-12-30",
+  "slug": "jarvis",
+  "title": "Photos sorted into piles, kept in your own Google Drives, with private client rooms",
+  "detail": "Shoebox, in the Kitchen Table style: 17 pages, their routes, the tables and the database rules behind them.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "bf1dff90:projects-timeline",
+  "date": "2026-12-30",
+  "slug": "projects-timeline",
+  "title": "Photos sorted into piles, kept in your own Google Drives, with private client rooms",
+  "detail": "Shoebox, in the Kitchen Table style: 17 pages, their routes, the tables and the database rules behind them.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "5d785c00:projects-timeline",
   "date": "2026-12-30",
   "slug": "projects-timeline",
@@ -1319,6 +1418,69 @@
   "slug": "projects-timeline",
   "title": "A runbook so any session or model can build a machine end to end",
   "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "01725e7:jarvis",
+  "date": "2026-12-29",
+  "slug": "jarvis",
+  "title": "The line-up — say it in any chat and the cast stands up",
+  "detail": "Say \"use Brandy my persona and this video, make a video of her as the lady dancing\" in the main chat, the Video Studio chat, Content Creator Studio or the app itself, and the casting sheet comes up over it with Brandy already in a chair. One pure rule reads the sentence (casting.ts → intent.ts), so ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "01725e7:personas-studio",
+  "date": "2026-12-29",
+  "slug": "personas-studio",
+  "title": "The line-up — say it in any chat and the cast stands up",
+  "detail": "Say \"use Brandy my persona and this video, make a video of her as the lady dancing\" in the main chat, the Video Studio chat, Content Creator Studio or the app itself, and the casting sheet comes up over it with Brandy already in a chair. One pure rule reads the sentence (casting.ts → intent.ts), so ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "01725e7:video-hub",
+  "date": "2026-12-29",
+  "slug": "video-hub",
+  "title": "The line-up — say it in any chat and the cast stands up",
+  "detail": "Say \"use Brandy my persona and this video, make a video of her as the lady dancing\" in the main chat, the Video Studio chat, Content Creator Studio or the app itself, and the casting sheet comes up over it with Brandy already in a chair. One pure rule reads the sentence (casting.ts → intent.ts), so ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "01725e7:jarvis-chat",
+  "date": "2026-12-29",
+  "slug": "jarvis-chat",
+  "title": "The line-up — say it in any chat and the cast stands up",
+  "detail": "Say \"use Brandy my persona and this video, make a video of her as the lady dancing\" in the main chat, the Video Studio chat, Content Creator Studio or the app itself, and the casting sheet comes up over it with Brandy already in a chair. One pure rule reads the sentence (casting.ts → intent.ts), so ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "01725e7:projects-timeline",
+  "date": "2026-12-29",
+  "slug": "projects-timeline",
+  "title": "The line-up — say it in any chat and the cast stands up",
+  "detail": "Say \"use Brandy my persona and this video, make a video of her as the lady dancing\" in the main chat, the Video Studio chat, Content Creator Studio or the app itself, and the casting sheet comes up over it with Brandy already in a chair. One pure rule reads the sentence (casting.ts → intent.ts), so ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "a9a53d7:jarvis",
+  "date": "2026-12-29",
+  "slug": "jarvis",
+  "title": "The free text model answers short calls again, and Claude Code can read the error log",
+  "detail": "INTELLECT-4 (free) refuses any call that switches its thinking off (400 \"Reasoning is mandatory\"). Every capped call carried that switch, so the free text rung was skipped. The provider now decides per model: one that must think gets its lightest effort and room to think in.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "a9a53d7:projects-timeline",
+  "date": "2026-12-29",
+  "slug": "projects-timeline",
+  "title": "The free text model answers short calls again, and Claude Code can read the error log",
+  "detail": "INTELLECT-4 (free) refuses any call that switches its thinking off (400 \"Reasoning is mandatory\"). Every capped call carried that switch, so the free text rung was skipped. The provider now decides per model: one that must think gets its lightest effort and room to think in.",
   "group": "supporting",
   "source": "git"
  },

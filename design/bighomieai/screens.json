@@ -1,0 +1,35 @@
+{
+  "project": "Big Homie AI — the front page, screen by screen",
+  "screens": [
+    {
+      "id": "home",
+      "file": "screens/home.html",
+      "title": "Home — first paint"
+    },
+    {
+      "id": "typed",
+      "file": "screens/typed.html",
+      "title": "Typed — the app lights up"
+    },
+    {
+      "id": "running",
+      "file": "screens/running.html",
+      "title": "Running — the app came forward"
+    },
+    {
+      "id": "commands",
+      "file": "screens/commands.html",
+      "title": "Commands — the / list of every app"
+    },
+    {
+      "id": "chapters",
+      "file": "screens/chapters.html",
+      "title": "Chapters — the scroll down the page"
+    },
+    {
+      "id": "signin",
+      "file": "screens/signin.html",
+      "title": "Sign in — where the one button goes"
+    }
+  ]
+}

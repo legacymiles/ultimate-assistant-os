@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Big Homie AI — Chapters — the scroll down the page</title>
+<meta name="mockup-label" content="Chapters — the scroll down the page">
+<meta name="mockup-reading" content="Below the fold the haze clears and the apps arrive as chapters, one per kind, with the trust strip and the designed footer under them.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tokens.css">
+<style>
+/* state the board has to show without script: a lit panel, a dimmed field. */
+.panel.lit{opacity:1!important;filter:none!important;z-index:30;
+  outline:2px solid var(--amber);box-shadow:0 0 0 6px rgba(224,27,34,.16),var(--sh-2);transform:translateY(-6px) scale(1.06)}
+.panel.lit .nm{color:var(--amber-ink)}
+.panel.dim{opacity:.22!important;filter:blur(1.4px)!important}
+.start.on{border-color:var(--amber);color:var(--amber-ink);background:rgba(224,27,34,.07)}
+.screen-note{position:fixed;left:12px;bottom:12px;z-index:90;font-family:var(--d-mono);font-size:11px;
+  background:var(--ink);color:var(--bone-2);padding:5px 10px;border-radius:999px;opacity:.82}
+/* On a phone the far two depths stop being panels and become the haze they
+   were always meant to read as: fifty named cards in 390px is a jumble, and
+   the names on the near ones were being cut in half to fit. The near depths
+   grow instead, so what you CAN read is legible and the rest is atmosphere. */
+@media(max-width:700px){
+  .field{overflow:clip}
+  .panel[data-depth="3"],.panel[data-depth="4"]{width:34px;height:22px;overflow:hidden}
+  .panel[data-depth="3"] .nm,.panel[data-depth="4"] .nm{display:none}
+  .panel[data-depth="1"]{width:132px}
+  .panel[data-depth="2"]{width:112px}
+  .panel .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;max-width:100%}
+  /* the one panel that matters is never abbreviated */
+  .panel.lit{width:min(230px,62vw)!important;height:auto}
+  .panel.lit .nm{white-space:normal;font-size:13px;line-height:1.25}
+}
+.cat-row{padding:26px 0;border-top:1px solid var(--line)}
+.cat-row h3{font-size:clamp(22px,3vw,34px);margin-bottom:12px}
+.cat-row h3 .mono{font-size:14px;color:var(--amber-ink);vertical-align:super}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{padding:7px 13px;border:1px solid var(--line);border-radius:999px;background:var(--glass);font-size:14px}
+.band.cats .wrap>h2{font-size:clamp(26px,4vw,44px);max-width:20ch}
+</style>
+</head>
+<body>
+<div class="sky" aria-hidden="true"><b></b><b></b><b></b><i></i><i></i></div>
+<header class="bar"><div class="wrap">
+    <a class="brand" href="#top"><span class="dot"></span>Big Homie AI</a>
+    <div class="spacer"></div>
+    <div class="slashhint"><kbd>/</kbd> all 50 apps</div>
+    <a class="signin" href="/login">Sign in</a>
+  </div></header>
+<main id="top"><section class="band cats"><div class="wrap">
+    <h2>Seven kinds of thing, 50 of them finished.</h2>
+    <div class="cat-row"><h3>AI <span class="mono">14</span></h3><div class="chips"><span class="chip">Jarvis</span><span class="chip">Realtime Agent</span><span class="chip">AI Rankings</span><span class="chip">Prompt Architect</span><span class="chip">Client Review</span><span class="chip">Self-Improving Apps</span><span class="chip">App Builder</span><span class="chip">YouTube videos</span><span class="chip">Profiles</span><span class="chip">iPhone Notes</span><span class="chip">Text Inbox</span><span class="chip">Find My Life</span><span class="chip">Content Creator Studio</span><span class="chip">24/7 Queue</span></div></div>
+    <div class="cat-row"><h3>Image <span class="mono">3</span></h3><div class="chips"><span class="chip">EMBER Reveal</span><span class="chip">Image Studio</span><span class="chip">3D Assets</span></div></div>
+    <div class="cat-row"><h3>Video <span class="mono">10</span></h3><div class="chips"><span class="chip">Viral Studio Content</span><span class="chip">Music Video Studio</span><span class="chip">H3 Prompt Lab</span><span class="chip">Money Agent Studio</span><span class="chip">AI Live Studio</span><span class="chip">Workflow Maker</span><span class="chip">Custom Video Swap</span><span class="chip">Motion Lab</span><span class="chip">Video Director Chat</span><span class="chip">Realtime Lucy</span></div></div>
+    <div class="cat-row"><h3>Music <span class="mono">1</span></h3><div class="chips"><span class="chip">Jarvis Audio Studio</span></div></div>
+    <div class="cat-row"><h3>Websites <span class="mono">3</span></h3><div class="chips"><span class="chip">Website Redesigner</span><span class="chip">APEX/01 Kart Teardown</span><span class="chip">Website Studio</span></div></div>
+    <div class="cat-row"><h3>Apps <span class="mono">12</span></h3><div class="chips"><span class="chip">Friends Night Out</span><span class="chip">Cook Connect</span><span class="chip">God's Eye View</span><span class="chip">Wholesale Vendor Sourcing</span><span class="chip">Game Creator</span><span class="chip">Reverse Engineer Anything Studio</span><span class="chip">DTF Studio</span><span class="chip">Game Studio</span><span class="chip">Item Storm Arena</span><span class="chip">Baby No Scroll</span><span class="chip">BuildFlip 2</span><span class="chip">God's Army</span></div></div>
+    <div class="cat-row"><h3>Utilities <span class="mono">7</span></h3><div class="chips"><span class="chip">Jarvis Remote</span><span class="chip">Expert Advisor World</span><span class="chip">EA Lab</span><span class="chip">Trading Studio</span><span class="chip">Financial Bible</span><span class="chip">Dump Finder</span><span class="chip">Search Infrastructure</span></div></div>
+  </div></section><section class="band"><div class="wrap trust">
+    <h2>No card. No trial. It runs on my own machine.</h2>
+    <div class="t"><span class="k">What it costs</span><p>Free. No card. No trial. There is no paid tier to find later.</p></div>
+    <div class="t"><span class="k">Why it's free</span><p>It runs on my own machine, which is why it costs nothing.</p></div>
+    <div class="t"><span class="k">Signing in</span><p>Only when you want to keep what you made. Everything above runs before you do.</p></div>
+  </div></section></main>
+<footer class="site"><div class="wrap">
+    <div class="fgrid">
+      <div class="fcol"><h4>AI · 14</h4><ul><li><a href="#">Jarvis</a></li><li><a href="#">Realtime Agent</a></li><li><a href="#">AI Rankings</a></li><li><a href="#">Prompt Architect</a></li><li><a href="#">Client Review</a></li><li><a href="#">Self-Improving Apps</a></li><li><a href="#">App Builder</a></li><li><a href="#">YouTube videos</a></li><li><a href="#">Profiles</a></li><li><a href="#">iPhone Notes</a></li><li><a href="#">Text Inbox</a></li><li><a href="#">Find My Life</a></li><li><a href="#">Content Creator Studio</a></li><li><a href="#">24/7 Queue</a></li></ul></div>
+      <div class="fcol"><h4>Image · 3</h4><ul><li><a href="#">EMBER Reveal</a></li><li><a href="#">Image Studio</a></li><li><a href="#">3D Assets</a></li></ul></div>
+      <div class="fcol"><h4>Video · 10</h4><ul><li><a href="#">Viral Studio Content</a></li><li><a href="#">Music Video Studio</a></li><li><a href="#">H3 Prompt Lab</a></li><li><a href="#">Money Agent Studio</a></li><li><a href="#">AI Live Studio</a></li><li><a href="#">Workflow Maker</a></li><li><a href="#">Custom Video Swap</a></li><li><a href="#">Motion Lab</a></li><li><a href="#">Video Director Chat</a></li><li><a href="#">Realtime Lucy</a></li></ul></div>
+      <div class="fcol"><h4>Music · 1</h4><ul><li><a href="#">Jarvis Audio Studio</a></li></ul></div>
+      <div class="fcol"><h4>Websites · 3</h4><ul><li><a href="#">Website Redesigner</a></li><li><a href="#">APEX/01 Kart Teardown</a></li><li><a href="#">Website Studio</a></li></ul></div>
+      <div class="fcol"><h4>Apps · 12</h4><ul><li><a href="#">Friends Night Out</a></li><li><a href="#">Cook Connect</a></li><li><a href="#">God's Eye View</a></li><li><a href="#">Wholesale Vendor Sourcing</a></li><li><a href="#">Game Creator</a></li><li><a href="#">Reverse Engineer Anything Studio</a></li><li><a href="#">DTF Studio</a></li><li><a href="#">Game Studio</a></li><li><a href="#">Item Storm Arena</a></li><li><a href="#">Baby No Scroll</a></li><li><a href="#">BuildFlip 2</a></li><li><a href="#">God's Army</a></li></ul></div>
+      <div class="fcol"><h4>Utilities · 7</h4><ul><li><a href="#">Jarvis Remote</a></li><li><a href="#">Expert Advisor World</a></li><li><a href="#">EA Lab</a></li><li><a href="#">Trading Studio</a></li><li><a href="#">Financial Bible</a></li><li><a href="#">Dump Finder</a></li><li><a href="#">Search Infrastructure</a></li></ul></div>
+    </div>
+    <div class="fbase">
+      <span class="free">50 apps · free · no card · <strong>no trial</strong></span>
+      <span>Built by one person on one machine.</span>
+      <nav><a href="/legal/privacy">Privacy</a><a href="/legal/terms">Terms</a></nav>
+    </div>
+  </div></footer>
+<span class="screen-note">chapters</span>
+</body>
+</html>

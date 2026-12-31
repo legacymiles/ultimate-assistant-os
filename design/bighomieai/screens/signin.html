@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Big Homie AI — Sign in — where the one button goes</title>
+<meta name="mockup-label" content="Sign in — where the one button goes">
+<meta name="mockup-reading" content="The only place the page asks for anything, in the same style: one Google button, and a line saying what signing in is for.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tokens.css">
+<style>
+/* state the board has to show without script: a lit panel, a dimmed field. */
+.panel.lit{opacity:1!important;filter:none!important;z-index:30;
+  outline:2px solid var(--amber);box-shadow:0 0 0 6px rgba(224,27,34,.16),var(--sh-2);transform:translateY(-6px) scale(1.06)}
+.panel.lit .nm{color:var(--amber-ink)}
+.panel.dim{opacity:.22!important;filter:blur(1.4px)!important}
+.start.on{border-color:var(--amber);color:var(--amber-ink);background:rgba(224,27,34,.07)}
+.screen-note{position:fixed;left:12px;bottom:12px;z-index:90;font-family:var(--d-mono);font-size:11px;
+  background:var(--ink);color:var(--bone-2);padding:5px 10px;border-radius:999px;opacity:.82}
+/* On a phone the far two depths stop being panels and become the haze they
+   were always meant to read as: fifty named cards in 390px is a jumble, and
+   the names on the near ones were being cut in half to fit. The near depths
+   grow instead, so what you CAN read is legible and the rest is atmosphere. */
+@media(max-width:700px){
+  .field{overflow:clip}
+  .panel[data-depth="3"],.panel[data-depth="4"]{width:34px;height:22px;overflow:hidden}
+  .panel[data-depth="3"] .nm,.panel[data-depth="4"] .nm{display:none}
+  .panel[data-depth="1"]{width:132px}
+  .panel[data-depth="2"]{width:112px}
+  .panel .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;max-width:100%}
+  /* the one panel that matters is never abbreviated */
+  .panel.lit{width:min(230px,62vw)!important;height:auto}
+  .panel.lit .nm{white-space:normal;font-size:13px;line-height:1.25}
+}
+.signin-screen{min-height:calc(100svh - 58px);display:grid;place-items:center}
+.signin-card{width:min(520px,100%);text-align:center;background:var(--glass);backdrop-filter:blur(12px);
+  border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh-2);padding:clamp(28px,5vw,52px)}
+.signin-card h1{font-size:clamp(30px,5vw,46px);margin-bottom:14px}
+.signin-card .lede{color:var(--ink-2);margin:0 0 26px;font-size:17px}
+.google{display:inline-flex;align-items:center;gap:12px;min-height:52px;padding:0 26px;border-radius:999px;
+  border:1px solid var(--ink);background:var(--ink);color:var(--bone-2);font-weight:600;font-size:16px;cursor:pointer}
+.google .g{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--bone-2);color:var(--ink);font-weight:700}
+.signin-card .note{margin-top:20px;color:var(--ink-3);font-size:14px}
+</style>
+</head>
+<body>
+<div class="sky" aria-hidden="true"><b></b><b></b><b></b><i></i><i></i></div>
+<header class="bar"><div class="wrap">
+    <a class="brand" href="#top"><span class="dot"></span>Big Homie AI</a>
+    <div class="spacer"></div>
+    <div class="slashhint"><kbd>/</kbd> all 50 apps</div>
+    <a class="signin" href="/login">Sign in</a>
+  </div></header>
+<main id="top"><section class="hero signin-screen"><div class="wrap">
+      <div class="signin-card">
+        <h1>Keep what you made.</h1>
+        <p class="lede">Everything on the front page runs before you sign in. Signing in is only so the thing you made is still here tomorrow.</p>
+        <button type="button" class="google"><span class="g" aria-hidden="true">G</span> Continue with Google</button>
+        <p class="note">Free. No card. No trial. <a href="/">Back to the apps</a></p>
+      </div>
+    </div></section></main>
+<footer class="site"><div class="wrap">
+    <div class="fgrid">
+      <div class="fcol"><h4>AI · 14</h4><ul><li><a href="#">Jarvis</a></li><li><a href="#">Realtime Agent</a></li><li><a href="#">AI Rankings</a></li><li><a href="#">Prompt Architect</a></li><li><a href="#">Client Review</a></li><li><a href="#">Self-Improving Apps</a></li><li><a href="#">App Builder</a></li><li><a href="#">YouTube videos</a></li><li><a href="#">Profiles</a></li><li><a href="#">iPhone Notes</a></li><li><a href="#">Text Inbox</a></li><li><a href="#">Find My Life</a></li><li><a href="#">Content Creator Studio</a></li><li><a href="#">24/7 Queue</a></li></ul></div>
+      <div class="fcol"><h4>Image · 3</h4><ul><li><a href="#">EMBER Reveal</a></li><li><a href="#">Image Studio</a></li><li><a href="#">3D Assets</a></li></ul></div>
+      <div class="fcol"><h4>Video · 10</h4><ul><li><a href="#">Viral Studio Content</a></li><li><a href="#">Music Video Studio</a></li><li><a href="#">H3 Prompt Lab</a></li><li><a href="#">Money Agent Studio</a></li><li><a href="#">AI Live Studio</a></li><li><a href="#">Workflow Maker</a></li><li><a href="#">Custom Video Swap</a></li><li><a href="#">Motion Lab</a></li><li><a href="#">Video Director Chat</a></li><li><a href="#">Realtime Lucy</a></li></ul></div>
+      <div class="fcol"><h4>Music · 1</h4><ul><li><a href="#">Jarvis Audio Studio</a></li></ul></div>
+      <div class="fcol"><h4>Websites · 3</h4><ul><li><a href="#">Website Redesigner</a></li><li><a href="#">APEX/01 Kart Teardown</a></li><li><a href="#">Website Studio</a></li></ul></div>
+      <div class="fcol"><h4>Apps · 12</h4><ul><li><a href="#">Friends Night Out</a></li><li><a href="#">Cook Connect</a></li><li><a href="#">God's Eye View</a></li><li><a href="#">Wholesale Vendor Sourcing</a></li><li><a href="#">Game Creator</a></li><li><a href="#">Reverse Engineer Anything Studio</a></li><li><a href="#">DTF Studio</a></li><li><a href="#">Game Studio</a></li><li><a href="#">Item Storm Arena</a></li><li><a href="#">Baby No Scroll</a></li><li><a href="#">BuildFlip 2</a></li><li><a href="#">God's Army</a></li></ul></div>
+      <div class="fcol"><h4>Utilities · 7</h4><ul><li><a href="#">Jarvis Remote</a></li><li><a href="#">Expert Advisor World</a></li><li><a href="#">EA Lab</a></li><li><a href="#">Trading Studio</a></li><li><a href="#">Financial Bible</a></li><li><a href="#">Dump Finder</a></li><li><a href="#">Search Infrastructure</a></li></ul></div>
+    </div>
+    <div class="fbase">
+      <span class="free">50 apps · free · no card · <strong>no trial</strong></span>
+      <span>Built by one person on one machine.</span>
+      <nav><a href="/legal/privacy">Privacy</a><a href="/legal/terms">Terms</a></nav>
+    </div>
+  </div></footer>
+<span class="screen-note">signin</span>
+</body>
+</html>

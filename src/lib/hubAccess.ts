@@ -206,6 +206,18 @@ export const GODS_ARMY_PUBLIC = ["/apps/gods-army", "/api/gods-army", "/game-stu
 export const REMOTE_PUBLIC = ["/apps/jarvis-remote", "/api/jarvis-remote"];
 
 /**
+ * Images & Videos ("Shoebox"): clients open the rooms they were invited to with
+ * their own Google account, so they are not the hub's owner. Every route under
+ * the API resolves the person itself (src/lib/images-videos/server/access.ts):
+ * a stranger's account gets "invite only", a guest gets their rooms and nothing
+ * else, and row-level security sits underneath. The two machine doors
+ * (caretaker/tick and jobs) check their own bearer token in the route.
+ * /images-videos is static: the face models every visitor's own browser runs,
+ * and the invented sample pictures.
+ */
+export const IMAGES_VIDEOS_PUBLIC = ["/apps/images-videos", "/api/images-videos", "/images-videos"];
+
+/**
  * Legacy Line (business phone platform) sells to the public: anyone may read
  * the site and search numbers, and any signed-in account runs its own
  * business. Every route under /me takes the business from the caller's own
@@ -228,6 +240,7 @@ const PUBLIC_PREFIXES = [
   ...INSPIRE_PUBLIC,
   ...STYLEPRINT_PUBLIC,
   ...GODS_ARMY_PUBLIC,
+  ...IMAGES_VIDEOS_PUBLIC,
 ];
 
 /**
@@ -252,12 +265,35 @@ export const INSTALL_PUBLIC = [
 ];
 
 /**
+ * The front page, and ONLY the front page.
+ *
+ * Until 2026-12-30 `/` fell through to "owner", so bighomieai.com answered a
+ * stranger with a sign-in box and nothing else — fifty-one finished apps
+ * behind a door with no sign on it. The page itself is the pitch: it names
+ * every app, it lets you type and lights the one that would answer, and it
+ * says plainly which apps open with no account and which need one.
+ *
+ * Exact, never a prefix: `/` as a prefix would open the entire site.
+ */
+const FRONT_PAGE = "/";
+
+/**
  * What the app is, for people who are not signed in. Google's branding check
- * refuses a home page behind a login, and `/` is one. Static text, no data.
+ * refuses a home page behind a login. Static text, no data.
+ *
+ * `/` was that login, which is why this page was written (2026-12-30); it is
+ * public in its own right now, so the check has a real home page to read and
+ * this page is the longer answer rather than the only one.
  */
 export const ABOUT_PAGE = "/about";
 
-const PUBLIC_EXACT = [ERROR_SCRIPT, ABOUT_PAGE, ...INSTALL_PUBLIC, ...SEARCH_MEMBER_PUBLIC];
+const PUBLIC_EXACT = [
+  FRONT_PAGE,
+  ABOUT_PAGE,
+  ERROR_SCRIPT,
+  ...INSTALL_PUBLIC,
+  ...SEARCH_MEMBER_PUBLIC,
+];
 const AUTH_PREFIXES = ["/login", "/auth"];
 
 function underPrefix(path: string, prefix: string): boolean {

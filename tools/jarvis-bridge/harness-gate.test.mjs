@@ -116,3 +116,29 @@ describe("a build's own commit and push", () => {
     expect(pushIsGrave("git push origin HEAD:main")).toBe(true);
   });
 });
+
+// 30 Dec 2026, live: the model wrote `git push origin main 2>&1` and no card came up.
+describe("a push to main, however it is written", () => {
+  it.each([
+    "git push origin main 2>&1",
+    'cd "C:/x" && git push origin main 2>&1',
+    "git push -u origin main 2>&1 | tail -3",
+    "git push origin main --quiet",
+    "git push origin master > push.log",
+    "git -C /repo push origin main",
+    "git -c core.autocrlf=true push origin refs/heads/main",
+    "git push origin HEAD:main 2>$null",
+    "git push -uf origin work",
+    "git push --mirror",
+  ])("asks before %s", (command) => {
+    expect(describeTool("Bash", { command }).risk).toBe("grave");
+  });
+  it.each([
+    "git push -u origin HEAD 2>&1",
+    "git push origin main-menu",
+    "git push origin feature/main 2>&1",
+    "git push -q -u origin claude/fix-main-page | tail -1",
+  ])("leaves the chat's own branch alone: %s", (command) => {
+    expect(describeTool("Bash", { command }).risk).not.toBe("grave");
+  });
+});

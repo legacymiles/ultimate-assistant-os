@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Big Homie AI — Typed — the app lights up</title>
+<meta name="mockup-label" content="Typed — the app lights up">
+<meta name="mockup-reading" content="One of the four lines has been typed. Music Video Studio lifts out of the haze in crimson and everything else dims, before anything is pressed.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tokens.css">
+<style>
+/* state the board has to show without script: a lit panel, a dimmed field. */
+.panel.lit{opacity:1!important;filter:none!important;z-index:30;
+  outline:2px solid var(--amber);box-shadow:0 0 0 6px rgba(224,27,34,.16),var(--sh-2);transform:translateY(-6px) scale(1.06)}
+.panel.lit .nm{color:var(--amber-ink)}
+.panel.dim{opacity:.22!important;filter:blur(1.4px)!important}
+.start.on{border-color:var(--amber);color:var(--amber-ink);background:rgba(224,27,34,.07)}
+.screen-note{position:fixed;left:12px;bottom:12px;z-index:90;font-family:var(--d-mono);font-size:11px;
+  background:var(--ink);color:var(--bone-2);padding:5px 10px;border-radius:999px;opacity:.82}
+/* On a phone the far two depths stop being panels and become the haze they
+   were always meant to read as: fifty named cards in 390px is a jumble, and
+   the names on the near ones were being cut in half to fit. The near depths
+   grow instead, so what you CAN read is legible and the rest is atmosphere. */
+@media(max-width:700px){
+  .field{overflow:clip}
+  .panel[data-depth="3"],.panel[data-depth="4"]{width:34px;height:22px;overflow:hidden}
+  .panel[data-depth="3"] .nm,.panel[data-depth="4"] .nm{display:none}
+  .panel[data-depth="1"]{width:132px}
+  .panel[data-depth="2"]{width:112px}
+  .panel .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;max-width:100%}
+  /* the one panel that matters is never abbreviated */
+  .panel.lit{width:min(230px,62vw)!important;height:auto}
+  .panel.lit .nm{white-space:normal;font-size:13px;line-height:1.25}
+}
+
+</style>
+</head>
+<body>
+<div class="sky" aria-hidden="true"><b></b><b></b><b></b><i></i><i></i></div>
+<header class="bar"><div class="wrap">
+    <a class="brand" href="#top"><span class="dot"></span>Big Homie AI</a>
+    <div class="spacer"></div>
+    <div class="slashhint"><kbd>/</kbd> all 50 apps</div>
+    <a class="signin" href="/login">Sign in</a>
+  </div></header>
+<main id="top"><section class="hero" data-standout="hero-depth-field"><div class="wrap">
+      <div class="claim">
+        <h1>One chat. <em>50 apps</em> I built myself.</h1>
+        <div class="count"><span class="n mono">50</span>
+          <span class="lbl">real apps and studios — videos, websites, music, trading, games, a cookbook. Ask for one and it opens here.</span></div>
+      </div>
+      <div class="field"><h2 class="sr">The 50 apps</h2>
+        <button type="button" class="panel dim" data-depth="1" data-seen style="left:8.00%;top:74.80%" aria-label="Jarvis — AI. Bring it forward."><span class="thumb" aria-hidden="true"></span><span class="nm">Jarvis</span><span class="cat">AI</span></button>
+        <button type="button" class="panel dim" data-depth="1" data-seen style="left:24.10%;top:81.20%" aria-label="Realtime Agent — AI. Bring it forward."><span class="thumb" aria-hidden="true"></span><span class="nm">Realtime Agent</span><span class="cat">AI</span></button>
+        <button type="button" class="panel dim" data-depth="1" data-seen style="left:44.37%;top:80.40%" aria-label="Friends Night Out — Apps. Bring it forward."><span class="thumb" aria-hidden="true"></span><span class="nm">Friends Night Out</span><span class="cat">Apps</span></button>
+        <button type="button" class="panel dim" data-depth="1" data-seen style="left:54.73%;top:79.60%" aria-label="Viral Studio Content — Video. Bring it forward."><span class="thumb" aria-hidden="true"></span><span class="nm">Viral Studio Content</span><span class="cat">Video</span></button>
+        <button type="button" class="panel dim" data-depth="1" data-seen style="left:75.00%;top:78.80%" aria-label="AI Rankings — AI. Bring it forward."><span class="thumb" aria-hidden="true"></span><span class="nm">AI Rankings</span><span class="cat">AI</span></button>
+        <button type="button" class="panel dim" data-depth="1" data-seen style="left:92.00%;top:78.00%" aria-label="Prompt Architect — AI. Bring it forward."><span class="thumb" aria-hidden="true"></span><span class="nm">Prompt Architect</span><span class="cat">AI</span></button>
+        <button type="button" class="panel dim" data-depth="2" data-seen style="left:8.00%;top:55.20%" aria-label="Website Redesigner — Websites. Bring it forward."><span class="thumb" aria-hidden="true"></span><span class="nm">Website Redesigner</span><span class="cat">Websites</span></button>
+        <button type="button" class="panel dim" data-depth="2" data-seen style="left:15.45%;top:54.40%" aria-label="Cook Connect — Apps. Bring it forward."><span class="thumb" aria-hidden="true"></span><span class="nm">Cook Connect</span><span class="cat">Apps</span></button>
+        <button type="button" class="panel dim" data-depth="2" data-seen style="left:27.25%;top:53.60%" aria-label="Jarvis Audio Studio — Music. Bring it forward."><span class="thumb" aria-hidden="true"></span><span class="nm">Jarvis Audio Studio</span><span class="cat">Music</span></button>
+        <button type="button" class="panel lit" data-depth="2" data-seen style="left:34.10%;top:52.80%" aria-label="Music Video Studio — Video. Bring it forward."><span class="thumb" aria-hidden="true"></span><span class="nm">Music Video Studio</span><span class="cat">Video</span></button>
+        <button type="button" class="panel dim" data-depth="2" data-seen style="left:45.90%;top:59.20%" aria-label="Client Review — AI. Bring it forward."><span class="thumb" aria-hidden="true"></span><span class="nm">Client Review</span><span class="cat">AI</span></button>
+        <button type="button" class="panel dim" data-depth="2" data-seen style="left:52.75%;top:58.40%" aria-label="Self-Improving Apps — AI. Bring it forward."><span class="thumb" aria-hidden="true"></span><span class="nm">Self-Improving Apps</span><span class="cat">AI</span></button>
+        <button type="button" class="panel dim" data-depth="2" data-seen style="left:64.55%;top:57.60%" aria-label="God's Eye View — Apps. Bring it forward."><span class="thumb" aria-hidden="true"></span><span class="nm">God's Eye View</span><span class="cat">Apps</span></button>
+        <button type="button" class="panel dim" data-depth="2" data-seen style="left:76.35%;top:56.80%" aria-label="APEX/01 Kart Teardown — Websites. Bring it forward."><span class="thumb" aria-hidden="true"></span><span class="nm">APEX/01 Kart Teardown</span><span class="cat">Websites</span></button>
+        <button type="button" class="panel dim" data-depth="2" data-seen style="left:83.20%;top:56.00%" aria-label="EMBER Reveal — Image. Bring it forward."><span class="thumb" aria-hidden="true"></span><span class="nm">EMBER Reveal</span><span class="cat">Image</span></button>
+        <button type="button" class="panel dim" data-depth="2" data-seen style="left:92.00%;top:55.20%" aria-label="H3 Prompt Lab — Video. Bring it forward."><span class="thumb" aria-hidden="true"></span><span class="nm">H3 Prompt Lab</span><span class="cat">Video</span></button>
+        <button type="button" class="panel dim" data-depth="3" data-seen style="left:8.00%;top:31.40%" aria-label="Image Studio — Image. Bring it forward."><span class="thumb" aria-hidden="true"></span><span class="nm">Image Studio</span><span class="cat">Image</span></button>
+        <button type="button" class="panel dim" data-depth="3" data-seen style="left:9.10%;top:30.60%" aria-label="Website Studio — Websites. Bring it forward."><span class="thumb" aria-hidden="true"></span><span class="nm">Website Studio</span><span class="cat">Websites</span></button>
+        <button type="button" class="panel dim" data-depth="3" data-seen style="left:16.97%;top:29.80%" aria-label="App Builder — AI. Bring it forward."><span class="thumb" aria-hidden="true"></span><span class="nm">App Builder</span><span class="cat">AI</span></button>
+        <button type="button" class="panel dim" data-depth="3" data-seen style="left:24.83%;top:36.20%" aria-label="YouTube videos — AI. Bring it forward."><span class="thumb" aria-hidden="true"></span><span class="nm">YouTube videos</span><span class="cat">AI</span></button>
+        <button type="button" class="panel dim" data-depth="3" data-seen style="left:29.40%;top:35.40%" aria-label="Profiles — AI. Bring it forward."><span class="thumb" aria-hidden="true"></span><span class="nm">Profiles</span><span class="cat">AI</span></button>
+        <button type="button" class="panel dim" data-depth="3" data-seen style="left:37.27%;top:34.60%" aria-label="iPhone Notes — AI. Bring it forward."><span class="thumb" aria-hidden="true"></span><span class="nm">iPhone Notes</span><span class="cat">AI</span></button>
+        <button type="button" class="panel dim" data-depth="3" data-seen style="left:41.83%;top:33.80%" aria-label="Text Inbox — AI. Bring it forward."><span class="thumb" aria-hidden="true"></span><span class="nm">Text Inbox</span><span class="cat">AI</span></button>
+        <button type="button" class="panel dim" data-depth="3" data-seen style="left:49.70%;top:33.00%" aria-label="Jarvis Remote — Utilities. Bring it forward."><span class="thumb" aria-hidden="true"></span><span class="nm">Jarvis Remote</span><span class="cat">Utilities</span></button>
+        <button type="button" class="panel dim" data-depth="3" data-seen style="left:57.57%;top:32.20%" aria-label="Find My Life — AI. Bring it forward."><span class="thumb" aria-hidden="true"></span><span class="nm">Find My Life</span><span class="cat">AI</span></button>
+        <button type="button" class="panel dim" data-depth="3" data-seen style="left:62.13%;top:31.40%" aria-label="Wholesale Vendor Sourcing — Apps. Bring it forward."><span class="thumb" aria-hidden="true"></span><span class="nm">Wholesale Vendor Sourcing</span><span class="cat">Apps</span></button>
+        <button type="button" class="panel dim" data-depth="3" data-seen style="left:70.00%;top:30.60%" aria-label="3D Assets — Image. Bring it forward."><span class="thumb" aria-hidden="true"></span><span class="nm">3D Assets</span><span class="cat">Image</span></button>
+        <button type="button" class="panel dim" data-depth="3" data-seen style="left:77.87%;top:29.80%" aria-label="Content Creator Studio — AI. Bring it forward."><span class="thumb" aria-hidden="true"></span><span class="nm">Content Creator Studio</span><span class="cat">AI</span></button>
+        <button type="button" class="panel dim" data-depth="3" data-seen style="left:82.43%;top:36.20%" aria-label="Money Agent Studio — Video. Bring it forward."><span class="thumb" aria-hidden="true"></span><span class="nm">Money Agent Studio</span><span class="cat">Video</span></button>
+        <button type="button" class="panel dim" data-depth="3" data-seen style="left:90.30%;top:35.40%" aria-label="AI Live Studio — Video. Bring it forward."><span class="thumb" aria-hidden="true"></span><span class="nm">AI Live Studio</span><span class="cat">Video</span></button>
+        <button type="button" class="panel dim" data-depth="3" data-seen style="left:92.00%;top:34.60%" aria-label="Workflow Maker — Video. Bring it forward."><span class="thumb" aria-hidden="true"></span><span class="nm">Workflow Maker</span><span class="cat">Video</span></button>
+        <button type="button" class="panel dim" data-depth="4" data-seen style="left:8.00%;top:12.80%" aria-label="Custom Video Swap — Video. Bring it forward."><span class="thumb" aria-hidden="true"></span><span class="nm">Custom Video Swap</span><span class="cat">Video</span></button>
+        <button type="button" class="panel dim" data-depth="4" data-seen style="left:8.34%;top:12.00%" aria-label="Motion Lab — Video. Bring it forward."><span class="thumb" aria-hidden="true"></span><span class="nm">Motion Lab</span><span class="cat">Video</span></button>
+        <button type="button" class="panel dim" data-depth="4" data-seen style="left:12.03%;top:11.20%" aria-label="Video Director Chat — Video. Bring it forward."><span class="thumb" aria-hidden="true"></span><span class="nm">Video Director Chat</span><span class="cat">Video</span></button>
+        <button type="button" class="panel dim" data-depth="4" data-seen style="left:18.20%;top:10.40%" aria-label="Game Creator — Apps. Bring it forward."><span class="thumb" aria-hidden="true"></span><span class="nm">Game Creator</span><span class="cat">Apps</span></button>
+        <button type="button" class="panel dim" data-depth="4" data-seen style="left:24.36%;top:9.60%" aria-label="Reverse Engineer Anything Studio — Apps. Bring it forward."><span class="thumb" aria-hidden="true"></span><span class="nm">Reverse Engineer Anything Studio</span><span class="cat">Apps</span></button>
+        <button type="button" class="panel dim" data-depth="4" data-seen style="left:28.05%;top:8.80%" aria-label="DTF Studio — Apps. Bring it forward."><span class="thumb" aria-hidden="true"></span><span class="nm">DTF Studio</span><span class="cat">Apps</span></button>
+        <button type="button" class="panel dim" data-depth="4" data-seen style="left:34.21%;top:15.20%" aria-label="Game Studio — Apps. Bring it forward."><span class="thumb" aria-hidden="true"></span><span class="nm">Game Studio</span><span class="cat">Apps</span></button>
+        <button type="button" class="panel dim" data-depth="4" data-seen style="left:40.37%;top:14.40%" aria-label="Item Storm Arena — Apps. Bring it forward."><span class="thumb" aria-hidden="true"></span><span class="nm">Item Storm Arena</span><span class="cat">Apps</span></button>
+        <button type="button" class="panel dim" data-depth="4" data-seen style="left:44.06%;top:13.60%" aria-label="Realtime Lucy — Video. Bring it forward."><span class="thumb" aria-hidden="true"></span><span class="nm">Realtime Lucy</span><span class="cat">Video</span></button>
+        <button type="button" class="panel dim" data-depth="4" data-seen style="left:50.23%;top:12.80%" aria-label="Expert Advisor World — Utilities. Bring it forward."><span class="thumb" aria-hidden="true"></span><span class="nm">Expert Advisor World</span><span class="cat">Utilities</span></button>
+        <button type="button" class="panel dim" data-depth="4" data-seen style="left:56.39%;top:12.00%" aria-label="EA Lab — Utilities. Bring it forward."><span class="thumb" aria-hidden="true"></span><span class="nm">EA Lab</span><span class="cat">Utilities</span></button>
+        <button type="button" class="panel dim" data-depth="4" data-seen style="left:60.08%;top:11.20%" aria-label="Trading Studio — Utilities. Bring it forward."><span class="thumb" aria-hidden="true"></span><span class="nm">Trading Studio</span><span class="cat">Utilities</span></button>
+        <button type="button" class="panel dim" data-depth="4" data-seen style="left:66.24%;top:10.40%" aria-label="Financial Bible — Utilities. Bring it forward."><span class="thumb" aria-hidden="true"></span><span class="nm">Financial Bible</span><span class="cat">Utilities</span></button>
+        <button type="button" class="panel dim" data-depth="4" data-seen style="left:69.93%;top:9.60%" aria-label="Baby No Scroll — Apps. Bring it forward."><span class="thumb" aria-hidden="true"></span><span class="nm">Baby No Scroll</span><span class="cat">Apps</span></button>
+        <button type="button" class="panel dim" data-depth="4" data-seen style="left:76.09%;top:8.80%" aria-label="Dump Finder — Utilities. Bring it forward."><span class="thumb" aria-hidden="true"></span><span class="nm">Dump Finder</span><span class="cat">Utilities</span></button>
+        <button type="button" class="panel dim" data-depth="4" data-seen style="left:82.25%;top:15.20%" aria-label="BuildFlip 2 — Apps. Bring it forward."><span class="thumb" aria-hidden="true"></span><span class="nm">BuildFlip 2</span><span class="cat">Apps</span></button>
+        <button type="button" class="panel dim" data-depth="4" data-seen style="left:85.94%;top:14.40%" aria-label="Search Infrastructure — Utilities. Bring it forward."><span class="thumb" aria-hidden="true"></span><span class="nm">Search Infrastructure</span><span class="cat">Utilities</span></button>
+        <button type="button" class="panel dim" data-depth="4" data-seen style="left:92.00%;top:13.60%" aria-label="24/7 Queue — AI. Bring it forward."><span class="thumb" aria-hidden="true"></span><span class="nm">24/7 Queue</span><span class="cat">AI</span></button>
+        <button type="button" class="panel dim" data-depth="4" data-seen style="left:92.00%;top:12.80%" aria-label="God's Army — Apps. Bring it forward."><span class="thumb" aria-hidden="true"></span><span class="nm">God's Army</span><span class="cat">Apps</span></button>
+      </div>
+      <div class="near">
+        <form class="box" onsubmit="return false">
+          <label class="sr" for="ask-b35bt">Tell Big Homie AI what you want made</label>
+          <input placeholder="Make me a music video for this song" value="make me a music video for this song">
+          <button class="clip" type="button" aria-label="Add a picture">+</button>
+          <button class="go" type="submit">Ask</button>
+        </form>
+        <p class="reach mono">Music Video Studio is reaching for this. Press Ask and it opens.</p>
+        <div class="starts"><button type="button" class="start on">make me a music video for this song</button><button type="button" class="start">find me a dinner I can cook tonight</button><button type="button" class="start">build me a website for my barber</button><button type="button" class="start">backtest this trading idea</button></div>
+        <p class="note">Free. No card. No trial. Press <kbd>/</kbd> for all 50.</p>
+      </div>
+    </div></section></main>
+<footer class="site"><div class="wrap">
+    <div class="fgrid">
+      <div class="fcol"><h4>AI · 14</h4><ul><li><a href="#">Jarvis</a></li><li><a href="#">Realtime Agent</a></li><li><a href="#">AI Rankings</a></li><li><a href="#">Prompt Architect</a></li><li><a href="#">Client Review</a></li><li><a href="#">Self-Improving Apps</a></li><li><a href="#">App Builder</a></li><li><a href="#">YouTube videos</a></li><li><a href="#">Profiles</a></li><li><a href="#">iPhone Notes</a></li><li><a href="#">Text Inbox</a></li><li><a href="#">Find My Life</a></li><li><a href="#">Content Creator Studio</a></li><li><a href="#">24/7 Queue</a></li></ul></div>
+      <div class="fcol"><h4>Image · 3</h4><ul><li><a href="#">EMBER Reveal</a></li><li><a href="#">Image Studio</a></li><li><a href="#">3D Assets</a></li></ul></div>
+      <div class="fcol"><h4>Video · 10</h4><ul><li><a href="#">Viral Studio Content</a></li><li><a href="#">Music Video Studio</a></li><li><a href="#">H3 Prompt Lab</a></li><li><a href="#">Money Agent Studio</a></li><li><a href="#">AI Live Studio</a></li><li><a href="#">Workflow Maker</a></li><li><a href="#">Custom Video Swap</a></li><li><a href="#">Motion Lab</a></li><li><a href="#">Video Director Chat</a></li><li><a href="#">Realtime Lucy</a></li></ul></div>
+      <div class="fcol"><h4>Music · 1</h4><ul><li><a href="#">Jarvis Audio Studio</a></li></ul></div>
+      <div class="fcol"><h4>Websites · 3</h4><ul><li><a href="#">Website Redesigner</a></li><li><a href="#">APEX/01 Kart Teardown</a></li><li><a href="#">Website Studio</a></li></ul></div>
+      <div class="fcol"><h4>Apps · 12</h4><ul><li><a href="#">Friends Night Out</a></li><li><a href="#">Cook Connect</a></li><li><a href="#">God's Eye View</a></li><li><a href="#">Wholesale Vendor Sourcing</a></li><li><a href="#">Game Creator</a></li><li><a href="#">Reverse Engineer Anything Studio</a></li><li><a href="#">DTF Studio</a></li><li><a href="#">Game Studio</a></li><li><a href="#">Item Storm Arena</a></li><li><a href="#">Baby No Scroll</a></li><li><a href="#">BuildFlip 2</a></li><li><a href="#">God's Army</a></li></ul></div>
+      <div class="fcol"><h4>Utilities · 7</h4><ul><li><a href="#">Jarvis Remote</a></li><li><a href="#">Expert Advisor World</a></li><li><a href="#">EA Lab</a></li><li><a href="#">Trading Studio</a></li><li><a href="#">Financial Bible</a></li><li><a href="#">Dump Finder</a></li><li><a href="#">Search Infrastructure</a></li></ul></div>
+    </div>
+    <div class="fbase">
+      <span class="free">50 apps · free · no card · <strong>no trial</strong></span>
+      <span>Built by one person on one machine.</span>
+      <nav><a href="/legal/privacy">Privacy</a><a href="/legal/terms">Terms</a></nav>
+    </div>
+  </div></footer>
+<span class="screen-note">typed</span>
+</body>
+</html>

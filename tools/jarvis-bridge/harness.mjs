@@ -39,7 +39,7 @@ import { loadIntoEnv } from "./keys.mjs";
 import { startClaude, CLAUDE_LABEL } from "./harness-claude.mjs";
 import { jarvisWhy, JARVIS_LABEL } from "./harness-jarvis.mjs";
 import { startMaster } from "./harness-master.mjs";
-import { startAcp, DEEPSEEK_LABEL, DSH_CWD, dshWhy } from "./harness-acp.mjs";
+import { DEEPSEEK_LABEL, DSH_CWD, dshWhy } from "./harness-acp.mjs";
 import {
   createProject, createWorktree, landWorktree, removeWorktree, reapWorktrees, worktreeDiff, worktreeStatus,
   DEFAULT_REPO, WORKTREE_ROOT,
@@ -135,7 +135,7 @@ const HARNESSES = {
   jarvis: {
     id: "jarvis",
     label: JARVIS_LABEL,
-    blurb: "Jarvis himself: the DeepSeek harness on your own router, with your rules and skills. Free models, no Claude Code and no sign-in. Follows the Permissions setting below.",
+    blurb: "Jarvis himself: his own builder on your own router, with your rules and skills. Free models, no Claude Code and no sign-in. Follows the Permissions setting below.",
   },
   claude: {
     id: "claude",
@@ -664,8 +664,8 @@ export async function startThread({
     trust: s.trust,
     project: Boolean(worktree.project),
   };
-  // An unattended thread never goes to dsh, whichever harness was picked: dsh
-  // runs a command without asking unless it writes, so the rules never see it.
+  // Everything that is not Claude goes to Jarvis's own builder, a DeepSeek pick
+  // included: dsh runs a command without asking unless it writes.
   s.adapter =
     harness === "claude"
       ? startClaude({
@@ -675,9 +675,7 @@ export async function startThread({
           mcpServers,
           unattended: unattended ? { roots: [worktree.path] } : null,
         })
-      : harness === "jarvis" || unattended
-      ? startMaster({ ...common, model, unattended: unattended ? { roots: [worktree.path] } : null })
-      : startAcp(common);
+      : startMaster({ ...common, model, unattended: unattended ? { roots: [worktree.path] } : null });
 
   if (worktree.notes?.length) {
     for (const note of worktree.notes) emit({ kind: "note", text: note });
@@ -689,6 +687,7 @@ export async function startThread({
       : `Working in ${worktree.path} on ${worktree.branch}, cut from ${worktree.base}. Your ${worktree.base} checkout is untouched.`,
   });
   if (s.pickLabel) emit({ kind: "note", text: `Powered by ${s.pickLabel}.` });
+  if (harness === "deepseek") emit({ kind: "note", text: "DeepSeek's harness runs commands without asking, so Jarvis's own builder is doing this one." });
   if (unattended) emit({ kind: "note", text: "Unattended: nobody is asked anything. Writes inside this worktree are allowed; installs, pushes and deletes are blocked." });
 
   if (resume) {

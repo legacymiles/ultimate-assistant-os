@@ -1,0 +1,12 @@
+/* What your client sees: only what the shared film.css and reels.css don't cover. */
+.iv [data-page="guest"]{
+& .door{max-width:680px;margin:6vh auto 0;display:grid;gap:18px}
+& .door p{font-size:19px}
+& .door h2{font-size:clamp(28px,4vw,44px)}
+& .film figure{height:100%}
+& .grab{position:absolute;right:6px;bottom:6px;min-height:44px;padding:0 14px;font-size:16px}
+& .film button.watch{position:absolute;inset:0;width:100%;height:100%;border:0;padding:0;background:none}
+& .film [aria-pressed=true] img{outline:5px solid var(--mar);outline-offset:-5px}
+& .quiet{border:0;background:none;padding:0;min-height:44px;font-weight:700;text-decoration:underline;text-underline-offset:4px}
+& .sendin{margin-top:34px}
+}

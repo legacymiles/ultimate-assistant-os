@@ -1,0 +1,10 @@
+.iv .askbar{
+&{background:var(--paper);color:var(--ink);box-shadow:0 6px 16px #5a2c0033;padding:8px 10px 8px 20px;margin:0 0 18px;border-radius:12px}
+form{display:flex;gap:10px;align-items:center}
+label{white-space:nowrap}
+.field{flex:1;border:0;min-height:52px}
+.live{background:var(--tom);color:#fff;box-shadow:none}
+.heard{padding:4px 0 10px;font-weight:700}
+.heard a{display:inline-flex;align-items:center;min-height:44px;text-underline-offset:4px}
+@media(max-width:820px){&{padding:10px 12px}form{flex-wrap:wrap}label{width:100%;line-height:1}.field{flex:1 1 100%;font-size:18px;padding:0;border-bottom:3px dashed var(--ink)}.btn{flex:1}}
+}
