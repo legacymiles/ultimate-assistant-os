@@ -1,5 +1,23 @@
 [
  {
+  "id": "285e55e:dtf-studio",
+  "date": "2026-12-31",
+  "slug": "dtf-studio",
+  "title": "One AI chat with a Styles popup, two tap-or-type questions, and the design shown on the shirt",
+  "detail": "The mode buttons and Edit layout are gone from the AI tab. Pictures that cannot be cut out fade into the shirt instead of printing as a box, and soft edges no longer look grey on dark shirts.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "285e55e:projects-timeline",
+  "date": "2026-12-31",
+  "slug": "projects-timeline",
+  "title": "One AI chat with a Styles popup, two tap-or-type questions, and the design shown on the shirt",
+  "detail": "The mode buttons and Edit layout are gone from the AI tab. Pictures that cannot be cut out fade into the shirt instead of printing as a box, and soft edges no longer look grey on dark shirts.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "2804997:dtf-studio",
   "date": "2026-12-31",
   "slug": "dtf-studio",
