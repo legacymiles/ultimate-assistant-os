@@ -6,9 +6,13 @@
 
 import { useEffect } from "react";
 import { wakeNow } from "@/lib/jarvis-chat/useWake";
+import { isShopHost } from "@/lib/shop/site";
 
 export function JarvisWake() {
   useEffect(() => {
+    // Not on the shop: every customer's browser would go looking for a PC helper
+    // on their own machine. A chat opened there still asks when it needs to.
+    if (isShopHost(window.location.host)) return;
     // After paint, so a cold bridge never delays the first screen.
     const t = setTimeout(() => void wakeNow(), 300);
     return () => clearTimeout(t);

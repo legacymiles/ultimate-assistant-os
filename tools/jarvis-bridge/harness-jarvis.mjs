@@ -75,19 +75,19 @@ export function modelLadder(model = "") {
 
 const SECRET_NAME = /(KEY|TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIAL|DATABASE_URL|COOKIES)/i;
 
-// Git reads GIT_CONFIG_COUNT, _KEY_n and _VALUE_n as one set, and refuses every
-// command when the keys are missing. _KEY_n holds a setting's name, not a secret.
-const isSecretName = (k) => SECRET_NAME.test(k) && !/^GIT_CONFIG_KEY_\d+$/.test(k);
+// Git's settings-by-environment (COUNT, KEY_0, VALUE_0…) go or stay as one: a count
+// without its keys stops git dead, and a value can carry a login.
+const GIT_ENV_CONFIG = /^GIT_CONFIG_(COUNT|KEY_\d+|VALUE_\d+)$/i;
 
 /** The environment a command runs in: everything but the keys. */
 export function safeEnv(env = process.env) {
-  return Object.fromEntries(Object.entries(env).filter(([k]) => !isSecretName(k)));
+  return Object.fromEntries(Object.entries(env).filter(([k]) => !SECRET_NAME.test(k) && !GIT_ENV_CONFIG.test(k)));
 }
 
 /** Blanks every key value the bridge knows out of a text. */
 export function makeScrubber(env = process.env) {
   const values = Object.entries(env)
-    .filter(([k, v]) => isSecretName(k) && String(v ?? "").length >= 12)
+    .filter(([k, v]) => SECRET_NAME.test(k) && String(v ?? "").length >= 12)
     .map(([, v]) => String(v))
     .sort((a, b) => b.length - a.length);
   return (text) => values.reduce((t, v) => t.split(v).join("[hidden key]"), String(text ?? ""));

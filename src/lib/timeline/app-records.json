@@ -8533,6 +8533,7 @@
    "Every shirt, hoodie, sweatshirt, long sleeve and tank prints in ONE blue box per side, 28 × 45 cm, front and back (owner, 2026-12-30) — it never changes size. The canvas tote keeps its own 28 × 28 cm box, and the hoodie front is 28 × 35 cm, starting 1 cm below the collar by the neck and stopping 2 cm above the kangaroo pocket (which starts 38.2 cm below the collar). An old design saved on a chest spot opens on the big box.",
    "Put it on shirt keeps the AI tab's conversation: the layer editor opens over it, and pressing AI again brings the chat back with the drawing still there.",
    "Save style to Explore always saves: when the AI reader is busy, the style is written from the design's own plan (how it was made, never its subject or words).",
+   "On legacymileshop.com a visitor's browser never goes looking for a PC helper just by opening a page, and on a phone the hint under the shirt stays clear of the zoom buttons.",
    "An empty design, or one wider than the printer, can't be added to the bag or ordered (server re-checks; it never trusts the browser's price or readiness).",
    "A customer only ever sees their own designs, uploads and orders; the customer order view never includes production notes or storage keys.",
    "Uploads are judged by their bytes (PNG/JPEG/WebP/SVG only); SVGs are sanitised; every file class (original, ai, processed, reference, mockup, production) keeps its own storage prefix.",
