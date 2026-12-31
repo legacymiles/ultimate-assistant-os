@@ -1,5 +1,23 @@
 [
  {
+  "id": "ce810de:front-page",
+  "date": "2026-12-31",
+  "slug": "front-page",
+  "title": "Bighomieai.com shows the 50 apps instead of a sign-in box",
+  "detail": "`/` was owner-only in the middleware, so a stranger who typed the domain got a sign-in box and nothing else — fifty finished apps behind a door with no sign on it. `/` is now public and renders the pitch; anybody already signed in is sent on to their own home by the middleware, which has the session",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ce810de:fonts",
+  "date": "2026-12-31",
+  "slug": "fonts",
+  "title": "Bighomieai.com shows the 50 apps instead of a sign-in box",
+  "detail": "`/` was owner-only in the middleware, so a stranger who typed the domain got a sign-in box and nothing else — fifty finished apps behind a door with no sign on it. `/` is now public and renders the pitch; anybody already signed in is sent on to their own home by the middleware, which has the session",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "b295e92:jarvis",
   "date": "2026-12-30",
   "slug": "jarvis",
