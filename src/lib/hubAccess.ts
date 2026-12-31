@@ -255,16 +255,32 @@ export const INSTALL_PUBLIC = [
  * The front page, and ONLY the front page.
  *
  * Until 2026-12-30 `/` fell through to "owner", so bighomieai.com answered a
- * stranger with a sign-in box and nothing else — fifty finished apps behind a
- * door with no sign on it. The page itself is the pitch: it names every app,
- * it lets you type and lights the one that would answer, and it says plainly
- * which apps open with no account and which need one.
+ * stranger with a sign-in box and nothing else — fifty-one finished apps
+ * behind a door with no sign on it. The page itself is the pitch: it names
+ * every app, it lets you type and lights the one that would answer, and it
+ * says plainly which apps open with no account and which need one.
  *
  * Exact, never a prefix: `/` as a prefix would open the entire site.
  */
 const FRONT_PAGE = "/";
 
-const PUBLIC_EXACT = [FRONT_PAGE, ERROR_SCRIPT, ...INSTALL_PUBLIC, ...SEARCH_MEMBER_PUBLIC];
+/**
+ * What the app is, for people who are not signed in. Google's branding check
+ * refuses a home page behind a login. Static text, no data.
+ *
+ * `/` was that login, which is why this page was written (2026-12-30); it is
+ * public in its own right now, so the check has a real home page to read and
+ * this page is the longer answer rather than the only one.
+ */
+export const ABOUT_PAGE = "/about";
+
+const PUBLIC_EXACT = [
+  FRONT_PAGE,
+  ABOUT_PAGE,
+  ERROR_SCRIPT,
+  ...INSTALL_PUBLIC,
+  ...SEARCH_MEMBER_PUBLIC,
+];
 const AUTH_PREFIXES = ["/login", "/auth"];
 
 function underPrefix(path: string, prefix: string): boolean {

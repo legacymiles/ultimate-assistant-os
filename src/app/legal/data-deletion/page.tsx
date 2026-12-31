@@ -1,10 +1,10 @@
 import { LegalPage } from "../LegalPage";
 
-export const metadata = { title: "Delete your data · Ultimate Assistant OS", description: "How to remove what Content Creator Studio holds about your social accounts." };
+export const metadata = { title: "Delete your data · Ultimate Assistant OS", description: "How to remove what Ultimate Assistant OS holds about you and your connected accounts." };
 
 export default function Page() {
   return (
-    <LegalPage title="Delete your data" updated="October 19, 2026">
+    <LegalPage title="Delete your data" updated="December 30, 2026">
       <h2>From inside the app (immediate)</h2>
       <ul>
         <li>Open Content Creator Studio, open the persona, go to Overview, and press the bin next to the account — its access token is deleted from our server at once.</li>
@@ -12,6 +12,7 @@ export default function Page() {
       </ul>
       <h2>From the platform</h2>
       <ul>
+        <li>Google: myaccount.google.com/connections › Ultimate Assistant OS › delete the connection.</li>
         <li>TikTok: Settings and privacy › Security › Manage app permissions › remove Ultimate Assistant OS.</li>
         <li>Instagram / Facebook: Settings › Apps and websites › remove Ultimate Assistant OS.</li>
       </ul>

@@ -40,6 +40,15 @@ describe("routeAccess", () => {
   });
 
   it("opens the legal pages platforms require, and only those", () => {
+    expect(routeAccess("/legal", TOKEN)).toBe("public");
+    expect(routeAccess("/about", TOKEN)).toBe("public");
+    expect(routeAccess("/about/anything", TOKEN)).toBe("owner");
+    // `/` was owner-only when this test was written, and was asserted here to
+    // show that opening /about had not opened the root with it. The front page
+    // is public in its own right now (2026-12-30), so the root no longer makes
+    // that point — /about/anything above does, and the front page has its own
+    // test below.
+    expect(routeAccess("/", TOKEN)).toBe("public");
     expect(routeAccess("/legal/privacy", TOKEN)).toBe("public");
     expect(routeAccess("/legal/terms", TOKEN)).toBe("public");
     expect(routeAccess("/legal/data-deletion", TOKEN)).toBe("public");
