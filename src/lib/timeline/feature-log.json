@@ -1,5 +1,14 @@
 [
  {
+  "id": "d4a002f:shop",
+  "date": "2026-12-31",
+  "slug": "shop",
+  "title": "A separate config so Legacy Miles Shop can be updated only on request",
+  "detail": "Nothing live changes yet. The shop stays on the main Worker until the cut-over in docs/hosting-cloudflare.md.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "285e55e:dtf-studio",
   "date": "2026-12-31",
   "slug": "dtf-studio",
