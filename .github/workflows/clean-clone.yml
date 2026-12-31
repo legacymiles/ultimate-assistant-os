@@ -73,8 +73,8 @@ jobs:
           # rendered on the SERVER (an empty shell, a build that lost the
           # catalog, or a page that only fills itself in from the browser would
           # all carry the brand and no panels). The real page renders one panel
-          # per live app — 50 today — so 20 is a floor that cannot be met by
-          # accident and does not have to be edited every time an app ships.
+          # per live app, and there are dozens, so 20 is a floor that cannot be
+          # met by accident and needs no edit when an app ships or retires.
           grep -q "Big Homie AI" /tmp/home.html \
             || { echo "::error::/ answered, but it is not the front page"; head -c 2000 /tmp/home.html; exit 1; }
           panels=$(grep -o 'class="panel"' /tmp/home.html | wc -l)

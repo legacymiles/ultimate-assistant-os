@@ -26,18 +26,25 @@
 
 import FrontPage from "@/components/front-page/FrontPage";
 import { fpDisplay, fpMono, fpText } from "@/lib/fonts";
-import { appsByCategory, frontPageApps } from "@/lib/front-page/apps";
+import { appCount, appsByCategory, frontPageApps } from "@/lib/front-page/apps";
 import type { Metadata } from "next";
 
+// Counted, not typed. The page's own headline has always read the catalog, but
+// this block said "fifty" in words — and Legacy Line shipped the same evening,
+// making it fifty-one. A number in the title is a claim a stranger checks
+// against the page in front of them, so it comes from the same place the page
+// does and cannot drift again.
+const N = appCount();
+const TITLE = `Big Homie AI — one chat, ${N} apps`;
+
 export const metadata: Metadata = {
-  title: "Big Homie AI — one chat, fifty apps",
+  title: TITLE,
   description:
-    "Fifty finished apps and studios behind one chat: music videos, websites, trading tools, " +
+    `${N} finished apps and studios behind one chat: music videos, websites, trading tools, ` +
     "games, a cookbook. Free, no card. Say what you want made and the app that answers comes forward.",
   openGraph: {
-    title: "Big Homie AI — one chat, fifty apps",
-    description:
-      "Fifty finished apps and studios behind one chat. Free, no card. Say what you want made.",
+    title: TITLE,
+    description: `${N} finished apps and studios behind one chat. Free, no card. Say what you want made.`,
     type: "website",
   },
 };
