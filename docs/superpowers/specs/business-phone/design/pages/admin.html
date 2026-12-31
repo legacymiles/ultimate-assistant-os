@@ -1,0 +1,32 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Platform overview, Legacy Line</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@300..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="ui.css"><script src="kit.js" defer></script><script src="shell.js" defer></script><script src="admin-data.js" defer></script><script src="admin.js" defer></script>
+<style>
+.now{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:18px 40px;margin:4px 0 26px}
+.now div{font-size:16px;color:var(--ink-2)}.now b{display:block;font-size:clamp(2.1rem,3.4vw,3.3rem);letter-spacing:-.05em;line-height:1.05;font-weight:500;color:var(--ink)}
+.split{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(300px,1fr);gap:0;padding:0;overflow:hidden}
+.flow{position:relative;height:430px;background:linear-gradient(100deg,var(--citron),#f3fab4 42%,#fbfde6)}
+.flow svg{position:absolute;inset:0;width:100%;height:100%}
+.flow path{fill:none;transition:opacity .2s}.flow g{outline:0}.flow [data-dim] path{opacity:.25}
+.flow .lab{position:absolute;transform:translateY(-50%);font-size:16px;line-height:1.2;white-space:nowrap;transition:opacity .2s}.flow .lab b{display:block;font-size:19px;letter-spacing:-.02em;font-weight:600}
+.flow .lab.big b{font-size:clamp(2.6rem,4.4vw,4.2rem);letter-spacing:-.055em;font-weight:500;line-height:1}.flow .lab.at{transform:none}
+.flow .lab[data-dim]{opacity:.35}
+.sum2{padding:20px 22px;display:flex;flex-direction:column}.sum2 h2{font-size:21px;letter-spacing:-.025em;font-weight:600;margin-bottom:6px}
+.sum2 td{padding:9px 0}.sum2 th{padding:8px 0}.sum2 tr[data-k]:focus-visible{outline-offset:-3px}.sum2 .tot td{font-weight:600;border-top:1.5px solid var(--ink)}
+.sum2 p{font-size:16px;color:var(--ink-2);margin-top:auto;padding-top:14px}
+.todo li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:14px 0;border-top:1px solid var(--rule-2);transition:opacity .3s,transform .3s}.todo li:first-child{border:0}
+.todo li[data-leaving]{opacity:0;transform:translateX(24px)}
+.todo svg.w{width:42px;height:26px}.todo b{font-weight:600}.todo span{display:block;color:var(--ink-2);font-size:16px}
+.bar{display:inline-block;width:110px;height:12px;position:relative;vertical-align:-1px;margin-right:12px}
+.bar::before{content:"";position:absolute;left:33px;top:-4px;bottom:-4px;width:1.5px;background:#15180e66}.bar i{position:absolute;top:0;height:100%;border-radius:0 4px 4px 0;background:var(--teal)}.bar i.neg{background:var(--coral);border-radius:4px 0 0 4px}
+.tbl tr.loss td{background:#fff3ed}.tbl a{font-weight:600;display:inline-flex;align-items:center;min-height:44px;text-decoration-color:#15180e40;text-underline-offset:5px}.tbl a:hover{text-decoration-color:var(--teal)}
+#cust td{padding-top:4px;padding-bottom:4px}
+.key2{display:grid;gap:0}
+@media(max-width:1240px){.split{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.now{grid-template-columns:1fr 1fr}.flow{height:400px}.todo li{grid-template-columns:minmax(0,1fr)}.todo svg.w{display:none}.todo .btn{justify-self:start;margin-top:6px}.flow .lab b{font-size:17px}.bar{width:80px}.bar::before{left:24px}#app #cust tr.loss{margin:0 -16px;padding:14px 16px;background:#fff3ed}#cust tr.loss td{background:none}}
+</style></head><body data-shell="admin" data-page="admin"><main>
+<div class="dbar"><h1>Overview<small>December 1 to 30, every customer. <span class="ph">Example data.</span></small></h1><a class="btn line small" href="admin-connections.html">Check connections</a><a class="btn teal small" href="admin-numbers.html#import">Bring in a number</a></div>
+<div id="body"></div>
+</main></body></html>

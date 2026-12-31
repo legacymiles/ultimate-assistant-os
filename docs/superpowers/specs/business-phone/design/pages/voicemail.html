@@ -1,0 +1,33 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Voicemail, Legacy Line</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@300..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="ui.css"><script src="kit.js" defer></script><script src="shell.js" defer></script><script src="phone-parts.js" defer></script><script src="voicemail.js" defer></script>
+<style>
+.field{display:block;font-weight:400;border-radius:28px;overflow:hidden;margin:0;box-shadow:0 0 0 1px var(--rule-2)}
+.vm{position:relative;background:#fff}
+.vm.new{background:linear-gradient(100deg,var(--citron-2),#f0f8d6 55%,var(--teal-soft))}
+.vm+.vm{border-top:1px solid var(--rule)}
+.vm .ln{display:grid;grid-template-columns:230px minmax(0,1fr) 112px;gap:0 clamp(14px,2vw,30px);align-items:center;padding:0 clamp(16px,2vw,26px)}
+.vm h2{font-size:20px;letter-spacing:-.02em;line-height:1.2;font-weight:600}.vm.new h2{font-size:26px;letter-spacing:-.035em}
+.vm .w{color:var(--ink-2);font-size:16px;margin-top:3px}
+.vm canvas{display:block;width:100%;height:88px}.vm.new canvas{height:146px}
+.wv{position:relative;cursor:pointer;touch-action:pan-y;border-radius:14px}
+.vm .btn.small{min-width:104px}
+.vm .more{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:0 clamp(16px,2vw,26px) 18px}
+.vm .more p{margin-left:auto;color:var(--ink-2);font-size:16px}
+.vm.sel{box-shadow:inset 7px 0 0 var(--teal)}
+.vm:not(.new):hover{background:#fafcef}
+.vm .nm{width:100%;min-height:62px;border-radius:12px}.vm .nm:hover h2{color:var(--teal)}
+.lost{color:var(--coral-ink);font-weight:500;padding:20px 0}
+.tools .now{margin-left:auto;color:var(--ink-2)}
+.foot{margin-top:18px;color:var(--ink-2);font-size:16.5px}.foot a{color:var(--teal);font-weight:600}
+@media(max-width:1000px){.vm .ln{grid-template-columns:minmax(0,1fr) 108px;padding-top:14px}.wv{grid-column:1/-1;order:3}.vm canvas{height:74px}.vm.new canvas{height:112px}.vm .more p{margin-left:0;width:100%}}
+@media(max-width:760px){.field{margin:0 -16px;border-radius:0}.dbar .btn{width:100%}.vm.new h2{font-size:23px}.vm .more .btn{padding:0 15px;min-width:0;flex:1 1 40%}.vm .nm{min-height:56px}.tools .now{margin:0;width:100%}}
+</style></head><body data-shell="app" data-page="voicemail"><main>
+<div class="dbar"><h1>Voicemail<small id="sub"></small></h1><button class="btn teal small" id="all"></button></div>
+<div id="tell"></div>
+<div class="tools"><div class="tabs" id="tabs" role="group" aria-label="Show"></div><p class="now num" id="now" role="status"></p></div>
+<div class="field" id="field" data-standout="message-stack" data-component="waveform"></div>
+<p class="foot" id="foot">Voicemail is sound only, it is not written out. Change what callers hear before the beep on each <a href="numbers.html">phone number</a>.</p>
+</main></body></html>

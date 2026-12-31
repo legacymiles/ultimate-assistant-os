@@ -1,0 +1,76 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Privacy, Terms and Texting, Legacy Line</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@300..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="ui.css"><script src="kit.js" defer></script><script src="shell.js" defer></script><script src="trace.js" defer></script><script src="legal.js" defer></script>
+<style>
+.lhead{padding:clamp(34px,4.4vw,66px) 0 clamp(40px,4.4vw,64px);background:linear-gradient(180deg,var(--citron) 0,var(--citron) 45%,var(--citron-2) 100%)}
+.lhead .in{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:34px clamp(40px,7vw,120px);align-items:end}
+.rev p{font-size:18px}.rev b{font-weight:600}.rev .acts{margin-top:16px}
+.read{color:var(--ink);font-size:18px;display:grid;grid-template-columns:330px minmax(0,1fr);gap:0 clamp(48px,8vw,140px);padding-top:clamp(30px,4vw,60px);padding-bottom:clamp(70px,8vw,120px);align-items:start}
+.idx{position:sticky;top:104px;display:grid;grid-template-columns:64px minmax(0,1fr);height:min(560px,calc(100dvh - 130px));margin-left:-14px}
+.spine{position:relative;height:100%}.spine canvas{position:absolute;inset:0;width:100%;height:100%}
+.idx nav{align-self:start;padding-top:6px}
+.idx a{text-wrap:balance;display:flex;align-items:center;min-height:44px;text-decoration:none;font-size:17px;line-height:1.2;color:var(--ink-2);padding:0 10px;border-radius:10px;transition:color .2s,background .2s}
+.idx a:hover{color:var(--ink);background:#15180e0d}.idx a[aria-current]{color:var(--teal-ink);font-weight:600}
+.idx .d{font-size:27px;letter-spacing:-.035em;font-weight:500;min-height:56px;color:var(--ink)}
+.idx ul{display:none}.idx li.on ul{display:block;padding-bottom:10px}
+.lbar{display:none}
+.doc{padding-bottom:clamp(70px,8vw,120px);scroll-margin-top:0}.doc+.doc{border-top:2px solid var(--ink);padding-top:clamp(40px,5vw,72px)}.doc:last-child{padding-bottom:0}
+.doc h2{font-size:clamp(3.2rem,7vw,7rem);letter-spacing:-.055em;line-height:.92;margin-bottom:26px}
+.short{font-size:clamp(1.4rem,2.2vw,2.1rem);line-height:1.24;letter-spacing:-.028em;font-weight:500;max-width:27em;text-wrap:pretty;margin-bottom:clamp(30px,4vw,56px)}
+.doc h3{font-size:clamp(1.45rem,2vw,1.85rem);letter-spacing:-.03em;font-weight:500}
+.s{padding:28px 0;border-top:1px solid var(--rule);scroll-margin-top:0}
+.s p,.s li{font-size:19px;line-height:1.58;max-width:38em}.s h3+*{margin-top:12px}.s p+p,.s ul+p,.s p+ul,.sample+p{margin-top:14px}
+.s ul.b li{padding:5px 0 5px 30px;position:relative}.s ul.b li::before{content:"";position:absolute;left:0;top:.98em;width:18px;height:3px;border-radius:3px;background:var(--teal)}
+.s a{text-underline-offset:4px}
+.nine{background:var(--coral-soft);border-radius:32px;border:0;padding:clamp(26px,3.4vw,50px);margin:26px 0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px clamp(28px,4vw,60px);align-items:center}
+.nine strong{font-size:clamp(6rem,13vw,13rem);line-height:.8;letter-spacing:-.075em;font-weight:500;color:var(--coral-ink)}
+.nine h3{font-size:clamp(1.6rem,2.4vw,2.3rem);line-height:1.08}
+.words{margin:0;border-top:2px solid var(--ink)}.words div{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:8px 30px;align-items:center;padding:20px 0;border-bottom:1px solid var(--rule)}
+.words dt{font-size:clamp(2.6rem,5.4vw,5.2rem);letter-spacing:-.06em;line-height:.95;font-weight:500}.words dd{margin:0;font-size:19px;max-width:28em}
+.sample{background:var(--teal-soft);border-radius:26px;padding:clamp(22px,2.6vw,36px)}.sample q{display:block;font-size:clamp(1.2rem,1.7vw,1.5rem);line-height:1.35;letter-spacing:-.015em;font-weight:500;quotes:"“" "”"}.sample .acts{margin-top:20px}
+.todo2 li{padding:14px 0;border-top:1px solid var(--rule)}
+@media(max-width:1100px){.read{grid-template-columns:minmax(0,1fr);padding-top:0}.idx{display:none}.lhead .in{grid-template-columns:minmax(0,1fr)}
+ .lbar{display:block;position:sticky;top:80px;z-index:8;margin:0 calc(var(--pad)*-1) 34px;background:var(--paper);box-shadow:0 1px 0 var(--rule)}
+ .lbar button{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;min-height:56px;padding:0 var(--pad);font-weight:600;font-size:17px}.lbar button span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lbar button span:last-child{color:var(--teal);flex:none}
+ .lwire{position:relative;height:30px}.lwire canvas{position:absolute;inset:0;width:100%;height:100%}
+ .doc,.s{scroll-margin-top:70px}}
+@media(max-width:760px){.lbar{top:68px}.nine{grid-template-columns:minmax(0,1fr);border-radius:26px}.nine strong{font-size:8.4rem}.words div{grid-template-columns:minmax(0,1fr)}.s p,.s li,.words dd{font-size:18px}}
+#toc a{display:flex;align-items:center;min-height:46px;text-decoration:none;font-size:18px}#toc .d{font-size:26px;letter-spacing:-.035em;font-weight:500;border-top:1px solid var(--rule);margin-top:8px;padding-top:8px}
+@media print{.top,footer,.idx,.lbar,.rev .acts,dialog{display:none!important}.read{display:block}}
+</style></head><body data-shell="site" data-page="legal"><main>
+<section class="lhead"><div class="in"><h1>The rules, in plain words.</h1>
+ <div class="rev"><p><b>Draft of December 30, 2026.</b> A lawyer should review this page before launch. It describes how the service works today, and it is not legal advice.</p><div class="acts"><button class="btn line small" data-open="open-items">See what is still open</button><button class="btn line small" id="print">Print or save</button></div></div></div></section>
+<div class="in read">
+ <aside class="idx" aria-label="On this page"><div class="spine" id="spine" data-standout="line-that-reads-with-you" data-component="tracing-beam"></div><nav id="idx"></nav></aside>
+ <div><div class="lbar"><button data-open="tocd"><span id="where">Privacy</span><span>All sections</span></button><div class="lwire" id="lwire"></div></div>
+ <article class="doc" id="privacy"><h2>Privacy</h2><p class="short">We keep what a phone service needs to work: who called, what was said to Riley, texts and voicemail. We do not sell it.</p>
+  <section class="s" id="p-keep"><h3>What we keep</h3><ul class="b"><li><b>About you:</b> your name, email, business name, opening hours and settings.</li><li><b>Calls:</b> the numbers on each side, the time, the length and who answered.</li><li><b>Riley’s calls:</b> a written copy of the conversation, a short summary, and the details the caller gave, such as a name or the time they want.</li><li><b>Voicemail and recordings:</b> the audio. Voicemail is not written out as text.</li><li><b>Texts:</b> the messages in both directions, and who asked you to stop.</li></ul></section>
+  <section class="s" id="p-card"><h3>Your card</h3><p>You type your card on Stripe’s page. Stripe keeps it. We only see whether a payment went through and the last 4 digits.</p></section>
+  <section class="s" id="p-who"><h3>Who can see it</h3><p>You and the people you add to your account see your calls and messages. We can see them when we run or fix the service.</p><p>Some companies do part of the work for us and handle the data they need for it: the phone network that carries calls and texts, the AI service that lets Riley listen and speak, Stripe for payments, and Google if you sign in with it. We also hand over data when the law requires it.</p></section>
+  <section class="s" id="p-use"><h3>What we use it for</h3><p>To connect your calls and texts, show them to you, bill you, stop abuse, and answer when you ask for help. We do not sell it or use it to advertise to your callers.</p></section>
+  <section class="s" id="p-callers"><h3>If you called one of our customers</h3><p>That business decides what happens with your call or text. Ask them first if you want a copy or want something deleted. If they do not answer, write to us and we will pass it on.</p></section>
+  <section class="s" id="p-rights"><h3>See it, fix it, delete it</h3><p>Ask us from the <a href="support.html">Support page</a> to see, correct or delete what we hold about you. Some records, such as invoices, have to be kept by law for a time.</p></section>
+ </article>
+ <article class="doc" id="terms"><h2>Terms</h2><p class="short">You pay by the month, you can stop at any time, and you use the number lawfully. Do not rely on it in an emergency.</p>
+  <section class="s nine" id="t-911"><strong aria-hidden="true">911</strong><div><h3>Do not rely on this service for 911.</h3><p>Emergency calling is not offered yet. Calls to 911 may not connect, and nobody would be told where you are. Use a mobile phone or a landline for emergencies, and tell everyone who uses your number. Riley cannot call for help either, and tells callers in danger to hang up and call 911.</p></div></section>
+  <section class="s" id="t-ai"><h3>Riley is an AI</h3><p>Riley is software that talks. If a caller asks, Riley says it is an AI receptionist. Riley answers from what you write in your settings, and can still mishear or get something wrong, so check anything that matters before you act on it.</p><p>When a caller asks for an appointment, Riley writes down the job and the time they want. It is a request until you confirm it with them.</p></section>
+  <section class="s" id="t-rec"><h3>Recording calls</h3><p>Recording is off until you turn it on. When it is on, Riley’s greeting starts with “This call may be recorded.” Riley’s calls are also kept in writing, whether or not recording is on.</p><p>Some states require everyone on a call to agree before it is recorded. You are responsible for following the law where you and your callers are.</p></section>
+  <section class="s" id="t-pay"><h3>Paying</h3><p>Your plan is charged to your card when you order your number, then on the same day each month. Use past what the plan includes is added to your next bill at the prices on the <a href="pricing.html">Pricing page</a>. There is no free trial and no contract.</p><p>If a payment fails, the card is tried again. If it keeps failing, your service can stop.</p></section>
+  <section class="s" id="t-cancel"><h3>Cancelling and releasing</h3><p>Cancel in Billing. Your plan runs to the end of the month you have paid for.</p><p>Releasing a number is permanent. It goes back to the phone company, someone else can get it, and we cannot bring it back. That is why we ask for its last 4 digits first.</p></section>
+  <section class="s" id="t-use"><h3>What you may not do</h3><ul class="b"><li>Call or text people who have not agreed to hear from you.</li><li>Pretend to be someone else, or hide who is calling.</li><li>Use Riley to collect card numbers, passwords or Social Security numbers.</li><li>Break the law, or harass anyone.</li></ul><p>We can pause an account that does any of these.</p></section>
+  <section class="s" id="t-down"><h3>When something is not working</h3><p>Phone networks, the internet and AI services fail at times, and calls can be missed. Keep another way for customers to reach you if a missed call could put someone at risk.</p></section>
+ </article>
+ <article class="doc" id="texting"><h2>Texting consent policy</h2><p class="short">Only text people who said yes. When they say stop, it stops.</p>
+  <section class="s" id="x-yes"><h3>Get a yes first</h3><p>A person agrees when they text you first, tick a box that says they will get texts, or tell you so and you write it down. Buying a list is not consent. Answering a customer’s question is not permission to send offers later.</p></section>
+  <section class="s" id="x-words"><h3>Words you can use on your forms</h3><div class="sample"><q id="sample">I agree to get texts from Harbor Plumbing about my job and appointments. Message and data rates may apply. The number of messages varies. Reply STOP to stop or HELP for help. Agreeing is not required to buy anything.</q><div class="acts"><button class="btn teal small" id="copy">Copy these words</button></div></div><p>Put your own business name in, and leave the box empty so the person ticks it.</p></section>
+  <section class="s" id="x-stop"><h3>STOP, START and HELP</h3><dl class="words" style="margin-top:20px"><div><dt class="c">STOP</dt><dd>Texts to that person are blocked right away, both yours and the automatic ones. UNSUBSCRIBE, CANCEL, END and QUIT work the same way.</dd></div><div><dt class="t">START</dt><dd>The person can get your texts again.</dd></div><div><dt>HELP</dt><dd>The person is told which business is texting and how to reach it.</dd></div></dl></section>
+  <section class="s" id="x-auto"><h3>Automatic texts</h3><p>You can turn on three: a text back after a missed call, a reply when someone texts you, and a follow-up after Riley’s call. Each person gets at most one of each kind every 12 hours. Nobody who replied STOP gets any.</p></section>
+  <section class="s" id="x-reg"><h3>Registering with the carriers</h3><p>US phone carriers require a business to register before its texts are delivered. You give your legal business name, tax number, and an example of what you send. Until that is approved, texts may not arrive. Calls are not affected.</p></section>
+  <section class="s" id="x-keep"><h3>Keep proof</h3><p>Keep a note of when and how each person said yes. If a carrier or a customer asks, you are the one who has to show it.</p></section>
+ </article></div>
+</div>
+<dialog class="sheet" id="tocd" aria-label="All sections"><button class="x" data-close>Close</button><nav id="toc" style="padding-top:34px"></nav></dialog>
+<dialog class="sheet" id="open-items" aria-labelledby="oT"><button class="x" data-close>Close</button><h2 id="oT">Still to settle before launch</h2><ul class="todo2"><li>The legal name and mailing address of the company behind Legacy Line.</li><li>How long calls, texts and recordings are kept after an account closes.</li><li>Refunds, and which state’s law applies.</li><li>The limits on what we owe if the service fails.</li><li>The automatic reply to HELP, which has to be switched on.</li><li>Whether 911 calling will be offered, and what federal rules require until then.</li><li>A lawyer’s review of all three documents.</li></ul><div class="acts"><button class="btn fill" data-close>Back to reading</button></div></dialog>
+</main></body></html>

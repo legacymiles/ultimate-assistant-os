@@ -1,0 +1,3 @@
+/* A message in the list is not a row to choose, so it must not move under the pointer. */
+.bp .nums .rows .none,.bp .nums .rows .none:hover{padding:40px 0;gap:18px;background:none}
+@media(max-width:760px){.bp .nums .rows .none,.bp .nums .rows .none:hover{padding:26px 0}}

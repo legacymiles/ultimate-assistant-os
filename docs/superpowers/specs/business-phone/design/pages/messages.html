@@ -1,0 +1,58 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Messages, Legacy Line</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@300..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="ui.css"><script src="kit.js" defer></script><script src="shell.js" defer></script><script src="phone-parts.js" defer></script><script src="messages.js" defer></script>
+<style>
+.dbar{margin-bottom:16px}
+.reg{margin-bottom:16px}
+.desk{display:grid;grid-template-columns:minmax(270px,.82fr) minmax(0,1.6fr) minmax(230px,.68fr);background:#fff;border-radius:22px;box-shadow:0 0 0 1px var(--rule-2);height:max(640px,calc(100vh - 176px));overflow:hidden}
+.desk>*{padding:0;min-width:0;min-height:0;display:flex;flex-direction:column}
+.desk>*+*{border-left:1px solid var(--rule-2)}
+.thr .seek{width:auto;margin:14px 14px 8px;flex:none}
+.thr kbd{display:none}
+.thr ul{overflow-y:auto;padding:0 8px 10px}
+.thr li button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;width:100%;min-height:72px;padding:11px 12px;border-radius:14px;align-content:center;transition:background .15s}
+.thr li button:hover{background:#f5f8df}.thr li button[aria-current]{background:var(--teal-soft)}
+.thr b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.thr time{color:var(--ink-2);font-size:16px}
+.thr span{grid-column:1/-1;color:var(--ink-2);font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.thr .new span{color:var(--ink);font-weight:600}.thr .new b::before{content:"";display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--coral);margin-right:8px}
+.thr .bad span{color:var(--coral-ink)}
+.th{display:flex;align-items:center;gap:10px;padding:12px 18px;border-bottom:1px solid var(--rule-2);min-height:74px}
+.th h2{font-size:26px;letter-spacing:-.035em;line-height:1.1;font-weight:600;margin-right:auto;min-width:0}.th h2 small{display:block;font-size:16px;font-weight:400;letter-spacing:0;color:var(--ink-2);margin-top:3px}
+.flow{flex:1;overflow-y:auto;padding:12px 20px 18px;display:flex;flex-direction:column;background:#fcfdf6}
+.flow>:first-child{margin-top:auto}
+.dayl{align-self:center;color:var(--ink-2);font-size:16px;padding:8px 0 2px}
+.m{max-width:min(80%,460px);margin-top:10px;align-self:flex-start}.m.me{align-self:flex-end}
+.m p{padding:11px 17px;border-radius:20px 20px 20px 5px;background:#f0f1e4;line-height:1.4;overflow-wrap:break-word}
+.m.me p{background:var(--teal);color:#fff;border-radius:20px 20px 5px 20px}
+.m.auto p{background:none;color:var(--ink);box-shadow:inset 0 0 0 2px var(--teal)}
+.m.bad p{background:var(--coral-soft);color:var(--ink);box-shadow:none}
+.m small{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:center;font-size:16px;color:var(--ink-2);margin:3px 6px 0}.m.me small{justify-content:flex-end}.m.bad small{color:var(--coral-ink)}
+.m small button{min-height:44px;font-weight:600;color:var(--teal);padding:0 8px;border-radius:10px}.m small button:hover{background:var(--teal-soft)}
+.ev{margin:16px -20px 6px;padding:0 20px;display:grid;grid-template-columns:auto minmax(60px,1fr) auto;align-items:center;gap:4px 16px;text-decoration:none;background:linear-gradient(90deg,var(--citron-2),var(--teal-soft));min-height:76px;transition:background .2s}
+.ev:hover b{text-decoration:underline;text-underline-offset:4px}
+.ev .voice{height:60px}.ev b{font-weight:600}.ev small{display:block;font-size:16px;color:var(--ink-2)}.ev em{font-style:normal;font-weight:600;color:var(--teal-ink)}
+.write{border-top:1px solid var(--rule-2);padding:12px 16px 14px;display:grid;gap:8px}
+.write textarea{width:100%;min-height:52px;max-height:190px;border-radius:16px;border:1.5px solid #15180e80;padding:13px 16px;resize:none;line-height:1.4;field-sizing:content}.write textarea:focus{outline:0;border-color:var(--teal);box-shadow:0 0 0 2px var(--teal)}
+.write .wr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}.write>.num{color:var(--ink-2);font-size:16px}.write>.num:empty,.write>.err:empty{display:none}.write label{margin-right:auto}
+.write select{min-height:46px;border:0;background:none;font:inherit;font-size:16px;font-weight:600;border-radius:10px;max-width:100%}
+.write .err{min-height:0}
+.stopd{padding:18px 20px;background:var(--coral-soft);border-top:1px solid var(--rule-2)}.stopd b{font-weight:600}
+.who2{overflow-y:auto;padding:20px 18px;gap:0}
+.who2 h3{font-size:18px;letter-spacing:-.01em;margin-bottom:10px;font-weight:600}
+.who2 .f+.f,.who2 dl{margin-top:16px}.who2 dl{display:grid;gap:12px}.who2 dt{color:var(--ink-2);font-size:16px}.who2 dd{margin:0}
+.who2 .btn{margin-top:14px;align-self:start}
+.bk{display:none}
+.desk .empty{padding:40px 22px}
+@media(max-width:1240px){.desk{grid-template-columns:minmax(260px,.8fr) minmax(0,1.5fr)}.who2{grid-column:1/-1;border-left:0!important;border-top:1px solid var(--rule-2);display:none!important}.desk.info{height:auto}.desk.info .who2{display:flex!important}.desk.info>:not(.who2){height:640px}}
+@media(min-width:1241px){.inf{display:none}}
+@media(max-width:760px){.dbar .btn{width:100%}.desk{grid-template-columns:minmax(0,1fr);margin:0 -16px;border-radius:0;height:auto}.desk>*+*{border-left:0}
+.desk:not(.in-t) .conv{display:none}.desk.in-t .thr{display:none}.desk.in-t .conv{height:calc(100dvh - 76px);min-height:560px}.desk.in-t .who2{height:auto}
+.desk.info>:not(.who2){height:auto}.bk{display:inline-flex}.th{flex-wrap:wrap;padding:10px 16px}.th h2{order:3;width:100%}.th .bk{margin-right:auto}.m{max-width:88%}.write select{max-width:178px}.thr li button{min-height:78px}.ev{grid-template-columns:minmax(0,1fr) auto}.ev .voice{grid-column:1/-1;grid-row:1;height:46px;margin-top:8px}.ev{padding-bottom:10px}
+body:has(.in-t) .dbar,body:has(.in-t) .reg{display:none}}
+</style></head><body data-shell="app" data-page="messages"><main>
+<div class="dbar"><h1>Messages<small id="sub"></small></h1><button class="btn teal small" data-textnow="">New message</button></div>
+<div class="reg" id="reg"></div>
+<div class="desk" id="desk"><section class="thr" aria-label="Conversations"><label class="seek"><input id="q" data-command placeholder="Find a person or word" aria-label="Find a person or word"><kbd>Ctrl K</kbd></label><ul id="list" aria-live="polite"></ul></section><section class="conv" id="conv" aria-label="Open conversation"></section><section class="who2" id="who2" aria-label="Contact"></section></div>
+</main></body></html>
