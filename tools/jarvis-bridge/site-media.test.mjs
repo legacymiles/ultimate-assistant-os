@@ -55,3 +55,25 @@ describe("site media on the PC", () => {
     expect(lines).toEqual(["paused: offline"]);
   });
 });
+
+describe("drawVideo: gflow video goes first", () => {
+  const job = { prompt: "a kite", width: 832, height: 480 };
+  const art = (engine) => ({ engine });
+  const out = Object.assign(new Error("out of credits"), { out: true });
+  const run = async (over) => {
+    const { drawVideo } = await import("./site-media.mjs");
+    return drawVideo(job, { ready: async () => true, flow: async () => art("flow"), h3: async () => art("h3"), h3Up: async () => true, onLog: () => {}, ...over });
+  };
+  it("uses Flow while an account has credits", async () => {
+    expect((await run({})).engine).toBe("flow");
+  });
+  it("uses H3 when no account has credits, or when Flow fails", async () => {
+    expect((await run({ ready: async () => false })).engine).toBe("h3");
+    expect((await run({ flow: async () => { throw out; } })).engine).toBe("h3");
+  });
+  it("puts the slot back in line when Flow is out and H3 is not running", async () => {
+    const { Busy } = await import("./site-media.mjs");
+    await expect(run({ flow: async () => { throw out; }, h3Up: async () => false })).rejects.toBeInstanceOf(Busy);
+    await expect(run({ flow: async () => { throw new Error("bad prompt"); }, h3Up: async () => false })).rejects.toThrow("bad prompt");
+  });
+});

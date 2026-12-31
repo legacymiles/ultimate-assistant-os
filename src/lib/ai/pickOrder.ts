@@ -12,7 +12,7 @@
 //
 //   voice   Phonon on the PC → fish.audio (only with a key) → Edge → browser
 //   image   Nano Banana 3 (day's first set) → Nano Banana 2.1 → Flux 2 Klein
-//   video   MiniMax H3 on WanGP → Wan 2.x on WanGP
+//   video   gflow video (Veo 3.1 Lite on free Flow credits) → MiniMax H3 on WanGP → Wan 2.x
 //   reads   the free picture/sound readers, in the order provider.ts tries them
 //   apps    the router's tiers: free first, paid only for what free cannot do
 //   chat    Jarvis's brain ladder, exactly as askBrain walks it
@@ -184,14 +184,21 @@ const IMAGE: PickLadder = {
 const VIDEO: PickLadder = {
   id: "video",
   title: "Making video",
-  line: "Every generated clip. Local on your graphics card, so it costs minutes, not money.",
+  line: "Every generated clip. Free first: Google Flow's daily credits, then your own graphics card.",
   icon: "Film",
   rungs: [
+    {
+      id: "gflow-video:veo-3.1-lite",
+      label: "gflow video · Veo 3.1 Lite",
+      cost: "free",
+      when: "Always first (owner, 2026-12-30). 4 to 8 seconds from words, a start picture or reference pictures. 50 free credits a day per account, 10 a clip; out on one account, the next; out on all, a popup asks for another.",
+      where: "tools/gflow-video (node video.mjs make) · tools/gflow-video/API.md",
+    },
     {
       id: "wangp:minimax_h3",
       label: shortName("wangp:minimax_h3"),
       cost: "free",
-      when: "Always first. First/last frame (fl2va) or reference pictures (ref2va).",
+      when: "The backup: gflow video out of credits, refused or signed out. First only for a clip driven by your own audio, a stitched film whose frames must match, or more than 10 seconds.",
       where: "WanGP in Pinokio · C:\\pinokio\\api\\wan",
       family: "MiniMax H3",
     },
@@ -199,13 +206,13 @@ const VIDEO: PickLadder = {
       id: "wangp:wan",
       label: "Wan 2.1 / 2.2 · your GPU",
       cost: "free",
-      when: "The backup, and first for a short quick take where H3 is overkill.",
+      when: "After H3: when H3 is down, or for a short quick take where H3 is overkill.",
       where: "WanGP in Pinokio",
       family: "Wan 2.1",
     },
   ],
   installed: ["video"],
-  never: "muapi, Higgsfield, Kling, Veo, Sora, Seedance or RunPod, unless you name it.",
+  never: "muapi, Higgsfield, Kling, Sora, Seedance, RunPod or a paid Veo API, unless you name it. Veo only through gflow video.",
 };
 
 /** The picture and sound readers, in the order provider.ts puts them in front of a call. */

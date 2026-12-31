@@ -32,12 +32,13 @@ Never: OpenRouter, GPT Image, DALL·E, Gemini image or any paid source, unless y
 
 ## Making video
 
-Every generated clip. Local on your graphics card, so it costs minutes, not money.
+Every generated clip. Free first: Google Flow's daily credits, then your own graphics card.
 
-1. **MiniMax H3 · your GPU** (free, picked first) — Always first. First/last frame (fl2va) or reference pictures (ref2va). `WanGP in Pinokio · C:\pinokio\api\wan`
-2. **Wan 2.1 / 2.2 · your GPU** (free, backup) — The backup, and first for a short quick take where H3 is overkill. `WanGP in Pinokio`
+1. **gflow video · Veo 3.1 Lite** (free, picked first) — Always first (owner, 2026-12-30). 4 to 8 seconds from words, a start picture or reference pictures. 50 free credits a day per account, 10 a clip; out on one account, the next; out on all, a popup asks for another. `tools/gflow-video (node video.mjs make) · tools/gflow-video/API.md`
+2. **MiniMax H3 · your GPU** (free, backup) — The backup: gflow video out of credits, refused or signed out. First only for a clip driven by your own audio, a stitched film whose frames must match, or more than 10 seconds. `WanGP in Pinokio · C:\pinokio\api\wan`
+3. **Wan 2.1 / 2.2 · your GPU** (free, then 3rd) — After H3: when H3 is down, or for a short quick take where H3 is overkill. `WanGP in Pinokio`
 
-Never: muapi, Higgsfield, Kling, Veo, Sora, Seedance or RunPod, unless you name it.
+Never: muapi, Higgsfield, Kling, Sora, Seedance, RunPod or a paid Veo API, unless you name it. Veo only through gflow video.
 
 ## Reading pictures and sound
 

@@ -18,8 +18,10 @@ describe("pick order — the owner's firsts", () => {
     expect(image.rungs.map((r) => r.id)).toEqual(["gflow:nano-banana-3", "gflow:nano-banana-2.1", "wangp:flux2_klein_4b"]);
   });
 
-  it("makes video with MiniMax H3 on WanGP first", () => {
-    expect(firstPick("video").id).toBe("wangp:minimax_h3");
+  it("makes video with free gflow video first, then MiniMax H3 on the card (owner, 2026-12-30)", () => {
+    const video = pickOrder().find((l) => l.id === "video")!;
+    expect(video.rungs.map((r) => r.id)).toEqual(["gflow-video:veo-3.1-lite", "wangp:minimax_h3", "wangp:wan"]);
+    expect(firstPick("video").cost).toBe("free");
   });
 
   it("puts a free model first for every job", () => {

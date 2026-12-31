@@ -2,10 +2,12 @@
 
 Route: `/apps/jarvis` · Category: AI · Live
 
-Record reviewed: 2026-12-30 — **Every chat in every app wears one look, First Light, and answers
+Record reviewed: 2026-12-30 — **gflow video is the first pick for making video.**
+Same day — **Every chat in every app wears one look, First Light, and answers
 on any page.** See the Features entry of the same date.
 Same day — **The Router shows every job's pick order, and every voice is Phonon first.**
 See the Features entry of the same date.
+Also 2026-12-30 — **The Router shows every job's pick order, and every voice is Phonon first.**
 Before that, 2026-12-29 — **The free text model answers short calls again, and Claude Code
 can read the error log.** See the Features entry of the same date.
 Before that, 2026-12-29 — **The Forms chat answers you in the side column, and a
@@ -132,6 +134,10 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
 
 ## Features
 
+- **gflow video is the first pick for making video** (owner, 2026-12-30: *"make sure that my
+  router, u and other models know to use gflow videos first when creating videos"*). The Router's
+  Making video ladder is gflow video (Veo 3.1 Lite on free Google Flow credits), then MiniMax H3,
+  then Wan. The website media queue follows the same order.
 - **One chat, one look, in every app (Dec 29 2026)** — the owner: *"everytime i say create this
   universal chat harness it looks different. .it needs to have 1 look"*, then *"lock in First Light
   and build it in every app"* (picked from three looks, `docs/mockups/universal-chat`). The look is
