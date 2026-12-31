@@ -16,7 +16,7 @@ import { buildMusicMap } from "./music-map";
 // has, and the quiet stretches to the loudness of the samples themselves.
 // ---------------------------------------------------------------------------
 
-const SONG = "C:/dev/music-video-studio/test-footage/songs/weekend-jai-wolf-remix.mp3";
+const SONG = process.env.WEEKEND_SONG || "C:/dev/music-video-studio/test-footage/songs/weekend-jai-wolf-remix.mp3";
 const ffmpeg = spawnSync(process.env.FFMPEG_PATH || "ffmpeg", ["-version"]).status === 0;
 
 describe.skipIf(!existsSync(SONG) || !ffmpeg)("a real dance track", () => {
@@ -61,5 +61,14 @@ describe.skipIf(!existsSync(SONG) || !ffmpeg)("a real dance track", () => {
     expect(map.sections.filter((s) => s.label === "drop").length).toBeGreaterThanOrEqual(4);
     expect(loud("drop")).toBeGreaterThan(loud("build"));
     expect(map.sections.at(-1)!.label).toBe("outro");
-  }, 60_000);
+
+    // What a person hears (checked by hand against the drums, 2026-12-31): it opens quiet, lifts at 41, and the
+    // two big drops land right after the music stops for a breath. The quiet middle has no drop in it.
+    const drops = map.events.filter((e) => e.kind === "drop").map((e) => e.atSec);
+    for (const t of [82.35, 192.07]) expect(drops.some((d) => Math.abs(d - t) < 0.06), `the drop at ${t}`).toBe(true);
+    expect(drops.filter((d) => d < 41 || (d > 109.8 && d < 150)), "drops in a quiet part").toEqual([]);
+    const level = (a: number, b: number) => { const x = map.energyCurve.filter((_, i) => map.bars[i] >= a && map.bars[i] < b); return x.reduce((p, q) => p + q, 0) / x.length; };
+    expect(level(0, 13)).toBeLessThan(level(42, 68) * 0.6);
+    expect(level(110, 121)).toBeLessThan(level(82, 108) * 0.7);
+  }, 90_000);
 });

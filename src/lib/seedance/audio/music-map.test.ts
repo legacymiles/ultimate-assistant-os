@@ -204,3 +204,22 @@ describe("the whole map", () => {
     expect(map.arc).toContain("peak");
   });
 });
+
+describe("where the music comes back", () => {
+  it("calls the bar after a sudden stop the drop, and the run-up to it the build", () => {
+    const base = { bars: 4, vocals: 0, hook: false, kickDensity: 2, snareDensity: 2, dropAtStart: false, brightness: 0.5 };
+    const at = (id: string, startSec: number, energy: number, extra = {}) => ({ ...base, id, startSec, endSec: startSec + 8, energy, barEnergies: [energy, energy, energy, energy], ...extra });
+    const l = labelStructure([at("a", 0, 0.4), at("b", 8, 0.7), at("c", 16, 0.75, { returns: true }), at("d", 24, 0.72), at("e", 32, 0.3)], 0.8).map((x) => x.label);
+    expect(l).toEqual(["intro", "build", "drop", "drop", "outro"]);
+  });
+
+  it("puts a drop on the bar line where a loud song returns from silence", () => {
+    const bar = (60 / 120) * 4;
+    const { samples } = drumLoop({ bpm: 120, seconds: 48, gapFrom: bar * 11, gapTo: bar * 12 });
+    const timeline = { name: "t", durationSec: 48, bpm: 120, lines: [], hits: [], sections: [{ id: "s", startSec: 0, endSec: 48, bars: 24, energy: 1 }], grid: { beats: Array.from({ length: 96 }, (_, i) => i * 0.5), downbeats: Array.from({ length: 24 }, (_, i) => i * 4), period: 0.5, confidence: 0.9 } } as unknown as AudioTimeline;
+    const map = buildMusicMap({ timeline, samples, sampleRate: RATE });
+    const drops = map.events.filter((e) => e.kind === "drop");
+    expect(drops).toHaveLength(1);
+    expect(Math.abs(drops[0].atSec - bar * 12)).toBeLessThan(0.08);
+  });
+});

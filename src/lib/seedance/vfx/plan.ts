@@ -125,6 +125,10 @@ const SEE_THROUGH = new Set(["dissolve", "morph-dissolve", "light-leak-in", "blu
 const SOFT_CUT_SEC = 5 / EDL_FPS;
 /** What "no glitches" means to the plain filters underneath the compositor. */
 const GLITCHY = new Set(["glitch", "rgb-split", "pixelate", "stutter"]);
+/** The same words, for transitions. */
+const GLITCHY_JOINS = new Set(["datamosh", "pixel-sort", "scan-lock", "collage-glitch", "time-rip-stutter"]);
+/** They hold or reverse the outgoing shot, so never out of a line that is being sung. */
+const HOLDS = new Set(["freeze-lift", "reverse-snap"]);
 /** ffmpeg treatments that fight a compositor effect on the same shot. */
 const FIGHTS = new Set(["glitch", "rgb-split", "kaleidoscope", "mirror", "strobe", "invert-flash", "pixelate", "feedback", "motion-trail", "split-screen", "triptych", "fisheye", "lens-distortion"]);
 
@@ -527,7 +531,8 @@ export function planVfx(input: VfxPlanInput): VfxPlan {
   const faced = (i: number) => (at[i]?.look?.faces ?? 0) > 0;
 
   // ----- two-shot transitions --------------------------------------------------------
-  const joins = recipe.joins.map((id) => techniqueById(id)).filter((t): t is VfxTechnique => !!t && canRender(t) && !!t.joins?.length && !banned.includes(t.id));
+  const calm = banned.includes("signal-corruption");
+  const joins = recipe.joins.map((id) => techniqueById(id)).filter((t): t is VfxTechnique => !!t && canRender(t) && !!t.joins?.length && !banned.includes(t.id) && !(calm && GLITCHY_JOINS.has(t.id)));
   let pay = 0.4;
   const match = techniqueById("camera-matched-cut")!;
   let matched = 0;
@@ -557,8 +562,8 @@ export function planVfx(input: VfxPlanInput): VfxPlan {
     const fit = joins
       // The song decides how hard: nothing that slams in a quiet part, nothing sleepy on a loud one. A transition seen
       // twice makes way for one that has not been, and three of the same in a song is a habit: after that a cut is a cut.
-      .filter((t) => (asked.includes(t.id) || (t.force >= soft && t.force <= hard)) && (t.id !== prev || asked.includes(t.id)) && (joined.get(t.id) ?? 0) < Math.round(3 * songs) && !(t.id === "mask-transition" && faced(i)) && (t.hitSec ?? 0.6) * 0.62 <= room && (!t.flashes || roomToFlash(e.atSec)) && !(hitsAtStart && t.force > 0.5))
-      .map((t) => ({ t, cost: Math.abs(t.force - at[i].arousal) + (joined.get(t.id) ?? 0) * 0.3 + joins.indexOf(t) * 0.04 - (asked.includes(t.id) ? 1 : 0) }))
+      .filter((t) => (asked.includes(t.id) || (t.force >= soft && t.force <= hard)) && (t.id !== prev || asked.includes(t.id)) && (joined.get(t.id) ?? 0) < Math.round(3 * songs) && !(t.id === "mask-transition" && faced(i)) && !(HOLDS.has(t.id) && at[i - 1].sings) && (t.hitSec ?? 0.6) * 0.62 <= room && (!t.flashes || roomToFlash(e.atSec)) && !(hitsAtStart && t.force > 0.5))
+      .map((t) => ({ t, cost: Math.abs(t.force - at[i].arousal) + (joined.get(t.id) ?? 0) * 0.3 + joins.indexOf(t) * 0.02 - (asked.includes(t.id) ? 1 : 0) }))
       .sort((a, b) => a.cost - b.cost)[0]?.t;
     if (!fit) continue;
     // In the quiet parts a transition takes its time.
@@ -581,7 +586,6 @@ export function planVfx(input: VfxPlanInput): VfxPlan {
   });
 
   // ----- one voice at a time: drop filters that fight the compositor -----------------
-  const calm = banned.includes("signal-corruption");
   for (const [i, e] of ev.entries()) {
     if (strength > 0 && at[i].tier === "quiet") e.fx = e.fx.filter((f) => GENTLE.has(f.id)).slice(0, 1);
     // A full-screen glare hides the very hit it was meant to sell.

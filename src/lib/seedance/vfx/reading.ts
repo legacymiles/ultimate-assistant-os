@@ -8,6 +8,7 @@
 // ---------------------------------------------------------------------------
 
 import { craftMenu } from "./craft";
+import { standardsBrief } from "./library";
 import type { ClipLook } from "./look";
 import { canRender, TECHNIQUES } from "./techniques";
 
@@ -30,7 +31,7 @@ export function readingMessages(input: StyleFrames | null, words: string): { rol
       "Say only what these frames show. If an effect is not visible, it goes in notSeen, not in techniques.",
     ]
     : ["There is no video. Build the style from the person's words; leave seen and notSeen empty."];
-  const text = `${facts.filter(Boolean).join("\n")}\n${words ? `The person says: ${words}\n` : ""}\nTechniques this studio can make:\n${input ? techniqueMenu() : craftMenu()}`;
+  const text = `${facts.filter(Boolean).join("\n")}\n${words ? `The person says: ${words}\n` : ""}\nTechniques this studio can make:\n${input ? techniqueMenu() : `${craftMenu()}\n\n${standardsBrief()}\nPick at least four transitions with different characters, two of them slow.`}`;
   return [
     { role: "system", content: RULES },
     { role: "user", content: input ? [{ type: "text", text }, ...input.frames.map((f) => ({ type: "image_url", image_url: { url: f.image } }))] : text },

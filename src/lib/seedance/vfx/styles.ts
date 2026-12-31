@@ -55,6 +55,44 @@ export interface StyleRow {
 }
 
 /**
+ * The transitions that belong to each style, picked for what the style is about:
+ * a jewellery style crosses on cut glass, a street one on smoke and shutters. Every
+ * list has slow ones for the quiet parts and at least one that hits.
+ */
+export const STYLE_JOINS: Record<string, string[]> = {
+  "riot-frame": ["scan-lock", "whip-carry", "split-open", "freeze-lift", "dark-rise", "smoke-transition"],
+  "out-of-frame": ["freeze-lift", "body-wipe", "crash-zoom", "fly-through", "focus-handoff", "light-reveal"],
+  "chrome-havoc": ["facet-wipe", "light-sweep", "roll-over", "iris-portal", "focus-handoff", "ink-bloom"],
+  "phantom-pressure": ["echo-handoff", "body-wipe", "crash-zoom", "figure-match", "dark-rise", "smoke-transition"],
+  "detonation-theory": ["light-burst", "crash-zoom", "split-open", "reverse-snap", "dark-rise", "smoke-transition"],
+  "signal-damage": ["datamosh", "scan-lock", "pixel-sort", "shutter-blades", "dark-rise", "echo-handoff"],
+  "iced-out-illusions": ["facet-wipe", "light-sweep", "light-burst", "flare-wipe", "light-reveal", "focus-handoff"],
+  "floating-assets": ["iris-portal", "fly-through", "roll-over", "mirror-turn", "focus-handoff", "light-reveal"],
+  "neon-velocity": ["whip-carry", "light-burst", "crash-zoom", "flare-wipe", "roll-over", "echo-handoff", "light-reveal"],
+  "clone-theory": ["echo-handoff", "body-wipe", "whip-carry", "figure-match", "mirror-turn", "focus-handoff"],
+  "cashfall-cinema": ["whip-carry", "flare-wipe", "body-wipe", "light-burst", "light-reveal", "smoke-transition"],
+  "wallbreak-typography": ["bevel-wipe", "crash-zoom", "split-open", "panel-shift", "dark-rise", "light-reveal"],
+  "nightwatch-protocol": ["shutter-blades", "scan-lock", "frame-through", "body-wipe", "dark-rise", "smoke-transition"],
+  "concrete-atmosphere": ["smoke-transition", "dark-rise", "body-wipe", "flare-wipe", "whip-carry", "light-reveal"],
+  "laser-grid-lock": ["light-sweep", "scan-lock", "bevel-wipe", "light-burst", "dark-rise", "focus-handoff"],
+  "streetframe-collage": ["whip-carry", "freeze-lift", "film-strip", "panel-shift", "figure-match", "focus-handoff"],
+  "urban-reality-shift": ["figure-match", "split-open", "iris-portal", "fly-through", "body-wipe", "mirror-turn", "light-reveal"],
+  "emberstorm": ["smoke-transition", "light-burst", "light-reveal", "flare-wipe", "whip-carry", "dark-rise"],
+  "velvet-suspension": ["ink-bloom", "light-reveal", "focus-handoff", "portal-close", "iris-portal", "figure-match"],
+  "liquid-reverie": ["ink-bloom", "focus-handoff", "echo-handoff", "mirror-turn", "iris-portal", "light-reveal"],
+  "memory-in-motion": ["light-reveal", "iris-portal", "portal-close", "focus-handoff", "figure-match", "dark-rise", "ink-bloom"],
+  "halo-drift": ["light-reveal", "flare-wipe", "focus-handoff", "light-sweep", "iris-portal", "dark-rise"],
+  "frozen-in-motion": ["freeze-lift", "reverse-snap", "focus-handoff", "ink-bloom", "particle-build", "dark-rise"],
+  "afterglow-film": ["film-strip", "flare-wipe", "focus-handoff", "portal-close", "light-reveal", "frame-through"],
+  "scribble-warfare": ["freeze-lift", "panel-shift", "whip-carry", "film-strip", "shutter-blades", "dark-rise"],
+  "dimension-type": ["fly-through", "mirror-turn", "bevel-wipe", "crash-zoom", "frame-through", "focus-handoff"],
+  "prism-collision": ["facet-wipe", "light-sweep", "pixel-sort", "light-burst", "focus-handoff", "light-reveal"],
+  "reality-rip": ["split-open", "iris-portal", "frame-through", "figure-match", "datamosh", "dark-rise"],
+  "particle-invasion": ["particle-build", "smoke-transition", "light-reveal", "pixel-sort", "iris-portal", "dark-rise"],
+  "meltdown-morph": ["ink-bloom", "figure-match", "datamosh", "mirror-turn", "focus-handoff", "smoke-transition"],
+};
+
+/**
  * What a style reaches for besides its own two transitions, so one film does not
  * repeat the same trick: slow ones for the quiet parts, layered ones for the loud.
  * The planner decides which by how loud the song is there (plan.ts).
@@ -71,7 +109,7 @@ const MORE_JOINS: Record<StyleGroup, string[]> = {
 const wt = (ids: string[]): Weighted[] => ids.map((id, i) => ({ id, weight: Math.max(1, 4 - i) }));
 
 export function styleFromRow(r: StyleRow): DirectorPreset {
-  const recipe: VfxRecipe = { ...r.recipe, joins: [...new Set([...r.recipe.joins, ...MORE_JOINS[r.group]])], footage: r.footage };
+  const recipe: VfxRecipe = { ...r.recipe, joins: [...new Set([...r.recipe.joins, ...(STYLE_JOINS[r.id] ?? []), ...MORE_JOINS[r.group]])], footage: r.footage };
   const base = director({
     id: r.id, name: r.name, tagline: r.tagline, description: r.sees, category: "genre", genres: r.genres, moods: r.moods,
     references: [{ who: "Music-video VFX editing practice", principle: `${r.concept} ${r.recipe.shotLogic}` }],

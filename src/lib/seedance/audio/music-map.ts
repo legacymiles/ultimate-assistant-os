@@ -201,12 +201,15 @@ interface Raw {
   kickDensity: number;
   snareDensity: number;
   dropAtStart: boolean;
+  /** Everything stopped just before this and came back here. */
+  returns?: boolean;
   brightness: number;
 }
 
 /**
  * Name every section. The rules, in the order they are tried:
  *
+ *   everything stops just before it       drop
  *   first + quiet or wordless            intro
  *   last + falling or wordless            outro
  *   contains a repeated line              chorus (the hook)
@@ -238,6 +241,8 @@ export function labelStructure(raw: Raw[], peakEnergy: number): { label: Structu
     const set = (label: StructureLabel, confidence: number, why: string) => (out[i] = { label, confidence, why });
 
     if (s.hook) return set("chorus", 0.85, "contains a lyric that repeats elsewhere — the hook");
+    if (s.returns && s.vocals < 0.5) return set("drop", 0.85, "the music stops, and comes back here on the one");
+    if (next?.returns && i > 0 && s.bars <= 8 && !sung) return set("build", 0.7, "runs up to the moment everything stops");
     if (i === 0 && (e < 0.6 || !sung) && n > 1) return set("intro", 0.75, "first section, quieter or without vocals");
     if (i === n - 1 && n > 2 && (e < rel(prev?.energy ?? 0) || !sung)) return set("outro", 0.7, "last section, energy falling");
     const lastSung = raw.reduce((a, x, k) => (x.vocals > sungAt || x.hook ? k : a), -1);
@@ -259,6 +264,12 @@ export function labelStructure(raw: Raw[], peakEnergy: number): { label: Structu
   });
 
   // Second pass: things that depend on neighbours' final names.
+  raw.forEach((s, i) => {
+    const prev = raw[i - 1];
+    if (out[i].label !== "instrumental") return;
+    if (prev && out[i - 1].label === "drop" && s.energy >= prev.energy * 0.88 && rel(s.energy) >= 0.7) out[i] = { label: "drop", confidence: 0.55, why: "the drop, still going" };
+    else if (i === n - 2 && rel(raw[n - 1].energy) < 0.05 && prev && s.energy < prev.energy * 0.8) out[i] = { label: "outro", confidence: 0.6, why: "the music thins out for the last time before the silence" };
+  });
   raw.forEach((s, i) => {
     const next = out[i + 1];
     if (out[i].label === "verse" && next?.label === "chorus" && s.bars <= 8 && i > 0 && out[i - 1].label !== "chorus") {
@@ -313,6 +324,8 @@ export function refineBoundaries(
   entrances: { atSec: number; restSec: number }[],
   original: number[],
   durationSec: number,
+  /** Bar lines where the music comes back after stopping: always a new section. */
+  returns: number[] = [],
 ): number[] {
   const n = bars.length;
   const barLen = n > 1 ? (bars[n - 1] - bars[0]) / (n - 1) : 2;
@@ -320,6 +333,7 @@ export function refineBoundaries(
   // The original boundaries came from the unfitted grid; move each onto the
   // nearest fitted bar line, or it carries the old grid's drift with it.
   const cands: { at: number; weight: number }[] = original.map((t) => ({ at: snap(t), weight: 2 }));
+  for (const at of returns) cands.push({ at, weight: 3 });
   const mean = (a: number, b: number) => {
     const xs = energy.slice(Math.max(0, a), Math.min(n, b));
     return xs.length ? xs.reduce((x, y) => x + y, 0) / xs.length : 0;
@@ -380,13 +394,19 @@ export function buildMusicMap({ timeline, samples, sampleRate, brightness }: Map
   // it starts at zero for planning purposes.
   if (!bars.length) bars = [0];
 
-  // Energy per bar from the broadband level (kick+snare+hat+bass levels averaged
-  // is a fair loudness proxy without another full-band pass).
+  // Energy per bar. Each lane is measured against its own loudest bars before they
+  // are added: raw, the sub-bass outweighs everything, and a quiet intro with a deep
+  // bass note read as loud as the drop. What a listener hears as "bigger" is drums
+  // and top end arriving, so the hats and the air above them count the most.
+  const lanes = ([[kick, 0.25], [snare, 0.2], [hat, 0.4], [bass, 0.15]] as const).map(([e, w]) => {
+    const sorted = Float32Array.from(e.level).sort();
+    return { level: e.level, k: w / (sorted[Math.floor(sorted.length * 0.95)] || 1) };
+  });
   const levelAt = (from: number, to: number) => {
     const a = Math.floor(from * kick.frameRate);
     const b = Math.max(a + 1, Math.floor(to * kick.frameRate));
     let s = 0;
-    for (let i = a; i < b; i++) s += (kick.level[i] ?? 0) + (snare.level[i] ?? 0) + (hat.level[i] ?? 0) * 0.5 + (bass.level[i] ?? 0);
+    for (const l of lanes) for (let i = a; i < b; i++) s += (l.level[i] ?? 0) * l.k;
     return s / (b - a);
   };
   const barEdges = [...bars, duration];
@@ -395,7 +415,21 @@ export function buildMusicMap({ timeline, samples, sampleRate, brightness }: Map
   const energyCurve = rawCurve.map((v) => r3(v / curveMax));
 
   const hooks = hookLines(timeline.lines);
-  const drops = timeline.hits.filter((h) => h.drop);
+  // A drop is where the music comes in bigger than it just was, and big for this song. The
+  // hit finder hears one wherever the drums change, also in the middle of a quiet part.
+  const loudBar = [...energyCurve].sort((a, b) => a - b)[Math.floor(energyCurve.length * 0.9)] ?? 1;
+  const near = (from: number, n: number) => { const x = energyCurve.slice(Math.max(0, from), Math.max(0, from + n)); return x.length ? x.reduce((a, b) => a + b, 0) / x.length : 0; };
+  const barAt = (t: number) => bars.reduce((a, b, i) => (Math.abs(b - t) < Math.abs(bars[a] - t) ? i : a), 0);
+  const isDrop = (t: number) => { const k = barAt(t); return near(k, 2) >= loudBar * 0.72 && near(k, 2) >= near(k - 2, 2) * 1.12; };
+  const quiet = silences(samples, sampleRate);
+  // The oldest drop there is: everything stops for a breath and comes back on the one.
+  const barLen = bars.length > 1 ? (bars[bars.length - 1] - bars[0]) / (bars.length - 1) : 2;
+  const returns = quiet.flatMap((q) => {
+    const k = bars.findIndex((t) => t >= q.endSec - 0.12);
+    if (k < 1 || bars[k] - q.endSec > barLen * 1.05 || q.startSec < barLen) return [];
+    return near(k, 2) >= loudBar * 0.65 && energyCurve[k - 1] < near(k, 2) * 0.6 ? [bars[k]] : [];
+  });
+  const drops = [...timeline.hits.filter((h) => h.drop && isDrop(h.atSec)).map((h) => h.atSec), ...returns];
   // Entrances with the rest before them, for the boundary refiner.
   const entrances: { atSec: number; restSec: number }[] = [];
   {
@@ -405,7 +439,7 @@ export function buildMusicMap({ timeline, samples, sampleRate, brightness }: Map
       lastEnd = Math.max(lastEnd, l.endSec);
     }
   }
-  const starts = refineBoundaries(bars, energyCurve, entrances, timeline.sections.map((s) => s.startSec), duration);
+  const starts = refineBoundaries(bars, energyCurve, entrances, timeline.sections.map((s) => s.startSec), duration, returns);
   const baseSections = starts.map((startSec, i) => ({ id: `sec-${i + 1}`, startSec, endSec: starts[i + 1] ?? duration, bars: 0, energy: 0 }));
   const raws: Raw[] = baseSections.map((s, i) => {
     const barIdx = bars.map((t, k) => (t >= s.startSec - 0.05 && t < s.endSec - 0.05 ? k : -1)).filter((k) => k >= 0);
@@ -425,7 +459,8 @@ export function buildMusicMap({ timeline, samples, sampleRate, brightness }: Map
       hook: linesIn.some((l) => hooks.has(norm(l.text))),
       kickDensity: countIn(kicks, s.startSec, s.endSec) / barCount,
       snareDensity: countIn(snares, s.startSec, s.endSec) / barCount,
-      dropAtStart: drops.some((d) => Math.abs(d.atSec - s.startSec) < Math.max(1, grid.period * 2)),
+      dropAtStart: drops.some((d) => Math.abs(d - s.startSec) < Math.max(1, grid.period * 2)),
+      returns: returns.some((t) => Math.abs(t - s.startSec) < 0.1),
       brightness: brightness?.[Math.min(i, (brightness?.length ?? 1) - 1)] ?? 0.5,
     };
   });
@@ -459,15 +494,14 @@ export function buildMusicMap({ timeline, samples, sampleRate, brightness }: Map
   }
   const stable = windows.every((w) => !bpm || Math.abs(w.bpm - bpm) / bpm < 0.04);
 
-  const quiet = silences(samples, sampleRate);
-
   // Thin the drum lanes to what a director might use: strong hits only, plus a
   // light sampling of hats (they are texture, not cue points).
   const events: MusicEvent[] = [
     ...kicks.filter((k) => k.strength >= 0.45).map((k) => ({ atSec: k.atSec, kind: "kick" as const, strength: k.strength })),
     ...snares.filter((s) => s.strength >= 0.45).map((s) => ({ atSec: s.atSec, kind: "snare" as const, strength: s.strength })),
     ...hats.filter((h) => h.strength >= 0.7).map((h) => ({ atSec: h.atSec, kind: "hat" as const, strength: h.strength })),
-    ...timeline.hits.map((h) => ({ atSec: r3(h.atSec), kind: (h.drop ? "drop" : "accent") as MusicEventKind, strength: clamp01(h.strength / 4) })),
+    ...timeline.hits.filter((h) => !returns.some((t) => Math.abs(t - h.atSec) < 0.2)).map((h) => ({ atSec: r3(h.atSec), kind: (h.drop && isDrop(h.atSec) ? "drop" : "accent") as MusicEventKind, strength: clamp01(h.strength / 4) })),
+    ...returns.map((t) => ({ atSec: r3(t), kind: "drop" as const, strength: 1 })),
     ...vocalEvents(timeline.lines),
     ...quiet.map((s) => ({ atSec: s.startSec, kind: "silence" as const, strength: clamp01((s.endSec - s.startSec) / 1.5) })),
     ...sections.map((s) => ({ atSec: s.startSec, kind: "section" as const, strength: s.energy, label: s.label })),

@@ -2,7 +2,7 @@
 
 Made by `scripts/vfx-knowledge.ts` from the code. Do not edit by hand.
 
-110 techniques: **87 work**, **20 work with a limit**, **3 are not available** and are never picked.
+141 techniques: **118 work**, **20 work with a limit**, **3 are not available** and are never picked.
 
 ## Impact
 
@@ -131,6 +131,37 @@ Made by `scripts/vfx-knowledge.ts` from the code. Do not edit by hand.
 | Window Cascade | Works | A shot with room on one side. | One window to a beat. | a second shot | `window-cascade` |  |
 | Figure First | Works | A calm next shot with a clear person. | Over a bar of the quiet part. | rotoscoped cut-out of the performer, every frame; a second shot | `figure-first` |  |
 | Silhouette Flash | Works | A pose that reads as an outline. | One accent, counted as a flash. | rotoscoped cut-out of the performer, every frame; a second shot | `flash-silhouette` |  |
+| Light Reveal | Works | A first shot with lights, fire or a bright sky in it. | Over a bar of a quiet part. | a second shot | `light-reveal` |  |
+| Focus Handoff | Works | Shots with lamps or city lights behind. | Lands sharp on the bar line. | rotoscoped cut-out of the performer, every frame; depth map of every frame; a second shot | `focus-pull` |  |
+| Ink Bloom | Works | A calm shot with room beside the person. | Over two bars' change. | a second shot | `ink-bloom` |  |
+| Smoke Pass-Through | Works | Dark or backlit shots. | The end of a phrase. | a second shot | `smoke-pass` |  |
+| Lights Down, Lights Up | Works | Shots with one clear light. | The empty beat before a new part. | a second shot | `dark-rise` |  |
+| Echo Handoff | Works | One clear body that moves. | Across a held note. | rotoscoped cut-out of the performer, every frame; a second shot | `echo-hand` |  |
+| Closing Window | Works | A first shot with one clear person. | The last bar of a part. | a second shot | `portal-close` |  |
+| Lens Portal | Works | Something round or bright to open on: a moon, a lamp, a face. | The camera goes through on the downbeat. | a second shot | `iris-portal` |  |
+| Figure Match | Works | Two shots with people framed about the same size. | On a snare or a bar line. | rotoscoped cut-out of the performer, every frame; a second shot | `figure-match` |  |
+| Body Wipe | Works | A person whose outline is clean. | Fully across on the beat. | rotoscoped cut-out of the performer, every frame; a second shot | `body-wipe` |  |
+| Fly Past | Works | A person with a room behind them. | Through on the downbeat. | rotoscoped cut-out of the performer, every frame; a second shot | `fly-through` |  |
+| Panel Shift | Works | Any two shots; vertical shapes help. | One column to a hit. | a second shot | `panel-shift` |  |
+| Through the Frame | Works | A shot with room beside the person. | Drawn on one beat, entered on the next. | rotoscoped cut-out of the performer, every frame; a second shot | `frame-through` |  |
+| Split Open | Works | Two shots that differ in light. | The cut on the snare, open by the kick. | a second shot | `split-open` |  |
+| Film Strip | Works | Any two shots. | It stops on the beat. | a second shot | `film-strip` |  |
+| Turning Mirror | Works | Two strong still frames. | Edge-on right on the beat. | a second shot | `mirror-turn` |  |
+| Light Sweep | Works | Dark shots with shapes to catch the light. | Across on a riser. | a second shot | `light-sweep` |  |
+| Flare Wipe | Works | Night shots with real lamps. | The upbeat into a new shot. | a second shot | `flare-wipe` |  |
+| Bevel Wipe | Works | Any two shots. | The last lands on the beat. | a second shot | `bevel-wipe` |  |
+| Shutter Blades | Works | Any two shots; posed ones best. | Shut on the rest, open on the kick. | a second shot | `shutter-blades` |  |
+| Freeze and Lift | Works | A pose with a clean outline. | Freezes on the snare. | rotoscoped cut-out of the performer, every frame; a second shot | `freeze-lift` |  |
+| Facet Wipe | Works | Bright or shiny shots. | The wave ends on the beat. | a second shot | `facet-wipe` |  |
+| Particle Build | Works | A next shot with a clear shape. | Whole on the downbeat. | particles with depth; a second shot | `particle-build` |  |
+| Reverse Snap | Works | A shot with movement in it. | The last beat before a hit. | a second shot | `reverse-snap` |  |
+| Whip Pan | Works | Two shots that both move. | Settles on the beat. | a second shot | `whip-carry` |  |
+| Crash Zoom | Works | A face or a strong centre. | Lands on the kick. | a second shot | `crash-zoom` |  |
+| Camera Roll | Works | Moving shots with no writing in them. | Upright on the beat. | a second shot | `roll-over` |  |
+| Light Burst | Works | Shots with lamps, fire or a stage. | Full on the downbeat. | a second shot | `light-burst` |  |
+| Datamosh | Works | A next shot with strong movement. | A fill or a switch-up. | motion of the picture; a second shot | `datamosh` |  |
+| Pixel Sort | Works | High contrast shots. | Over a fill. | a second shot | `pixel-sort` |  |
+| Signal Lock | Works | Any two shots. | Locks on the beat. | a second shot | `scan-lock` |  |
 | Camera-Matched Cut | With a limit | Two shots whose cameras move the same way. | Any beat. | direction of both cameras; a second shot | `match-move` | Only where two neighbouring shots already move the same way. It never re-films or re-frames either clip. |
 
 ## Time and motion
@@ -158,3 +189,199 @@ Made by `scripts/vfx-knowledge.ts` from the code. Do not edit by hand.
 | Light Match Finish | Works | Anything with an added element. | All through the shot. | nothing | none |  |
 | Object Removal | With a limit | A small thing on a plain background. | The whole shot; nobody should notice. | clean plate from other moments of the shot; rotoscoped cut-out of the performer, every frame; fill of what was never seen; point track of one object; 2D camera track (drift, turn, zoom) | `object-removal` | The thing has to be marked by hand, and the studio's page has no way to mark it yet, so no edit picks this by itself. On moving or detailed backgrounds the patch can still be seen. |
 | Reflection Correction | Not available | Mirrors and glass. | Not in use. | nothing | none | Not available. |
+
+## The owner's standing library
+
+The 66 transitions they asked to keep: **56 built**, **10 covered by the nearest thing**. From `src/lib/seedance/vfx/library.ts`; their own words are in `skills/music-video-vfx/references/owner-library.md`.
+
+| # | Transition | State | Done with | Note |
+|---|---|---|---|---|
+| 1 | Horizontal whip pan | Built | Whip Pan |  |
+| 2 | Vertical whip pan | Built | Whip Pan |  |
+| 3 | Diagonal whip pan | Built | Whip Pan |  |
+| 4 | Whip zoom | Built | Whip-Zoom Collision |  |
+| 5 | Crash zoom | Built | Crash Zoom |  |
+| 6 | Snap zoom | Nearest thing | Crash Zoom | The same move without its overshoot is not made on its own. |
+| 7 | Directional motion blur | Built | Whip Pan, Camera-Matched Cut |  |
+| 8 | Speed ramp | Nearest thing | Reverse Snap, Camera-Matched Cut | The cut can speed a clip up or down; one curve that runs across both shots is only made inside these two. |
+| 9 | Motion smear | Nearest thing | Datamosh, Whip Pan | Smears come from the pan or from the next shot's movement, not from one body. |
+| 10 | Spin or barrel roll | Built | Camera Roll |  |
+| 11 | Rotational camera | Built | Turning Mirror, Camera Roll |  |
+| 12 | Push-through | Built | Fly Past, Through the Frame |  |
+| 13 | Pull-through | Nearest thing | Closing Window | The camera goes in, never out through something. |
+| 14 | Optical zoom-through | Built | Whip-Zoom Collision, Crash Zoom |  |
+| 15 | Focus pull | Built | Focus Handoff |  |
+| 16 | Rack-focus blur | Built | Focus Handoff |  |
+| 17 | Camera roll | Built | Camera Roll |  |
+| 18 | Iris reveal | Built | Lens Portal |  |
+| 19 | Expanding portal | Built | Lens Portal |  |
+| 20 | Closing portal | Built | Closing Window |  |
+| 21 | Foreground object wipe | Nearest thing | Body Wipe | People are cut out by themselves; a pillar or a car has nobody to mark it. |
+| 22 | Moving subject wipe | Built | Body Wipe |  |
+| 23 | Roto silhouette wipe | Built | Silhouette Reveal, Figure First |  |
+| 24 | Geometric shape wipe | Built | Bevel Wipe, Facet Wipe |  |
+| 25 | Diagonal mask wipe | Built | Bevel Wipe |  |
+| 26 | Animated polygon wipe | Built | Facet Wipe |  |
+| 27 | Luma matte | Built | Light Reveal |  |
+| 28 | Alpha matte | Built | Figure First, Silhouette Reveal |  |
+| 29 | Gradient matte | Built | Light Reveal |  |
+| 30 | Split-panel wipe | Built | Split Open, Panel Shift |  |
+| 31 | Multi-panel collapse | Built | Panel Shift, Collage Glitch |  |
+| 32 | Shutter blades | Built | Shutter Blades |  |
+| 33 | Film strip | Built | Film Strip |  |
+| 34 | 3D tunnel fly-through | Built | Reality Warp Tunnel |  |
+| 35 | Portal fly-through | Built | Lens Portal |  |
+| 36 | Doorway or window | Nearest thing | Through the Frame | The opening is drawn; a real door in the shot is not found by itself. |
+| 37 | Mirror or reflection | Built | Turning Mirror |  |
+| 38 | Glass shatter | Built | Shatter Through |  |
+| 39 | Liquid displacement | Built | Liquid Lens Bridge |  |
+| 40 | Water ripple | Nearest thing | Liquid Lens Bridge | One wave crosses; rings from a drop are not made. |
+| 41 | Smoke | Built | Smoke Pass-Through |  |
+| 42 | Ink dispersal | Built | Ink Bloom |  |
+| 43 | Particle disintegration | Built | Particle Reveal |  |
+| 44 | Particle reconstruction | Built | Particle Build |  |
+| 45 | Dust or debris | Nearest thing | Smoke Pass-Through, Particle Reveal | On purpose: loose rubble that comes from nowhere is on the never list. |
+| 46 | Light sweep | Built | Light Sweep |  |
+| 47 | Flash frame | Built | Silhouette Flash, Light Burst |  |
+| 48 | Lens-flare wipe | Built | Flare Wipe |  |
+| 49 | Film burn | Built | Light Burn |  |
+| 50 | Foreground environmental occlusion | Nearest thing | Body Wipe | Only people can cross the lens. |
+| 51 | Darkness to scene | Built | Lights Down, Lights Up |  |
+| 52 | Environmental transformation | Built | Figure Match, Split Open |  |
+| 53 | Digital glitch | Built | Collage Glitch, Time-Rip Stutter |  |
+| 54 | Datamosh | Built | Datamosh |  |
+| 55 | Pixel sort | Built | Pixel Sort |  |
+| 56 | RGB separation | Built | Prism Shift |  |
+| 57 | Chromatic displacement | Built | Prism Shift |  |
+| 58 | Digital scanline | Built | Signal Lock |  |
+| 59 | Image distortion | Built | Melt Morph, Liquid Lens Bridge |  |
+| 60 | Freeze frame | Built | Freeze and Lift |  |
+| 61 | Clone echo | Built | Echo Handoff |  |
+| 62 | Match-cut collage | Built | Collage Glitch, Figure Match |  |
+| 63 | Graphic match | Built | Figure Match |  |
+| 64 | Typography wipe | Nearest thing | Wallbreak Lettering, Bevel Wipe | Big lettering can break in and leave, but a letter does not open onto the next shot in the studio yet. |
+| 65 | Morph | Built | Melt Morph |  |
+| 66 | Reverse motion | Built | Reverse Snap |  |
+
+### Masking, layering and depth
+
+| Technique | State | Done with | Note |
+|---|---|---|---|
+| Foreground, middle and background separation | Built | Depth Haze, Focus Pull |  |
+| Depth-map camera moves | Built | Dolly Zoom |  |
+| 2.5D parallax and camera projection | Nearest thing | Dolly Zoom, Fly Past | Two layers, the people and the room, not a rebuilt scene. |
+| Rotoscoping and subject isolation | Built | Colour Isolation |  |
+| Background replacement | Built | World Replacement Composite |  |
+| Animated cut-outs | Built | Rotoscope Collage, Freeze and Lift |  |
+| Planar tracking | Built | Projection on the Wall |  |
+| 3D camera tracking | Built | Object on the Floor |  |
+| Subject tracking | Built | Arena Telemetry HUD |  |
+| Luma, alpha and gradient mattes | Built | Light Reveal, Silhouette Reveal |  |
+| Iris, portal and geometric masks | Built | Lens Portal, Bevel Wipe |  |
+| Object removal | Nearest thing | Object Removal | The thing has to be marked by hand and the page has no way to mark it yet. |
+| Set extension | Not possible here | none | Needs an AI that paints new scenery. |
+
+### Dimensional
+
+| Technique | State | Done with | Note |
+|---|---|---|---|
+| 3D objects in the room | Built | Floating Objects, Chrome Orbit Rig |  |
+| Impossible places | Built | Impossible Place, Room That Rolls Over |  |
+| Giants and scale | Built | Giant Over the City |  |
+| Tunnels | Built | Reality Warp Tunnel |  |
+| 3D and perspective type | Built | Scene-Locked Typography, Wallbreak Lettering |  |
+| Clones and armies | Built | Clone Composite, Army of One |  |
+| Bullet time | Nearest thing | Time Freeze | Time stops, but one camera filmed it, so it cannot travel round the person. |
+| Thermal | Built | Thermal Camera |  |
+| X-ray | Not possible here | none | Needs a 3D body that follows the person. |
+| Portals in the scene | Built | Reality Tear Portal |  |
+| Breaking walls | Built | Environmental Destruction |  |
+
+### Particles and matter
+
+| Technique | State | Done with | Note |
+|---|---|---|---|
+| Dust, embers and sparks | Built | Particle Weather: dust, Ember Pass, Spark Shower |  |
+| Smoke and fog | Built | Volumetric Smoke, Fog Pass |  |
+| Fire and lightning | Built | Fireline Orbit, Voltage Skin Wrap |  |
+| Lasers and light trails | Built | Laser Grid, Subject-Following Neon Trails |  |
+| Shockwaves | Built | Shockwave Ring |  |
+| Glass and concrete | Built | Cryo Glass Break, Directional Debris |  |
+| Rain and snow | Built | Particle Weather: rain, Particle Weather: snow |  |
+| Water | Built | Suspended Water, Liquid Refraction |  |
+| Liquid metal | Built | Liquid Chrome Surface |  |
+| Heat haze | Nearest thing | Liquid Refraction | Bends the room like water, slower than hot air. |
+
+### Performer
+
+| Technique | State | Done with | Note |
+|---|---|---|---|
+| Pop-out | Built | Out-of-Frame Cut-Out |  |
+| Trails and echoes | Built | Phantom Afterimage, Motion Echo |  |
+| Freeze-frame cut-out | Built | Freeze and Lift |  |
+| Body as liquid or light | Built | Chrome Figure, Silhouette Flash |  |
+| Light held in the hand | Built | Light in the Hand |  |
+| Another film inside the outline | Built | Double Exposure |  |
+| Digital doubles | Not possible here | none | Would mean inventing a person's face or body, which this studio does not do. |
+
+### Light and lens
+
+| Technique | State | Done with | Note |
+|---|---|---|---|
+| Flares and streaks | Built | Prism Lens Sweep, Flare Wipe |  |
+| God rays | Built | Light Shafts |  |
+| Moving light | Built | Moving Key Light, Light Sweep |  |
+| Leaks and burns | Built | Film Burn Wash, Light Burn |  |
+| Colour separation | Built | RGB Separation, Prism Dispersion |  |
+| Lens bend | Built | Exaggerated Wide Lens |  |
+| Focus pulls | Built | Focus Pull, Focus Handoff |  |
+| Exposure bloom | Built | Light Burst |  |
+
+### Graphics and typography
+
+| Technique | State | Done with | Note |
+|---|---|---|---|
+| Kinetic drawing and type | Built | Kinetic Graffiti Assault, Scene-Locked Typography |  |
+| HUD | Built | Arena Telemetry HUD |  |
+| REC and viewfinder | Built | Camcorder HUD |  |
+| Surveillance | Built | Night Vision |  |
+| Picture in picture | Built | Window Cascade |  |
+| Split screen and panels | Built | Panel Shift |  |
+| Collage | Built | Rotoscope Collage, Collage Glitch |  |
+| Film strip | Built | Film Strip |  |
+| Geometric overlays | Built | Graphic Overlay Collision |  |
+
+## Which style crosses with what
+
+| Style | Transitions it reaches for, first choice first |
+|---|---|
+| Riot Frame | Time-Rip Stutter, Whip-Zoom Collision, Signal Lock, Whip Pan, Split Open, Freeze and Lift, Lights Down, Lights Up, Smoke Pass-Through, Collage Glitch, Silhouette Flash, Window Cascade, Figure First, Light Burn |
+| Out of Frame | Silhouette Reveal, Whip-Zoom Collision, Freeze and Lift, Body Wipe, Crash Zoom, Fly Past, Focus Handoff, Light Reveal, Collage Glitch, Silhouette Flash, Window Cascade, Figure First, Light Burn |
+| Chrome Havoc | Melt Morph, Reality Warp Tunnel, Facet Wipe, Light Sweep, Camera Roll, Lens Portal, Focus Handoff, Ink Bloom, Collage Glitch, Silhouette Flash, Window Cascade, Figure First, Light Burn |
+| Phantom Pressure | Time-Rip Stutter, Silhouette Reveal, Echo Handoff, Body Wipe, Crash Zoom, Figure Match, Lights Down, Lights Up, Smoke Pass-Through, Collage Glitch, Silhouette Flash, Window Cascade, Figure First, Light Burn |
+| Detonation Theory | Shatter Through, Whip-Zoom Collision, Light Burst, Crash Zoom, Split Open, Reverse Snap, Lights Down, Lights Up, Smoke Pass-Through, Collage Glitch, Silhouette Flash, Window Cascade, Figure First, Light Burn |
+| Signal Damage | Time-Rip Stutter, Datamosh, Signal Lock, Pixel Sort, Shutter Blades, Lights Down, Lights Up, Echo Handoff, Collage Glitch, Silhouette Flash, Window Cascade, Figure First, Light Burn |
+| Iced Out Illusions | Prism Shift, Light Burn, Facet Wipe, Light Sweep, Light Burst, Flare Wipe, Light Reveal, Focus Handoff, Collage Glitch, Window Cascade, Silhouette Flash, Figure First, Liquid Lens Bridge |
+| Floating Assets | Silhouette Reveal, Prism Shift, Lens Portal, Fly Past, Camera Roll, Turning Mirror, Focus Handoff, Light Reveal, Collage Glitch, Window Cascade, Silhouette Flash, Figure First, Liquid Lens Bridge |
+| Neon Velocity | Whip-Zoom Collision, Reality Warp Tunnel, Whip Pan, Light Burst, Crash Zoom, Flare Wipe, Camera Roll, Echo Handoff, Light Reveal, Collage Glitch, Window Cascade, Silhouette Flash, Figure First, Liquid Lens Bridge |
+| Clone Theory | Silhouette Reveal, Whip-Zoom Collision, Echo Handoff, Body Wipe, Whip Pan, Figure Match, Turning Mirror, Focus Handoff, Collage Glitch, Window Cascade, Silhouette Flash, Figure First, Liquid Lens Bridge |
+| Cashfall Cinema | Particle Reveal, Whip-Zoom Collision, Whip Pan, Flare Wipe, Body Wipe, Light Burst, Light Reveal, Smoke Pass-Through, Collage Glitch, Window Cascade, Silhouette Flash, Figure First, Liquid Lens Bridge |
+| Wallbreak Typography | Shatter Through, Bevel Wipe, Crash Zoom, Split Open, Panel Shift, Lights Down, Lights Up, Light Reveal, Collage Glitch, Window Cascade, Silhouette Flash, Figure First, Liquid Lens Bridge |
+| Nightwatch Protocol | Time-Rip Stutter, Shutter Blades, Signal Lock, Through the Frame, Body Wipe, Lights Down, Lights Up, Smoke Pass-Through, Collage Glitch, Silhouette Flash, Figure First, Light Burn |
+| Concrete Atmosphere | Particle Reveal, Smoke Pass-Through, Lights Down, Lights Up, Body Wipe, Flare Wipe, Whip Pan, Light Reveal, Collage Glitch, Silhouette Flash, Time-Rip Stutter, Figure First, Light Burn |
+| Laser Grid Lock | Prism Shift, Time-Rip Stutter, Light Sweep, Signal Lock, Bevel Wipe, Light Burst, Lights Down, Lights Up, Focus Handoff, Collage Glitch, Silhouette Flash, Figure First, Light Burn |
+| Streetframe Collage | Collage Glitch, Dimensional Opening, Whip-Zoom Collision, Whip Pan, Freeze and Lift, Film Strip, Panel Shift, Figure Match, Focus Handoff, Silhouette Flash, Time-Rip Stutter, Figure First, Light Burn |
+| Urban Reality Shift | Silhouette Reveal, Dimensional Opening, Figure Match, Split Open, Lens Portal, Fly Past, Body Wipe, Turning Mirror, Light Reveal, Collage Glitch, Silhouette Flash, Time-Rip Stutter, Figure First, Light Burn |
+| Emberstorm | Light Burn, Particle Reveal, Smoke Pass-Through, Light Burst, Light Reveal, Flare Wipe, Whip Pan, Lights Down, Lights Up, Collage Glitch, Silhouette Flash, Time-Rip Stutter, Figure First |
+| Velvet Suspension | Liquid Lens Bridge, Light Burn, Ink Bloom, Light Reveal, Focus Handoff, Closing Window, Lens Portal, Figure Match, Figure First, Window Cascade, Silhouette Reveal, Prism Shift, Particle Reveal |
+| Liquid Reverie | Liquid Lens Bridge, Melt Morph, Ink Bloom, Focus Handoff, Echo Handoff, Turning Mirror, Lens Portal, Light Reveal, Figure First, Window Cascade, Light Burn, Silhouette Reveal, Prism Shift, Particle Reveal |
+| Memory in Motion | Light Burn, Melt Morph, Light Reveal, Lens Portal, Closing Window, Focus Handoff, Figure Match, Lights Down, Lights Up, Ink Bloom, Figure First, Window Cascade, Liquid Lens Bridge, Silhouette Reveal, Prism Shift, Particle Reveal |
+| Halo Drift | Light Burn, Light Reveal, Flare Wipe, Focus Handoff, Light Sweep, Lens Portal, Lights Down, Lights Up, Figure First, Window Cascade, Liquid Lens Bridge, Silhouette Reveal, Prism Shift, Particle Reveal |
+| Frozen in Motion | Liquid Lens Bridge, Freeze and Lift, Reverse Snap, Focus Handoff, Ink Bloom, Particle Build, Lights Down, Lights Up, Figure First, Window Cascade, Light Burn, Silhouette Reveal, Prism Shift, Particle Reveal |
+| Afterglow Film | Light Burn, Film Strip, Flare Wipe, Focus Handoff, Closing Window, Light Reveal, Through the Frame, Figure First, Window Cascade, Liquid Lens Bridge, Silhouette Reveal, Prism Shift, Particle Reveal |
+| Scribble Warfare | Whip-Zoom Collision, Dimensional Opening, Freeze and Lift, Panel Shift, Whip Pan, Film Strip, Shutter Blades, Lights Down, Lights Up, Collage Glitch, Window Cascade, Figure First, Silhouette Flash, Liquid Lens Bridge |
+| Dimension Type | Silhouette Reveal, Reality Warp Tunnel, Fly Past, Turning Mirror, Bevel Wipe, Crash Zoom, Through the Frame, Focus Handoff, Collage Glitch, Window Cascade, Figure First, Silhouette Flash, Liquid Lens Bridge |
+| Prism Collision | Prism Shift, Liquid Lens Bridge, Facet Wipe, Light Sweep, Pixel Sort, Light Burst, Focus Handoff, Light Reveal, Collage Glitch, Window Cascade, Figure First, Silhouette Flash |
+| Reality Rip | Dimensional Opening, Silhouette Reveal, Split Open, Lens Portal, Through the Frame, Figure Match, Datamosh, Lights Down, Lights Up, Collage Glitch, Window Cascade, Figure First, Silhouette Flash, Liquid Lens Bridge |
+| Particle Invasion | Particle Reveal, Light Burn, Particle Build, Smoke Pass-Through, Light Reveal, Pixel Sort, Lens Portal, Lights Down, Lights Up, Collage Glitch, Window Cascade, Figure First, Silhouette Flash, Liquid Lens Bridge |
+| Meltdown Morph | Melt Morph, Liquid Lens Bridge, Ink Bloom, Figure Match, Datamosh, Turning Mirror, Focus Handoff, Smoke Pass-Through, Collage Glitch, Window Cascade, Figure First, Silhouette Flash |

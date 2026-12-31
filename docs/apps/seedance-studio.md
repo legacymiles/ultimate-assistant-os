@@ -15,6 +15,10 @@ An audio-driven video engine: drop a song and the film is cut TO it, not laid ov
 
 ## Features
 
+- **31 more transitions, 47 in all, each made from both shots** (2026-12-31, `tools/studio-bridge/vfx/transitions.py`): slow ones for quiet parts (Light Reveal, Focus Pull, Smoke, Ink Bloom, Dark Rise, a portal that opens or closes), ones carried by the people in the shot (Body Wipe, Figure Match, Freeze Lift, Echo), and hard ones for the drops (Datamosh, Scan Lock, Shutter Blades, Crash Zoom, Pixel Sort). People are cut out for every transition that uses them.
+- **Every VFX editing style has its own set of transitions** (`STYLE_JOINS` in `vfx/styles.ts`), so 30 styles cross their shots in 30 ways.
+- **The owner's VFX library is saved for good** (`vfx/library.ts`, their words in `skills/music-video-vfx/references/owner-library.md`): all 66 named transitions and every technique, each tied to what is really built (56 built, 10 by the nearest thing), plus the timing, integration and never rules. The AI that turns a request into a style is given the rules. The whole table is in [docs/music-video-vfx.md](../music-video-vfx.md).
+- **The song is heard the way a person hears it** (`audio/music-map.ts`): drums and top end count more than deep bass, so a quiet intro with a big bass note reads quiet; a loud return after the music stops is always the drop, and the run-up is the build. On the owner's song it now finds 82.35 and 192.07, which it used to miss.
 - **The edit follows how loud the song is.** Every second is read as quiet, middle or loud from its section and the bars around it. Quiet parts get longer shots, slow transitions and no heavy effects; the layered and hard transitions wait for the loud parts.
 - **Collage Glitch, Window Cascade and Figure First transitions.** Pieces of the next shot glitch in and lock together with its person as white light; small windows of it slide in and one opens; or, in quiet parts, its person appears first and their world opens around them.
 - **More kinds of transition per film.** Each style reaches past its own two for others that suit its group, never the same one twice running.
@@ -124,7 +128,7 @@ An audio-driven video engine: drop a song and the film is cut TO it, not laid ov
 ### Production engine (2026-12-02 — engine built and tested; the new studio screen is awaiting the owner's mockup pick)
 
 - **Three vocabularies, never mixed** — `taxonomy.ts`: Rendering style (what the image is: photoreal, anime, claymation…), Production techniques (how it is cut, 10 categories, `fx/catalog.ts`), Composition (what it contains: performance, B-roll, story…). A director preset configures all three side by side.
-- **Music map** — `audio/bands.ts` + `audio/music-map.ts`: kick/snare/hat/bass lanes, tempo and phase fitted to the drums to a hundredth of a BPM, downbeat from kicks + arrangement steps, 4/8-bar phrases, real section names (intro, verse, pre-chorus, chorus, bridge, breakdown, build, drop, instrumental, outro) with a confidence and a reason, vocal entrances, ad-libs, silences, tempo drift, an energy curve and an emotional arc. First checked against a stem-based analysis of a demo song (bar lines within 47 ms of its downbeats, section starts within 150 ms). The standing test is now the owner's own track (`music-map.real.test.ts`): 140 BPM held for four minutes, sections on bar lines, five drops, and quiet dips that really are quiet.
+- **Music map** — `audio/bands.ts` + `audio/music-map.ts`: kick/snare/hat/bass lanes, tempo and phase fitted to the drums to a hundredth of a BPM, downbeat from kicks + arrangement steps, 4/8-bar phrases, real section names (intro, verse, pre-chorus, chorus, bridge, breakdown, build, drop, instrumental, outro) with a confidence and a reason, vocal entrances, ad-libs, silences, tempo drift, an energy curve and an emotional arc. First checked against a stem-based analysis of a demo song (bar lines within 47 ms of its downbeats, section starts within 150 ms). The standing test is now the owner's own track (`music-map.real.test.ts`): 140 BPM held for four minutes, sections on bar lines, drops at 41, 82, 151 and 192 s, and quiet dips that really are quiet.
 - **Eight director presets** — `presets/library.ts`: Larger Than Life, Raw Kinetic, Velvet Noir, Afterhours Pulse, Surreal Frequency, Cinematic Story, Live Wire, Art-Directed Montage. Each is a full editing philosophy (pacing per section, sync, drop moves, transitions, VFX, overlays, grade, camera, motion, typography, lyric approach, clichés to avoid) with the principles it took from named directors — never their shots.
 - **Preset lifecycle** — `presets/registry.ts`: researching → in development → testing → awaiting approval → approved / rejected / disabled, versions, history, rollback. Only the owner can approve; research candidates (`presets/candidates.ts`) can never ship approved (a test enforces it).
 - **The director** — `direction/director.ts`: one engine for One-Click and Director Mode. Plans the generation slots (4–15 s, on section and phrase lines) and a separate edit decision list on the song's clock, with the sync hierarchy section > phrase > drop > accent > beat, rationed accents, one move per drop, accelerating montages, motivated transitions, lip-synced shots never re-timed. Seeded from the song, so one preset makes a different edit for every track.
@@ -160,6 +164,8 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
 
 ## Must keep working
 
+- A drop is never reported in a quiet part, and the moment the music comes back after stopping is always a drop on a bar line (`music-map.test.ts`, and `music-map.real.test.ts` with the owner's song).
+- A held or reversed picture (Freeze Lift, Reverse Snap) never lands on a shot that is sung, and "no glitches" removes every glitchy transition.
 - A quiet part never gets a hard transition or an effect that takes over the picture, unless the person asked for that effect by name or set it on the shot.
 - No transition or accent lands three times running, and no shot carries more than two whole-shot looks.
 - A transition with nobody to light is a clean cut, never a white frame.
@@ -354,6 +360,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `src/lib/seedance/vfx/colour.test.ts`
 - `src/lib/seedance/vfx/craft.test.ts`
 - `src/lib/seedance/vfx/cutaways.test.ts`
+- `src/lib/seedance/vfx/library.test.ts`
 - `src/lib/seedance/vfx/mine.test.ts`
 - `src/lib/seedance/vfx/moments.test.ts`
 - `src/lib/seedance/vfx/place.test.ts`
