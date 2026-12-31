@@ -1,5 +1,23 @@
 [
  {
+  "id": "42890a0:seedance-studio",
+  "date": "2026-12-31",
+  "slug": "seedance-studio",
+  "title": "Edits follow the song, with collage-glitch, window and slow figure transitions",
+  "detail": "Quiet parts now get longer shots, slow transitions and no heavy effects; hard and layered transitions wait for the loud parts. Styles use at least four kinds of transition in a song, never the same one twice running.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "42890a0:projects-timeline",
+  "date": "2026-12-31",
+  "slug": "projects-timeline",
+  "title": "Edits follow the song, with collage-glitch, window and slow figure transitions",
+  "detail": "Quiet parts now get longer shots, slow transitions and no heavy effects; hard and layered transitions wait for the loud parts. Styles use at least four kinds of transition in a song, never the same one twice running.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "3108986:business-phone",
   "date": "2026-12-31",
   "slug": "business-phone",
@@ -1521,6 +1539,123 @@
   "source": "git"
  },
  {
+  "id": "6f60270:projects-timeline",
+  "date": "2026-12-29",
+  "slug": "projects-timeline",
+  "title": "The PC helper finds ffmpeg by itself, so the live site can cut your videos again",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7ff262a:jarvis",
+  "date": "2026-12-29",
+  "slug": "jarvis",
+  "title": "A build that passed its checks offers Put it live, even after an old error",
+  "detail": "And a free-model limit is said in one plain sentence instead of a page of codes.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "d936e50:projects-timeline",
+  "date": "2026-12-29",
+  "slug": "projects-timeline",
+  "title": "Log the change",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ddabbe1:baby-no-scroll",
+  "date": "2026-12-29",
+  "slug": "baby-no-scroll",
+  "title": "The Let's play button is huge and full width",
+  "detail": "Built and checked by Jarvis on the owner's PC, and put live by the owner.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "4d0c7eb:jarvis",
+  "date": "2026-12-29",
+  "slug": "jarvis",
+  "title": "Put it live really publishes, done by the PC helper",
+  "detail": "- The helper saves, merges with the newest site, opens and merges the pull request, and says live only once the site has updated. The builder is never given git. - Unchecked work offers Check it instead. Key files are refused; changes that reach past the page are named and asked about once more.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "4d0c7eb:app-builder",
+  "date": "2026-12-29",
+  "slug": "app-builder",
+  "title": "Put it live really publishes, done by the PC helper",
+  "detail": "- The helper saves, merges with the newest site, opens and merges the pull request, and says live only once the site has updated. The builder is never given git. - Unchecked work offers Check it instead. Key files are refused; changes that reach past the page are named and asked about once more.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "4d0c7eb:projects-timeline",
+  "date": "2026-12-29",
+  "slug": "projects-timeline",
+  "title": "Put it live really publishes, done by the PC helper",
+  "detail": "- The helper saves, merges with the newest site, opens and merges the pull request, and says live only once the site has updated. The builder is never given git. - Unchecked work offers Check it instead. Key files are refused; changes that reach past the page are named and asked about once more.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "f1a40c8:seedance-studio",
+  "date": "2026-12-29",
+  "slug": "seedance-studio",
+  "title": "A director that tells you the story first, 30 VFX editing styles, and effects that are really performed",
+  "detail": "- The story comes back in the chat: accept it, or say what to change. Create and Director share it. - 30 VFX editing styles, My styles, and a separate library of professional VFX techniques, each with what it needs, how it is performed and what it cannot do yet (docs/music-video-vfx.md). - Real trac",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "f1a40c8:jarvis",
+  "date": "2026-12-29",
+  "slug": "jarvis",
+  "title": "A director that tells you the story first, 30 VFX editing styles, and effects that are really performed",
+  "detail": "- The story comes back in the chat: accept it, or say what to change. Create and Director share it. - 30 VFX editing styles, My styles, and a separate library of professional VFX techniques, each with what it needs, how it is performed and what it cannot do yet (docs/music-video-vfx.md). - Real trac",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "f1a40c8:projects-timeline",
+  "date": "2026-12-29",
+  "slug": "projects-timeline",
+  "title": "A director that tells you the story first, 30 VFX editing styles, and effects that are really performed",
+  "detail": "- The story comes back in the chat: accept it, or say what to change. Create and Director share it. - 30 VFX editing styles, My styles, and a separate library of professional VFX techniques, each with what it needs, how it is performed and what it cannot do yet (docs/music-video-vfx.md). - Real trac",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "c81d339:jarvis",
+  "date": "2026-12-29",
+  "slug": "jarvis",
+  "title": "Builds stop asking about their own edits, \"Ready for you\" means checked, and Stop stops the PC",
+  "detail": "- The builder's patch tool is judged on every file it names, so a build edits its own copy without a card and unattended runs refuse anything outside it. - A chat build is checked before the owner is asked to look; the checks put tsconfig.json back. - A plain look change opens the mockups by rule, a",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "c81d339:mockup",
+  "date": "2026-12-29",
+  "slug": "mockup",
+  "title": "Builds stop asking about their own edits, \"Ready for you\" means checked, and Stop stops the PC",
+  "detail": "- The builder's patch tool is judged on every file it names, so a build edits its own copy without a card and unattended runs refuse anything outside it. - A chat build is checked before the owner is asked to look; the checks put tsconfig.json back. - A plain look change opens the mockups by rule, a",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "c81d339:projects-timeline",
+  "date": "2026-12-29",
+  "slug": "projects-timeline",
+  "title": "Builds stop asking about their own edits, \"Ready for you\" means checked, and Stop stops the PC",
+  "detail": "- The builder's patch tool is judged on every file it names, so a build edits its own copy without a card and unattended runs refuse anything outside it. - A chat build is checked before the owner is asked to look; the checks put tsconfig.json back. - A plain look change opens the mockups by rule, a",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "01725e7:jarvis",
   "date": "2026-12-29",
   "slug": "jarvis",
@@ -2646,6 +2781,519 @@
   "source": "git"
  },
  {
+  "id": "cdd03fe:jarvis",
+  "date": "2026-12-28",
+  "slug": "jarvis",
+  "title": "He knows what each app is, follow-ups keep the app, and the brain menu is readable",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "cdd03fe:projects-timeline",
+  "date": "2026-12-28",
+  "slug": "projects-timeline",
+  "title": "He knows what each app is, follow-ups keep the app, and the brain menu is readable",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "b549506:jarvis",
+  "date": "2026-12-28",
+  "slug": "jarvis",
+  "title": "Refresh the log and Jarvis's app map after the merge",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "b549506:projects-timeline",
+  "date": "2026-12-28",
+  "slug": "projects-timeline",
+  "title": "Refresh the log and Jarvis's app map after the merge",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7786824:mockup",
+  "date": "2026-12-28",
+  "slug": "mockup",
+  "title": "A new chat with its own builder, on the router, with mockups beside it",
+  "detail": "The Polished look the owner picked: conversation on the left, the work on the right (mockups, steps, questions, preview). No faces and no side profile in any chat. The chat knows every app by name.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7786824:jarvis",
+  "date": "2026-12-28",
+  "slug": "jarvis",
+  "title": "A new chat with its own builder, on the router, with mockups beside it",
+  "detail": "The Polished look the owner picked: conversation on the left, the work on the right (mockups, steps, questions, preview). No faces and no side profile in any chat. The chat knows every app by name.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7786824:app-builder",
+  "date": "2026-12-28",
+  "slug": "app-builder",
+  "title": "A new chat with its own builder, on the router, with mockups beside it",
+  "detail": "The Polished look the owner picked: conversation on the left, the work on the right (mockups, steps, questions, preview). No faces and no side profile in any chat. The chat knows every app by name.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7786824:client-review",
+  "date": "2026-12-28",
+  "slug": "client-review",
+  "title": "A new chat with its own builder, on the router, with mockups beside it",
+  "detail": "The Polished look the owner picked: conversation on the left, the work on the right (mockups, steps, questions, preview). No faces and no side profile in any chat. The chat knows every app by name.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7786824:profiles",
+  "date": "2026-12-28",
+  "slug": "profiles",
+  "title": "A new chat with its own builder, on the router, with mockups beside it",
+  "detail": "The Polished look the owner picked: conversation on the left, the work on the right (mockups, steps, questions, preview). No faces and no side profile in any chat. The chat knows every app by name.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7786824:dashboard",
+  "date": "2026-12-28",
+  "slug": "dashboard",
+  "title": "A new chat with its own builder, on the router, with mockups beside it",
+  "detail": "The Polished look the owner picked: conversation on the left, the work on the right (mockups, steps, questions, preview). No faces and no side profile in any chat. The chat knows every app by name.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7786824:website-redesigner",
+  "date": "2026-12-28",
+  "slug": "website-redesigner",
+  "title": "A new chat with its own builder, on the router, with mockups beside it",
+  "detail": "The Polished look the owner picked: conversation on the left, the work on the right (mockups, steps, questions, preview). No faces and no side profile in any chat. The chat knows every app by name.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7786824:voice",
+  "date": "2026-12-28",
+  "slug": "voice",
+  "title": "A new chat with its own builder, on the router, with mockups beside it",
+  "detail": "The Polished look the owner picked: conversation on the left, the work on the right (mockups, steps, questions, preview). No faces and no side profile in any chat. The chat knows every app by name.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7786824:website-studio",
+  "date": "2026-12-28",
+  "slug": "website-studio",
+  "title": "A new chat with its own builder, on the router, with mockups beside it",
+  "detail": "The Polished look the owner picked: conversation on the left, the work on the right (mockups, steps, questions, preview). No faces and no side profile in any chat. The chat knows every app by name.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7786824:fonts",
+  "date": "2026-12-28",
+  "slug": "fonts",
+  "title": "A new chat with its own builder, on the router, with mockups beside it",
+  "detail": "The Polished look the owner picked: conversation on the left, the work on the right (mockups, steps, questions, preview). No faces and no side profile in any chat. The chat knows every app by name.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7786824:iphone-notes",
+  "date": "2026-12-28",
+  "slug": "iphone-notes",
+  "title": "A new chat with its own builder, on the router, with mockups beside it",
+  "detail": "The Polished look the owner picked: conversation on the left, the work on the right (mockups, steps, questions, preview). No faces and no side profile in any chat. The chat knows every app by name.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7786824:jarvis-chat",
+  "date": "2026-12-28",
+  "slug": "jarvis-chat",
+  "title": "A new chat with its own builder, on the router, with mockups beside it",
+  "detail": "The Polished look the owner picked: conversation on the left, the work on the right (mockups, steps, questions, preview). No faces and no side profile in any chat. The chat knows every app by name.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7786824:projects-timeline",
+  "date": "2026-12-28",
+  "slug": "projects-timeline",
+  "title": "A new chat with its own builder, on the router, with mockups beside it",
+  "detail": "The Polished look the owner picked: conversation on the left, the work on the right (mockups, steps, questions, preview). No faces and no side profile in any chat. The chat knows every app by name.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "c2dd134:vendor-sourcing",
+  "date": "2026-12-28",
+  "slug": "vendor-sourcing",
+  "title": "A buyer's desk that ranks suppliers on landed cost, with a clerk that writes the database",
+  "detail": "A new app at /apps/vendor-sourcing for sourcing clothing factory-direct on Alibaba, 1688, AliExpress, Made-in-China and Global Sources.",
+  "group": "core",
+  "source": "git"
+ },
+ {
+  "id": "c2dd134:websites",
+  "date": "2026-12-28",
+  "slug": "websites",
+  "title": "A buyer's desk that ranks suppliers on landed cost, with a clerk that writes the database",
+  "detail": "A new app at /apps/vendor-sourcing for sourcing clothing factory-direct on Alibaba, 1688, AliExpress, Made-in-China and Global Sources.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "c2dd134:chat-shell",
+  "date": "2026-12-28",
+  "slug": "chat-shell",
+  "title": "A buyer's desk that ranks suppliers on landed cost, with a clerk that writes the database",
+  "detail": "A new app at /apps/vendor-sourcing for sourcing clothing factory-direct on Alibaba, 1688, AliExpress, Made-in-China and Global Sources.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "c2dd134:magicui",
+  "date": "2026-12-28",
+  "slug": "magicui",
+  "title": "A buyer's desk that ranks suppliers on landed cost, with a clerk that writes the database",
+  "detail": "A new app at /apps/vendor-sourcing for sourcing clothing factory-direct on Alibaba, 1688, AliExpress, Made-in-China and Global Sources.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "c2dd134:fonts",
+  "date": "2026-12-28",
+  "slug": "fonts",
+  "title": "A buyer's desk that ranks suppliers on landed cost, with a clerk that writes the database",
+  "detail": "A new app at /apps/vendor-sourcing for sourcing clothing factory-direct on Alibaba, 1688, AliExpress, Made-in-China and Global Sources.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "c2dd134:jarvis-chat",
+  "date": "2026-12-28",
+  "slug": "jarvis-chat",
+  "title": "A buyer's desk that ranks suppliers on landed cost, with a clerk that writes the database",
+  "detail": "A new app at /apps/vendor-sourcing for sourcing clothing factory-direct on Alibaba, 1688, AliExpress, Made-in-China and Global Sources.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "c2dd134:projects-timeline",
+  "date": "2026-12-28",
+  "slug": "projects-timeline",
+  "title": "A buyer's desk that ranks suppliers on landed cost, with a clerk that writes the database",
+  "detail": "A new app at /apps/vendor-sourcing for sourcing clothing factory-direct on Alibaba, 1688, AliExpress, Made-in-China and Global Sources.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "3edbd0c:image-studio",
+  "date": "2026-12-28",
+  "slug": "image-studio",
+  "title": "Take the keywords and the prompt wherever the model puts them",
+  "detail": "Found by testing the live site, not by the owner. Creating a Trypophobia style on bighomieai.com showed \"The Director's answer could not be read\" and 0 of 14 characteristics, with no keywords and no prompt on screen - while the Director's own reply said it had written both.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "6b1eaad:image-studio",
+  "date": "2026-12-28",
+  "slug": "image-studio",
+  "title": "A Styleprint is a reusable prompt now, not a report about the picture",
+  "detail": "The owner, 28 Dec 2026: \"i just created a style print and how it wrote the prompts is terrible.\" He was right, and it was not a presentation problem.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "6b1eaad:projects-timeline",
+  "date": "2026-12-28",
+  "slug": "projects-timeline",
+  "title": "A Styleprint is a reusable prompt now, not a report about the picture",
+  "detail": "The owner, 28 Dec 2026: \"i just created a style print and how it wrote the prompts is terrible.\" He was right, and it was not a presentation problem.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "25ad237:money-deals",
+  "date": "2026-12-28",
+  "slug": "money-deals",
+  "title": "Deal Scout's zip row wraps on a phone so Change zip is always on screen",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ac821d8:money-deals",
+  "date": "2026-12-28",
+  "slug": "money-deals",
+  "title": "Deal Scout's property Read it always opens the property deal sheet, and the scan drops company pages and articles",
+  "detail": "Found on the live site at phone size: reading a RealAuction company page from the Property scan jumped to the Flip deals sheet because the reader called it a thing for sale. Property rows are now always properties, and Contact us / software / archive / research pages are filtered out of the scan.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7ecf152:money-deals",
+  "date": "2026-12-28",
+  "slug": "money-deals",
+  "title": "Deal Scout's zip scan keeps only real deal sources and asks them one site at a time when the search comes back thin",
+  "detail": "On the live site the search engine ignored grouped site: filters and answered 44105 with zip-code maps and city guides. Rows from sites not on the source list are now dropped, and a thin first pass is followed by single-site queries to the national and state sources first.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "3966c6e:profiles",
+  "date": "2026-12-28",
+  "slug": "profiles",
+  "title": "Put it back exactly as it was; the rename reader moves into Forms",
+  "detail": "The owner asked for the Forms chat and I changed the Profiles app instead. src/components/profiles and src/lib/profiles are now byte-identical to before that work, and the reader the Forms chat needs lives in the Forms folder.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "3966c6e:jarvis",
+  "date": "2026-12-28",
+  "slug": "jarvis",
+  "title": "Put it back exactly as it was; the rename reader moves into Forms",
+  "detail": "The owner asked for the Forms chat and I changed the Profiles app instead. src/components/profiles and src/lib/profiles are now byte-identical to before that work, and the reader the Forms chat needs lives in the Forms folder.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "3966c6e:projects-timeline",
+  "date": "2026-12-28",
+  "slug": "projects-timeline",
+  "title": "Put it back exactly as it was; the rename reader moves into Forms",
+  "detail": "The owner asked for the Forms chat and I changed the Profiles app instead. src/components/profiles and src/lib/profiles are now byte-identical to before that work, and the reader the Forms chat needs lives in the Forms folder.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ea07bdc:money-deals",
+  "date": "2026-12-28",
+  "slug": "money-deals",
+  "title": "Deal Scout - property deals by zip and flip deals priced under what they sell for",
+  "detail": "Two new tabs inside Money Agent Studio, one Deal Scout app with ten screens: - Property deals: type a zip, sweep 182 free sources (county tax and sheriff sales, land banks, Bid4Assets, HUD, auctions) for distress deals; each row opens a deal sheet with the 70% rule, BRRRR and rental math. - Flip dea",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ea07bdc:money-agent-studio",
+  "date": "2026-12-28",
+  "slug": "money-agent-studio",
+  "title": "Deal Scout - property deals by zip and flip deals priced under what they sell for",
+  "detail": "Two new tabs inside Money Agent Studio, one Deal Scout app with ten screens: - Property deals: type a zip, sweep 182 free sources (county tax and sheriff sales, land banks, Bid4Assets, HUD, auctions) for distress deals; each row opens a deal sheet with the 70% rule, BRRRR and rental math. - Flip dea",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ea07bdc:financial-bible",
+  "date": "2026-12-28",
+  "slug": "financial-bible",
+  "title": "Deal Scout - property deals by zip and flip deals priced under what they sell for",
+  "detail": "Two new tabs inside Money Agent Studio, one Deal Scout app with ten screens: - Property deals: type a zip, sweep 182 free sources (county tax and sheriff sales, land banks, Bid4Assets, HUD, auctions) for distress deals; each row opens a deal sheet with the 70% rule, BRRRR and rental math. - Flip dea",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ea07bdc:money-agents",
+  "date": "2026-12-28",
+  "slug": "money-agents",
+  "title": "Deal Scout - property deals by zip and flip deals priced under what they sell for",
+  "detail": "Two new tabs inside Money Agent Studio, one Deal Scout app with ten screens: - Property deals: type a zip, sweep 182 free sources (county tax and sheriff sales, land banks, Bid4Assets, HUD, auctions) for distress deals; each row opens a deal sheet with the 70% rule, BRRRR and rental math. - Flip dea",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ea07bdc:jarvis",
+  "date": "2026-12-28",
+  "slug": "jarvis",
+  "title": "Deal Scout - property deals by zip and flip deals priced under what they sell for",
+  "detail": "Two new tabs inside Money Agent Studio, one Deal Scout app with ten screens: - Property deals: type a zip, sweep 182 free sources (county tax and sheriff sales, land banks, Bid4Assets, HUD, auctions) for distress deals; each row opens a deal sheet with the 70% rule, BRRRR and rental math. - Flip dea",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ea07bdc:fonts",
+  "date": "2026-12-28",
+  "slug": "fonts",
+  "title": "Deal Scout - property deals by zip and flip deals priced under what they sell for",
+  "detail": "Two new tabs inside Money Agent Studio, one Deal Scout app with ten screens: - Property deals: type a zip, sweep 182 free sources (county tax and sheriff sales, land banks, Bid4Assets, HUD, auctions) for distress deals; each row opens a deal sheet with the 70% rule, BRRRR and rental math. - Flip dea",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ea07bdc:projects-timeline",
+  "date": "2026-12-28",
+  "slug": "projects-timeline",
+  "title": "Deal Scout - property deals by zip and flip deals priced under what they sell for",
+  "detail": "Two new tabs inside Money Agent Studio, one Deal Scout app with ten screens: - Property deals: type a zip, sweep 182 free sources (county tax and sheriff sales, land banks, Bid4Assets, HUD, auctions) for distress deals; each row opens a deal sheet with the 70% rule, BRRRR and rental math. - Flip dea",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ea07bdc:websites",
+  "date": "2026-12-28",
+  "slug": "websites",
+  "title": "Deal Scout - property deals by zip and flip deals priced under what they sell for",
+  "detail": "Two new tabs inside Money Agent Studio, one Deal Scout app with ten screens: - Property deals: type a zip, sweep 182 free sources (county tax and sheriff sales, land banks, Bid4Assets, HUD, auctions) for distress deals; each row opens a deal sheet with the 70% rule, BRRRR and rental math. - Flip dea",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "1fbf5dc:projects-timeline",
+  "date": "2026-12-28",
+  "slug": "projects-timeline",
+  "title": "Log the music studio auto-start",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "8a160dc:image-studio",
+  "date": "2026-12-28",
+  "slug": "image-studio",
+  "title": "The Explore filter bar fits a phone — Favorites was off the side of the screen",
+  "detail": "Measured on the live site at 375 px: the row of controls sized itself to 502 px inside a 343 px bar, so Mine was half cut and Favorites sat entirely off the right edge, where it could not be pressed at all. A control you cannot reach is a dead control, and on a phone that was two of the three things",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "8a160dc:projects-timeline",
+  "date": "2026-12-28",
+  "slug": "projects-timeline",
+  "title": "The Explore filter bar fits a phone — Favorites was off the side of the screen",
+  "detail": "Measured on the live site at 375 px: the row of controls sized itself to 502 px inside a 343 px bar, so Mine was half cut and Favorites sat entirely off the right edge, where it could not be pressed at all. A control you cannot reach is a dead control, and on a phone that was two of the three things",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "f0240f9:jarvis-chat",
+  "date": "2026-12-28",
+  "slug": "jarvis-chat",
+  "title": "A birthday gets a card, a rename gets a card, and \"my\" is his own name",
+  "detail": "The owner's birthday, typed in the Forms chat on Dec 24, got no card and no error. Two tools each pointed a date of birth at the other, and the account's cloud brain was failing that week. Now a plain statement is read before any brain: a rename first, then \"my birthday is ...\" and similar, each bec",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "f0240f9:jarvis",
+  "date": "2026-12-28",
+  "slug": "jarvis",
+  "title": "A birthday gets a card, a rename gets a card, and \"my\" is his own name",
+  "detail": "The owner's birthday, typed in the Forms chat on Dec 24, got no card and no error. Two tools each pointed a date of birth at the other, and the account's cloud brain was failing that week. Now a plain statement is read before any brain: a rename first, then \"my birthday is ...\" and similar, each bec",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "f0240f9:projects-timeline",
+  "date": "2026-12-28",
+  "slug": "projects-timeline",
+  "title": "A birthday gets a card, a rename gets a card, and \"my\" is his own name",
+  "detail": "The owner's birthday, typed in the Forms chat on Dec 24, got no card and no error. Two tools each pointed a date of birth at the other, and the account's cloud brain was failing that week. Now a plain statement is read before any brain: a rename first, then \"my birthday is ...\" and similar, each bec",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "3275b62:projects-timeline",
+  "date": "2026-12-28",
+  "slug": "projects-timeline",
+  "title": "Log the Audio Studio Mashup, Remix and Sample rebuild",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "92cb198:jarvis-chat",
+  "date": "2026-12-28",
+  "slug": "jarvis-chat",
+  "title": "List the Producer's music lane in the chat lanes test",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "030d1cf:jarvis-audio-studio",
+  "date": "2026-12-28",
+  "slug": "jarvis-audio-studio",
+  "title": "Mashup, Remix and Sample made on your PC, with a Producer chat on every music tool",
+  "detail": "The music tools rendered on a RunPod GPU that had been deleted, so every mashup and remix failed. Songs are now made on the owner's own card by tools/music-local (ACE-Step 1.5 on WanGP, port 3393), which the browser calls directly.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "030d1cf:music-local",
+  "date": "2026-12-28",
+  "slug": "music-local",
+  "title": "Mashup, Remix and Sample made on your PC, with a Producer chat on every music tool",
+  "detail": "The music tools rendered on a RunPod GPU that had been deleted, so every mashup and remix failed. Songs are now made on the owner's own card by tools/music-local (ACE-Step 1.5 on WanGP, port 3393), which the browser calls directly.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "030d1cf:jarvis-chat",
+  "date": "2026-12-28",
+  "slug": "jarvis-chat",
+  "title": "Mashup, Remix and Sample made on your PC, with a Producer chat on every music tool",
+  "detail": "The music tools rendered on a RunPod GPU that had been deleted, so every mashup and remix failed. Songs are now made on the owner's own card by tools/music-local (ACE-Step 1.5 on WanGP, port 3393), which the browser calls directly.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e3efd2e:image-studio",
+  "date": "2026-12-28",
+  "slug": "image-studio",
+  "title": "Explore gets a filter bar — Everything / Mine / Favorites, and the sorts in the open",
+  "detail": "The Favorite button and the Mine > Favorites shelf were already there and working. What was missing was the other half: no way to narrow Explore to your own styles or the ones you saved, and the five sorts that did exist were hidden in a grey native select in a section head, where the owner never fo",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e3efd2e:projects-timeline",
+  "date": "2026-12-28",
+  "slug": "projects-timeline",
+  "title": "Explore gets a filter bar — Everything / Mine / Favorites, and the sorts in the open",
+  "detail": "The Favorite button and the Mine > Favorites shelf were already there and working. What was missing was the other half: no way to narrow Explore to your own styles or the ones you saved, and the five sorts that did exist were hidden in a grey native select in a section head, where the owner never fo",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "f3ad1af:jarvis-audio-studio",
+  "date": "2026-12-28",
+  "slug": "jarvis-audio-studio",
+  "title": "Soundprint — turn a song you love into a reusable producer's prompt for Create Music",
+  "detail": "A new Soundprint tab inside Classify (Library and My Music untouched). Drop up to six songs: each is measured in the browser (tempo, key, sections, drops, the loudest bar), saved privately under the account, and heard by the listening model. The waveform shows measured moments in cyan and heard ones",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "f3ad1af:soundprint",
+  "date": "2026-12-28",
+  "slug": "soundprint",
+  "title": "Soundprint — turn a song you love into a reusable producer's prompt for Create Music",
+  "detail": "A new Soundprint tab inside Classify (Library and My Music untouched). Drop up to six songs: each is measured in the browser (tempo, key, sections, drops, the loudest bar), saved privately under the account, and heard by the listening model. The waveform shows measured moments in cyan and heard ones",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "f3ad1af:projects-timeline",
+  "date": "2026-12-28",
+  "slug": "projects-timeline",
+  "title": "Soundprint — turn a song you love into a reusable producer's prompt for Create Music",
+  "detail": "A new Soundprint tab inside Classify (Library and My Music untouched). Drop up to six songs: each is measured in the browser (tempo, key, sections, drops, the loudest bar), saved privately under the account, and heard by the listening model. The waveform shows measured moments in cyan and heard ones",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "cdd03fea:jarvis",
   "date": "2026-12-28",
   "slug": "jarvis",
@@ -3155,6 +3803,96 @@
   "slug": "projects-timeline",
   "title": "Soundprint — turn a song you love into a reusable producer's prompt for Create Music",
   "detail": "A new Soundprint tab inside Classify (Library and My Music untouched). Drop up to six songs: each is measured in the browser (tempo, key, sections, drops, the loudest bar), saved privately under the account, and heard by the listening model. The waveform shows measured moments in cyan and heard ones",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "57b6f42:profiles",
+  "date": "2026-12-27",
+  "slug": "profiles",
+  "title": "The chat renames a profile, and shows what it will do before it does it",
+  "detail": "The owner: \"i asked it to change the name of a profle to another name. it did not do it. idk what it did with the info ... it should show the profile it is being saved to and the information being saved to it. users can accept or talk to the chat and say what they want different ... that chat should",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "57b6f42:projects-timeline",
+  "date": "2026-12-27",
+  "slug": "projects-timeline",
+  "title": "The chat renames a profile, and shows what it will do before it does it",
+  "detail": "The owner: \"i asked it to change the name of a profle to another name. it did not do it. idk what it did with the info ... it should show the profile it is being saved to and the information being saved to it. users can accept or talk to the chat and say what they want different ... that chat should",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "2a3d82b:projects-timeline",
+  "date": "2026-12-27",
+  "slug": "projects-timeline",
+  "title": "Every film loops cleanly, and a dropped connection waits instead of failing",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e848eeb:projects-timeline",
+  "date": "2026-12-27",
+  "slug": "projects-timeline",
+  "title": "Films loop where the machine really repeats, so wings no longer ghost at the join",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "80219f7:3d-assets",
+  "date": "2026-12-27",
+  "slug": "3d-assets",
+  "title": "Build it now runs the whole way by itself, ending in a looping 720p film",
+  "detail": "A photo, a described machine or Build it starts it on the PC: five views, parts list, CAD, Three.js model, then an H3 film at 1280 x 720. The parts, CAD and Three.js steps run only on Opus 5.6. Each step shows live on the blueprint page, with a button whenever something needs doing.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "80219f7:jarvis-chat",
+  "date": "2026-12-27",
+  "slug": "jarvis-chat",
+  "title": "Build it now runs the whole way by itself, ending in a looping 720p film",
+  "detail": "A photo, a described machine or Build it starts it on the PC: five views, parts list, CAD, Three.js model, then an H3 film at 1280 x 720. The parts, CAD and Three.js steps run only on Opus 5.6. Each step shows live on the blueprint page, with a button whenever something needs doing.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "80219f7:jarvis",
+  "date": "2026-12-27",
+  "slug": "jarvis",
+  "title": "Build it now runs the whole way by itself, ending in a looping 720p film",
+  "detail": "A photo, a described machine or Build it starts it on the PC: five views, parts list, CAD, Three.js model, then an H3 film at 1280 x 720. The parts, CAD and Three.js steps run only on Opus 5.6. Each step shows live on the blueprint page, with a button whenever something needs doing.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "80219f7:projects-timeline",
+  "date": "2026-12-27",
+  "slug": "projects-timeline",
+  "title": "Build it now runs the whole way by itself, ending in a looping 720p film",
+  "detail": "A photo, a described machine or Build it starts it on the PC: five views, parts list, CAD, Three.js model, then an H3 film at 1280 x 720. The parts, CAD and Three.js steps run only on Opus 5.6. Each step shows live on the blueprint page, with a button whenever something needs doing.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e0d120a:jarvis",
+  "date": "2026-12-27",
+  "slug": "jarvis",
+  "title": "A card in App plugins, so you can find it from Jarvis",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e0d120a:projects-timeline",
+  "date": "2026-12-27",
+  "slug": "projects-timeline",
+  "title": "A card in App plugins, so you can find it from Jarvis",
+  "detail": "",
   "group": "supporting",
   "source": "git"
  },
