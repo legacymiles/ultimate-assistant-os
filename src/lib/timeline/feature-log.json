@@ -1,5 +1,59 @@
 [
  {
+  "id": "9417eb74:projects-timeline",
+  "date": "2026-12-30",
+  "slug": "projects-timeline",
+  "title": "Unattended runs meet your rules before every command",
+  "detail": "A 24/7 run started `gh auth login` and no rule was ever asked. The default builder (dsh) only asks permission before a command that writes files, and Claude runs commands a settings file allows (git push was one) without asking.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "5527099e:jarvis-chat",
+  "date": "2026-12-30",
+  "slug": "jarvis-chat",
+  "title": "Gflow video is the first pick for making video",
+  "detail": "The Router's Making video ladder and docs/pick-order.md now lead with gflow video (Veo 3.1 Lite on free Google Flow credits), then MiniMax H3, then Wan. H3 goes first only for audio-driven clips, stitched films whose frames must match, more than 10 seconds, or a named engine. Both CLAUDE.md files sa",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "5527099e:projects-timeline",
+  "date": "2026-12-30",
+  "slug": "projects-timeline",
+  "title": "Gflow video is the first pick for making video",
+  "detail": "The Router's Making video ladder and docs/pick-order.md now lead with gflow video (Veo 3.1 Lite on free Google Flow credits), then MiniMax H3, then Wan. H3 goes first only for audio-driven clips, stitched films whose frames must match, more than 10 seconds, or a named engine. Both CLAUDE.md files sa",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "860001a0:projects-timeline",
+  "date": "2026-12-30",
+  "slug": "projects-timeline",
+  "title": "Log the Legacy Miles Shop fixes",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "44507725:dtf-studio",
+  "date": "2026-12-30",
+  "slug": "dtf-studio",
+  "title": "The shop no longer looks for a PC helper on visitors' computers, and the phone hint clears the zoom buttons",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "44507725:jarvis-chat",
+  "date": "2026-12-30",
+  "slug": "jarvis-chat",
+  "title": "The shop no longer looks for a PC helper on visitors' computers, and the phone hint clears the zoom buttons",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "860001a:projects-timeline",
   "date": "2026-12-30",
   "slug": "projects-timeline",
