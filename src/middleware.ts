@@ -36,6 +36,12 @@ const UID_COOKIE = "hub_uid";
 
 /** API paths authenticated by a per-user token instead of a session. Exact matches only. */
 const TOKEN_AUTH_PATHS = new Set([
+  // Business phone platform: Telnyx and Stripe events (signature checked in each
+  // route before anything is read) and the retry tick (bearer secret).
+  "/api/business-phone/webhooks/telnyx",
+  "/api/business-phone/webhooks/telnyx/tool",
+  "/api/business-phone/webhooks/stripe",
+  "/api/business-phone/webhooks/tick",
   // Crash reports: public append-only ingest (client sites have no session),
   // and the bearer-token feed super-board reads. Both verify in the route.
   "/api/site-errors/report",

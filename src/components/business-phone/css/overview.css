@@ -1,0 +1,23 @@
+/* The figures are links here, so each opens the page behind it. */
+.bp :where(.pg-overview) .figs a{text-decoration:none;transition:background .15s}.bp :where(.pg-overview) .figs a:hover{background:var(--teal-soft)}.bp :where(.pg-overview) .figs a:first-child:hover{background:var(--citron-2)}
+.bp :where(.pg-overview) .figs a:focus-visible{outline-offset:-4px;border-radius:14px}
+.bp :where(.pg-overview) .bh a,.bp :where(.pg-overview) .go a{display:inline-flex;align-items:center;min-height:44px;padding:0 8px;font-weight:600;font-size:16px;color:var(--teal);text-decoration:none;border-radius:10px}.bp :where(.pg-overview) :is(.bh,.go) a:hover{background:var(--teal-soft)}
+.bp :where(.pg-overview) .go{margin:10px -8px -8px}
+.bp :where(.pg-overview) .hush{margin-top:14px;padding:14px 18px;border-radius:16px;background:#f5f8df}.bp :where(.pg-overview) .hush a{font-weight:600;color:var(--teal)}
+.bp :where(.pg-overview) .talk{margin-top:14px;padding:16px;border-radius:18px;background:var(--teal-soft)}.bp :where(.pg-overview) .talk .bub{margin-top:0;overflow-wrap:anywhere}
+.bp :where(.pg-overview) .chart div{min-width:0}
+/* find a person */
+.bp :where(.pg-overview) .findp{position:relative}
+.bp :where(.pg-overview) .hits{position:absolute;z-index:12;right:0;top:54px;width:max(100%,340px);max-width:calc(100vw - 32px);padding:8px;border-radius:20px;background:#fff;box-shadow:0 0 0 1px var(--rule),0 18px 44px #15180e26;animation:bp-rise .25s var(--spring)}
+.bp :where(.pg-overview) .hits a{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0 14px;min-height:50px;padding:6px 14px;border-radius:14px;text-decoration:none;font-size:16.5px}.bp :where(.pg-overview) .hits a:is(:hover,:focus-visible){background:var(--citron-2)}
+.bp :where(.pg-overview) .hits b{font-weight:600;overflow-wrap:anywhere}.bp :where(.pg-overview) .hits span{color:var(--ink-2);font-size:16px}.bp :where(.pg-overview) .hits p{padding:8px 14px;color:var(--ink-2);font-size:16px}
+/* what callers asked for */
+.bp :where(.pg-overview) .asks{margin-top:20px;background:linear-gradient(100deg,var(--citron-2),#f1f8d8 45%,var(--teal-soft));padding-bottom:10px}
+.bp :where(.pg-overview) .asks .bh>span{font-size:16px;color:var(--ink-2)}
+.bp :where(.pg-overview) .asks li{display:grid;grid-template-columns:250px minmax(0,1fr) auto;gap:8px 24px;align-items:center;padding:14px 0;border-top:1px solid var(--rule)}
+.bp :where(.pg-overview) .asks b{font-weight:600;font-size:18px;letter-spacing:-.01em}.bp :where(.pg-overview) .asks small{display:block;font-size:16px;color:var(--ink-2)}.bp :where(.pg-overview) .asks p{overflow-wrap:anywhere}
+@media(max-width:1240px){.bp :where(.pg-overview) .asks li{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.bp :where(.pg-overview) .findp{flex:1;min-width:0}.bp :where(.pg-overview) .hits{right:auto;left:0;width:calc(100vw - 32px)}.bp :where(.pg-overview) .asks .btn{flex:1 1 auto}.bp :where(.pg-overview) .rec-top .acts{width:100%}}
+.bp :where(.pg-overview) .rec .scrub{margin-top:14px}
+@media(min-width:761px){.bp :where(.pg-overview) .rec-top .acts{flex:none;flex-wrap:nowrap}}
+@media(max-width:1100px){.bp :where(.pg-overview) .dbar{flex-wrap:wrap}.bp :where(.pg-overview) .dbar>h1{flex:1 1 100%}}

@@ -1,0 +1,220 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Receptionist, Legacy Line</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@300..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="ui.css"><script src="kit.js" defer></script><script src="shell.js" defer></script>
+<style>
+.clockh{padding:clamp(32px,4.4vw,64px) 0 0;background:linear-gradient(180deg,var(--citron) 0,var(--citron) 45%,var(--citron-2) 100%)}
+.clockh h1 span{display:block}
+.clockh .low2{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:28px 64px;align-items:end;margin-top:clamp(24px,2.6vw,38px)}
+.clockh .voice{margin-top:clamp(20px,3vw,44px)}
+.hours{display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:clamp(44px,5vw,76px)}
+.hours button{padding:14px 18px 16px 0;border-top:2px solid var(--rule);transition:.2s;min-height:104px;display:flex;flex-direction:column;justify-content:flex-start}
+.hours b{display:block;font-size:clamp(1.5rem,2.1vw,2.1rem);font-weight:500;letter-spacing:-.04em;line-height:1.1;margin-bottom:6px}
+.hours span{display:block;color:var(--ink-2);line-height:1.35;font-size:17px;max-width:17em}
+.hours button:hover{border-color:var(--ink)}.hours button[aria-pressed=true]{border-color:var(--teal);box-shadow:inset 0 3px 0 var(--teal)}
+.hours button[aria-pressed=true] b{color:var(--teal)}.hours button[aria-pressed=true] span{color:var(--ink)}
+/* the builder */
+.build{padding:clamp(72px,8vw,120px) 0 clamp(64px,7vw,110px);background:linear-gradient(180deg,var(--citron-2),#eef9ec 26%,#cdeee0 60%,#e6f6ea)}
+.build .hd{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:10px 60px;margin-bottom:26px}
+.build .hd h2{font-size:clamp(1.7rem,2.4vw,2.3rem);letter-spacing:-.035em}.build .hd p{color:var(--ink-2)}
+.greet{font-size:clamp(2.35rem,6.3vw,6.6rem);line-height:1.04;letter-spacing:-.05em;font-weight:500;min-height:2.08em;color:var(--teal);overflow-wrap:anywhere}
+.greet span[contenteditable]{color:var(--ink);text-decoration:underline;text-decoration-thickness:.05em;text-underline-offset:.13em;text-decoration-color:var(--teal);border-radius:.12em;outline-offset:2px;cursor:text;transition:background .2s;white-space:normal!important}
+.greet span[contenteditable]:hover{background:#ffffff8c}.greet span[contenteditable]:focus{background:#fff;outline:3px solid var(--teal)}
+.lane3{height:clamp(150px,17vw,250px);margin:clamp(14px,1.6vw,26px) 0;cursor:ew-resize;touch-action:pan-y;position:relative}
+.lane3 canvas{position:absolute;inset:0;width:100%;height:100%}.lane3:focus-visible{outline-offset:-6px}
+.knobs{display:grid;border-top:1px solid #00564c40;margin-bottom:clamp(26px,3vw,46px)}
+.knob{display:grid;grid-template-columns:150px 1fr;align-items:center;gap:6px 20px;padding:10px 0;border-bottom:1px solid #00564c40}
+.knob>b{font-weight:600;font-size:17px}
+.knob>div{display:flex;flex-wrap:wrap;gap:4px 6px}
+.opt{position:relative;display:inline-flex;align-items:center;min-height:46px;padding:0 18px;border-radius:999px;font-weight:500;font-size:clamp(1.06rem,1.5vw,1.35rem);letter-spacing:-.02em;cursor:pointer;transition:background .2s,color .2s}
+.opt input{position:absolute;opacity:0;inset:0;width:100%;height:100%;cursor:pointer}
+.opt:hover{background:#ffffff8c}.opt:has(:checked){background:var(--ink);color:#fff}.opt:has(:focus-visible){outline:3px solid var(--teal);outline-offset:3px}
+.pad2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:40px clamp(36px,5vw,84px);align-items:start}
+.ctl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 clamp(24px,4vw,64px);align-items:start}.ctl .acts{padding-top:14px}.build .script{margin-left:-12px}
+.slip{background:#fff;border-radius:6px 6px 26px 26px;padding:26px clamp(22px,2.4vw,38px) 30px;position:relative;box-shadow:0 26px 50px -30px #00564c66}
+.slip::before{content:"";position:absolute;left:0;right:0;top:-9px;height:10px;background:radial-gradient(circle at 9px 0,transparent 5px,#fff 5.5px) 0 0/18px 10px repeat-x}
+.slip h3{font-size:17px;letter-spacing:0;font-weight:600;color:var(--teal-ink)}
+.slip dl{margin-top:8px}.slip dl>div{padding:12px 0;border-bottom:1px solid var(--rule);transition:opacity .35s,transform .45s var(--spring)}
+.slip dt{font-size:16px;color:var(--ink-2)}.slip dd{margin:0;font-size:clamp(1.3rem,1.8vw,1.7rem);line-height:1.2;letter-spacing:-.03em;font-weight:500}
+.slip .wait{opacity:.2;transform:translateY(5px)}.slip .bub{background:var(--teal);color:#fff;max-width:100%;margin:18px 0 0;border-bottom-right-radius:5px;transition:opacity .35s}
+.slip .btn{width:100%;margin-top:18px}
+/* what Riley knows */
+.know .in{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:clamp(36px,6vw,100px);align-items:start}
+.know h2{font-size:clamp(2.6rem,5.4vw,5.6rem);margin-bottom:22px}
+.know .lead{max-width:27em;margin-bottom:30px}
+.facts{border-top:2px solid var(--ink)}
+.facts li{display:flex;align-items:center;gap:14px;border-bottom:1px solid var(--rule);min-height:72px;transition:background .3s,padding .35s var(--spring)}
+.facts [data-edit]{flex:1;font-size:20px;line-height:1.35;letter-spacing:-.015em;padding:12px 0;border-radius:8px;min-height:48px;cursor:text}
+.facts [data-edit]:hover{text-decoration:underline;text-decoration-color:var(--teal);text-underline-offset:5px}
+.facts li[data-hit]{background:var(--citron);padding:0 4px 0 16px}
+.facts li[data-off] [data-edit]{color:#15180e99;text-decoration:line-through}
+.facts .btn{flex:none;padding:0 14px;color:var(--teal-ink)}.facts .btn:hover{background:#ffffffa0}
+.askr{position:sticky;top:112px;background:var(--teal);color:#fff;border-radius:34px;padding:clamp(24px,3vw,44px);min-height:560px;display:flex;flex-direction:column}
+.askr :focus-visible{outline-color:var(--citron)}
+.askr .q{color:#ffd9cf;font-size:clamp(1.25rem,1.8vw,1.6rem);letter-spacing:-.025em;line-height:1.25}
+.askr .a{font-size:clamp(1.9rem,3.2vw,3.2rem);letter-spacing:-.045em;line-height:1.06;font-weight:500;margin:16px 0 26px;min-height:4.3em}
+.askr .src{color:#d4ede6;font-size:16px;margin-bottom:22px}
+.askr .qs{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto}
+.askr .qs button{min-height:46px;padding:0 17px;border-radius:99px;box-shadow:inset 0 0 0 1.5px #ffffff80;font-weight:500;font-size:16.5px;transition:.2s}
+.askr .qs button:hover,.askr .qs button[aria-pressed=true]{background:#fff;color:var(--ink)}
+.askr form{display:flex;gap:8px;margin-top:16px;background:#fff;border-radius:99px;padding:6px;color:var(--ink)}
+.askr form:focus-within{box-shadow:0 0 0 4px var(--citron)}
+.askr input{flex:1;min-width:0;border:0;outline:0;background:none;padding:0 6px 0 20px}
+/* what happens to each kind of call */
+.hand{background:linear-gradient(180deg,var(--paper),#fff0e6 40%,#ffe2d5)}
+.hand li{display:grid;grid-template-columns:minmax(0,1.15fr) clamp(110px,17vw,260px) minmax(0,1fr);gap:clamp(18px,2.6vw,44px);align-items:center;padding:24px 0;border-top:1px solid #15180e33}
+.hand .voice{height:84px}
+.hand q{quotes:none;font-size:clamp(1.7rem,3.2vw,3.1rem);letter-spacing:-.045em;line-height:1.04;font-weight:500;color:var(--coral-ink);text-wrap:balance}
+.hand p{font-size:18px}.hand b{display:block;font-size:clamp(1.25rem,1.7vw,1.6rem);letter-spacing:-.03em;font-weight:500;line-height:1.2;color:var(--teal-ink);margin-bottom:3px}
+/* after the call: the summary is the headline */
+.aft{background:linear-gradient(180deg,#ffe2d5,#fff 18%)}
+.aft .meta{font-weight:600;font-size:17px;margin-bottom:18px}
+.aft h2{font-size:clamp(2.5rem,6vw,6.2rem);max-width:13.5em;margin-bottom:28px}
+.aft h2 em{font-style:normal;color:var(--teal)}
+.aft .g{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:44px clamp(36px,6vw,100px);margin-top:54px;align-items:start}
+.saved{margin-top:20px}.saved .li{border-color:var(--rule)}
+/* minutes */
+.mins{background:linear-gradient(180deg,#fff,#f8fcd0)}
+.mins .in{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:30px clamp(36px,6vw,100px);align-items:start}
+.mins h2{font-size:clamp(2.6rem,5vw,5.2rem);margin:0}
+.bill{font-size:min(17vw,240px);letter-spacing:-.075em;line-height:.8;font-weight:500;white-space:nowrap}
+.bill small{font-size:20px;letter-spacing:-.01em;margin-left:14px;font-weight:400}
+.mins .say2{font-size:20px;letter-spacing:-.015em;line-height:1.4;min-height:2.8em;margin:26px 0 12px}
+.mins label.r{display:block;font-weight:600}
+.two2{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.two2 .opt{box-shadow:inset 0 0 0 1.5px var(--rule);font-size:17px}
+.endcta h2{margin-bottom:24px}
+@media(max-width:1000px){.know .in,.mins .in,.aft .g{grid-template-columns:minmax(0,1fr)}.askr{position:static;min-height:0}}
+@media(max-width:760px){
+ .clockh .low2{grid-template-columns:minmax(0,1fr)}.clockh .cta .btn{width:100%}
+ .hours{grid-template-columns:1fr 1fr;gap:0 18px}.hours button{padding-right:0}
+ .ctl{grid-template-columns:minmax(0,1fr)}.ctl .acts{order:-1;padding:0 0 20px}.knob{grid-template-columns:minmax(0,1fr);gap:4px}.knob>div{margin-left:-10px;gap:2px}.opt{padding:0 13px}
+ .pad2{grid-template-columns:minmax(0,1fr)}.greet{min-height:0;line-height:1.1}
+ .hand li{grid-template-columns:minmax(0,1fr);gap:4px}.hand .voice{height:60px}
+ .askr{border-radius:28px}.askr .a{min-height:0}.two2 .opt{border-radius:24px;padding:10px 16px}
+}
+</style>
+</head><body data-shell="site" data-page="receptionist"><main>
+
+<section class="clockh"><div class="in"><h1><span class="num" id="hT">It’s 6:42 PM.</span><span class="t">Riley answers.</span></h1>
+  <div class="low2"><p class="lead">An AI receptionist for your business number, 24 hours a day. It greets callers your way, answers from what you wrote down, and takes the name, the job and the time they want.</p>
+  <div class="cta"><a class="btn fill" href="start.html?plan=AI%20Receptionist">Turn on an AI receptionist</a><a class="btn line" href="#build">Build one now</a></div></div></div>
+  <span class="voice" data-voice="k:.055-.13 r:.14-.235 k:.29-.36 r:.37-.47 k:.52-.58 r:.59-.71 k:.74-.83 r:.84-.96"></span>
+  <div class="in hours num" id="hours" role="group" aria-label="Calls through the day"></div></section>
+
+<section class="build" id="build"><div class="in">
+  <div class="hd"><h2>Change the words. This is what callers hear.</h2><p>Click anything underlined and type.</p></div>
+  <p class="greet" id="greet" data-standout="build-your-receptionist"><span id="g0"></span><span contenteditable="plaintext-only" role="textbox" aria-label="Your business name" id="gB" spellcheck="false"></span><span id="g1"></span><span contenteditable="plaintext-only" role="textbox" aria-label="Receptionist’s name" id="gN" spellcheck="false">Riley</span><span id="g2"></span><span contenteditable="plaintext-only" role="textbox" aria-label="Rest of the greeting" id="gE" spellcheck="false"></span></p></div>
+  <div class="lane3" id="lane" role="slider" tabindex="0" aria-label="Place in the example call" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><canvas></canvas></div>
+  <div class="in"><div class="ctl"><div class="knobs" id="knobs"></div><div class="acts"><button class="btn fill" id="play"></button><button class="btn line" id="again"></button></div></div>
+   <div class="pad2"><div><div class="script" id="scr"></div><p class="note">An example call, played as text. The finished site lets you hear each voice.</p></div>
+    <div class="slip"><h3 id="slipT"></h3><dl id="slip"></dl><p class="bub" id="slipS"></p><a class="btn teal" id="use" href="start.html?plan=AI%20Receptionist"></a></div></div>
+</div></section>
+
+<style>.shot{position:relative;padding:0}.shot img{display:block;width:100%;height:clamp(420px,56vw,820px);object-fit:cover}.shot .ov{padding:clamp(28px,4vw,56px) var(--pad);display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px 60px;align-items:end;background:var(--citron)}.shot h2{font-size:clamp(2.2rem,4.6vw,4.6rem)}@media(max-width:760px){.shot .ov{grid-template-columns:minmax(0,1fr)}}</style>
+<section class="shot"><img src="salon.jpg" alt="A hairdresser pinning a client’s hair, both hands busy" style="object-position:50% 30%"><div class="ov"><h2>Both hands busy, and the phone rings.</h2><p class="lead">Riley answers with your greeting, asks what the caller needs and writes it down. You read it when the chair is empty.</p></div></section>
+<section class="sec know" id="knows"><div class="in">
+  <div><h2>It only says what you wrote down.</h2><p class="lead">Give it your hours, services, prices and answers to common questions. If something is not there, it says so and takes a message.</p>
+   <ul class="facts" id="facts"></ul><p class="note">Click a line to change it, or take one out and ask again.</p></div>
+  <div class="askr"><p class="q" id="q"></p><p class="a" id="a" aria-live="polite" data-component="typing-animation"></p><p class="src" id="src"></p>
+   <div class="qs" id="qs" role="group" aria-label="Questions callers ask"></div>
+   <form id="ask"><input id="askI" aria-label="Ask your own question" placeholder="Ask something else" autocomplete="off"><button class="btn fill small">Ask</button></form></div>
+</div></section>
+
+<section class="sec hand"><div class="in"><h2>Not every call is a job.</h2><ul>
+  <li><q>Can I talk to Sam?</q><span class="voice" data-voice="k:.04-.4 x:.52-.68 x:.76-.92"></span><p><b>It puts them through.</b>You list who can take calls, their phone number and when to pass a call on.</p></li>
+  <li><q>Could someone come Friday at 10?</q><span class="voice" data-voice="k:.04-.4 r:.5-.94"></span><p><b>It takes down the request.</b>Only times you allow. You confirm each one yourself.</p></li>
+  <li><q>Tell Jo the gate code changed.</q><span class="voice" data-voice="k:.04-.5 r:.6-.8"></span><p><b>It takes a message.</b>With who it is from and who it is for.</p></li>
+  <li><q>Am I talking to a real person?</q><span class="voice" data-voice="k:.04-.4 r:.5-.94"></span><p><b>It says it is an AI receptionist.</b>And offers to take a message or pass the call on.</p></li>
+</ul></div></section>
+
+<section class="sec aft" id="after"><div class="in"><p class="meta num">Riley’s summary. Dana Whitfield, 6:42 PM, 1 min 48 s.</p>
+  <h2>Water heater leaking, water is off. <em id="want">Asked for 8 AM tomorrow.</em></h2>
+  <div class="acts"><button class="btn teal" id="conf">Confirm 8 AM</button><button class="btn line" data-open="other">Suggest another time</button></div>
+  <div class="g"><div id="dana"></div>
+   <div><label class="sw"><span>Text the caller afterwards<small>One message, sent once the call ends.</small></span><input type="checkbox" id="fu" checked></label>
+    <label class="f" id="fuF">Your message<textarea id="fuT">Harbor Plumbing: thanks for calling. We have your request and will confirm it shortly.</textarea></label><p class="note" style="margin-top:8px">Texts start once the carriers approve your business registration.</p>
+    <div class="saved"><div class="li"><span>Saved to contacts</span><span>Dana Whitfield</span><small class="num">(937) 555-0163. Water heater leaking in the garage.</small></div><div class="li"><span>Audio recording</span><span>Off</span><small>Turn it on in settings and callers are told first.</small></div></div></div></div>
+</div></section>
+
+<section class="sec mins"><div class="in"><div><h2>300 minutes a month. Then you choose.</h2></div>
+  <div><p class="bill num"><span id="bill">$99</span><small>a month</small></p><p class="say2" id="billS" role="status"></p>
+   <label class="r"><span class="num" id="mL"></span><input type="range" id="mR" min="0" max="600" step="10" value="360"></label>
+   <div class="two2" role="radiogroup" aria-label="When the 300 minutes run out"><label class="opt"><input type="radio" name="ov" value="stop">Stop, and send calls to voicemail</label><label class="opt"><input type="radio" name="ov" value="go" checked>Keep answering at $0.25 a minute</label></div></div>
+</div></section>
+
+<section class="endcta"><div class="in"><h2 id="endT">Let Riley take the next one.</h2><p class="lead" style="margin-top:0">AI Receptionist is $99 a month with 3 numbers, 2,000 call minutes, 1,000 texts and 300 AI minutes. Pay by card, cancel when you like.</p><div class="cta"><a class="btn fill" href="start.html?plan=AI%20Receptionist">Turn on an AI receptionist</a><a class="btn line" href="pricing.html">Compare plans</a></div></div></section>
+<dialog class="sheet" id="other" aria-labelledby="oh"><button class="x" data-close>Close</button><h2 id="oh">Suggest another time</h2><form id="oF" novalidate><label class="f">Time to offer Dana<input id="oI" value="Thursday at 1 PM" autocomplete="off"></label><span class="err" id="oE" role="alert"></span><div class="acts"><button class="btn teal">Text this time to Dana</button></div></form></dialog>
+</main>
+<script type="module">
+/* ---- the day ---- */
+const HR=[["2:14 AM","“There’s water coming through the ceiling.”"],["7:05 AM","“Do you have anything open today?”"],["11:48 AM","“Do you replace sump pumps?”"],["6:42 PM","“My water heater is leaking all over the garage.”"]];
+$("#hours").innerHTML=HR.map((h,i)=>`<button data-h="${i}" aria-pressed="${i===3}"><b>${h[0]}</b><span>${h[1]}</span></button>`).join("");
+$("#hours").onclick=e=>{const b=e.target.closest("button");if(!b)return;const n=+b.dataset.h;$$("#hours button").forEach((x,i)=>x.setAttribute("aria-pressed",i===n));$("#hT").textContent=`It’s ${HR[n][0]}.`;if(!CALM)$("#hT").animate([{opacity:0,transform:"translateY(.25em)"},{opacity:1,transform:"none"}],{duration:380,easing:"cubic-bezier(.2,1.1,.3,1)"})};
+
+/* ---- build your own ---- */
+const T=[
+ {n:"Plumber",b:"Harbor Plumbing",who:"Dana Whitfield",need:"Hi, my water heater is leaking all over the garage.",sorry:"Oh no, I’m sorry.",ask:"Is the water shut off?",ans:"Yes, just now.",when:"When would you like someone to come?",t:"8 AM tomorrow, if you can.",time:"8 AM tomorrow",job:"Water heater leaking, water is off"},
+ {n:"Salon",b:"Main Street Salon",who:"Tess Moran",need:"Hi, can I get a trim before the weekend?",sorry:"Lovely, happy to help.",ask:"Would you like a certain stylist?",ans:"Jamie, if she’s free.",when:"What day and time suits you?",t:"Thursday around 4.",time:"Thursday at 4 PM",job:"Trim, with Jamie if she is free"},
+ {n:"Dentist",b:"Oak Street Dental",who:"Alan Reyes",need:"I have a sore tooth and I can’t chew on it.",sorry:"That sounds painful, I’m sorry.",ask:"Is there any swelling or fever?",ans:"No, it just hurts.",when:"How soon would you like to come in?",t:"This afternoon, about 2:30.",time:"Today at 2:30 PM",job:"Sore tooth, no swelling or fever"},
+ {n:"Landscaper",b:"Green Valley Lawns",who:"Ruth Kemp",need:"I’d like a price for clearing a big back yard.",sorry:"Sure, that’s a good project.",ask:"Roughly how big is it?",ans:"About half an acre.",when:"When could someone come and look?",t:"Saturday morning, 9 o’clock.",time:"Saturday at 9 AM",job:"Yard clearing, about half an acre"},
+ {n:"Auto shop",b:"Eastside Auto",who:"Chris Doyle",need:"My brakes started squealing on the way to work.",sorry:"Thanks for calling about it.",ask:"What car is it?",ans:"A 2016 Civic.",when:"When could you bring it in?",t:"Monday, first thing. 8 AM.",time:"Monday at 8 AM",job:"Squealing brakes, 2016 Civic"}];
+const P={Warm:["Thanks for calling ",", this is ",". ","How can I help today?"],Calm:["",", this is ",". ","How can I help?"],Brief:["",", "," speaking. ","What do you need?"]};
+const V={"Soft and low":[.8,.10],"Bright":[1.05,.21],"Deep":[1.15,.072],"Even":[.62,.15]};
+let tr=0,pe="Warm",vo="Soft and low",biz=null,end=null;
+const val=e=>e.textContent.replace(/\s+/g," ").trim(),B=()=>val($("#gB"))||T[tr].b,N=()=>val($("#gN"))||"Riley";
+const knob=(l,n,o,c)=>`<div class="knob" role="radiogroup" aria-label="${l}"><b>${l}</b><div>${o.map(x=>`<label class="opt"><input type="radio" name="${n}" value="${x}"${x===c?" checked":""}>${x}</label>`).join("")}</div></div>`;
+$("#knobs").innerHTML=knob("Your trade","tr",T.map(t=>t.n),"Plumber")+knob("Personality","pe",Object.keys(P),pe)+knob("Voice","vo",Object.keys(V),vo);
+const lane=$("#lane"),cv=$("canvas",lane);let raf=0,tm=0,AT=[];const kick=()=>{raf||=requestAnimationFrame(paint)};
+const call=new Call([["r","."]],22,c=>{mark(c,$("#scr"));$("#play").innerHTML=c.playing?ic("pause")+"Pause":ic("play")+(c.t>0&&c.t<c.dur?"Keep playing":"Play this call");lane.setAttribute("aria-valuenow",Math.round(c.p*100));slipMark();kick()});call.quick=true;
+function lines(){const t=T[tr],f=t.who.split(" ")[0],w=pe=="Warm",b=pe=="Brief";
+  return[["r",val($("#greet"))],["k",t.need],["r",(w?t.sorry+" ":b?"Got it. ":"Thank you for telling me. ")+t.ask],["k",t.ans],["r",t.when],["k",t.t],["r",b?"Your name?":w?"I’ve got that. Can I take your name?":"I have that down. May I take your name?"],["k",`${t.who}. This number is fine.`],["r",b?`Noted, ${f}. ${B()} will confirm the time.`:w?`Thank you, ${f}. ${B()} will confirm the time with you.`:`Thank you, ${f}. ${B()} will be in touch to confirm the time.`]]}
+function build(full){const t=T[tr],p=P[pe];if(full){$("#g0").textContent=p[0];$("#g1").textContent=p[1];$("#g2").textContent=p[2];$("#gB").textContent=biz??t.b;$("#gE").textContent=end??p[3]}
+  call.playing=false;call.touched=false;call.riley=N().slice(0,9);call.name=t.who.split(" ")[0];call.set(lines());script(call,$("#scr"));
+  $("#slipT").textContent=`What ${N()} wrote down`;AT=[3,5,7,8];
+  $("#slip").innerHTML=[["Needs",t.job],["Asked for",t.time],["Name",t.who],["Next","You confirm the time"]].map(r=>`<div><dt>${r[0]}</dt><dd>${r[1]}</dd></div>`).join("");
+  $("#slipS").textContent=`${B()}: thanks for calling. We have your request and will confirm it shortly.`;const n=N().slice(0,14);$("#use").textContent=`Turn on ${n}`;$("#endT").textContent=`Let ${n} take the next one.`;call.on(call)}
+function slipMark(){const idle=!call.touched||call.t>=call.dur,at=call.at;$$("#slip>div").forEach((d,i)=>d.classList.toggle("wait",!idle&&at<AT[i]));$("#slipS").classList.toggle("wait",!idle)}
+$("#knobs").onchange=e=>{const v=e.target.value;if(e.target.name=="tr"){tr=T.findIndex(t=>t.n===v);build(true)}else if(e.target.name=="pe"){pe=v;end=null;build(true)}else{vo=v;kick()}};
+[["#gB",x=>biz=x],["#gN",()=>{}],["#gE",x=>end=x]].forEach(([s,f])=>{const el=$(s);if(el.contentEditable!=="plaintext-only")el.contentEditable="true";
+  el.oninput=()=>{if(el.textContent.length>60)el.textContent=el.textContent.slice(0,60);f(val(el)||null);build()};
+  el.onkeydown=e=>{if(e.key==="Enter"||e.key==="Escape"){e.preventDefault();el.blur()}};el.onfocus=()=>getSelection().selectAllChildren(el);
+  el.onblur=()=>{if(!val(el)){if(s=="#gB")biz=null;if(s=="#gE")end=null;if(s=="#gN")el.textContent="Riley";build(true)}}});
+$("#again").innerHTML=ic("again")+"Replay";
+$("#play").onclick=()=>call.playing?call.pause():call.play();$("#again").onclick=()=>{call.t=0;call.play()};slider(lane,call);
+function paint(now){raf=0;call.tick(now);const w=lane.clientWidth,h=lane.clientHeight,d=Math.min(devicePixelRatio||1,1.5);if(!w)return;if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d)}
+  if(!CALM)tm=now/1e3;const g=cv.getContext("2d"),[am,fr]=V[vo],ph=w*call.p,live=call.touched&&call.t<call.dur;g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);g.lineCap=g.lineJoin="round";const k=w<761?1.5:1;
+  for(const[lag,sc,lw,al]of[[17,.72,w<761?1.4:2,.3],[0,1,w<761?3:4,1]]){g.lineWidth=lw;let col="";g.globalAlpha=al;for(let x=0;x<=w;x+=2){const p=x/w,s=call.segs.find(q=>p>=q.a&&p<=q.b),n=call.segs.find(q=>p<=q.b+.006),r=!n||n.who=="r",wait=live&&x>ph;
+    const a=s?h*.44*Math.min(1,r?am:.8)*ends((p-s.a)/(s.b-s.a))*syll(x*1.9+tr*311)*(wait?.16:1):0,y=h/2+a*sc*osc(x-lag,call.playing?tm:tr,(r?fr:.185)*k),c=r?(wait?"#7fb3a8":TEAL):(wait?"#f3a797":CORAL);
+    if(c!==col){if(col){g.lineTo(x,y);g.stroke()}g.beginPath();g.moveTo(x,y);g.strokeStyle=col=c}else g.lineTo(x,y)}g.stroke()}
+  g.globalAlpha=1;if(call.touched){g.fillStyle=INK;g.beginPath();g.arc(Math.max(14,Math.min(w-14,ph)),h/2,w<761?10:13,0,7);g.fill()}if(call.playing)kick()}
+new ResizeObserver(kick).observe(lane);build(true);
+
+/* ---- what it knows ---- */
+const F=[["Open Monday to Friday, 8 AM to 5 PM.",/open|hour|saturday|sunday|weekend|close|today|tomorrow/],["We work in Dayton, Kettering and Oakwood.",/where|area|kettering|dayton|oakwood|come to|far/],["A visit is $89, taken off the bill if we do the work.",/cost|price|much|charge|fee|quote|\$/],["We replace sump pumps, water heaters and disposals.",/sump|pump|heater|disposal|replace|fix|repair/],["We are licensed and insured in Ohio.",/licen|insur/]].map((f,i)=>({t:f[0],k:f[1],on:true,i}));
+const Q=["What does a visit cost?","Are you open Saturday?","Do you come to Kettering?","Do you fix sump pumps?","Do you run gas lines?"];let cur=Q[0],ti=0;
+const facts=hit=>$("#facts").innerHTML=F.map(f=>`<li ${f.on?"":"data-off"} ${hit===f.i?"data-hit":""}><span data-edit tabindex="0" role="textbox" aria-label="Fact ${f.i+1}" data-i="${f.i}">${esc(f.t)}</span><button class="btn small" data-t="${f.i}" aria-label="${f.on?"Take out":"Put back"}: ${esc(f.t)}">${f.on?"Take out":"Put back"}</button></li>`).join("");
+const keep=()=>$$("#facts [data-edit]").forEach(x=>{const v=x.textContent.trim();if(v)F[x.dataset.i].t=v});
+function ask(q){keep();cur=q;const s=q.toLowerCase(),f=/gas/.test(s)?null:F.find(x=>x.k.test(s)),ok=f&&f.on;let a=ok?f.t:"I don’t have that written down. Can I take a message so someone can tell you?";
+  if(ok&&f.i===0&&/saturday|sunday|weekend/.test(s)&&/monday to friday/i.test(f.t))a="We’re closed on weekends. "+f.t;if(ok&&f.i===1&&/kettering/.test(s)&&/kettering/i.test(f.t))a="Yes. "+f.t;
+  $("#q").textContent=`Caller: “${q}”`;$("#src").textContent=ok?"From the marked line in your notes.":"Not in your notes, so no guess. You get the message.";facts(ok?f.i:-1);
+  $$("#qs button").forEach(b=>b.setAttribute("aria-pressed",b.textContent===q));clearInterval(ti);const el=$("#a");if(CALM)return el.textContent=a;let n=0;ti=setInterval(()=>{n+=2;el.textContent=a.slice(0,n);if(n>=a.length)clearInterval(ti)},26)}
+$("#qs").innerHTML=Q.map(q=>`<button>${q}</button>`).join("");$("#qs").onclick=e=>{const b=e.target.closest("button");b&&ask(b.textContent)};
+$("#facts").addEventListener("click",e=>{const b=e.target.closest("[data-t]");if(b){const f=F[b.dataset.t];f.on=!f.on;ask(cur);$(`[data-t="${f.i}"]`).focus()}});
+$("#facts").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.matches("[data-edit]")&&!e.target.isContentEditable){e.preventDefault();e.target.click()}});
+$("#facts").addEventListener("focusout",e=>{const el=e.target.closest("[data-edit]");if(el)setTimeout(()=>{const f=F[el.dataset.i];if(el.textContent.trim())f.t=el.textContent.trim();else el.textContent=f.t})});
+document.addEventListener("click",e=>{if(e.target.closest("#kit-toast button"))$$("#facts [data-edit]").forEach(x=>F[x.dataset.i].t=x.textContent)});
+$("#ask").onsubmit=e=>{e.preventDefault();const v=$("#askI").value.trim();if(!v){$("#askI").focus();return kit.toast("Type a question first.")}ask(v);$("#askI").value=""};ask(cur);
+
+/* ---- after the call ---- */
+player($("#dana"),{lines:[["r","Harbor Plumbing, this is Riley. How can I help?"],["k","Hi, my water heater is leaking all over the garage."],["r","I’m sorry, let’s get someone out. Is the water shut off?"],["k","Yes, just now."],["r","I can ask for 8 AM tomorrow. Does that work?"],["k","Yes please."]],secs:108,name:"Dana",speed:4});
+const want=(t,b)=>{const w=$("#want").textContent,o=$("#conf").textContent;$("#want").textContent=t;$("#conf").textContent=b;return()=>{$("#want").textContent=w;$("#conf").textContent=o}};
+let done=false;$("#conf").onclick=()=>{if(done)return kit.toast("Already confirmed with Dana.");done=true;const u=want("You confirmed 8 AM tomorrow.","Confirmed");kit.toast("Confirmed in this example. No real text is sent.",()=>{done=false;u()})};
+$("#oF").onsubmit=e=>{e.preventDefault();const v=$("#oI").value.trim();if(!v){$("#oE").textContent="Write the time you want to offer.";$("#oI").setAttribute("aria-invalid","true");return $("#oI").focus()}$("#oE").textContent="";$("#oI").removeAttribute("aria-invalid");$("#other").close();const was=done;done=false;const u=want(`You offered ${v}.`,"Confirm 8 AM");kit.toast("Added to this example. No real text is sent.",()=>{done=was;u()})};
+$("#fu").onchange=e=>$("#fuF").hidden=!e.target.checked;
+
+/* ---- minutes ---- */
+function bill(){const m=+$("#mR").value,go=$("[name=ov]:checked").value=="go",o=Math.max(0,m-300),c=99+(go?o*.25:0);$("#bill").textContent="$"+(c%1?c.toFixed(2):c);$("#mL").textContent=`${m} minutes of callers talking to Riley`;
+  $("#billS").textContent=!o?`${300-m} minutes to spare. Harbor Plumbing, our example shop, used 162 in December for 87 calls.`:go?`300 minutes included, and ${o} more at $0.25 each. Riley keeps answering.`:`At 300 minutes Riley stops until your plan renews. Later calls go to voicemail, or to the phone you chose.`}
+$("#mR").oninput=bill;$$("[name=ov]").forEach(r=>r.onchange=bill);bill();
+</script></body></html>

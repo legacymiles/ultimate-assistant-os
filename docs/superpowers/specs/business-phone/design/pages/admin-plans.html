@@ -1,0 +1,26 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plans and rates, Legacy Line</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@300..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="ui.css"><script src="kit.js" defer></script><script src="shell.js" defer></script><script src="admin-data.js" defer></script><script src="admin-plans.js" defer></script>
+<style>
+.pub{border-radius:26px;background:linear-gradient(180deg,#fff6ee,#fff 40%,var(--paper));box-shadow:0 0 0 1px var(--rule-2);padding:26px 26px 30px}
+.pub .cap{display:flex;flex-wrap:wrap;gap:4px 20px;justify-content:space-between;align-items:center;margin-bottom:46px}.pub .cap h2{font-size:21px;font-weight:600;letter-spacing:-.025em}
+.pub .plans{grid-template-columns:1fr 1.05fr 1.3fr}.pub .plan{padding-top:22px;position:relative}.pub .plan h3{font-size:1.45rem}.pub .plan .price{font-size:clamp(3.4rem,5vw,5rem);margin:14px 0 6px}.pub .plan .tag{min-height:2.9em;color:var(--ink-2);font-size:16px;margin-bottom:14px}
+.pub .plan ul{font-size:16.5px;gap:6px;margin-bottom:22px}.pub .plan.ai{padding:30px 32px!important;margin-top:-26px;border-radius:26px}.pub .plan.ai h3{font-size:1.75rem}.pub .plan.ai .price{font-size:clamp(4.4rem,6.6vw,6.6rem)}.pub .plan.ai .tag{color:#d4ede6;min-height:0}.pub .plan.ai li{font-size:17px}
+.pub .btn{align-self:flex-start}.pub .plan[data-on]{box-shadow:inset 0 5px 0 var(--ink)}.pub .plan.ai[data-on]{box-shadow:0 0 0 4px var(--paper),0 0 0 8px var(--ink)}.pub .plan.hid{opacity:.5}
+.keep{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 22px;align-items:center;padding:18px 22px;border-radius:18px;background:linear-gradient(90deg,var(--citron-2),var(--teal-soft))}
+.keep svg{width:100%;height:64px;overflow:visible}.keep path{fill:none;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}.keep b{font-size:34px;letter-spacing:-.045em;font-weight:500;line-height:1;display:block}.keep p{grid-column:1/-1;font-size:16px}
+.money{position:relative;display:block}.money input{padding-left:32px!important}.money::before{content:"$";position:absolute;left:16px;bottom:14px;font-weight:500;color:var(--ink-2)}
+.fline{display:flex;gap:8px;margin-top:8px}.fline input{flex:1;min-width:0;min-height:48px;border-radius:14px;border:1.5px solid #15180e80;padding:0 14px;background:#fff}.fline input:focus{outline:0;border-color:var(--teal);box-shadow:0 0 0 2px var(--teal)}
+.x2{min-height:48px;padding:0 12px;border-radius:12px;font-weight:600;font-size:16px;color:var(--coral-ink)}.x2:hover{background:var(--coral-soft)}
+.fore{display:grid;gap:10px;margin-top:20px}
+#rt td{padding:8px 12px}#rt input{width:112px;min-height:46px;border-radius:12px;border:1.5px solid #15180e80;padding:0 12px;text-align:right;font-variant-numeric:tabular-nums;background:#fff}#rt input:focus{outline:0;border-color:var(--teal);box-shadow:0 0 0 2px var(--teal)}#rt input[aria-invalid]{border-color:var(--coral-ink)}
+.rev li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 20px;padding:18px 0;border-top:1px solid var(--rule-2)}.rev q{font-size:20px;letter-spacing:-.015em;quotes:"“" "”"}
+@media(max-width:1000px){.pub .plans{grid-template-columns:1fr 1fr}}
+@media(max-width:760px){.pub{padding:20px 16px}.pub .plans{grid-template-columns:minmax(0,1fr)}.pub .plan,.pub .plan+.plan{padding:20px 0}.pub .plan .tag{min-height:0}.pub .plan.ai{margin-top:8px}.pub .cap{margin-bottom:20px}.keep{grid-template-columns:minmax(0,1fr)}#rt input{width:100%}.rev li{grid-template-columns:minmax(0,1fr)}.pc{display:none}.fg.two-up.lim{grid-template-columns:1fr 1fr}}
+</style></head><body data-shell="admin" data-page="admin-plans"><main>
+<div class="dbar"><h1>Plans and rates<small>What you sell, what extra use costs, and what you expect Telnyx to charge. <span class="ph">Example data.</span></small></h1><a class="btn line small" href="pricing.html">Open the public page</a></div>
+<div id="body"></div>
+<dialog class="sheet" id="rd" aria-labelledby="rh"><button class="x" data-close>Close</button><h2 id="rh">Add a customer review</h2><form id="rf" class="fg" novalidate><label class="f">What they said<textarea id="rt1" maxlength="600"></textarea></label><div class="fg two-up"><label class="f">Their name<input id="rn" maxlength="80"></label><label class="f">Their business<input id="rb" maxlength="80"></label></div><label class="sw"><span>They wrote this and agreed to have it shown<small>Only add words a real customer gave you.</small></span><input type="checkbox" id="rok"></label><span class="err" id="re" role="alert"></span><button class="btn teal">Add and publish</button></form></dialog>
+</main></body></html>

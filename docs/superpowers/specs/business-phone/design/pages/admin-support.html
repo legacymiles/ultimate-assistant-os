@@ -1,0 +1,22 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Customer support, Legacy Line</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@300..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="ui.css"><script src="kit.js" defer></script><script src="shell.js" defer></script><script src="admin-data.js" defer></script><script src="admin-support.js" defer></script>
+<style>
+.desk{display:grid;grid-template-columns:minmax(300px,.72fr) minmax(0,1.28fr);gap:0;padding:0;overflow:hidden;min-height:640px}
+.lst{border-right:1px solid var(--rule-2);padding:12px}.lst button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 12px;width:100%;padding:14px;border-radius:16px;min-height:88px}.lst li+li{border-top:1px solid var(--rule-2)}
+.lst button:hover{background:#f5f8df}.lst button[aria-current=true]{background:var(--teal-soft)}.lst b{font-weight:600}.lst span.s{grid-column:1/-1;color:var(--ink-2);font-size:16px}.lst time{font-size:16px;color:var(--ink-2)}
+.th{padding:24px 28px 26px;display:flex;flex-direction:column;min-width:0}.th h2{font-size:clamp(1.7rem,2.6vw,2.35rem);letter-spacing:-.04em;line-height:1.05}
+.th .top2{display:flex;gap:12px 20px;align-items:start}.th .top2>div{margin-right:auto;min-width:0}.th .top2 p{color:var(--ink-2);font-size:16px;margin-top:6px}
+.facts{display:flex;flex-wrap:wrap;gap:4px 28px;padding:12px 0;font-size:16px;color:var(--ink-2)}.facts b{color:var(--ink);font-weight:600}
+.call{position:relative;margin:6px -28px 14px;height:104px;background:linear-gradient(90deg,#fbfde6,#eef8f1)}.call canvas{width:100%;height:100%;display:block}.call p{position:absolute;right:28px;top:10px;font-weight:600;font-size:16px}
+.msg{display:grid;gap:14px;margin-bottom:24px}.msg div{max-width:82%;width:fit-content;padding:12px 18px;border-radius:20px;background:var(--coral-soft);border-bottom-left-radius:5px;transition:box-shadow .2s}.msg div.me{margin-left:auto;background:var(--teal);color:#fff;border-radius:20px 20px 5px 20px}.msg div:target{box-shadow:0 0 0 3px var(--ink)}
+.msg small{display:block;font-size:16px;opacity:.78;margin-bottom:2px}.msg p{white-space:pre-wrap;overflow-wrap:anywhere}
+.th form{margin-top:auto}
+@media(max-width:1000px){.desk{grid-template-columns:minmax(0,1fr)}.lst{border-right:0;border-bottom:1.5px solid var(--ink)}}
+@media(max-width:760px){.th{padding:20px 16px}.call{margin:6px -16px 14px;height:88px}.call p{right:16px;top:6px}.top2{flex-wrap:wrap}.msg div{max-width:92%}.th .acts .btn{flex:1 1 auto}}
+</style></head><body data-shell="admin" data-page="admin-support"><main>
+<div class="dbar"><h1>Support<small id="sub"></small></h1></div>
+<div id="body"></div>
+</main></body></html>

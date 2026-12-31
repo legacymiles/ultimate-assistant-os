@@ -466,3 +466,13 @@ export const fpMono = localFont({
   variable: "--font-fp-mono",
   fallback: ["ui-monospace", "SFMono-Regular", "Menlo", "Consolas", "Liberation Mono", "monospace"],
 });
+
+// --- Legacy Line, the business phone platform (/apps/business-phone) ---------
+
+export const businessPhoneFont = localFont({
+  src: "../../../public/fonts/host-grotesk-variable.woff2",
+  weight: "300 800",
+  display: "swap",
+  variable: "--font-host",
+  fallback: ["system-ui", "-apple-system", "Segoe UI", "Roboto", "Helvetica Neue", "Arial", "sans-serif"],
+});

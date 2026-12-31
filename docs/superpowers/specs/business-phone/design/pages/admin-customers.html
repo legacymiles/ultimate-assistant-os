@@ -1,0 +1,26 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Customers, Legacy Line</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@300..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="ui.css"><script src="kit.js" defer></script><script src="shell.js" defer></script><script src="admin-data.js" defer></script><script src="admin-customers.js" defer></script>
+<style>
+.sel{min-height:46px;border-radius:14px;border:1.5px solid #15180e80;background:#fff;padding:0 14px;font:inherit;font-size:16px}
+#list td{padding-top:7px;padding-bottom:7px;height:70px}#list td.open{height:auto}#list td>small{white-space:nowrap}#list td:nth-child(2){min-width:118px}#list .go{min-width:178px}
+#list .go{display:flex;align-items:center;gap:12px;min-height:46px;font-weight:600;font-size:17px;width:100%}#list .go svg{width:13px;flex:none;transition:transform .3s var(--spring)}
+#list tr[aria-expanded=true] .go svg{transform:rotate(90deg)}#list tr.cu{cursor:pointer}#list tr[aria-expanded=true] td{background:var(--teal-soft);border-color:transparent}
+.ul{display:block;width:168px;height:26px}.ul path{fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+#list td.open{padding:0;border-bottom:1.5px solid var(--ink)}#list tr.det:hover{background:none}
+.panel{background:linear-gradient(180deg,var(--teal-soft),#fff 190px);padding:14px 24px 28px;animation:rise .35s var(--spring)}
+.lines{display:grid;gap:4px;margin-bottom:22px}
+.ln{display:grid;grid-template-columns:128px minmax(0,1fr) 250px;gap:18px;align-items:center;font-weight:600}.ln svg{width:100%;height:58px;overflow:visible}.ln path{fill:none;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}.ln small{display:block;font-weight:400;font-size:16px;color:var(--ink-2)}
+.ln text{font:500 16px "Host Grotesk";fill:var(--ink-2)}
+.panel .li>*{min-width:0;overflow-wrap:anywhere}.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px 40px}.three h3{font-size:18px;letter-spacing:-.015em;font-weight:600;padding-bottom:10px}
+.three .li{padding:10px 0;border-color:var(--rule-2)}
+.pact{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px;align-items:center}
+@media(max-width:1240px){.three{grid-template-columns:1fr 1fr}}
+@media(max-width:760px){.ln{grid-template-columns:1fr;gap:0}.ln svg{height:48px}.three{grid-template-columns:minmax(0,1fr)}.panel{padding:12px 16px 24px;margin:0 -16px}#list tr.det{display:block!important;padding:0!important}#list tr.cu[aria-expanded=true]{background:var(--teal-soft);margin:0 -16px;padding:14px 16px!important}#list tr.cu[aria-expanded=true] td{background:none}.sel{flex:1}.ul{width:100%}.pact .btn{flex:1 1 100%}}
+</style></head><body data-shell="admin" data-page="admin-customers"><main>
+<div class="dbar"><h1>Customers<small>December 1 to 30. Open a row for everything about it. <span class="ph">Example data.</span></small></h1></div>
+<div id="body"></div>
+<dialog class="sheet" id="pause" aria-labelledby="ph"><button class="x" data-close>Close</button><h2 id="ph"></h2><div id="pb"></div><div class="acts"><button class="btn danger" id="pgo"></button><button class="btn line" data-close>Keep it as it is</button></div></dialog>
+</main></body></html>

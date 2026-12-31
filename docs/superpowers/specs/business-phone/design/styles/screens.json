@@ -1,0 +1,4 @@
+{ "project": "Legacy Line: pick a style", "screens": [
+ { "id": "A", "file": "a.html", "title": "A. As asked", "note": "Cool blue, calm and familiar. The working inbox is the hero." },
+ { "id": "B", "file": "b.html", "title": "B. Polished", "note": "Sage, ink and rust with a serif. The area code search is the hero." },
+ { "id": "C", "file": "c.html", "title": "C. Bold", "note": "Citron, teal and coral. One voice line runs down the page." } ] }
