@@ -6967,6 +6967,616 @@
   }
  },
  {
+  "slug": "images-videos",
+  "title": "Images & Videos",
+  "route": "/apps/images-videos",
+  "category": "Apps",
+  "reviewed": "2026-12-30",
+  "seeded": null,
+  "whatItDoes": "A family photo organizer and a client video room, called \"Shoebox\" on screen, that looks like a kitchen table with\npiles of prints on it. Photos are sorted into piles on the person's own device, approved by them, and kept in their own\nGoogle Drives. The site itself only holds small pictures, words and where each original is. Design, flows, data rules\nand decisions: `docs/superpowers/specs/images-and-videos/`.",
+  "features": [
+   "Piles by who is in them. Faces are found and grouped on the device; memes, cooking and dates get piles too. Nothing is filed until the person keeps the pile, and Keep has an Undo.",
+   "Who is this? Naming a pile teaches that face for next time. Off until the person says yes.",
+   "Drive chain. Originals go to the person's own Drives, in order, moving to the next when one fills up.",
+   "The receipt. Turn a photo over: which Drive, which folder, when it was last checked, and Check now.",
+   "Night check. Looks over the Drives, repairs what it can and logs what it did.",
+   "Safe to delete. Lists only phone photos whose original was checked in Drive.",
+   "Big videos. Uploads carry on after a dropped connection or a closed page.",
+   "Client rooms. Private link per client, versions, notes pinned to a moment, approve or ask for changes, footage in, downloads if allowed.",
+   "Find. Ask in plain words or by voice; reaches words, notes, places, dates and what was said in videos. A client's footage only shows when you say their name; when it is the only match, Find offers to look there.",
+   "Words and voice notes on any photo.",
+   "Clean up. Doubles and blurry shots, with a 30-day bin.",
+   "Old photos. Copies the old Photos tab over and leaves the old one as it was."
+  ],
+  "mustKeep": [
+   "A person's own yes comes before any file goes to Drive or into an album.",
+   "\"Safe\" is only said after the Drive copy was compared with the original.",
+   "Pages and routes are listed as \"public\" below because clients who are not the hub's owner use them. Each route checks the person itself (`server/access.ts`).",
+   "Nobody sees another account's files. A client sees only the rooms they were invited to. A stranger sees \"invite only\".",
+   "Turning face grouping off deletes the stored face patterns.",
+   "The old Photos tab is never changed by the import.",
+   "Originals and videos never pass into the site's own storage."
+  ],
+  "requested": [
+   "iPhone Shortcut \"Shoebox Clean Up\": the page and the list are ready, the Shortcut itself has to be made on an iPhone.",
+   "Keeping a computer photo sends it while the page is open on that computer; only photos sent by the iPhone Shortcut go up with every page closed.",
+   "People timeline, auto highlight films and a private vault: later ideas the owner has not picked yet."
+  ],
+  "code": {
+   "pages": [
+    {
+     "path": "/apps/images-videos",
+     "access": "public"
+    },
+    {
+     "path": "/apps/images-videos/add",
+     "access": "public"
+    },
+    {
+     "path": "/apps/images-videos/album",
+     "access": "public"
+    },
+    {
+     "path": "/apps/images-videos/cleanup",
+     "access": "public"
+    },
+    {
+     "path": "/apps/images-videos/clients",
+     "access": "public"
+    },
+    {
+     "path": "/apps/images-videos/drawer",
+     "access": "public"
+    },
+    {
+     "path": "/apps/images-videos/find",
+     "access": "public"
+    },
+    {
+     "path": "/apps/images-videos/guest",
+     "access": "public"
+    },
+    {
+     "path": "/apps/images-videos/phone",
+     "access": "public"
+    },
+    {
+     "path": "/apps/images-videos/photo",
+     "access": "public"
+    },
+    {
+     "path": "/apps/images-videos/pile",
+     "access": "public"
+    },
+    {
+     "path": "/apps/images-videos/room",
+     "access": "public"
+    },
+    {
+     "path": "/apps/images-videos/settings",
+     "access": "public"
+    },
+    {
+     "path": "/apps/images-videos/storage",
+     "access": "public"
+    },
+    {
+     "path": "/apps/images-videos/upload",
+     "access": "public"
+    },
+    {
+     "path": "/apps/images-videos/welcome",
+     "access": "public"
+    },
+    {
+     "path": "/apps/images-videos/who",
+     "access": "public"
+    }
+   ],
+   "folders": [
+    "src/app/api/images-videos/",
+    "src/components/images-videos/",
+    "src/lib/images-videos/"
+   ],
+   "api": [
+    {
+     "path": "/api/images-videos/albums",
+     "methods": [
+      "GET",
+      "POST"
+     ],
+     "access": "public",
+     "file": "src/app/api/images-videos/albums/route.ts"
+    },
+    {
+     "path": "/api/images-videos/albums/[id]",
+     "methods": [
+      "GET",
+      "PATCH",
+      "DELETE"
+     ],
+     "access": "public",
+     "file": "src/app/api/images-videos/albums/[id]/route.ts"
+    },
+    {
+     "path": "/api/images-videos/approvals/[id]/undo",
+     "methods": [
+      "POST"
+     ],
+     "access": "public",
+     "file": "src/app/api/images-videos/approvals/[id]/undo/route.ts"
+    },
+    {
+     "path": "/api/images-videos/caretaker",
+     "methods": [
+      "GET",
+      "POST"
+     ],
+     "access": "public",
+     "file": "src/app/api/images-videos/caretaker/route.ts"
+    },
+    {
+     "path": "/api/images-videos/caretaker/tick",
+     "methods": [
+      "POST"
+     ],
+     "access": "public",
+     "file": "src/app/api/images-videos/caretaker/tick/route.ts"
+    },
+    {
+     "path": "/api/images-videos/cleanup",
+     "methods": [
+      "GET",
+      "POST"
+     ],
+     "access": "public",
+     "file": "src/app/api/images-videos/cleanup/route.ts"
+    },
+    {
+     "path": "/api/images-videos/drive/callback",
+     "methods": [
+      "GET"
+     ],
+     "access": "public",
+     "file": "src/app/api/images-videos/drive/callback/route.ts"
+    },
+    {
+     "path": "/api/images-videos/drive/connect",
+     "methods": [
+      "GET"
+     ],
+     "access": "public",
+     "file": "src/app/api/images-videos/drive/connect/route.ts"
+    },
+    {
+     "path": "/api/images-videos/drive/fake-upload/[sid]",
+     "methods": [
+      "PUT"
+     ],
+     "access": "public",
+     "file": "src/app/api/images-videos/drive/fake-upload/[sid]/route.ts"
+    },
+    {
+     "path": "/api/images-videos/drives",
+     "methods": [
+      "GET",
+      "PATCH",
+      "DELETE"
+     ],
+     "access": "public",
+     "file": "src/app/api/images-videos/drives/route.ts"
+    },
+    {
+     "path": "/api/images-videos/faces",
+     "methods": [
+      "GET",
+      "POST",
+      "DELETE"
+     ],
+     "access": "public",
+     "file": "src/app/api/images-videos/faces/route.ts"
+    },
+    {
+     "path": "/api/images-videos/files",
+     "methods": [
+      "POST"
+     ],
+     "access": "public",
+     "file": "src/app/api/images-videos/files/route.ts"
+    },
+    {
+     "path": "/api/images-videos/files/[id]",
+     "methods": [
+      "GET",
+      "PATCH"
+     ],
+     "access": "public",
+     "file": "src/app/api/images-videos/files/[id]/route.ts"
+    },
+    {
+     "path": "/api/images-videos/files/[id]/check",
+     "methods": [
+      "POST"
+     ],
+     "access": "public",
+     "file": "src/app/api/images-videos/files/[id]/check/route.ts"
+    },
+    {
+     "path": "/api/images-videos/files/[id]/notes",
+     "methods": [
+      "POST",
+      "DELETE"
+     ],
+     "access": "public",
+     "file": "src/app/api/images-videos/files/[id]/notes/route.ts"
+    },
+    {
+     "path": "/api/images-videos/files/[id]/words",
+     "methods": [
+      "POST",
+      "DELETE"
+     ],
+     "access": "public",
+     "file": "src/app/api/images-videos/files/[id]/words/route.ts"
+    },
+    {
+     "path": "/api/images-videos/find",
+     "methods": [
+      "GET"
+     ],
+     "access": "public",
+     "file": "src/app/api/images-videos/find/route.ts"
+    },
+    {
+     "path": "/api/images-videos/guest/[id]",
+     "methods": [
+      "GET",
+      "POST"
+     ],
+     "access": "public",
+     "file": "src/app/api/images-videos/guest/[id]/route.ts"
+    },
+    {
+     "path": "/api/images-videos/guest/claim",
+     "methods": [
+      "POST"
+     ],
+     "access": "public",
+     "file": "src/app/api/images-videos/guest/claim/route.ts"
+    },
+    {
+     "path": "/api/images-videos/jobs/claim",
+     "methods": [
+      "POST"
+     ],
+     "access": "public",
+     "file": "src/app/api/images-videos/jobs/claim/route.ts"
+    },
+    {
+     "path": "/api/images-videos/jobs/result",
+     "methods": [
+      "POST"
+     ],
+     "access": "public",
+     "file": "src/app/api/images-videos/jobs/result/route.ts"
+    },
+    {
+     "path": "/api/images-videos/legacy",
+     "methods": [
+      "POST"
+     ],
+     "access": "public",
+     "file": "src/app/api/images-videos/legacy/route.ts"
+    },
+    {
+     "path": "/api/images-videos/me",
+     "methods": [
+      "GET",
+      "PATCH"
+     ],
+     "access": "public",
+     "file": "src/app/api/images-videos/me/route.ts"
+    },
+    {
+     "path": "/api/images-videos/me/delete",
+     "methods": [
+      "POST"
+     ],
+     "access": "public",
+     "file": "src/app/api/images-videos/me/delete/route.ts"
+    },
+    {
+     "path": "/api/images-videos/me/export",
+     "methods": [
+      "GET"
+     ],
+     "access": "public",
+     "file": "src/app/api/images-videos/me/export/route.ts"
+    },
+    {
+     "path": "/api/images-videos/phone",
+     "methods": [
+      "GET",
+      "POST"
+     ],
+     "access": "public",
+     "file": "src/app/api/images-videos/phone/route.ts"
+    },
+    {
+     "path": "/api/images-videos/piles",
+     "methods": [
+      "GET"
+     ],
+     "access": "public",
+     "file": "src/app/api/images-videos/piles/route.ts"
+    },
+    {
+     "path": "/api/images-videos/piles/[id]",
+     "methods": [
+      "GET",
+      "PATCH"
+     ],
+     "access": "public",
+     "file": "src/app/api/images-videos/piles/[id]/route.ts"
+    },
+    {
+     "path": "/api/images-videos/piles/[id]/keep",
+     "methods": [
+      "POST"
+     ],
+     "access": "public",
+     "file": "src/app/api/images-videos/piles/[id]/keep/route.ts"
+    },
+    {
+     "path": "/api/images-videos/play/[id]",
+     "methods": [
+      "POST"
+     ],
+     "access": "public",
+     "file": "src/app/api/images-videos/play/[id]/route.ts"
+    },
+    {
+     "path": "/api/images-videos/preview/[id]/[variant]",
+     "methods": [
+      "GET"
+     ],
+     "access": "public",
+     "file": "src/app/api/images-videos/preview/[id]/[variant]/route.ts"
+    },
+    {
+     "path": "/api/images-videos/rooms",
+     "methods": [
+      "GET",
+      "POST"
+     ],
+     "access": "public",
+     "file": "src/app/api/images-videos/rooms/route.ts"
+    },
+    {
+     "path": "/api/images-videos/rooms/[id]",
+     "methods": [
+      "GET",
+      "PATCH"
+     ],
+     "access": "public",
+     "file": "src/app/api/images-videos/rooms/[id]/route.ts"
+    },
+    {
+     "path": "/api/images-videos/rooms/[id]/comments",
+     "methods": [
+      "POST",
+      "PATCH"
+     ],
+     "access": "public",
+     "file": "src/app/api/images-videos/rooms/[id]/comments/route.ts"
+    },
+    {
+     "path": "/api/images-videos/rooms/[id]/invites",
+     "methods": [
+      "POST"
+     ],
+     "access": "public",
+     "file": "src/app/api/images-videos/rooms/[id]/invites/route.ts"
+    },
+    {
+     "path": "/api/images-videos/rooms/[id]/versions",
+     "methods": [
+      "POST",
+      "PATCH"
+     ],
+     "access": "public",
+     "file": "src/app/api/images-videos/rooms/[id]/versions/route.ts"
+    },
+    {
+     "path": "/api/images-videos/stream/[ticket]",
+     "methods": [
+      "GET"
+     ],
+     "access": "public",
+     "file": "src/app/api/images-videos/stream/[ticket]/route.ts"
+    },
+    {
+     "path": "/api/images-videos/uploads",
+     "methods": [
+      "GET",
+      "POST"
+     ],
+     "access": "public",
+     "file": "src/app/api/images-videos/uploads/route.ts"
+    },
+    {
+     "path": "/api/images-videos/uploads/[id]",
+     "methods": [
+      "GET",
+      "POST",
+      "DELETE"
+     ],
+     "access": "public",
+     "file": "src/app/api/images-videos/uploads/[id]/route.ts"
+    }
+   ],
+   "signIn": [
+    {
+     "what": "Google sign-in — one tap + button (src/lib/auth/google.ts)",
+     "files": [
+      "src/components/images-videos/guest/Door.tsx",
+      "src/components/images-videos/shell/SignIn.tsx"
+     ]
+    },
+    {
+     "what": "Needs a signed-in user (requireUser / auth.getUser)",
+     "files": [
+      "src/lib/images-videos/server/access.ts",
+      "src/lib/images-videos/server/me.ts"
+     ]
+    },
+    {
+     "what": "Owner-only check (requireOwner / isOwner)",
+     "files": [
+      "src/lib/images-videos/server/access.ts"
+     ]
+    }
+   ],
+   "tables": [
+    {
+     "name": "media_drive_holds",
+     "defined": [
+      "public.media_drive_holds"
+     ],
+     "rls": false,
+     "policies": [],
+     "files": [
+      "src/lib/images-videos/server/repo.ts"
+     ]
+    }
+   ],
+   "buckets": [],
+   "rpcs": [
+    {
+     "what": "media_reserve_drive",
+     "files": [
+      "src/lib/images-videos/server/repo.ts"
+     ]
+    }
+   ],
+   "savedKeys": [
+    {
+     "what": "iv-drive-later:v1",
+     "files": [
+      "src/components/images-videos/welcome/WelcomePage.tsx"
+     ]
+    },
+    {
+     "what": "iv-faces-asked:v1",
+     "files": [
+      "src/components/images-videos/welcome/WelcomePage.tsx"
+     ]
+    },
+    {
+     "what": "iv-sort-loose:v1",
+     "files": [
+      "src/components/images-videos/add/sorter.ts"
+     ]
+    },
+    {
+     "what": "iv-who-later:v1",
+     "files": [
+      "src/components/images-videos/who/WhoPage.tsx"
+     ]
+    },
+    {
+     "what": "profiles:v1",
+     "files": [
+      "src/components/images-videos/settings/rename.ts",
+      "src/lib/images-videos/people.ts"
+     ]
+    }
+   ],
+   "serverDocs": [],
+   "env": [
+    {
+     "what": "GOOGLE_OAUTH_CLIENT_SECRET",
+     "files": [
+      "src/lib/images-videos/server/drive/index.ts"
+     ]
+    },
+    {
+     "what": "HUB_OWNER_EMAILS",
+     "files": [
+      "src/lib/images-videos/server/access.ts"
+     ]
+    },
+    {
+     "what": "IMAGES_VIDEOS_DATA_DIR",
+     "files": [
+      "src/lib/images-videos/server/drive/fake.ts",
+      "src/lib/images-videos/server/library/previews.ts",
+      "src/lib/images-videos/server/me.ts",
+      "src/lib/images-videos/server/repo.ts"
+     ]
+    },
+    {
+     "what": "IMAGES_VIDEOS_PC_TOKEN",
+     "files": [
+      "src/lib/images-videos/server/jobs.ts",
+      "src/lib/images-videos/server/me.ts"
+     ]
+    },
+    {
+     "what": "NEXT_PUBLIC_GOOGLE_CLIENT_ID",
+     "files": [
+      "src/lib/images-videos/server/drive/index.ts"
+     ]
+    },
+    {
+     "what": "NEXT_PUBLIC_SUPABASE_URL",
+     "files": [
+      "src/lib/images-videos/server/repo.ts"
+     ]
+    },
+    {
+     "what": "RECALL_DATA_DIR",
+     "files": [
+      "src/lib/images-videos/server/drive/fake.ts",
+      "src/lib/images-videos/server/library/previews.ts",
+      "src/lib/images-videos/server/me.ts",
+      "src/lib/images-videos/server/repo.ts"
+     ]
+    },
+    {
+     "what": "SUPABASE_SERVICE_ROLE_KEY",
+     "files": [
+      "src/lib/images-videos/server/repo.ts"
+     ]
+    }
+   ],
+   "ai": [],
+   "callers": [],
+   "tests": [
+    "src/lib/images-videos/agent/understand.test.ts",
+    "src/lib/images-videos/caretaker/cron.test.ts",
+    "src/lib/images-videos/caretaker/engine.test.ts",
+    "src/lib/images-videos/format.test.ts",
+    "src/lib/images-videos/migrate/plan.test.ts",
+    "src/lib/images-videos/people.test.ts",
+    "src/lib/images-videos/seed.test.ts",
+    "src/lib/images-videos/server/care.test.ts",
+    "src/lib/images-videos/server/drive/chain.test.ts",
+    "src/lib/images-videos/server/drive/google.test.ts",
+    "src/lib/images-videos/server/footage.test.ts",
+    "src/lib/images-videos/server/http.test.ts",
+    "src/lib/images-videos/server/jobs.test.ts",
+    "src/lib/images-videos/server/legacy.test.ts",
+    "src/lib/images-videos/server/library.signedout.test.ts",
+    "src/lib/images-videos/server/library.test.ts",
+    "src/lib/images-videos/server/rooms.test.ts",
+    "src/lib/images-videos/server/signatures.test.ts",
+    "src/lib/images-videos/sort/sort.test.ts",
+    "src/lib/images-videos/upload/sha256.test.ts"
+   ]
+  }
+ },
+ {
   "slug": "vendor-sourcing",
   "title": "Wholesale Vendor Sourcing",
   "route": "/apps/vendor-sourcing",

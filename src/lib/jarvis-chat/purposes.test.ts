@@ -12,7 +12,7 @@ import { DEFAULT_PURPOSE, isOffLane, laneChips, purposeById, purposeNote, PURPOS
 describe("purposes", () => {
   it("names every page the owner asked for", () => {
     expect(PURPOSES.map((p) => p.id).sort()).toEqual(["assets", "bills", "build-lab", "content", "forms", "library", "main",
-      "motion", "music", "notes", "sourcing", "swap", "video", "website"]);
+      "motion", "music", "notes", "shoebox", "sourcing", "swap", "video", "website"]);
   });
 
   it("gives the casting lane the sheet's own jobs, and never takes a power away", () => {

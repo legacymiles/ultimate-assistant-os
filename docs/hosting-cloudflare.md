@@ -244,6 +244,13 @@ Left alone, on purpose:
   so it no longer appears — set `AI_GATEWAY_API_KEY` if the fallback is wanted. OpenRouter is the
   default and is unaffected.
 
+## If a build runs out of memory
+
+`JavaScript heap out of memory` after "Compiled successfully" is the type check passing Node's own
+4 GB limit (first seen 2026-12-31, 4.9 GB needed). `scripts/build-retry.mjs` raises the limit to
+6 GB for every build. The whole build peaked at 6.7 GB, and a Workers Builds machine has about 8 GB,
+so if it comes back the type check needs splitting up, not a higher number.
+
 ## If a deploy fails on fonts
 
 **This one is not about Cloudflare.** It was already happening, and it would have failed on

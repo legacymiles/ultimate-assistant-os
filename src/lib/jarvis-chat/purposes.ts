@@ -35,7 +35,8 @@ export type PurposeId =
   | "assets"
   | "music"
   | "sourcing"
-  | "swap";
+  | "swap"
+  | "shoebox";
 
 export interface Purpose {
   id: PurposeId;
@@ -434,6 +435,21 @@ export const PURPOSES: Purpose[] = [
       + "plainly and offer a different machine",
     lane: ["model this photo", "invent a machine", "next batch of 3", "explode and parts list", "use it on a site"],
     tools: [...COMMON, "build_3d_asset", "app_builder"],
+  },
+  {
+    // Images & Videos (/apps/images-videos). Most sentences never reach a model: the app's own
+    // reader handles them (src/lib/images-videos/agent). This lane is for the ones it misses.
+    id: "shoebox",
+    title: "Shoebox helper",
+    tagline: "Ask for a photo, name a face, put a pile away.",
+    placeholder: "Brandy at Christmas\u2026",
+    mode: "do",
+    specialty:
+      "the owner's family photos and videos in Images & Videos: finding them by person, day, place or spoken line, naming piles, "
+      + "keeping a pile in an album, adding words and notes, saying which Google Drive a photo is saved in and how much space is left. "
+      + "Nothing is kept, named or deleted without the person's yes on screen",
+    lane: ["find a photo", "name a pile", "keep a pile", "where is it saved", "free up the phone"],
+    tools: [...COMMON],
   },
 ];
 

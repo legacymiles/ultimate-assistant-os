@@ -1,0 +1,15 @@
+// The night shift's alarm clock. Holds no logic and no data: it asks the app to
+// do one tick at a time until the app says it is done.
+// Secrets: npx wrangler secret put IMAGES_VIDEOS_TICK_TOKEN  (same value as the site's)
+{
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "images-videos-cron",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-09-01",
+  "workers_dev": false,
+  "triggers": { "crons": ["17 * * * *"] },
+  "vars": { "APP_URL": "https://bighomieai.com" },
+  // Without this the site's own zone would not be reachable from another Worker.
+  "compatibility_flags": ["global_fetch_strictly_public"],
+  "observability": { "enabled": true }
+}

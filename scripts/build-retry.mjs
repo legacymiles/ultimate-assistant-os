@@ -29,6 +29,7 @@
 // ---------------------------------------------------------------------------
 
 import { spawn } from "node:child_process";
+import { totalmem } from "node:os";
 
 const ATTEMPTS = 3;
 
@@ -40,6 +41,23 @@ function isGoogleFontsFlake(output) {
   );
 }
 
+/**
+ * More memory for `next build`'s type check.
+ *
+ * Node stops at about 4 GB on its own, and type-checking the whole hub passed
+ * that on 2026-12-31 (4.9 GB measured): "JavaScript heap out of memory" right
+ * after "Compiled successfully", on GitHub and Cloudflare alike. Next hands
+ * NODE_OPTIONS on to its workers. 6 GB still fits Cloudflare's 8 GB builder;
+ * a smaller machine gets three quarters of what it has, and a limit somebody
+ * already set is left alone.
+ */
+function buildEnv() {
+  const given = process.env.NODE_OPTIONS ?? "";
+  if (/--max[-_]old[-_]space[-_]size/.test(given)) return process.env;
+  const mb = Math.min(6144, Math.floor((totalmem() / 1048576) * 0.75));
+  return { ...process.env, NODE_OPTIONS: `${given} --max-old-space-size=${mb}`.trim() };
+}
+
 function runBuild() {
   return new Promise((resolve) => {
     // Inherit stdio so the build streams as usual, and tee it so the text can
@@ -48,7 +66,7 @@ function runBuild() {
     let seen = "";
     const child = spawn("npx", ["next", "build"], {
       shell: true,
-      env: process.env,
+      env: buildEnv(),
       stdio: ["inherit", "pipe", "pipe"],
     });
     const pass = (stream, to) => {

@@ -1,0 +1,36 @@
+.iv [data-page="add"]{
+.two{display:grid;grid-template-columns:1.15fr 1fr;gap:50px;align-items:start}
+.box{position:relative;margin-top:150px;background:linear-gradient(#c9441f,#b93a18);color:#fff;padding:44px 34px 38px;box-shadow:0 20px 40px #5a2c0055;border-radius:6px;text-align:center;border:0}
+.box.over{outline:6px dashed #fff}
+.box.over .pk img{translate:0 -16px}
+.box::before{content:"";position:absolute;inset:-6px -14px auto;height:32px;background:#e8683f;border-radius:6px;box-shadow:0 4px 0 #8f2a0f}
+.pk{position:absolute;inset:-140px 6% auto;height:150px;display:flex;justify-content:center;z-index:0}
+.pk img{width:26%;height:170px;border:8px solid #fff;margin:0 -8px;rotate:var(--a);box-shadow:0 6px 14px #0004;transition:translate .3s cubic-bezier(.2,1.4,.4,1)}
+.box>:not(.pk){position:relative}
+.box h2{font-size:36px;margin-bottom:8px}
+.box .row{justify-content:center;margin-top:22px}
+.box .btn[data-primary]{background:var(--mar);color:var(--ink)}
+.box :focus-visible{outline-color:#fff}
+.ct{font:400 clamp(60px,9vw,120px)/1 var(--font-iv-display),serif}
+.meter{height:12px;border-radius:9px;background:#0004;overflow:hidden;margin:14px 0}
+.meter i{display:block;height:100%;background:var(--mar);border-radius:9px;transition:width .4s}
+.heaps{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:18px}
+.heaps li{background:var(--tape);color:var(--ink);padding:6px 14px;font-weight:600}
+.heaps span{display:inline-block;animation:iv-heap .35s cubic-bezier(.2,1.6,.4,1)}
+details{margin-top:18px;text-align:left}
+summary{min-height:44px;display:flex;align-items:center;font-weight:800;cursor:pointer;text-decoration:underline}
+details li{padding:8px 0}
+.steps li{display:grid;grid-template-columns:50px 1fr;gap:4px 14px;padding:14px 0}
+.steps i{font:400 34px/1 var(--font-iv-display),serif;color:var(--tom);grid-row:span 2}
+.came{background:var(--lime);padding:14px 18px;display:grid;gap:10px;justify-items:start;margin:4px 0 10px}
+.home{margin-top:34px;max-width:900px}
+.home p{margin-bottom:12px}
+p.home{margin-bottom:0}
+.pick{position:relative;overflow:hidden}
+.pick input{position:absolute;inset:0;opacity:0;cursor:pointer}
+@media(max-width:820px){.two{grid-template-columns:1fr;gap:34px}.box{padding-inline:18px}}
+}
+@keyframes iv-heap{from{scale:1.5}}
+
+/* Links read as links on this page. */
+.iv [data-page="add"] .back{text-decoration:underline}
