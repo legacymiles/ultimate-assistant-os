@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="mockup-label" content="Bold: the page is one phone call">
+<title>Overview, Legacy Line</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@300..800&display=swap" rel="stylesheet">
+<script src="kit.js" defer></script>
+<link rel="stylesheet" href="ui.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-play" viewBox="0 0 20 20"><path d="M5 3.2v13.6L16.5 10z" fill="currentColor"/></symbol>
+<symbol id="i-pause" viewBox="0 0 20 20"><path d="M5 3h3.6v14H5zM11.4 3H15v14h-3.6z" fill="currentColor"/></symbol>
+<symbol id="i-again" viewBox="0 0 20 20"><path d="M4 10a6 6 0 1 0 2-4.5M6 2v4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-mark" viewBox="0 0 38 24"><path d="M1 12h6c3 0 2.5-9 5-9s2.5 18 5 18 2.5-14 5-14 2 5 5 5h3" fill="none" stroke="#15180e" stroke-width="3.2" stroke-linecap="round"/><circle cx="34" cy="12" r="3.6" fill="#ff4d36"/></symbol>
+<symbol id="i-plus" viewBox="0 0 22 22"><path d="M11 2v18M2 11h18" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></symbol>
+</defs></svg>
+
+<!-- ================= WEBSITE ================= -->
+<div id="site" hidden>
+<canvas id="voice" aria-hidden="true"></canvas>
+<header class="top">
+  <a class="brand" href="#home"><svg aria-hidden="true"><use href="#i-mark"/></svg>Legacy Line</a>
+  <nav class="links" aria-label="Main"><a href="home.html" aria-current="true">Home</a><a href="lines.html">Business Phone Lines</a><a href="receptionist.html">AI Receptionist</a><a href="features.html">Features</a><a href="pricing.html">Pricing</a><a href="login.html">Login</a></nav>
+  <a class="btn fill small" href="start.html">Get Started</a>
+  <button class="menu-btn" data-open="menu">Menu</button>
+</header>
+<main>
+<section class="hero" id="home">
+  <div class="in">
+    <h1>A business number that answers when you can’t.</h1>
+    <div class="hero-row">
+      <p class="lead">Local and toll-free numbers with calling, texting and voicemail. When your hands are busy, Riley, your AI receptionist, answers and takes down the job.</p>
+      <div class="hero-cta">
+        <form class="find" id="heroFind"><label>Area code<input inputmode="numeric" maxlength="3" value="937" aria-label="Area code" class="num"></label><button class="btn fill">Get a business number</button></form>
+        <a class="btn line" href="#receptionist">Try the AI receptionist</a>
+      </div>
+    </div>
+  </div>
+  <div class="lane" data-lane="hero" data-standout="voice-line">
+    <p class="say a"><small>6:42 PM</small>Dana Whitfield is calling</p>
+    <p class="say b t"><small>Riley answers</small>“Harbor Plumbing, this is Riley. How can I help?”</p>
+    <p class="say d c"><small>Dana</small>“Hi, my water heater is leaking all over the garage.”</p>
+  </div>
+</section>
+
+<section class="numbers" id="numbers"><div class="in">
+  <div class="num-head">
+    <h2><span class="c">It rings.</span> Choose the number they call.</h2>
+    <div><label class="area">Type an area code<input id="area" class="num" inputmode="numeric" maxlength="3" placeholder="937" autocomplete="off"></label>
+    <div class="chips" id="chips" role="group" aria-label="Quick choices"></div></div>
+  </div>
+  <ul class="rows" data-component="animated-list" id="rows" aria-live="polite"></ul>
+  <p class="note">These rows are examples. The finished site shows the numbers you can really buy.</p>
+</div></section>
+
+<section class="features" id="features">
+  <div class="in"><h2><span class="t">It’s answered.</span> By you, your crew or Riley.</h2></div>
+  <div class="lane mid" data-lane="feat"></div>
+  <div class="in feat"><div class="flist" id="flist" role="tablist" aria-label="Phone features" aria-orientation="vertical"></div><div class="stage" id="stage" role="tabpanel" tabindex="0"></div></div>
+</section>
+
+<section class="demo" id="receptionist">
+  <div class="in"><h2><span class="t">It’s understood.</span> Watch Riley take a call.</h2>
+    <div class="demo-grid">
+      <div><p id="tl">Your business is a</p><div class="trades" id="trades" role="radiogroup" aria-labelledby="tl"></div>
+        <div class="acts"><button class="btn fill" id="dPlay"></button><button class="btn line" id="dAgain"><svg aria-hidden="true"><use href="#i-again"/></svg>Replay</button></div>
+        <p class="note">An example call, played as text. Drag the voice line to move through it.</p></div>
+      <div class="script" id="dScript"></div>
+    </div></div>
+  <div class="lane" data-lane="demo" id="dLane" role="slider" tabindex="0" aria-label="Place in the example call" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
+  <div class="in"><dl class="out" id="dOut"></dl><div class="acts" style="margin-top:34px"><button class="btn teal" data-start="AI Receptionist">Turn on an AI receptionist</button></div></div>
+</section>
+
+<section class="uses" id="uses">
+  <div class="in uhead"><h2><span class="t">It’s written down.</span> Your hands stay on the job.</h2><img src="plumber.jpg" alt="A plumber working at a kitchen sink with a wrench in both hands while his phone lights up on the counter" width="1280" height="720"></div>
+  <div class="lane mid" data-lane="uses"></div>
+  <div class="in">
+    <div class="use"><h3>Plumber under a sink</h3><p>A leak call comes in after hours. <b>Riley checks the water is off and takes down 8 AM.</b></p><button class="btn line small" data-trade="0">Play this call</button></div>
+    <div class="use"><h3>Stylist halfway through a cut</h3><p>Someone wants a trim this week. <b>Riley offers an open time and saves the name.</b></p><button class="btn line small" data-trade="1">Play this call</button></div>
+    <div class="use"><h3>Front desk with a patient</h3><p>A second caller has a sore tooth. <b>Riley finds the next opening and texts it over.</b></p><button class="btn line small" data-trade="2">Play this call</button></div>
+    <div class="use"><h3>Landscaper loading the truck</h3><p>A missed call would be a lost job. <b>The caller gets a text back right away.</b></p><button class="btn line small" data-feat="3">See the text</button></div>
+  </div>
+</section>
+
+<section class="pricing" id="pricing"><div class="in">
+  <div class="phead"><h2>Three plans. Pay by the month.</h2><p>Start with one number. Move up when you want Riley to answer.</p></div>
+  <div class="plans">
+    <article class="plan"><h3>Starter Line</h3><p class="price num">$19<small>a month</small></p><ul><li>1 number</li><li>500 call minutes</li><li>250 texts</li><li>Voicemail</li><li>Forwarding</li></ul><button class="btn line" data-start="Starter Line">Choose Starter</button></article>
+    <article class="plan"><h3>Business</h3><p class="price num">$39<small>a month</small></p><ul><li>3 numbers</li><li>2,000 call minutes</li><li>1,000 texts</li><li>Business hours</li><li>Missed-call text-back</li><li>Shared inbox</li></ul><button class="btn line" data-start="Business">Choose Business</button></article>
+    <article class="plan ai"><h3>AI Receptionist</h3><p class="price num">$99<small>a month</small></p><ul><li>Everything in Business</li><li>300 AI minutes</li><li>Call summaries</li><li>Lead capture</li><li>Appointment requests</li></ul><button class="btn" data-start="AI Receptionist">Choose AI Receptionist</button></article>
+  </div>
+</div></section>
+
+<section class="faq" id="faq"><div class="in"><h2>Before you hang up.</h2><div id="faqs"></div></div></section>
+
+<section class="close"><div class="in">
+  <div class="lane" data-lane="close"></div>
+  <div class="h"><h2><span class="t">It’s texted.</span> You just say yes.</h2><p>One call, 1 minute 48 seconds, and nobody had to put down a wrench.</p></div>
+  <div class="booked" id="booked"><p class="when num">8 AM</p><p class="day">Tomorrow, at her home</p><h3>Dana Whitfield</h3><p>Water heater leaking, water is off.</p><p class="bub">Harbor Plumbing: we have your request for 8 AM tomorrow and will confirm it.</p></div>
+  <div class="cta"><button class="btn fill" data-start>Get a business number</button><a class="btn line" href="#receptionist">Try the AI receptionist</a></div>
+</div></section>
+</main>
+<footer><div class="in">
+  <div class="fcols">
+    <div><p>Business phone numbers, calling and texting, with an AI receptionist for the calls you can’t take.</p></div>
+    <div><h3>Phone service</h3><ul><li><a href="lines.html">Business Phone Lines</a></li><li><a href="receptionist.html">AI Receptionist</a></li><li><a href="features.html">Features</a></li><li><a href="pricing.html">Pricing</a></li></ul></div>
+    <div><h3>Help</h3><ul><li><a href="#faq">Questions</a></li><li><a href="support.html">Support</a></li><li><a href="login.html">Login</a></li><li><a href="start.html">Get Started</a></li></ul></div>
+    <div><h3>Legal</h3><ul><li><a href="legal.html#privacy">Privacy</a></li><li><a href="legal.html#terms">Terms</a></li><li><a href="legal.html#texting">Texting consent policy</a></li></ul></div>
+  </div>
+  <p class="word" aria-hidden="true">Legacy <span>Line</span></p>
+</div></footer>
+</div>
+
+<!-- ================= DASHBOARD ================= -->
+<div id="dash" hidden>
+  <aside class="side">
+    <a class="brand" href="home.html"><svg aria-hidden="true"><use href="#i-mark"/></svg>Legacy Line</a>
+    <button class="menu-btn dmenu" data-toggle="dnav" aria-expanded="false" aria-controls="dnav">Menu</button>
+    <nav id="dnav" aria-label="Dashboard"></nav>
+  </aside>
+  <main class="dmain">
+    <div class="dbar"><h1><span id="dTitle">Overview</span><small>Harbor Plumbing, Dayton, OH. Example data.</small></h1>
+      <label class="seek"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M9 15A6 6 0 1 0 9 3a6 6 0 0 0 0 12zm4.5-1.500L18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="seek" data-command placeholder="Find a person or number" aria-label="Find a person or number"><kbd>Ctrl K</kbd></label>
+      <button class="btn teal small" id="cbMissed">Reply to missed call</button></div>
+    <div id="over">
+      <div class="figs" id="figs"></div>
+      <div class="work">
+        <section class="box" style="padding-bottom:12px"><div class="bh"><h2>Recent activity</h2><button id="clearF" hidden>Show all</button></div><ul class="acti" data-component="animated-list" id="acti" aria-live="polite"></ul></section>
+        <section class="box rec" data-standout="open-call" id="rec" aria-label="Open call"></section>
+      </div>
+      <div class="low">
+        <section class="box"><h2>Calls each day in December</h2><p class="read" id="cRead" aria-live="polite"></p><div class="chart" id="chart" role="img" tabindex="0" aria-label="Calls each day in December, 214 in total: 118 handled by the team, 87 by Riley, 9 missed. Use the arrow keys to read a day."></div><div class="xax num"><span>1</span><span>10</span><span>20</span><span>30</span></div><div class="key"><span><i class="s1"></i>You and your crew 118</span><span><i class="s2"></i>Riley 87</span><span><i class="s3"></i>Missed 9</span></div></section>
+        <section class="box" id="plan"></section>
+      </div>
+    </div>
+    <div id="other" class="box other" hidden></div>
+  </main>
+</div>
+
+
+<dialog id="menu" aria-label="Menu"><div style="display:flex;justify-content:flex-end;margin-bottom:8px"><button class="menu-btn" data-close style="display:inline-flex;align-items:center">Close</button></div><nav id="mnav"></nav></dialog>
+<dialog id="start" aria-labelledby="sh"><button class="x" data-close>Close</button><h2 id="sh">Set up your line</h2><form id="sform" novalidate>
+  <div class="picked"><span class="num" id="picked"></span><button type="button" class="btn line small" id="change">Change</button></div>
+  <fieldset><legend style="font-weight:600">Plan</legend><label class="radio"><input type="radio" name="p" value="Starter Line">Starter Line<span>$19</span></label><label class="radio"><input type="radio" name="p" value="Business">Business<span>$39</span></label><label class="radio"><input type="radio" name="p" value="AI Receptionist">AI Receptionist<span>$99</span></label></fieldset>
+  <label class="field">Email<input type="email" id="mail" autocomplete="email" aria-describedby="merr"><span class="err" id="merr"></span></label>
+  <button class="btn fill" style="width:100%">Continue to payment</button></form><div id="sdone" hidden style="margin-top:20px"><p style="font-size:20px" id="sd"></p><button class="btn fill" data-close style="margin-top:24px">Back to the page</button></div></dialog>
+<dialog id="legal" aria-labelledby="lh"><button class="x" data-close>Close</button><h2 id="lh"></h2><p style="margin:20px 0 26px">This page is written before launch. It has its own screen in the full page board.</p><button class="btn fill" data-close>Back to the page</button></dialog>
+
+<script>
+"use strict";
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const CALM=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const INK="#15180e",CORAL="#ff4d36",TEAL="#006a5e";
+const ic=n=>`<svg aria-hidden="true" viewBox="0 0 20 20"><use href="#i-${n}"/></svg>`;
+const esc=s=>s.replace(/[&<]/g,c=>c=="&"?"&amp;":"&lt;");
+const mmss=t=>`${t/60|0}:${String(Math.floor(t%60)).padStart(2,"0")}`;
+
+/* ---- a voice, as a function of distance along the line ---- */
+const syll=s=>.3+.7*Math.abs(Math.sin(s*.0193+1.1)*Math.cos(s*.0071+.4));
+const osc=(s,t,k)=>.62*Math.sin(s*k-t*2.6)+.3*Math.sin(s*k*1.71+t*1.7)+.16*Math.sin(s*k*2.6-t*3.4);
+const ends=u=>Math.min(1,Math.sin(Math.PI*Math.min(1,Math.max(0,u)))*2.2);
+
+/* ---- one call that can be played, used by the demo and by the dashboard ---- */
+class Call{
+  constructor(lines,dur,on){this.dur=dur;this.on=on;this.t=0;this.playing=false;this.speed=1;this.set(lines)}
+  set(lines){this.lines=lines;const tot=lines.reduce((a,l)=>a+l[1].length+9,0);let c=0;
+    this.segs=lines.map(l=>{const a=c/tot;c+=l[1].length+9;return{a:a+.006,b:c/tot-.006,who:l[0]}});this.t=0}
+  get p(){return this.dur?this.t/this.dur:0}
+  get at(){return this.segs.findIndex(s=>this.p<=s.b+.006)}
+  seek(p){this.t=Math.max(0,Math.min(1,p))*this.dur;this.touched=true;this.on(this)}
+  play(){if(this.t>=this.dur-.05)this.t=0;this.touched=true;this.playing=true;this.last=0;this.on(this);if(CALM&&this.quick){this.t=this.dur;this.playing=false;this.on(this)}}
+  pause(){this.playing=false;this.on(this)}
+  tick(now){if(!this.playing)return;const d=this.last?Math.min(.1,(now-this.last)/1e3):0;this.last=now;this.t+=d*this.speed;if(this.t>=this.dur){this.t=this.dur;this.playing=false}this.on(this)}
+}
+const script=(call,el)=>{el.innerHTML=call.lines.map((l,i)=>`<button class="${l[0]=="r"?"r":"k"}" data-i="${i}"><i>${l[0]=="r"?(call.riley||"Riley"):(call.name||"Caller")}</i><span>${esc(l[1])}</span></button>`).join("");
+  el.onclick=e=>{const b=e.target.closest("[data-i]");if(b)call.seek(call.segs[b.dataset.i].a+.004)}};
+const mark=(call,el)=>{const at=call.at,idle=!call.touched||call.t>=call.dur;[...el.children].forEach((b,i)=>{b.classList.toggle("wait",!idle&&at>-1&&i>at);b.classList.toggle("now",!idle&&i===at)})};
+const slider=(el,call,span)=>{let d=false;const go=e=>{const r=el.getBoundingClientRect(),[a,b]=span?span():[0,r.width];call.seek((e.clientX-r.left-a)/(b-a))};
+  el.addEventListener("pointerdown",e=>{d=true;el.setPointerCapture(e.pointerId);call.playing=false;go(e)});
+  el.addEventListener("pointermove",e=>d&&go(e));["pointerup","pointercancel"].forEach(x=>el.addEventListener(x,()=>d=false));
+  el.addEventListener("keydown",e=>{const k={ArrowRight:.03,ArrowLeft:-.03,ArrowUp:.03,ArrowDown:-.03}[e.key];if(k){e.preventDefault();call.seek(call.p+k)}if(e.key=="Home"||e.key=="End"){e.preventDefault();call.seek(e.key=="End"?1:0)}if(e.key==" "){e.preventDefault();call.playing?call.pause():call.play()}})};
+
+/* ---- demo ---- */
+const TR=[
+ {n:"Plumber",l:[["r","Harbor Plumbing, this is Riley. How can I help?"],["k","Hi, my water heater is leaking all over the garage."],["r","I’m sorry, let’s get someone out. Is the water shut off?"],["k","Yes, just now."],["r","I have 8 AM tomorrow. Does that work?"],["k","Yes please."]],o:["Water heater leaking, water is off.","8 AM tomorrow, at her home","Text sent to the caller"]},
+ {n:"Salon",l:[["r","Thanks for calling the salon, this is Riley. How can I help?"],["k","Hi, can I get a trim before the weekend?"],["r","Sure. Would you like the same stylist as last time?"],["k","If she’s free, yes."],["r","She has Thursday at 4. Shall I hold it?"],["k","Perfect, thank you."]],o:["Wants a trim with the same stylist.","Thursday at 4 PM","Text sent to the caller"]},
+ {n:"Dental office",l:[["r","Good morning, this is Riley at the front desk. How can I help?"],["k","I have a sore tooth and I can’t chew on it."],["r","I’m sorry to hear that. Any swelling or fever?"],["k","No, it just hurts."],["r","There is an opening today at 2:30. Can you make it?"],["k","I’ll be there."]],o:["Sore tooth, no swelling or fever.","Today at 2:30 PM","Text sent to the caller"]}];
+let trade=0;
+const demo=new Call(TR[0].l,19,c=>{mark(c,$("#dScript"));$("#dPlay").innerHTML=c.playing?ic("pause")+"Pause":ic("play")+(c.t>0&&c.t<c.dur?"Keep playing":"Play the call");
+  $("#dOut").classList.toggle("wait",!!c.touched&&c.t<c.dur);$("#dLane").setAttribute("aria-valuenow",Math.round(c.p*100));VL.wake()});
+demo.quick=true;
+function setTrade(i,play){trade=i;demo.playing=false;demo.touched=false;demo.set(TR[i].l);script(demo,$("#dScript"));
+  $$("#trades button").forEach((b,j)=>{b.setAttribute("aria-checked",i===j);b.tabIndex=i===j?0:-1});
+  const o=TR[i].o;$("#dOut").innerHTML=`<div><dt>What Riley wrote down</dt><dd>${o[0]}</dd></div><div><dt>Appointment asked for</dt><dd>${o[1]}</dd></div><div><dt>Texted</dt><dd>${o[2]}</dd></div>`;
+  demo.on(demo);if(play)demo.play()}
+
+/* ---- the one line down the page ---- */
+const VL=(()=>{
+  const cv=$("#voice"),g=cv.getContext("2d"),site=$("#site");
+  let N=0,X,Y,NX,NY,A,K,C,P,L,keys=[],total=0,head=0,heroEnd=0,t0=0,W=0,vh=0,tileTop=0,tileH=0,dpr=1,time=0,last=0,awake=0,span=[0,0],px=-1e4,py=-1e4,endPt=null,demoY=0,demoEnd=0;
+  const laneY=n=>{const r=$(`[data-lane=${n}]`).getBoundingClientRect();return r.top+r.height/2-site.getBoundingClientRect().top};
+  const laneH=n=>$(`[data-lane=${n}]`).offsetHeight;
+  function build(){
+    W=site.clientWidth;vh=innerHeight;const phone=W<761;
+    const G=phone?11:Math.max(24,parseFloat(getComputedStyle($(".hero .in")).paddingLeft)*.42),R=W-G,rad=phone?16:34;
+    const base=site.getBoundingClientRect().top,cb=$("#booked").getBoundingClientRect(),ct=cb.top-base,cbm=cb.bottom-base,cl=cb.left,cr=cb.right,cx=(cl+cr)/2,crad=phone?28:34;
+    const y1=laneY("hero")+(phone?-72:laneH("hero")*.09),y2=laneY("feat"),y3=laneY("demo"),y4=laneY("uses"),y5=laneY("close");
+    const D0=G+rad+6,D1=R-rad-6;span=[D0,D1];demoY=y3;
+    const V=[[-20,y1,0],[R,y1,rad],[R,y2,rad],[G,y2,rad],[G,y3,rad],[R,y3,rad],[R,y4,rad],[G,y4,rad],[G,y5,rad],[cx,y5,Math.min(rad,24)],[cx,ct,0],[cr,ct,crad],[cr,cbm,crad],[cl,cbm,crad],[cl,ct,crad],[cx,ct,0]];
+    const raw=[];for(let i=0;i<V.length;i++){const[p,q,r]=V[i],a=V[i-1],b=V[i+1];if(!a||!b||!r){raw.push([p,q]);continue}
+      const da=Math.hypot(a[0]-p,a[1]-q),db=Math.hypot(b[0]-p,b[1]-q),s=[p+(a[0]-p)/da*r,q+(a[1]-q)/da*r],e=[p+(b[0]-p)/db*r,q+(b[1]-q)/db*r];
+      for(let j=0;j<=12;j++){const u=j/12,w=1-u,m=.0;raw.push([w*w*s[0]+2*w*u*p+u*u*e[0],w*w*s[1]+2*w*u*q+u*u*e[1]])}}
+    const st=2.5,xs=[],ys=[];let carry=0;for(let i=1;i<raw.length;i++){const[a,b]=raw[i-1],[c,d]=raw[i],l=Math.hypot(c-a,d-b);if(!l)continue;let q=carry;for(;q<l;q+=st){xs.push(a+(c-a)*q/l);ys.push(b+(d-b)*q/l)}carry=q-l}
+    N=xs.length;X=Float32Array.from(xs);Y=Float32Array.from(ys);NX=new Float32Array(N);NY=new Float32Array(N);A=new Float32Array(N);K=new Float32Array(N);P=new Float32Array(N).fill(-1);C=new Uint8Array(N);
+    const k=phone?.24:.165,hA=phone?50:Math.min(108,laneH("hero")*.31),nb=$("#numbers").getBoundingClientRect(),n0=nb.top-base,n1=nb.bottom-base,amid=phone?26:laneH("feat")*.3;
+    const near=(i,y)=>Math.abs(Y[i]-y)<1.5;let cur=0;const idx={};
+    for(let i=0;i<N;i++){const a=Math.max(0,i-1),b=Math.min(N-1,i+1),dx=X[b]-X[a],dy=Y[b]-Y[a],l=Math.hypot(dx,dy)||1;NX[i]=-dy/l;NY[i]=dx/l;K[i]=k;const s=i*st;
+      if(near(i,y1)&&X[i]<R-rad+2){const u=(X[i])/(R-rad);idx.h1=i;
+        const S=phone?[[.02,.1,3],[.13,.21,3],[.25,.6,2],[.63,.99,1]]:[[.1,.155,3],[.185,.24,3],[.3,.625,2],[.66,.985,1]];
+        cur=0;for(const[a0,b0,c0]of S)if(u>=a0-.012){cur=c0===3?1:c0;if(u<=b0){const v=(u-a0)/(b0-a0);A[i]=c0===3?hA*.3*ends(v):hA*ends(v)*syll(s);if(c0===3)K[i]=k*3}}}
+      else if(Y[i]<y2-2&&Math.abs(X[i]-R)<1){cur=1;if(Y[i]>n0+120&&Y[i]<n1-60){const v=((Y[i]-n0)%260)/70;if(v<1){A[i]=(phone?6:15)*ends(v);K[i]=k*2.2}}}
+      else if(near(i,y2)){idx.f0??=i;idx.f1=i;const u=(R-X[i])/(R-G);cur=u>.16?2:1;if(u>.2&&u<.9)A[i]=amid*ends((u-.2)/.7)*syll(s)}
+      else if(near(i,y3)){idx.d0??=i;idx.d1=i;cur=2;const q=(X[i]-D0)/(D1-D0);if(q>=0&&q<=1){P[i]=q;A[i]=phone?62:laneH("demo")*.34}}
+      else if(near(i,y4)){idx.u0??=i;idx.u1=i;const u=(R-X[i])/(R-G);cur=2;if(u>.08&&u<.55)A[i]=amid*ends((u-.08)/.47)*syll(s)}
+      else if(near(i,y5)&&Y[i]<ct-4){idx.c0??=i;const u=(X[i]-G)/(cx-G);cur=2;if(u>.1&&u<.75)A[i]=amid*.8*ends((u-.1)/.65)*(1-u*.8)*syll(s)}
+      else if(Y[i]>y3)cur=2;
+      if(idx.c0&&!idx.k0&&Y[i]>=ct-1)idx.k0=i;C[i]=cur}
+    total=N-1;heroEnd=idx.h1;demoEnd=Math.min(total,idx.d1+30);endPt=[cx,ct];
+    const max=document.documentElement.scrollHeight-vh;
+    keys=[[0,heroEnd],[y2-vh*.95,idx.f0],[y2-vh*.42,idx.f1],[y3-vh*.98,idx.d0],[y3-vh*.6,idx.d1],[y4-vh*.95,idx.u0],[y4-vh*.42,idx.u1],[y5-vh*.95,idx.c0],[Math.min(max-60,ct-vh*.75),idx.k0],[Math.min(max-10,ct-vh*.42),total]];
+    for(let i=1;i<keys.length;i++)keys[i][0]=Math.max(keys[i][0],keys[i-1][0]+1);
+    dpr=Math.min(devicePixelRatio||1,1.5);tileH=CALM?site.offsetHeight:Math.min(site.offsetHeight,vh+600);if(CALM)dpr=1;
+    cv.width=Math.round(W*dpr);cv.height=Math.round(tileH*dpr);cv.style.height=tileH+"px";tileTop=-1e5;if(CALM)head=total;else head=Math.min(head,total)}
+  const target=()=>{const y=scrollY;let i=1;while(i<keys.length-1&&y>keys[i][0])i++;const[a,b]=keys[i-1],[c,d]=keys[i];return Math.max(demo.touched?demoEnd:0,b+(d-b)*Math.max(0,Math.min(1,(y-a)/(c-a))))};
+  const cols=[INK,CORAL,TEAL];
+  function amp(i){let a=A[i];if(P[i]>=0){const p=P[i],s=demo.segs.find(q=>p>=q.a&&p<=q.b);a*=s?ends((p-s.a)/(s.b-s.a))*syll(i*2.5+trade*777):0;if(demo.touched&&p>demo.p)a*=.13;else if(demo.playing&&demo.p-p<.05)a*=1.25}
+    if(a&&!CALM){const d=(X[i]-px)**2+(Y[i]-py)**2;if(d<32400)a*=1+.4*(1-d/32400)}return a}
+  const colr=i=>{if(P[i]<0)return cols[C[i]];const p=P[i];if(demo.touched&&p>demo.p)return"#7fa69b";const s=demo.segs.find(q=>p<=q.b+.006);return s&&s.who=="k"?CORAL:TEAL};
+  function draw(){
+    if(!CALM){const y=scrollY-300;if(scrollY<tileTop+40||scrollY+vh>tileTop+tileH-40||tileTop<0){tileTop=Math.max(0,Math.min(site.offsetHeight-tileH,y));cv.style.transform=`translateY(${tileTop}px)`}}else tileTop=0;
+    g.setTransform(dpr,0,0,dpr,0,-tileTop*dpr);g.clearRect(0,tileTop,W,tileH);g.lineCap=g.lineJoin="round";
+    const lo=tileTop-140,hi=tileTop+tileH+140,H=Math.min(total,Math.floor(head)),wide=W>760;
+    const pass=(lag,sc,lw,al)=>{let open=false,col="";g.lineWidth=lw;g.globalAlpha=al;
+      for(let i=0;i<=H;i++){if(Y[i]<lo||Y[i]>hi){if(open){g.stroke();open=false}continue}
+        let a=amp(i);if(lag&&a<3){if(open){g.stroke();open=false}continue}
+        const w=a?a*sc*osc(i*2.5-lag,time,K[i]):0,x=X[i]+NX[i]*w,y=Y[i]+NY[i]*w,c=colr(i);
+        if(!open){g.beginPath();g.moveTo(x,y);g.strokeStyle=col=c;open=true}else{g.lineTo(x,y);if(c!==col){g.stroke();g.beginPath();g.moveTo(x,y);g.strokeStyle=col=c}}}
+      if(open)g.stroke()};
+    pass(17,.72,wide?2:1.4,.3);pass(0,1,wide?4:3,1);g.globalAlpha=1;
+    if(H>0&&H<total&&!CALM&&Y[H]>lo&&Y[H]<hi)dot(X[H],Y[H],wide?8:6,colr(H));
+    if(demo.touched&&demoY>lo&&demoY<hi&&H>=total*.1){const x=span[0]+(span[1]-span[0])*demo.p;dot(x,demoY,wide?13:11,INK)}
+    if(H>=total&&endPt[1]>lo&&endPt[1]<hi){const[x,y]=endPt;dot(x,y,wide?22:19,TEAL);g.strokeStyle="#fff";g.lineWidth=3.5;g.beginPath();g.moveTo(x-8,y);g.lineTo(x-2,y+6.5);g.lineTo(x+9,y-6);g.stroke()}}
+  const dot=(x,y,r,c)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,7);g.fill()};
+  function frame(now){raf=0;const dt=Math.min(.05,(now-(last||now))/1e3);last=now;if(document.hidden||site.hidden){last=0;return}
+    demo.tick(now);
+    if(!CALM){if(!t0)t0=now;const u=Math.min(1,(now-t0)/2400),tg=u<1&&scrollY<80?heroEnd*(1-(1-u)**2.2):target();if(u<1&&scrollY<80)head=Math.max(head,tg);else if(tg>head)head+=Math.max((tg-head)*Math.min(1,dt*7),Math.min(6,tg-head));
+      const left=awake-now,sp=demo.playing?1:Math.max(0,Math.min(1,left/1500));time+=dt*sp;if(left>0||demo.playing||u<1||tg-head>1)next();else last=0}
+    draw()}
+  let raf=0;const next=()=>{raf||=requestAnimationFrame(frame)};
+  const wake=()=>{awake=performance.now()+4500;next()};
+  addEventListener("scroll",wake,{passive:true});addEventListener("pointermove",e=>{if(site.hidden)return;px=e.clientX;py=e.clientY+scrollY;wake()},{passive:true});
+  document.addEventListener("visibilitychange",()=>document.hidden||wake());
+  let q;const re=()=>{clearTimeout(q);q=setTimeout(()=>{if(!site.hidden){build();wake()}},60)};
+  new ResizeObserver(re).observe(site);addEventListener("resize",re);
+  return{wake,re,span:()=>span,init(){build();wake()}}
+})();
+
+/* ---- numbers ---- */
+const NUM=[["937","0142","Dayton, OH"],["937","0118","Dayton, OH"],["937","0176","Springfield, OH"],["800","0199","Toll-free"],["614","0124","Columbus, OH"],["614","0151","Columbus, OH"],["513","0137","Cincinnati, OH"],["513","0183","Hamilton, OH"],["216","0109","Cleveland, OH"],["312","0146","Chicago, IL"],["212","0172","New York, NY"],["404","0128","Atlanta, GA"],["713","0164","Houston, TX"],["305","0113","Miami, FL"],["206","0159","Seattle, WA"],["888","0135","Toll-free"]];
+let chosen="(937) 555-0142";
+function rows(){const q=$("#area").value,m=NUM.filter(n=>n[0].startsWith(q)).slice(0,5);
+  $("#rows").innerHTML=m.length?m.map(n=>`<li><span class="n num">(<mark>${q}</mark>${n[0].slice(q.length)}) 555-${n[1]}</span><span class="w">${n[2]}<span>${n[2]=="Toll-free"?"Free for the caller":"Local number"}</span></span><button class="btn line small" data-num="(${n[0]}) 555-${n[1]}" aria-label="Choose (${n[0]}) 555-${n[1]}">Choose</button></li>`).join(""):`<li class="none" style="grid-template-columns:1fr">No example rows start with ${esc(q)}. <button class="btn line small" id="clr">Show every example</button></li>`;
+  $$("#chips .chip").forEach(c=>c.setAttribute("aria-pressed",c.dataset.a===q))}
+$("#chips").innerHTML=[["937","Dayton 937"],["614","Columbus 614"],["513","Cincinnati 513"],["800","Toll-free 800"]].map(c=>`<button class="chip" data-a="${c[0]}">${c[1]}</button>`).join("");
+const digits=e=>e.target.value=e.target.value.replace(/\D/g,"");
+$("#area").oninput=e=>{digits(e);rows()};$("#heroFind input").oninput=digits;
+$("#heroFind").onsubmit=e=>{e.preventDefault();$("#area").value=$("#heroFind input").value;rows();$("#numbers").scrollIntoView();$("#area").focus({preventScroll:true})};
+
+/* ---- features ---- */
+const li=(a,b,c)=>`<div class="li"><span>${a}</span><span class="num">${b}</span>${c?`<small>${c}</small>`:""}</div>`;
+const FE=[
+ ["Business calling","Call from your business number on any phone.",`<h3 class="num">(937) 555-0163</h3><p class="sub">Dana Whitfield, on the line</p>${li("Shows as","Harbor Plumbing")}${li("Calling from",`(937) 555-0142`)}${li("How it works","","We ring your phone, then connect the customer. They see your business number.")}`],
+ ["Call forwarding","Ring your phone first, then Riley.",`<h3>Who answers</h3><p class="sub">The caller hears one normal ring.</p>${li("1. Your phone","rings first")}${li("2. Riley","answers if you can’t")}${li("Or voicemail","if you prefer")}`],
+ ["Voicemail","Play the message from your dashboard.",`<h3>New voicemail</h3><p class="sub num">(937) 555-0171, 12:10 PM</p>${li("Message","0:14")}${li("Called","(937) 555-0142","Main line")}<div class="tog"><button aria-pressed="false">Mark as heard</button></div>`],
+ ["Business texting","Missed a call? They get a text back.",`<h3>Missed call, 4:15 PM</h3><p class="sub">The text goes out by itself.</p><p class="bub me">Sorry we missed you. This is Harbor Plumbing. What can we help with?</p><p class="bub them">Kitchen drain is backed up. Any time tomorrow?</p><p class="bub me">Yes, we’ll call you in a few minutes.</p>`],
+ ["Call history","Every call, who it was and what they wanted.",`<h3>Today</h3><p class="sub">Newest first</p>${li("Dana Whitfield","6:42 PM","Water heater leaking. Asked for 8 AM tomorrow.")}${li("(937) 555-0177","4:15 PM","Missed. Text sent back.")}${li("Marcus Bell","2:05 PM","You called him. 3 min 12 s.")}`],
+ ["Several lines","Keep one for the shop and one for new jobs.",`<h3>Three numbers, one inbox</h3><p class="sub">You always see which one they called.</p>${li("(937) 555-0142","Main line")}${li("(937) 555-0118","New jobs")}${li("(800) 555-0199","Toll-free")}`]];
+let fi=-1;
+function feat(i){if(i===fi)return;fi=i;$$("#flist button").forEach((b,j)=>{b.setAttribute("aria-selected",i===j);b.tabIndex=i===j?0:-1});
+  const s=$("#stage");s.innerHTML=`<div class="pane">${FE[i][2]}</div>`;s.setAttribute("aria-labelledby","f"+i);seat()}
+function seat(){const s=$("#stage");if(innerWidth<761){const b=$("#f"+fi);if(b.nextSibling!==s)b.after(s)}else if(s.parentNode!==$(".feat"))$(".feat").append(s)}
+$("#flist").innerHTML=FE.map((f,i)=>`<button role="tab" id="f${i}" data-f="${i}" aria-controls="stage"><b>${f[0]}</b><span>${f[1]}</span></button>`).join("");
+addEventListener("resize",seat);
+document.addEventListener("input",e=>{if(e.target.id=="frng")$("#fsec").textContent=e.target.value});
+$("#trades").innerHTML=TR.map((t,i)=>`<button role="radio" data-t="${i}">${t.n}</button>`).join("");
+const arrows=(el,n,get,set)=>el.addEventListener("keydown",e=>{const d={ArrowDown:1,ArrowRight:1,ArrowUp:-1,ArrowLeft:-1}[e.key];if(!d||e.target.id=="frng")return;e.preventDefault();const i=(get()+d+n)%n;set(i);$$("[role=radio],[role=tab]",el)[i].focus()});
+arrows($("#trades"),3,()=>trade,setTrade);arrows($("#flist"),6,()=>fi,feat);
+const seeLine=()=>{const l=$("#dLane").getBoundingClientRect();if(l.bottom>innerHeight-70||l.top<80)(innerWidth<761?$("#dScript"):$(".demo-grid")).scrollIntoView()};
+$("#dPlay").onclick=()=>{if(demo.playing)return demo.pause();demo.play();seeLine()};$("#dAgain").onclick=()=>{demo.t=0;demo.play();seeLine()};
+slider($("#dLane"),demo,()=>VL.span());
+
+/* ---- faq ---- */
+$("#faqs").innerHTML=[
+ ["Is Riley a real person?","No. Riley is an AI receptionist. Riley answers with your greeting, asks what the caller needs, and writes it down for you."],
+ ["Can I pick my own area code?","Yes. Type the area code you want and choose from the numbers that are open. Toll-free numbers are there too."],
+ ["What if Riley can’t help the caller?","Riley can pass the call to you or take a message. You see the message and the whole conversation in your dashboard."],
+ ["Do I have to use the AI receptionist?","No. Starter Line and Business are phone service without it. You can move up to AI Receptionist later."],
+ ["How will I know if I’m close to my limit?","Your dashboard shows the minutes and texts you have used next to what your plan includes."],
+ ["Can I have more than one number?","Yes. Business and AI Receptionist both include 3 numbers, and every call and text lands in one inbox."]
+].map((f,i)=>`<details name="faq"${i?"":" open"}><summary>${f[0]}<svg viewBox="0 0 22 22" aria-hidden="true"><use href="#i-plus"/></svg></summary><p>${f[1]}</p></details>`).join("");
+
+/* ---- dashboard ---- */
+const DANA=TR[0].l;
+const ACT=[
+ {n:"Dana Whitfield",p:"(937) 555-0163",t:"6:42 PM",k:["in","ai"],d:"Riley took a request for 8 AM",s:108,by:"Answered by Riley",l:DANA,sum:"Water heater leaking, water is off. Asked for 8 AM tomorrow at her home. Follow-up text sent."},
+ {n:"(937) 555-0177",p:"New caller",t:"4:15 PM",k:["in","miss"],d:"Missed, no message left",s:0,by:"Missed",l:[],sum:"No message was left. Text or call them back while the job is still open."},
+ {n:"Marcus Bell",p:"(937) 555-0128",t:"2:05 PM",k:["out"],d:"You called, 3 min 12 s",s:192,by:"You called",l:[["r","Hi Marcus, it’s Harbor Plumbing. The part for your faucet is in."],["k","Great. Can you come by Friday?"],["r","Friday morning works. I’ll text you when I’m on the way."],["k","Sounds good."]],me:"You",sum:"Faucet part is in. Visit agreed for Friday morning."},
+ {n:"Priya Nair",p:"(937) 555-0150",t:"1:20 PM",k:["msg"],d:"“Is the invoice for the disposal ready?”",s:0,by:"Text message",l:[],sum:"Priya asked if the invoice for the disposal is ready."},
+ {n:"(937) 555-0171",p:"New caller",t:"12:10 PM",k:["in"],d:"Left a voicemail, 14 s",s:14,by:"Voicemail",l:[["k","Hi, I’m calling about the quote for the kitchen sink. Call me back when you can."]],sum:"Wants a call back about the kitchen sink quote."},
+ {n:"Owen Hart",p:"(937) 555-0134",t:"11:48 AM",k:["in","ai"],d:"Riley took a message",s:52,by:"Answered by Riley",l:[["r","Harbor Plumbing, this is Riley. How can I help?"],["k","Do you replace sump pumps?"],["r","We do. Can I take your name and have someone call you today?"],["k","Owen Hart. This number is fine."]],sum:"Wants a price on replacing a sump pump. Asked for a call back today."},
+ {n:"Lena Ortiz",p:"(937) 555-0106",t:"Yesterday",k:["in","ai"],d:"Riley took a request for Friday",s:74,by:"Answered by Riley",l:[["r","Harbor Plumbing, this is Riley. How can I help?"],["k","My kitchen tap won’t stop dripping."],["r","We can fix that. Does Friday at 10 AM work?"],["k","Friday is fine."]],sum:"Kitchen tap dripping. Asked for Friday at 10 AM."},
+ {n:"(937) 555-0190",p:"New caller",t:"Yesterday",k:["in","miss"],d:"Missed, text sent back",s:0,by:"Missed",l:[],sum:"No message was left. The missed-call text went out."}];
+let open_=0,filt="",reply=false,draft="";const sent={};
+const kc=a=>a.k.includes("miss")?CORAL:a.k.includes("ai")?TEAL:"#6d7550";
+const mini=a=>`<svg viewBox="0 0 34 20" aria-hidden="true"><path d="${a.k.includes("miss")?"M2 10h7l3-5 4 10 3-5h13":a.k.includes("msg")?"M4 3h26v11H14l-5 4v-4H4z":"M1 10h4c2 0 2-7 4-7s2 14 4 14 2-11 4-11 2 8 4 8 2-4 4-4h8"}" fill="none" stroke="${kc(a)}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const FIG=[["Total calls","214",""],["Active numbers","3","go:1"],["Incoming","148","in"],["Outgoing","66","out"],["Missed","9","miss"],["Messages","412","msg"],["AI calls","87","ai"],["AI minutes used","162","go:6"]];
+function figs(){$("#figs").innerHTML=FIG.map(f=>`<button data-fig="${f[2]}" class="${f[2]=="miss"?"miss":""}" ${f[2].startsWith("go")?"":`aria-pressed="${f[2]===filt}"`}>${f[0]}<b class="num">${f[1]}</b></button>`).join("")}
+function acts(){const q=$("#seek").value.trim().toLowerCase(),m=ACT.map((a,i)=>[a,i]).filter(([a])=>(!filt||a.k.includes(filt))&&(!q||(a.n+a.p+a.d).toLowerCase().includes(q)));
+  $("#clearF").hidden=!filt&&!q;
+  $("#acti").innerHTML=m.map(([a,i])=>`<li><button data-a="${i}" ${i===open_?'aria-current="true"':""}>${mini(a)}<span style="color:inherit"><b>${a.n}</b><span>${a.d}</span></span><time class="num">${a.t}</time></button></li>`).join("")||`<li style="padding:24px 0">Nothing recent matches. Choose Show all to see every call.</li>`}
+let rcall=null;
+function rec(i){open_=i;const a=ACT[i],r=$("#rec");rcall&&(rcall.playing=false);rcall=null;
+  r.innerHTML=`<div class="rec-top"><div><h2>${a.n}</h2><p class="num">${a.p}, ${a.t}${a.s?`, ${a.s/60|0?`${a.s/60|0} min `:""}${a.s%60} s`:""}. ${a.by}.</p></div><button class="btn line small" data-cb>Call back</button><button class="btn line small" data-tb aria-expanded="${reply}">Text back</button></div>
+  ${a.l.length?`<div class="scrub" role="slider" tabindex="0" aria-label="Place in the recording" aria-valuemin="0" aria-valuemax="${a.s}" aria-valuenow="0"><canvas></canvas></div><div class="pl"><button class="btn teal small" data-pp></button><button class="btn line small" data-rp>${ic("again")}Replay</button><button class="btn line small" data-sp>Speed 2x</button><span class="num" data-tm></span></div><div class="script"></div>`:""}
+  <div class="sum" style="${a.l.length?"":"margin-top:18px"}"><b>${a.k.includes("ai")?"Riley’s summary":"What to know"}</b><p>${a.sum}</p>${(sent[i]||[]).map(m=>`<p class="bub me">${esc(m)}</p>`).join("")}</div>
+  ${reply?`<form class="reply"><label>Text ${a.n}<textarea>${esc(draft||(a.k.includes("miss")?"Sorry we missed you. This is Harbor Plumbing. What can we help with?":""))}</textarea></label><button class="btn teal small">Send text</button></form>`:""}`;
+  acts();
+  $("[data-cb]",r).onclick=()=>kit.toast(`Calling ${a.n} from (937) 555-0142. This is a preview, so no call is placed.`);
+  $("[data-tb]",r).onclick=()=>{reply=!reply;draft="";rec(i);reply&&$("textarea",r).focus({preventScroll:innerWidth>760})};
+  const f=$(".reply",r);if(f)f.onsubmit=e=>{e.preventDefault();const v=$("textarea",f).value.trim();if(!v){$("textarea",f).focus();return kit.toast("Write a message first.")}(sent[i]??=[]).push(v);reply=false;rec(i);kit.toast("Added to this preview. No real text is sent.",()=>{sent[i].pop();rec(i)})};
+  if(a.l.length){const el=$(".scrub",r),sc=$(".script",r);const c=rcall=new Call(a.l,a.s,c=>{mark(c,sc);$("[data-pp]",r).innerHTML=c.playing?ic("pause")+"Pause":ic("play")+"Play";$("[data-tm]",r).textContent=`${mmss(c.t)} of ${mmss(c.dur)}`;el.setAttribute("aria-valuenow",Math.round(c.t));el.setAttribute("aria-valuetext",mmss(c.t));kick()});
+    c.speed=2;c.riley=a.me;c.name=a.n[0]=="("?"Caller":a.n.split(" ")[0];script(c,sc);slider(el,c,()=>[16,el.clientWidth-16]);c.t=a.s*.36;c.touched=i===0;if(i)c.t=0;c.on(c);
+    $("[data-pp]",r).onclick=()=>c.playing?c.pause():c.play();$("[data-rp]",r).onclick=()=>{c.t=0;c.play()};$("[data-sp]",r).onclick=e=>{c.speed={1:2,2:4,4:1}[c.speed];e.target.textContent=`Speed ${c.speed}x`}}}
+let dr=0,dt0=0;const kick=()=>{dr||=requestAnimationFrame(dframe)};
+function dframe(now){dr=0;if(!rcall||$("#dash").hidden||document.hidden){if(rcall)rcall.last=0;return}const c=rcall;c.tick(now);const cv=$(".scrub canvas");if(!cv)return;
+  const w=cv.clientWidth,h=cv.clientHeight,d=Math.min(devicePixelRatio||1,2);if(cv.width!==Math.round(w*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d)}
+  const g=cv.getContext("2d");g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);g.lineWidth=3;g.lineCap=g.lineJoin="round";const x0=16,x1=w-16,ph=x0+(x1-x0)*c.p,tm=CALM?0:c.t*.8;let col="";
+  for(let x=x0;x<=x1;x+=1.5){const p=(x-x0)/(x1-x0),s=c.segs.find(q=>p>=q.a&&p<=q.b),n=c.segs.find(q=>p<=q.b+.006),done=x<=ph,a=s?h*.4*ends((p-s.a)/(s.b-s.a))*syll(x*1.7+open_*311):0,y=h/2+a*(done?1:.62)*osc(x,done?tm:0,.27),cc=n&&n.who=="k"?(done?CORAL:"#f3b3a6"):(done?TEAL:"#9cc6bd");
+    if(cc!==col){if(col){g.lineTo(x,y);g.stroke()}g.beginPath();g.moveTo(x,y);g.strokeStyle=col=cc}else g.lineTo(x,y)}g.stroke();
+  g.fillStyle=INK;g.fillRect(ph-1.5,8,3,h-16);g.beginPath();g.arc(ph,h/2,9,0,7);g.fill();if(c.playing)kick()}
+addEventListener("resize",()=>rcall&&kick());
+/* 30 days that add up to the figures above: 118 + 87 + 9 */
+const S1=[4,5,3,6,5,1,1,5,4,5,6,4,2,1,5,4,6,4,5,1,1,6,5,3,0,4,2,6,7,7],S2=[3,2,3,4,3,2,2,3,4,2,3,4,3,2,3,3,4,3,3,2,2,4,3,2,1,3,3,4,4,3],S3=[0,1,0,0,1,0,0,0,1,0,0,0,1,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,1,1];
+let day=29;const top_=12;
+$("#chart").innerHTML=S1.map((a,i)=>`<div>${[[S3[i],3],[S2[i],2],[a,1]].map(([v,c])=>v?`<i class="s${c}" style="height:${v/top_*94}%"></i>`:"").join("")}</div>`).join("");
+const rd=i=>{day=Math.max(0,Math.min(29,i));$$("#chart div").forEach((d,j)=>d.classList.toggle("on",j===day));$("#cRead").textContent=`December ${day+1}: ${S1[day]+S2[day]+S3[day]} calls, ${S2[day]} by Riley, ${S3[day]} missed`};
+$("#chart").onpointermove=$("#chart").onpointerdown=e=>{const r=$("#chart").getBoundingClientRect();rd(Math.floor((e.clientX-r.left)/r.width*30))};
+$("#chart").onkeydown=e=>{const d={ArrowLeft:-1,ArrowRight:1}[e.key];if(d){e.preventDefault();rd(day+d)}};
+const meter=(n,a,b)=>`<div class="meter"><p>${n}<span class="num">${a.toLocaleString()} of ${b.toLocaleString()}</span></p><div><i style="width:${a/b*100}%"></i></div></div>`;
+const meters=meter("Call minutes",1140,2000)+meter("Texts",412,1000)+meter("AI minutes",162,300)+meter("Numbers",3,3);
+$("#plan").innerHTML=`<div class="bh"><h2>This month on your plan</h2><button data-go="8">Billing</button></div><p class="read">AI Receptionist, $99 a month</p>${meters}`;
+const PG=["overview","numbers","calls","messages","contacts","voicemail","riley","settings","billing","support"];const NAV=[["Overview","M3 11l7-7 7 7v6H3z"],["Phone Numbers","M7 2L5 18M15 2l-2 16M3 7h15M2 13h15"],["Calls","M4 3h3l2 4-2 2c1 2 2 3 4 4l2-2 4 2v3c-7 2-15-6-13-13z"],["Messages","M3 4h14v9H9l-4 4v-4H3z"],["Contacts","M10 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM4 17c0-7 12-7 12 0"],["Voicemail","M5.5 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM14.5 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM5.5 13h9"],["AI Receptionist","M1 10h3l2-6 3 12 3-9 2 3h5"],["Business Settings","M3 6h8M15 6h2M3 14h2M9 14h8M13 4v4M7 12v4"],["Billing","M2 5h16v11H2zM2 9h16"],["Support","M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM7.5 8a2.5 2.5 0 1 1 3.5 2.300c-1 .4-1 1-1 1.700M10 14.500v.2"]];
+const OT={1:["Three numbers are active.",li("(937) 555-0142","Main line","Rings the shop, then Riley")+li("(937) 555-0118","New jobs","Riley answers first")+li("(800) 555-0199","Toll-free","Rings the shop, then Riley")],
+ 2:["Newest calls first.",ACT.filter(a=>!a.k.includes("msg")).map(a=>li(a.n,a.t,a.d)).join("")],3:["Texts sent and received on your numbers.",li("Dana Whitfield","6:44 PM","You’re booked for 8 AM tomorrow.")+li("Priya Nair","1:20 PM","Is the invoice for the disposal ready?")],
+ 4:["Everyone who has called or texted.",["Dana Whitfield","Marcus Bell","Owen Hart","Priya Nair"].map(n=>{const a=ACT.find(x=>x.n==n);return li(n,a.p,a.d)}).join("")],5:["Messages people left, written out.",li("(937) 555-0171","12:10 PM","Calling about the quote for the kitchen sink.")],
+ 6:["Riley is on and answers when nobody picks up.",li("Greeting","","Harbor Plumbing, this is Riley. How can I help?")+li("Calls answered this month","87")+li("AI minutes used","162 of 300")],7:["What callers hear and when you are open.",li("Business name","Harbor Plumbing")+li("City","Dayton, OH")+li("Main number","(937) 555-0142")],
+ 8:["AI Receptionist, $99 a month.",meters],9:["Tell us what is wrong and we will help.",li("Call Support from your account","","Keep the phone number and the time of the call handy.")]};
+$("#dnav").innerHTML=NAV.map((n,i)=>`<button data-go="${i}"${i?"":' aria-current="page"'}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="${n[1]}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>${n[0]}${i==5?"<em>3</em>":""}</button>`).join("");
+function go(i){if(i)return location.href=PG[i]+".html";$$("#dnav button").forEach((b,j)=>j===i?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current"));$("#dTitle").textContent=NAV[i][0];$("#over").hidden=!!i;$("#other").hidden=!i;
+  if(i)$("#other").innerHTML=`<p style="font-size:22px;letter-spacing:-.02em;margin-bottom:18px">${OT[i][0]}</p>${OT[i][1]}<p class="note">A short preview. This screen gets its full design after you pick a style.</p>`;else kick();
+  $("#dnav").removeAttribute("data-on");$(".dmenu").setAttribute("aria-expanded","false");scrollTo(0,0)}
+const showRec=()=>{if(innerWidth<1241)$("#rec").scrollIntoView({behavior:CALM?"auto":"smooth",block:"start"})};
+$("#seek").oninput=()=>{if($("#over").hidden){const v=$("#seek").value;go(0);$("#seek").value=v}acts()};
+$("#clearF").onclick=()=>{filt="";$("#seek").value="";figs();acts()};
+$("#cbMissed").onclick=()=>{go(0);filt="";reply=true;draft="";figs();rec(1);showRec();$("#rec textarea").focus({preventScroll:true})};
+
+/* ---- views, dialogs, links ---- */
+function view(v,quiet){const d=v==="dash";$("#site").hidden=d;$("#dash").hidden=!d;$$(".none-x").forEach(b=>b.setAttribute("aria-pressed",b.dataset.view===v));if(d){demo.playing=false;demo.on(demo)}else if(rcall)rcall.playing=false;
+  if(!quiet){scrollTo({top:0,behavior:"instant"});history.replaceState(null,"",d?"#dashboard":"#home")}d?rec(open_):VL.re()}
+function start(plan){return location.href="start.html"+(plan?"?plan="+encodeURIComponent(plan):"");$("#picked").textContent=chosen;$("#sform").hidden=false;$("#sdone").hidden=true;$("#merr").textContent="";$(`#sform [value="${plan||"AI Receptionist"}"]`).checked=true;$("#menu").open&&$("#menu").close();$("#start").showModal()}
+$("#change").onclick=()=>{$("#start").close();$("#numbers").scrollIntoView();$("#area").focus({preventScroll:true})};
+$("#sform").onsubmit=e=>{e.preventDefault();const m=$("#mail");if(!/^\S+@\S+\.\S+$/.test(m.value)){$("#merr").textContent="Enter an email like name@shop.com.";m.focus();return}
+  $("#sd").textContent=`${chosen} on ${$("#sform :checked").value}. The finished site opens payment here. This is a mockup, so nothing was bought or saved.`;$("#sform").hidden=true;$("#sdone").hidden=false};
+$("#mnav").innerHTML=$$(".links a").map(a=>`<a href="${a.getAttribute("href")}"${a.dataset.view?' data-view="dash"':""}>${a.textContent}</a>`).join("")+`<a href="start.html" class="btn fill">Get Started</a>`;
+document.addEventListener("click",e=>{const b=e.target.closest("button,a");if(!b)return;const d=b.dataset;
+  if("start"in d){e.preventDefault();return start(d.start)}
+  if(d.view){e.preventDefault();$("#menu").open&&$("#menu").close();return view(d.view)}
+  if(b.closest("#mnav"))$("#menu").close();
+  if(d.num){chosen=d.num;start()}if(d.a&&b.closest("#chips")){$("#area").value=$("#area").value===d.a?"":d.a;rows()}if(b.id=="clr"){$("#area").value="";rows();$("#area").focus()}
+  if(d.f)feat(+d.f);if(d.t)setTrade(+d.t);if(d.trade){setTrade(+d.trade,true);(innerWidth<761?$("#dScript"):$(".demo-grid")).scrollIntoView()}if(d.feat){feat(+d.feat);(innerWidth<761?$("#f3"):$(".feat")).scrollIntoView()}
+  if(b.closest(".tog"))b.setAttribute("aria-pressed",b.getAttribute("aria-pressed")!=="true");
+  if(d.legal){$("#lh").textContent=d.legal;$("#legal").showModal()}
+  if(d.go)go(+d.go);
+  if("fig"in d){if(d.fig.startsWith("go:"))go(+d.fig.slice(3));else{filt=d.fig===filt?"":d.fig;figs();acts()}}
+  if(d.a&&b.closest("#acti")){reply=false;rec(+d.a);showRec()}});
+document.addEventListener("submit",()=>{},true);
+const secs=[["home","#home"],["numbers","#numbers"],["features","#features"],["receptionist","#receptionist"],["pricing","#pricing"]];
+let nq=0;addEventListener("scroll",()=>{nq||=requestAnimationFrame(()=>{nq=0;if($("#site").hidden)return;$(".top").classList.toggle("off",scrollY>innerHeight*.7);let c="#home";for(const[i,h]of secs)if(document.getElementById(i).getBoundingClientRect().top<innerHeight*.4)c=h;})},{passive:true});
+
+rows();feat(0);setTrade(0);figs();acts();rd(29);VL.init();document.fonts?.ready.then(()=>VL.re());
+view("dash",true);
+</script>
+</body></html>

@@ -1,0 +1,36 @@
+
+.bp :where(.pg-calls) .day{border-radius:28px;background:linear-gradient(100deg,var(--citron-2),#f1f8d8 45%,var(--teal-soft));padding:18px 0 14px;margin-bottom:22px}
+.bp :where(.pg-calls) .day .dh{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:0 clamp(16px,2.2vw,30px)}
+.bp :where(.pg-calls) .day h2{font-size:28px;letter-spacing:-.035em;line-height:1.15;margin-right:auto}.bp :where(.pg-calls) .day h2 small{font-size:16.5px;font-weight:400;letter-spacing:0;color:var(--ink-2);margin-left:10px;white-space:nowrap}
+.bp :where(.pg-calls) .day .btn[disabled]{opacity:.35;pointer-events:none}
+.bp :where(.pg-calls) .track{overflow-x:auto;scrollbar-width:none;margin-top:4px}.bp :where(.pg-calls) .track>div{position:relative;height:172px;min-width:940px;margin:0 clamp(16px,2.2vw,30px)}
+.bp :where(.pg-calls) .track canvas{position:absolute;left:0;top:0;width:100%;height:138px;z-index:1;pointer-events:none}
+.bp :where(.pg-calls) .track button{position:absolute;top:4px;width:34px;height:134px;margin-left:-17px;border-radius:12px;transition:background .15s}
+.bp :where(.pg-calls) .track button:hover{background:#ffffff8c}.bp :where(.pg-calls) .track button[aria-current]{background:#fff}.bp :where(.pg-calls) .track button[disabled]{pointer-events:none}
+.bp :where(.pg-calls) .track span{position:absolute;top:142px;transform:translateX(-50%);font-size:16px;color:var(--ink-2);white-space:nowrap}
+.bp :where(.pg-calls) .log h2{font-size:18px;font-weight:600;letter-spacing:-.01em;padding:20px 0 8px;border-bottom:1.5px solid var(--ink)}
+.bp :where(.pg-calls) .row{border-bottom:1px solid var(--rule-2)}
+.bp :where(.pg-calls) .row>button{display:grid;grid-template-columns:34px minmax(150px,1fr) minmax(0,1.45fr) 110px 92px 104px;gap:0 18px;align-items:center;width:calc(100% + 24px);margin:0 -12px;padding:0 12px;min-height:58px;border-radius:12px;transition:background .15s}
+.bp :where(.pg-calls) .row>button:hover{background:#eff4cf}.bp :where(.pg-calls) .row b{font-weight:600}.bp :where(.pg-calls) .row .d,.bp :where(.pg-calls) .row .ln,.bp :where(.pg-calls) .row .s{color:var(--ink-2)}.bp :where(.pg-calls) .row .s,.bp :where(.pg-calls) .row time{text-align:right}.bp :where(.pg-calls) .row time{grid-column:5}.bp :where(.pg-calls) .row .s{grid-column:6}
+.bp :where(.pg-calls) .row.k-miss b{color:var(--coral-ink)}
+.bp :where(.pg-calls) .open{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(260px,1fr);gap:26px clamp(24px,3vw,48px);background:#fff;border-radius:22px;box-shadow:0 0 0 1px var(--rule-2);padding:20px 22px 22px;margin:6px 0 16px;animation:bp-rise .35s var(--spring)}
+.bp :where(.pg-calls) .open h3{font-size:16.5px;font-weight:600;letter-spacing:0;color:var(--teal-ink);margin-bottom:4px}
+.bp :where(.pg-calls) .open .sumx{font-size:21px;line-height:1.35;letter-spacing:-.015em}
+.bp :where(.pg-calls) .open .acts{margin:18px 0}.bp :where(.pg-calls) .open>div>.acts:last-child{margin-bottom:0}
+.bp :where(.pg-calls) .facts{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;border-top:1px solid var(--rule);padding-top:14px}.bp :where(.pg-calls) .facts dt{color:var(--ink-2)}.bp :where(.pg-calls) .facts dd{margin:0}
+.bp :where(.pg-calls) .open .hush{padding:18px 20px;border-radius:16px;background:#f5f8df}
+.bp :where(.pg-calls) .open .script{margin-top:4px}.bp :where(.pg-calls) .open a{font-weight:600;color:var(--teal)}.bp :where(.pg-calls) .open a.btn{color:inherit}
+.bp :where(.pg-calls) .more{margin-top:20px;display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;color:var(--ink-2)}
+@media(max-width:1240px){.bp :where(.pg-calls) .row>button{grid-template-columns:34px minmax(130px,1fr) minmax(0,1.3fr) 88px 100px}.bp :where(.pg-calls) .row .ln{display:none}.bp :where(.pg-calls) .row time{grid-column:4}.bp :where(.pg-calls) .row .s{grid-column:5}}
+@media(max-width:900px){.bp :where(.pg-calls) .open{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.bp :where(.pg-calls) .day{margin:0 -16px 20px;border-radius:0}.bp :where(.pg-calls) .day h2{width:100%}.bp :where(.pg-calls) .day h2 small{display:block;margin:2px 0 0}.bp :where(.pg-calls) .row>button{grid-template-columns:34px minmax(0,1fr) auto;gap:0 12px;min-height:68px}.bp :where(.pg-calls) .row .d{grid-column:2;grid-row:2}.bp :where(.pg-calls) .row time{grid-column:3;grid-row:1}.bp :where(.pg-calls) .row .s{grid-column:3;grid-row:2}.bp :where(.pg-calls) .row .mini{grid-row:1/3}.bp :where(.pg-calls) .row .d{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bp :where(.pg-calls) .open{margin:4px -16px 14px;border-radius:0;padding:18px 16px 20px}.bp :where(.pg-calls) .open .acts .btn{flex:1}.bp :where(.pg-calls) .dbar .btn{width:100%}}
+.bp :where(.pg-calls) .open a.btn.quiet{color:var(--teal)}.bp :where(.pg-calls) .also{margin:12px 0 0 -14px}
+.bp :where(.pg-calls) .open .hush a.btn.line:hover{color:#fff}
+.bp :where(.pg-calls) .in-f{width:auto;max-width:300px;min-height:46px;margin:0 0 0 6px;border-radius:14px;font-size:16px}
+.bp :where(.pg-calls) .row b{overflow-wrap:anywhere}.bp :where(.pg-calls) .row .d{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bp :where(.pg-calls) .track>div{overflow-x:clip}
+.bp :where(.pg-calls) .seek input::-webkit-search-cancel-button{cursor:pointer}
+.bp :where(.pg-calls) .facts dd{overflow-wrap:anywhere}.bp :where(.pg-calls) .facts a{display:inline-block}
+@media(max-width:760px){.bp :where(.pg-calls) .in-f{width:100%;max-width:none;margin:0;min-height:48px}}
+.bp :where(.pg-calls) dd a{display:inline-flex;align-items:center;min-height:44px;margin:-9px 0}

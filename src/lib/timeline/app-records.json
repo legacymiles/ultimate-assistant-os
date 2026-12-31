@@ -8470,6 +8470,387 @@
   }
  },
  {
+  "slug": "business-phone",
+  "title": "Legacy Line",
+  "route": "/apps/business-phone",
+  "category": "Apps",
+  "reviewed": null,
+  "seeded": "2026-12-30",
+  "whatItDoes": "A complete business phone company in one site. The public pages sell monthly plans; each customer gets a dashboard with their numbers, calls, texts, contacts, voicemail, billing and an AI receptionist that answers, takes down the job and texts the caller back. The owner's side (/apps/business-phone-admin) runs it: customers, number orders, plans and prices, usage, margins, support, logs, and a Connections page that tests every key and takes the owner's own line live. Numbers, calls and texts are real ones through Telnyx and payments go through Stripe; until those are connected the site says so and sells nothing.",
+  "features": [],
+  "mustKeep": [],
+  "requested": [],
+  "code": {
+   "pages": [
+    {
+     "path": "/apps/business-phone/(site)/login",
+     "access": "public"
+    },
+    {
+     "path": "/apps/business-phone/(site)/new-password",
+     "access": "public"
+    },
+    {
+     "path": "/apps/business-phone/dashboard",
+     "access": "public"
+    }
+   ],
+   "folders": [
+    "src/app/api/business-phone/",
+    "src/components/business-phone/",
+    "src/lib/business-phone/"
+   ],
+   "api": [
+    {
+     "path": "/api/business-phone/admin",
+     "methods": [
+      "GET",
+      "POST"
+     ],
+     "access": "owner",
+     "file": "src/app/api/business-phone/admin/route.ts"
+    },
+    {
+     "path": "/api/business-phone/me",
+     "methods": [
+      "GET",
+      "POST",
+      "PATCH"
+     ],
+     "access": "public",
+     "file": "src/app/api/business-phone/me/route.ts"
+    },
+    {
+     "path": "/api/business-phone/me/billing",
+     "methods": [
+      "GET",
+      "POST"
+     ],
+     "access": "public",
+     "file": "src/app/api/business-phone/me/billing/route.ts"
+    },
+    {
+     "path": "/api/business-phone/me/calls",
+     "methods": [
+      "GET",
+      "POST"
+     ],
+     "access": "public",
+     "file": "src/app/api/business-phone/me/calls/route.ts"
+    },
+    {
+     "path": "/api/business-phone/me/calls/[id]",
+     "methods": [
+      "PATCH"
+     ],
+     "access": "public",
+     "file": "src/app/api/business-phone/me/calls/[id]/route.ts"
+    },
+    {
+     "path": "/api/business-phone/me/calls/[id]/recording",
+     "methods": [
+      "GET"
+     ],
+     "access": "public",
+     "file": "src/app/api/business-phone/me/calls/[id]/recording/route.ts"
+    },
+    {
+     "path": "/api/business-phone/me/checkout",
+     "methods": [
+      "POST"
+     ],
+     "access": "public",
+     "file": "src/app/api/business-phone/me/checkout/route.ts"
+    },
+    {
+     "path": "/api/business-phone/me/contacts",
+     "methods": [
+      "GET",
+      "POST",
+      "PATCH",
+      "DELETE"
+     ],
+     "access": "public",
+     "file": "src/app/api/business-phone/me/contacts/route.ts"
+    },
+    {
+     "path": "/api/business-phone/me/messages",
+     "methods": [
+      "GET",
+      "POST"
+     ],
+     "access": "public",
+     "file": "src/app/api/business-phone/me/messages/route.ts"
+    },
+    {
+     "path": "/api/business-phone/me/numbers",
+     "methods": [
+      "GET",
+      "POST"
+     ],
+     "access": "public",
+     "file": "src/app/api/business-phone/me/numbers/route.ts"
+    },
+    {
+     "path": "/api/business-phone/me/numbers/[id]",
+     "methods": [
+      "PATCH",
+      "DELETE"
+     ],
+     "access": "public",
+     "file": "src/app/api/business-phone/me/numbers/[id]/route.ts"
+    },
+    {
+     "path": "/api/business-phone/me/numbers/[id]/check",
+     "methods": [
+      "GET"
+     ],
+     "access": "public",
+     "file": "src/app/api/business-phone/me/numbers/[id]/check/route.ts"
+    },
+    {
+     "path": "/api/business-phone/me/overview",
+     "methods": [
+      "GET"
+     ],
+     "access": "public",
+     "file": "src/app/api/business-phone/me/overview/route.ts"
+    },
+    {
+     "path": "/api/business-phone/me/receptionist",
+     "methods": [
+      "GET",
+      "PUT"
+     ],
+     "access": "public",
+     "file": "src/app/api/business-phone/me/receptionist/route.ts"
+    },
+    {
+     "path": "/api/business-phone/me/receptionist/sample",
+     "methods": [
+      "GET"
+     ],
+     "access": "public",
+     "file": "src/app/api/business-phone/me/receptionist/sample/route.ts"
+    },
+    {
+     "path": "/api/business-phone/me/requests",
+     "methods": [
+      "GET",
+      "PATCH"
+     ],
+     "access": "public",
+     "file": "src/app/api/business-phone/me/requests/route.ts"
+    },
+    {
+     "path": "/api/business-phone/me/settings",
+     "methods": [
+      "PATCH"
+     ],
+     "access": "public",
+     "file": "src/app/api/business-phone/me/settings/route.ts"
+    },
+    {
+     "path": "/api/business-phone/me/support",
+     "methods": [
+      "GET",
+      "POST"
+     ],
+     "access": "public",
+     "file": "src/app/api/business-phone/me/support/route.ts"
+    },
+    {
+     "path": "/api/business-phone/public",
+     "methods": [
+      "GET"
+     ],
+     "access": "public",
+     "file": "src/app/api/business-phone/public/route.ts"
+    },
+    {
+     "path": "/api/business-phone/public/numbers",
+     "methods": [
+      "GET"
+     ],
+     "access": "public",
+     "file": "src/app/api/business-phone/public/numbers/route.ts"
+    },
+    {
+     "path": "/api/business-phone/webhooks/stripe",
+     "methods": [
+      "POST"
+     ],
+     "access": "token",
+     "file": "src/app/api/business-phone/webhooks/stripe/route.ts"
+    },
+    {
+     "path": "/api/business-phone/webhooks/telnyx",
+     "methods": [
+      "POST"
+     ],
+     "access": "token",
+     "file": "src/app/api/business-phone/webhooks/telnyx/route.ts"
+    },
+    {
+     "path": "/api/business-phone/webhooks/telnyx/tool",
+     "methods": [
+      "POST"
+     ],
+     "access": "token",
+     "file": "src/app/api/business-phone/webhooks/telnyx/tool/route.ts"
+    },
+    {
+     "path": "/api/business-phone/webhooks/tick",
+     "methods": [
+      "POST"
+     ],
+     "access": "token",
+     "file": "src/app/api/business-phone/webhooks/tick/route.ts"
+    }
+   ],
+   "signIn": [
+    {
+     "what": "Account sign-up",
+     "files": [
+      "src/components/business-phone/auth.ts"
+     ]
+    },
+    {
+     "what": "Email + password sign-in",
+     "files": [
+      "src/components/business-phone/auth.ts"
+     ]
+    },
+    {
+     "what": "Google sign-in — one tap + button (src/lib/auth/google.ts)",
+     "files": [
+      "src/components/business-phone/Login.tsx",
+      "src/components/business-phone/auth.ts"
+     ]
+    },
+    {
+     "what": "Needs a signed-in user (requireUser / auth.getUser)",
+     "files": [
+      "src/app/api/business-phone/me/route.ts",
+      "src/lib/business-phone/server/access.ts"
+     ]
+    },
+    {
+     "what": "Owner-only check (requireOwner / isOwner)",
+     "files": [
+      "src/lib/business-phone/server/access.ts"
+     ]
+    }
+   ],
+   "tables": [],
+   "buckets": [],
+   "rpcs": [],
+   "savedKeys": [],
+   "serverDocs": [],
+   "env": [
+    {
+     "what": "BUSINESS_PHONE_EMAIL_FROM",
+     "files": [
+      "src/lib/business-phone/server/mail.ts"
+     ]
+    },
+    {
+     "what": "BUSINESS_PHONE_ORIGIN",
+     "files": [
+      "src/lib/business-phone/server/platform.ts"
+     ]
+    },
+    {
+     "what": "BUSINESS_PHONE_STRIPE_SECRET_KEY",
+     "files": [
+      "src/lib/business-phone/server/billing.ts"
+     ]
+    },
+    {
+     "what": "BUSINESS_PHONE_STRIPE_WEBHOOK_SECRET",
+     "files": [
+      "src/lib/business-phone/server/billing.ts"
+     ]
+    },
+    {
+     "what": "BUSINESS_PHONE_TICK_SECRET",
+     "files": [
+      "src/app/api/business-phone/admin/route.ts",
+      "src/app/api/business-phone/webhooks/tick/route.ts"
+     ]
+    },
+    {
+     "what": "HUB_OWNER_EMAILS",
+     "files": [
+      "src/lib/business-phone/server/access.ts"
+     ]
+    },
+    {
+     "what": "NEXT_PUBLIC_SITE_URL",
+     "files": [
+      "src/lib/business-phone/server/platform.ts"
+     ]
+    },
+    {
+     "what": "NEXT_PUBLIC_SUPABASE_URL",
+     "files": [
+      "src/lib/business-phone/server/db.ts"
+     ]
+    },
+    {
+     "what": "RESEND_API_KEY",
+     "files": [
+      "src/lib/business-phone/server/mail.ts"
+     ]
+    },
+    {
+     "what": "STRIPE_SECRET_KEY",
+     "files": [
+      "src/lib/business-phone/server/billing.ts"
+     ]
+    },
+    {
+     "what": "SUPABASE_SERVICE_ROLE_KEY",
+     "files": [
+      "src/app/api/business-phone/admin/route.ts",
+      "src/lib/business-phone/server/db.ts"
+     ]
+    },
+    {
+     "what": "TELNYX_API_KEY",
+     "files": [
+      "src/lib/business-phone/server/telnyx.ts"
+     ]
+    },
+    {
+     "what": "TELNYX_INSIGHT_GROUP_ID",
+     "files": [
+      "src/lib/business-phone/server/assistants.ts"
+     ]
+    },
+    {
+     "what": "TELNYX_PUBLIC_KEY",
+     "files": [
+      "src/lib/business-phone/server/telnyx.ts"
+     ]
+    }
+   ],
+   "ai": [],
+   "callers": [
+    {
+     "what": ".github/workflows/business-phone-tick.yml calls /api/business-phone/webhooks/tick",
+     "files": [
+      ".github/workflows/business-phone-tick.yml"
+     ]
+    }
+   ],
+   "tests": [
+    "src/lib/business-phone/rules.test.ts",
+    "src/lib/business-phone/server/platform.test.ts"
+   ]
+  }
+ },
+ {
   "slug": "dtf-studio",
   "title": "DTF Studio",
   "route": "/apps/dtf-studio",

@@ -1,0 +1,1490 @@
+{
+ "name": "Legacy Line",
+ "entry": "home",
+ "pages": [
+  {
+   "id": "home",
+   "path": "/apps/business-phone",
+   "title": "Home",
+   "auth": "public",
+   "section": "Website",
+   "purpose": "Home",
+   "states": [
+    "default",
+    "error"
+   ],
+   "screen": "home.html",
+   "links": [
+    {
+     "to": "lines",
+     "via": "header or footer"
+    },
+    {
+     "to": "receptionist-page",
+     "via": "header or footer"
+    },
+    {
+     "to": "features",
+     "via": "header or footer"
+    },
+    {
+     "to": "pricing",
+     "via": "header or footer"
+    },
+    {
+     "to": "login",
+     "via": "header or footer"
+    },
+    {
+     "to": "get-started",
+     "via": "header or footer"
+    },
+    {
+     "to": "legal",
+     "via": "header or footer"
+    }
+   ]
+  },
+  {
+   "id": "lines",
+   "path": "/apps/business-phone/lines",
+   "title": "Business Phone Lines",
+   "auth": "public",
+   "section": "Website",
+   "purpose": "Business Phone Lines",
+   "states": [
+    "default",
+    "error"
+   ],
+   "screen": "lines.html",
+   "links": [
+    {
+     "to": "home",
+     "via": "header or footer"
+    },
+    {
+     "to": "receptionist-page",
+     "via": "header or footer"
+    },
+    {
+     "to": "features",
+     "via": "header or footer"
+    },
+    {
+     "to": "pricing",
+     "via": "header or footer"
+    },
+    {
+     "to": "login",
+     "via": "header or footer"
+    },
+    {
+     "to": "get-started",
+     "via": "header or footer"
+    },
+    {
+     "to": "legal",
+     "via": "header or footer"
+    }
+   ]
+  },
+  {
+   "id": "receptionist-page",
+   "path": "/apps/business-phone/receptionist",
+   "title": "AI Receptionist (public)",
+   "auth": "public",
+   "section": "Website",
+   "purpose": "AI Receptionist (public)",
+   "states": [
+    "default",
+    "error"
+   ],
+   "screen": "receptionist.html",
+   "links": [
+    {
+     "to": "home",
+     "via": "header or footer"
+    },
+    {
+     "to": "lines",
+     "via": "header or footer"
+    },
+    {
+     "to": "features",
+     "via": "header or footer"
+    },
+    {
+     "to": "pricing",
+     "via": "header or footer"
+    },
+    {
+     "to": "login",
+     "via": "header or footer"
+    },
+    {
+     "to": "get-started",
+     "via": "header or footer"
+    },
+    {
+     "to": "legal",
+     "via": "header or footer"
+    }
+   ]
+  },
+  {
+   "id": "features",
+   "path": "/apps/business-phone/features",
+   "title": "Features",
+   "auth": "public",
+   "section": "Website",
+   "purpose": "Features",
+   "states": [
+    "default",
+    "error"
+   ],
+   "screen": "features.html",
+   "links": [
+    {
+     "to": "home",
+     "via": "header or footer"
+    },
+    {
+     "to": "lines",
+     "via": "header or footer"
+    },
+    {
+     "to": "receptionist-page",
+     "via": "header or footer"
+    },
+    {
+     "to": "pricing",
+     "via": "header or footer"
+    },
+    {
+     "to": "login",
+     "via": "header or footer"
+    },
+    {
+     "to": "get-started",
+     "via": "header or footer"
+    },
+    {
+     "to": "legal",
+     "via": "header or footer"
+    }
+   ]
+  },
+  {
+   "id": "pricing",
+   "path": "/apps/business-phone/pricing",
+   "title": "Pricing",
+   "auth": "public",
+   "section": "Website",
+   "purpose": "Pricing",
+   "states": [
+    "default",
+    "error"
+   ],
+   "screen": "pricing.html",
+   "links": [
+    {
+     "to": "home",
+     "via": "header or footer"
+    },
+    {
+     "to": "lines",
+     "via": "header or footer"
+    },
+    {
+     "to": "receptionist-page",
+     "via": "header or footer"
+    },
+    {
+     "to": "features",
+     "via": "header or footer"
+    },
+    {
+     "to": "login",
+     "via": "header or footer"
+    },
+    {
+     "to": "get-started",
+     "via": "header or footer"
+    },
+    {
+     "to": "legal",
+     "via": "header or footer"
+    }
+   ]
+  },
+  {
+   "id": "login",
+   "path": "/apps/business-phone/login",
+   "title": "Login",
+   "auth": "public",
+   "section": "Website",
+   "purpose": "Login",
+   "states": [
+    "default",
+    "error"
+   ],
+   "screen": "login.html",
+   "links": [
+    {
+     "to": "home",
+     "via": "header or footer"
+    },
+    {
+     "to": "lines",
+     "via": "header or footer"
+    },
+    {
+     "to": "receptionist-page",
+     "via": "header or footer"
+    },
+    {
+     "to": "features",
+     "via": "header or footer"
+    },
+    {
+     "to": "pricing",
+     "via": "header or footer"
+    },
+    {
+     "to": "get-started",
+     "via": "header or footer"
+    },
+    {
+     "to": "legal",
+     "via": "header or footer"
+    },
+    {
+     "to": "overview",
+     "via": "after signing in or paying"
+    }
+   ]
+  },
+  {
+   "id": "get-started",
+   "path": "/apps/business-phone/get-started",
+   "title": "Get Started",
+   "auth": "public",
+   "section": "Website",
+   "purpose": "Get Started",
+   "states": [
+    "default",
+    "error"
+   ],
+   "screen": "start.html",
+   "links": [
+    {
+     "to": "home",
+     "via": "header or footer"
+    },
+    {
+     "to": "lines",
+     "via": "header or footer"
+    },
+    {
+     "to": "receptionist-page",
+     "via": "header or footer"
+    },
+    {
+     "to": "features",
+     "via": "header or footer"
+    },
+    {
+     "to": "pricing",
+     "via": "header or footer"
+    },
+    {
+     "to": "login",
+     "via": "header or footer"
+    },
+    {
+     "to": "legal",
+     "via": "header or footer"
+    },
+    {
+     "to": "overview",
+     "via": "after signing in or paying"
+    }
+   ]
+  },
+  {
+   "id": "legal",
+   "path": "/apps/business-phone/legal",
+   "title": "Legal",
+   "auth": "public",
+   "section": "Website",
+   "purpose": "Legal",
+   "states": [
+    "default",
+    "error"
+   ],
+   "screen": "legal.html",
+   "links": [
+    {
+     "to": "home",
+     "via": "header or footer"
+    },
+    {
+     "to": "lines",
+     "via": "header or footer"
+    },
+    {
+     "to": "receptionist-page",
+     "via": "header or footer"
+    },
+    {
+     "to": "features",
+     "via": "header or footer"
+    },
+    {
+     "to": "pricing",
+     "via": "header or footer"
+    },
+    {
+     "to": "login",
+     "via": "header or footer"
+    },
+    {
+     "to": "get-started",
+     "via": "header or footer"
+    }
+   ]
+  },
+  {
+   "id": "overview",
+   "path": "/apps/business-phone/dashboard",
+   "title": "Overview",
+   "auth": "user",
+   "section": "Dashboard",
+   "purpose": "Overview",
+   "states": [
+    "loading",
+    "empty",
+    "error",
+    "not connected"
+   ],
+   "screen": "overview.html",
+   "links": [
+    {
+     "to": "numbers",
+     "via": "sidebar"
+    },
+    {
+     "to": "calls",
+     "via": "sidebar"
+    },
+    {
+     "to": "messages",
+     "via": "sidebar"
+    },
+    {
+     "to": "contacts",
+     "via": "sidebar"
+    },
+    {
+     "to": "voicemail",
+     "via": "sidebar"
+    },
+    {
+     "to": "receptionist",
+     "via": "sidebar"
+    },
+    {
+     "to": "settings",
+     "via": "sidebar"
+    },
+    {
+     "to": "billing",
+     "via": "sidebar"
+    },
+    {
+     "to": "support",
+     "via": "sidebar"
+    },
+    {
+     "to": "home",
+     "via": "logo"
+    },
+    {
+     "to": "admin",
+     "via": "Owner's side (owner only)"
+    },
+    {
+     "to": "login",
+     "via": "Sign out"
+    }
+   ]
+  },
+  {
+   "id": "numbers",
+   "path": "/apps/business-phone/dashboard/numbers",
+   "title": "Phone Numbers",
+   "auth": "user",
+   "section": "Dashboard",
+   "purpose": "Phone Numbers",
+   "states": [
+    "loading",
+    "empty",
+    "error",
+    "not connected"
+   ],
+   "screen": "numbers.html",
+   "links": [
+    {
+     "to": "overview",
+     "via": "sidebar"
+    },
+    {
+     "to": "calls",
+     "via": "sidebar"
+    },
+    {
+     "to": "messages",
+     "via": "sidebar"
+    },
+    {
+     "to": "contacts",
+     "via": "sidebar"
+    },
+    {
+     "to": "voicemail",
+     "via": "sidebar"
+    },
+    {
+     "to": "receptionist",
+     "via": "sidebar"
+    },
+    {
+     "to": "settings",
+     "via": "sidebar"
+    },
+    {
+     "to": "billing",
+     "via": "sidebar"
+    },
+    {
+     "to": "support",
+     "via": "sidebar"
+    },
+    {
+     "to": "home",
+     "via": "logo"
+    },
+    {
+     "to": "admin",
+     "via": "Owner's side (owner only)"
+    },
+    {
+     "to": "login",
+     "via": "Sign out"
+    },
+    {
+     "to": "number",
+     "via": "a number"
+    }
+   ]
+  },
+  {
+   "id": "number",
+   "path": "/apps/business-phone/dashboard/numbers/:id",
+   "title": "One number",
+   "auth": "user",
+   "section": "Dashboard",
+   "purpose": "One number",
+   "states": [
+    "loading",
+    "empty",
+    "error",
+    "not connected"
+   ],
+   "screen": "number-detail.html",
+   "links": [
+    {
+     "to": "overview",
+     "via": "sidebar"
+    },
+    {
+     "to": "numbers",
+     "via": "sidebar"
+    },
+    {
+     "to": "calls",
+     "via": "sidebar"
+    },
+    {
+     "to": "messages",
+     "via": "sidebar"
+    },
+    {
+     "to": "contacts",
+     "via": "sidebar"
+    },
+    {
+     "to": "voicemail",
+     "via": "sidebar"
+    },
+    {
+     "to": "receptionist",
+     "via": "sidebar"
+    },
+    {
+     "to": "settings",
+     "via": "sidebar"
+    },
+    {
+     "to": "billing",
+     "via": "sidebar"
+    },
+    {
+     "to": "support",
+     "via": "sidebar"
+    },
+    {
+     "to": "home",
+     "via": "logo"
+    },
+    {
+     "to": "admin",
+     "via": "Owner's side (owner only)"
+    },
+    {
+     "to": "login",
+     "via": "Sign out"
+    }
+   ]
+  },
+  {
+   "id": "calls",
+   "path": "/apps/business-phone/dashboard/calls",
+   "title": "Calls",
+   "auth": "user",
+   "section": "Dashboard",
+   "purpose": "Calls",
+   "states": [
+    "loading",
+    "empty",
+    "error",
+    "not connected"
+   ],
+   "screen": "calls.html",
+   "links": [
+    {
+     "to": "overview",
+     "via": "sidebar"
+    },
+    {
+     "to": "numbers",
+     "via": "sidebar"
+    },
+    {
+     "to": "messages",
+     "via": "sidebar"
+    },
+    {
+     "to": "contacts",
+     "via": "sidebar"
+    },
+    {
+     "to": "voicemail",
+     "via": "sidebar"
+    },
+    {
+     "to": "receptionist",
+     "via": "sidebar"
+    },
+    {
+     "to": "settings",
+     "via": "sidebar"
+    },
+    {
+     "to": "billing",
+     "via": "sidebar"
+    },
+    {
+     "to": "support",
+     "via": "sidebar"
+    },
+    {
+     "to": "home",
+     "via": "logo"
+    },
+    {
+     "to": "admin",
+     "via": "Owner's side (owner only)"
+    },
+    {
+     "to": "login",
+     "via": "Sign out"
+    },
+    {
+     "to": "number",
+     "via": "a number"
+    }
+   ]
+  },
+  {
+   "id": "messages",
+   "path": "/apps/business-phone/dashboard/messages",
+   "title": "Messages",
+   "auth": "user",
+   "section": "Dashboard",
+   "purpose": "Messages",
+   "states": [
+    "loading",
+    "empty",
+    "error",
+    "not connected"
+   ],
+   "screen": "messages.html",
+   "links": [
+    {
+     "to": "overview",
+     "via": "sidebar"
+    },
+    {
+     "to": "numbers",
+     "via": "sidebar"
+    },
+    {
+     "to": "calls",
+     "via": "sidebar"
+    },
+    {
+     "to": "contacts",
+     "via": "sidebar"
+    },
+    {
+     "to": "voicemail",
+     "via": "sidebar"
+    },
+    {
+     "to": "receptionist",
+     "via": "sidebar"
+    },
+    {
+     "to": "settings",
+     "via": "sidebar"
+    },
+    {
+     "to": "billing",
+     "via": "sidebar"
+    },
+    {
+     "to": "support",
+     "via": "sidebar"
+    },
+    {
+     "to": "home",
+     "via": "logo"
+    },
+    {
+     "to": "admin",
+     "via": "Owner's side (owner only)"
+    },
+    {
+     "to": "login",
+     "via": "Sign out"
+    }
+   ]
+  },
+  {
+   "id": "contacts",
+   "path": "/apps/business-phone/dashboard/contacts",
+   "title": "Contacts",
+   "auth": "user",
+   "section": "Dashboard",
+   "purpose": "Contacts",
+   "states": [
+    "loading",
+    "empty",
+    "error",
+    "not connected"
+   ],
+   "screen": "contacts.html",
+   "links": [
+    {
+     "to": "overview",
+     "via": "sidebar"
+    },
+    {
+     "to": "numbers",
+     "via": "sidebar"
+    },
+    {
+     "to": "calls",
+     "via": "sidebar"
+    },
+    {
+     "to": "messages",
+     "via": "sidebar"
+    },
+    {
+     "to": "voicemail",
+     "via": "sidebar"
+    },
+    {
+     "to": "receptionist",
+     "via": "sidebar"
+    },
+    {
+     "to": "settings",
+     "via": "sidebar"
+    },
+    {
+     "to": "billing",
+     "via": "sidebar"
+    },
+    {
+     "to": "support",
+     "via": "sidebar"
+    },
+    {
+     "to": "home",
+     "via": "logo"
+    },
+    {
+     "to": "admin",
+     "via": "Owner's side (owner only)"
+    },
+    {
+     "to": "login",
+     "via": "Sign out"
+    }
+   ]
+  },
+  {
+   "id": "voicemail",
+   "path": "/apps/business-phone/dashboard/voicemail",
+   "title": "Voicemail",
+   "auth": "user",
+   "section": "Dashboard",
+   "purpose": "Voicemail",
+   "states": [
+    "loading",
+    "empty",
+    "error",
+    "not connected"
+   ],
+   "screen": "voicemail.html",
+   "links": [
+    {
+     "to": "overview",
+     "via": "sidebar"
+    },
+    {
+     "to": "numbers",
+     "via": "sidebar"
+    },
+    {
+     "to": "calls",
+     "via": "sidebar"
+    },
+    {
+     "to": "messages",
+     "via": "sidebar"
+    },
+    {
+     "to": "contacts",
+     "via": "sidebar"
+    },
+    {
+     "to": "receptionist",
+     "via": "sidebar"
+    },
+    {
+     "to": "settings",
+     "via": "sidebar"
+    },
+    {
+     "to": "billing",
+     "via": "sidebar"
+    },
+    {
+     "to": "support",
+     "via": "sidebar"
+    },
+    {
+     "to": "home",
+     "via": "logo"
+    },
+    {
+     "to": "admin",
+     "via": "Owner's side (owner only)"
+    },
+    {
+     "to": "login",
+     "via": "Sign out"
+    }
+   ]
+  },
+  {
+   "id": "receptionist",
+   "path": "/apps/business-phone/dashboard/receptionist",
+   "title": "AI Receptionist",
+   "auth": "user",
+   "section": "Dashboard",
+   "purpose": "AI Receptionist",
+   "states": [
+    "loading",
+    "empty",
+    "error",
+    "not connected"
+   ],
+   "screen": "riley.html",
+   "links": [
+    {
+     "to": "overview",
+     "via": "sidebar"
+    },
+    {
+     "to": "numbers",
+     "via": "sidebar"
+    },
+    {
+     "to": "calls",
+     "via": "sidebar"
+    },
+    {
+     "to": "messages",
+     "via": "sidebar"
+    },
+    {
+     "to": "contacts",
+     "via": "sidebar"
+    },
+    {
+     "to": "voicemail",
+     "via": "sidebar"
+    },
+    {
+     "to": "settings",
+     "via": "sidebar"
+    },
+    {
+     "to": "billing",
+     "via": "sidebar"
+    },
+    {
+     "to": "support",
+     "via": "sidebar"
+    },
+    {
+     "to": "home",
+     "via": "logo"
+    },
+    {
+     "to": "admin",
+     "via": "Owner's side (owner only)"
+    },
+    {
+     "to": "login",
+     "via": "Sign out"
+    }
+   ]
+  },
+  {
+   "id": "settings",
+   "path": "/apps/business-phone/dashboard/settings",
+   "title": "Business Settings",
+   "auth": "user",
+   "section": "Dashboard",
+   "purpose": "Business Settings",
+   "states": [
+    "loading",
+    "empty",
+    "error",
+    "not connected"
+   ],
+   "screen": "settings.html",
+   "links": [
+    {
+     "to": "overview",
+     "via": "sidebar"
+    },
+    {
+     "to": "numbers",
+     "via": "sidebar"
+    },
+    {
+     "to": "calls",
+     "via": "sidebar"
+    },
+    {
+     "to": "messages",
+     "via": "sidebar"
+    },
+    {
+     "to": "contacts",
+     "via": "sidebar"
+    },
+    {
+     "to": "voicemail",
+     "via": "sidebar"
+    },
+    {
+     "to": "receptionist",
+     "via": "sidebar"
+    },
+    {
+     "to": "billing",
+     "via": "sidebar"
+    },
+    {
+     "to": "support",
+     "via": "sidebar"
+    },
+    {
+     "to": "home",
+     "via": "logo"
+    },
+    {
+     "to": "admin",
+     "via": "Owner's side (owner only)"
+    },
+    {
+     "to": "login",
+     "via": "Sign out"
+    }
+   ]
+  },
+  {
+   "id": "billing",
+   "path": "/apps/business-phone/dashboard/billing",
+   "title": "Billing",
+   "auth": "user",
+   "section": "Dashboard",
+   "purpose": "Billing",
+   "states": [
+    "loading",
+    "empty",
+    "error",
+    "not connected"
+   ],
+   "screen": "billing.html",
+   "links": [
+    {
+     "to": "overview",
+     "via": "sidebar"
+    },
+    {
+     "to": "numbers",
+     "via": "sidebar"
+    },
+    {
+     "to": "calls",
+     "via": "sidebar"
+    },
+    {
+     "to": "messages",
+     "via": "sidebar"
+    },
+    {
+     "to": "contacts",
+     "via": "sidebar"
+    },
+    {
+     "to": "voicemail",
+     "via": "sidebar"
+    },
+    {
+     "to": "receptionist",
+     "via": "sidebar"
+    },
+    {
+     "to": "settings",
+     "via": "sidebar"
+    },
+    {
+     "to": "support",
+     "via": "sidebar"
+    },
+    {
+     "to": "home",
+     "via": "logo"
+    },
+    {
+     "to": "admin",
+     "via": "Owner's side (owner only)"
+    },
+    {
+     "to": "login",
+     "via": "Sign out"
+    }
+   ]
+  },
+  {
+   "id": "support",
+   "path": "/apps/business-phone/dashboard/support",
+   "title": "Support",
+   "auth": "user",
+   "section": "Dashboard",
+   "purpose": "Support",
+   "states": [
+    "loading",
+    "empty",
+    "error",
+    "not connected"
+   ],
+   "screen": "support.html",
+   "links": [
+    {
+     "to": "overview",
+     "via": "sidebar"
+    },
+    {
+     "to": "numbers",
+     "via": "sidebar"
+    },
+    {
+     "to": "calls",
+     "via": "sidebar"
+    },
+    {
+     "to": "messages",
+     "via": "sidebar"
+    },
+    {
+     "to": "contacts",
+     "via": "sidebar"
+    },
+    {
+     "to": "voicemail",
+     "via": "sidebar"
+    },
+    {
+     "to": "receptionist",
+     "via": "sidebar"
+    },
+    {
+     "to": "settings",
+     "via": "sidebar"
+    },
+    {
+     "to": "billing",
+     "via": "sidebar"
+    },
+    {
+     "to": "home",
+     "via": "logo"
+    },
+    {
+     "to": "admin",
+     "via": "Owner's side (owner only)"
+    },
+    {
+     "to": "login",
+     "via": "Sign out"
+    }
+   ]
+  },
+  {
+   "id": "admin",
+   "path": "/apps/business-phone-admin",
+   "title": "Owner overview",
+   "auth": "admin",
+   "section": "Owner",
+   "purpose": "Owner overview",
+   "states": [
+    "loading",
+    "empty",
+    "error",
+    "not connected"
+   ],
+   "screen": "admin.html",
+   "links": [
+    {
+     "to": "admin-customers",
+     "via": "sidebar"
+    },
+    {
+     "to": "admin-numbers",
+     "via": "sidebar"
+    },
+    {
+     "to": "admin-plans",
+     "via": "sidebar"
+    },
+    {
+     "to": "admin-support",
+     "via": "sidebar"
+    },
+    {
+     "to": "admin-logs",
+     "via": "sidebar"
+    },
+    {
+     "to": "admin-connections",
+     "via": "sidebar"
+    },
+    {
+     "to": "home",
+     "via": "logo"
+    },
+    {
+     "to": "overview",
+     "via": "My own line"
+    }
+   ]
+  },
+  {
+   "id": "admin-customers",
+   "path": "/apps/business-phone-admin/customers",
+   "title": "Customers",
+   "auth": "admin",
+   "section": "Owner",
+   "purpose": "Customers",
+   "states": [
+    "loading",
+    "empty",
+    "error",
+    "not connected"
+   ],
+   "screen": "admin-customers.html",
+   "links": [
+    {
+     "to": "admin",
+     "via": "sidebar"
+    },
+    {
+     "to": "admin-numbers",
+     "via": "sidebar"
+    },
+    {
+     "to": "admin-plans",
+     "via": "sidebar"
+    },
+    {
+     "to": "admin-support",
+     "via": "sidebar"
+    },
+    {
+     "to": "admin-logs",
+     "via": "sidebar"
+    },
+    {
+     "to": "admin-connections",
+     "via": "sidebar"
+    },
+    {
+     "to": "home",
+     "via": "logo"
+    },
+    {
+     "to": "overview",
+     "via": "My own line"
+    }
+   ]
+  },
+  {
+   "id": "admin-numbers",
+   "path": "/apps/business-phone-admin/numbers",
+   "title": "Numbers and orders",
+   "auth": "admin",
+   "section": "Owner",
+   "purpose": "Numbers and orders",
+   "states": [
+    "loading",
+    "empty",
+    "error",
+    "not connected"
+   ],
+   "screen": "admin-numbers.html",
+   "links": [
+    {
+     "to": "admin",
+     "via": "sidebar"
+    },
+    {
+     "to": "admin-customers",
+     "via": "sidebar"
+    },
+    {
+     "to": "admin-plans",
+     "via": "sidebar"
+    },
+    {
+     "to": "admin-support",
+     "via": "sidebar"
+    },
+    {
+     "to": "admin-logs",
+     "via": "sidebar"
+    },
+    {
+     "to": "admin-connections",
+     "via": "sidebar"
+    },
+    {
+     "to": "home",
+     "via": "logo"
+    },
+    {
+     "to": "overview",
+     "via": "My own line"
+    }
+   ]
+  },
+  {
+   "id": "admin-plans",
+   "path": "/apps/business-phone-admin/plans",
+   "title": "Plans and rates",
+   "auth": "admin",
+   "section": "Owner",
+   "purpose": "Plans and rates",
+   "states": [
+    "loading",
+    "empty",
+    "error",
+    "not connected"
+   ],
+   "screen": "admin-plans.html",
+   "links": [
+    {
+     "to": "admin",
+     "via": "sidebar"
+    },
+    {
+     "to": "admin-customers",
+     "via": "sidebar"
+    },
+    {
+     "to": "admin-numbers",
+     "via": "sidebar"
+    },
+    {
+     "to": "admin-support",
+     "via": "sidebar"
+    },
+    {
+     "to": "admin-logs",
+     "via": "sidebar"
+    },
+    {
+     "to": "admin-connections",
+     "via": "sidebar"
+    },
+    {
+     "to": "home",
+     "via": "logo"
+    },
+    {
+     "to": "overview",
+     "via": "My own line"
+    }
+   ]
+  },
+  {
+   "id": "admin-support",
+   "path": "/apps/business-phone-admin/support",
+   "title": "Support (owner)",
+   "auth": "admin",
+   "section": "Owner",
+   "purpose": "Support (owner)",
+   "states": [
+    "loading",
+    "empty",
+    "error",
+    "not connected"
+   ],
+   "screen": "admin-support.html",
+   "links": [
+    {
+     "to": "admin",
+     "via": "sidebar"
+    },
+    {
+     "to": "admin-customers",
+     "via": "sidebar"
+    },
+    {
+     "to": "admin-numbers",
+     "via": "sidebar"
+    },
+    {
+     "to": "admin-plans",
+     "via": "sidebar"
+    },
+    {
+     "to": "admin-logs",
+     "via": "sidebar"
+    },
+    {
+     "to": "admin-connections",
+     "via": "sidebar"
+    },
+    {
+     "to": "home",
+     "via": "logo"
+    },
+    {
+     "to": "overview",
+     "via": "My own line"
+    }
+   ]
+  },
+  {
+   "id": "admin-logs",
+   "path": "/apps/business-phone-admin/logs",
+   "title": "Logs and webhooks",
+   "auth": "admin",
+   "section": "Owner",
+   "purpose": "Logs and webhooks",
+   "states": [
+    "loading",
+    "empty",
+    "error",
+    "not connected"
+   ],
+   "screen": "admin-logs.html",
+   "links": [
+    {
+     "to": "admin",
+     "via": "sidebar"
+    },
+    {
+     "to": "admin-customers",
+     "via": "sidebar"
+    },
+    {
+     "to": "admin-numbers",
+     "via": "sidebar"
+    },
+    {
+     "to": "admin-plans",
+     "via": "sidebar"
+    },
+    {
+     "to": "admin-support",
+     "via": "sidebar"
+    },
+    {
+     "to": "admin-connections",
+     "via": "sidebar"
+    },
+    {
+     "to": "home",
+     "via": "logo"
+    },
+    {
+     "to": "overview",
+     "via": "My own line"
+    }
+   ]
+  },
+  {
+   "id": "admin-connections",
+   "path": "/apps/business-phone-admin/connections",
+   "title": "Connections",
+   "auth": "admin",
+   "section": "Owner",
+   "purpose": "Connections",
+   "states": [
+    "loading",
+    "empty",
+    "error",
+    "not connected"
+   ],
+   "screen": "admin-connections.html",
+   "links": [
+    {
+     "to": "admin",
+     "via": "sidebar"
+    },
+    {
+     "to": "admin-customers",
+     "via": "sidebar"
+    },
+    {
+     "to": "admin-numbers",
+     "via": "sidebar"
+    },
+    {
+     "to": "admin-plans",
+     "via": "sidebar"
+    },
+    {
+     "to": "admin-support",
+     "via": "sidebar"
+    },
+    {
+     "to": "admin-logs",
+     "via": "sidebar"
+    },
+    {
+     "to": "home",
+     "via": "logo"
+    },
+    {
+     "to": "overview",
+     "via": "My own line"
+    }
+   ]
+  }
+ ],
+ "flows": [
+  {
+   "id": "buy",
+   "name": "Buy a number",
+   "steps": [
+    "home",
+    "lines",
+    "get-started",
+    "overview",
+    "numbers",
+    "number"
+   ]
+  },
+  {
+   "id": "ai",
+   "name": "Turn on a receptionist",
+   "steps": [
+    "receptionist-page",
+    "get-started",
+    "overview",
+    "receptionist"
+   ]
+  },
+  {
+   "id": "day",
+   "name": "A day of calls",
+   "steps": [
+    "overview",
+    "calls",
+    "messages",
+    "contacts",
+    "voicemail"
+   ]
+  },
+  {
+   "id": "pay",
+   "name": "Change or cancel a plan",
+   "steps": [
+    "overview",
+    "billing"
+   ]
+  },
+  {
+   "id": "connect",
+   "name": "Owner connects Telnyx",
+   "steps": [
+    "admin",
+    "admin-connections",
+    "overview"
+   ]
+  },
+  {
+   "id": "help",
+   "name": "A customer asks for help",
+   "steps": [
+    "overview",
+    "support",
+    "admin",
+    "admin-support"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,57 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Billing, Legacy Line</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@300..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="ui.css"><script src="kit.js" defer></script><script src="shell.js" defer></script><script src="desk.js" defer></script><script src="billing.js" defer></script>
+<style>
+.top2{padding:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);background:#fff;border-radius:26px;box-shadow:0 0 0 1px var(--rule-2);overflow:hidden}
+.plan1{background:var(--teal);color:#fff;padding:26px 30px 26px;display:flex;flex-direction:column}
+.plan1 h2{font-size:26px;letter-spacing:-.03em;line-height:1.1}
+.plan1 .price{font-size:clamp(5.4rem,9vw,8.4rem);letter-spacing:-.07em;line-height:1;font-weight:500;margin:10px 0 4px}
+.plan1 .price small{font-size:18px;letter-spacing:0;margin-left:12px;color:#d4ede6}
+.plan1 .acts{margin-top:auto;padding-top:22px}.plan1 .btn{background:var(--citron);color:var(--ink)}.plan1 .btn:hover{background:#fff}
+.plan1 .btn.ghost{background:none;color:#fff;box-shadow:inset 0 0 0 1.5px #fff9}.plan1 .btn.ghost:hover{background:#fff;color:var(--ink)}
+.plan1 :focus-visible{outline-color:#fff}
+.bill{padding:26px 28px 20px}.bill h2{font-size:21px;letter-spacing:-.025em;font-weight:600;line-height:1.2}
+.bill>p{color:var(--ink-2);margin-top:4px}
+.bill .li{border-color:var(--rule);padding:12px 0}.bill .li:first-child{border:0}.bill .sum2{display:flex;justify-content:space-between;align-items:baseline;border-top:2px solid var(--ink);padding-top:12px;font-weight:600}
+.bill .sum2 b{font-size:38px;letter-spacing:-.05em;font-weight:500;line-height:1.1}
+.uses2 .u{display:grid;grid-template-columns:190px minmax(0,1fr) 218px;gap:6px 26px;align-items:center;padding:10px 0;border-top:1px solid var(--rule-2)}
+.uses2 .u:first-child{border:0}
+.uses2 .u.nums{grid-template-columns:minmax(0,1fr) auto}
+.uses2 b{display:block;font-weight:600;font-size:18px}.uses2 span{color:var(--ink-2)}
+.uses2 canvas{display:block;width:100%;height:84px}
+.uses2 .over{color:var(--coral-ink);font-weight:600}
+.pr{display:grid;grid-template-columns:minmax(0,1.1fr) 150px minmax(0,1.8fr) 210px;gap:8px 24px;align-items:center;padding:18px 0;border-top:1px solid var(--rule)}
+.pr h3{font-size:24px;letter-spacing:-.03em;font-weight:500}.pr .p{font-size:40px;letter-spacing:-.055em;font-weight:500;line-height:1}.pr .p small{font-size:16px;letter-spacing:0;font-weight:400;color:var(--ink-2);margin-left:5px}
+.pr p{color:var(--ink-2);font-size:16.5px}.pr>:last-child{justify-self:end}
+.chg{display:grid;gap:0;margin-top:4px}.chg li{display:grid;grid-template-columns:128px 1fr;gap:16px;padding:13px 0;border-top:1px solid var(--rule)}.chg li b{font-weight:600;color:var(--teal-ink)}.chg li.lose b{color:var(--coral-ink)}
+.box>h2{font-size:23px}
+@media(max-width:1240px) and (min-width:761px){.pr{grid-template-columns:1fr 150px 210px}.pr p{grid-column:1/-1;grid-row:2}}
+@media(max-width:760px){
+ .uses2 .u .btn{justify-self:start;margin-top:8px}#left{white-space:nowrap}
+ .top2{grid-template-columns:minmax(0,1fr)}.plan1,.bill{padding:22px 20px}
+ .uses2 .u,.uses2 .u.nums{grid-template-columns:minmax(0,1fr);gap:2px;padding:14px 0}.uses2 canvas{height:64px}
+ .pr{grid-template-columns:minmax(0,1fr) auto}.pr p{grid-column:1/-1}.pr>:last-child{justify-self:start;grid-column:1/-1}
+ .chg li{grid-template-columns:1fr;gap:2px}
+}
+</style></head><body data-shell="app" data-page="billing"><main>
+<div class="dbar"><h1>Billing<small id="sub"></small></h1></div>
+<div class="stack">
+<div id="tell" aria-live="polite" hidden></div>
+<section class="top2"><div class="plan1"><h2 id="pn"></h2><p class="price num"><span id="pp" data-component="number-ticker"></span><small>a month</small></p><p id="pd"></p><div class="acts"><a class="btn small" href="#plans">Change plan</a><button class="btn small ghost" id="cancel">Cancel plan</button></div></div>
+<div class="bill"><h2 id="bh"></h2><p id="bs"></p><div id="bl" style="margin-top:10px"></div></div></section>
+<section class="box uses2"><div class="bh" style="margin:0 0 4px"><h2>Used since December 14</h2><span id="left"></span></div><div id="use" data-standout="usage-lines"></div></section>
+<section class="box" id="plans" style="scroll-margin-top:20px"><h2 style="margin-bottom:12px">Plans</h2><div id="pl"></div><p class="note" style="margin-top:4px;font-size:16px">Any plan: extra call minutes and texts are $0.03 each, an extra number is $5 a month. No contract.</p></section>
+<div class="cols">
+  <div class="stack">
+    <section class="box" id="aiBox"><h2 style="margin-bottom:6px">When AI minutes run out</h2><div role="radiogroup" aria-label="When AI minutes run out"><label class="radio" style="padding-top:8px;padding-bottom:8px"><input type="radio" name="over" value="stop" checked>Stop Riley until the plan renews</label><label class="radio" style="padding-top:8px;padding-bottom:8px"><input type="radio" name="over" value="charge">Keep going at $0.25 a minute</label></div><p class="note" id="overS" style="font-size:16px"></p></section>
+    <section class="box"><h2>Payment method</h2><div class="li" style="border:0;padding-bottom:4px"><span id="card">Visa ending 4242</span><span class="st" id="cardS">Working</span><small>Expires 08/28. Your card is kept by Stripe, not by us.</small></div><button class="btn line small" data-open="stripe" style="margin-top:8px">Update card</button></section>
+  </div>
+  <section class="box"><h2 style="margin-bottom:6px">Invoices</h2><table class="tbl fold" id="inv"><thead><tr><th>Date</th><th>For</th><th>Status</th><th class="r">Total</th><th></th></tr></thead><tbody></tbody></table></section>
+</div>
+</div>
+<div class="tabs" data-states></div>
+<dialog class="sheet" id="chg" aria-labelledby="ch"><button class="x" data-close>Close</button><h2 id="ch"></h2><ul class="chg" id="cl"></ul><div class="acts" id="ca"></div></dialog>
+<dialog class="sheet" id="stripe" aria-labelledby="sh"><button class="x" data-close>Close</button><h2 id="sh">Update your card</h2><p>Your card is typed on Stripe’s secure page, and you come back here when it is saved. Legacy Line never sees the full number.</p><div class="acts"><button class="btn teal" id="go">Continue to Stripe</button><button class="btn line" data-close>Not now</button></div></dialog>
+</main></body></html>
