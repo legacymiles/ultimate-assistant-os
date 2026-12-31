@@ -2,7 +2,7 @@
 
 Route: `/apps/jarvis-audio-studio` · Category: Music · Live
 
-Record reviewed: 2026-12-28
+Record reviewed: 2026-12-30
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -17,6 +17,7 @@ Three music studios behind one switcher, because they were always three halves o
 
 ## Features
 
+- **One chat look, First Light (Dec 30 2026)** — the owner: *"lock in First Light and build it in every app"*. The producer's chat and Soundprint's chat use the shared box.
 - **Soundprint (Classify › ✦ Soundprint)** — drop up to six songs (MP3, WAV, M4A, AAC, FLAC, OGG, Opus, AIFF, WebM; 60 MB each). Each is measured in the browser (tempo, key, sections, drops, silences, the loudest bar), saved privately in Storage under the account, and heard by the listening model (`LISTEN_MODEL`). The waveform shows measured moments in cyan and heard ones in magenta "≈"; a heard time outside the stretch the listener was sent is dropped, never shown. Every chip plays from that moment.
 - **Jarvis as the producer** — a chat over what was measured and heard. Jarvis writes the first read (name, tags, a 2–3 paragraph overview with no artist names, and the full backend prompt in sections A–L), answers questions about any moment, asks the listener to re-hear up to 30 s when the notes don't cover it, and writes every change into the prompt. A reply that says it changed something but sent no change is asked once more for the change; if that still fails, the reply says so. Runs through `askBrain` (plan → cloud `/api/soundprint/think` → free).
 - **Two outputs, never merged** — the overview is for the person; the full prompt (sections A–L, Copy all, per-section Edit, the sections the last turn changed highlighted) is what Create Music receives.

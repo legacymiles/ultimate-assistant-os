@@ -15,7 +15,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { loadVoiceSettings, ttsBody } from "@/lib/voice-settings/settings";
-import { phononSpeak } from "@/lib/voice-settings/localPhonon";
+import { speakFirst } from "@/lib/voice-settings/localPhonon";
 
 export type VoiceState = "idle" | "listening" | "thinking" | "speaking";
 
@@ -182,14 +182,7 @@ export function useVoice(): UseVoice {
       try {
         const wire = ttsBody(say.slice(0, 2000), loadVoiceSettings());
         // Phonon on this PC first; see voice-settings/localPhonon.ts.
-        const mine = await phononSpeak(wire);
-        const res = mine
-          ? new Response(mine, { headers: { "content-type": mine.type || "audio/wav" } })
-          : await fetch("/api/tts", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(wire),
-            });
+        const res = await speakFirst(wire);
         const type = res.headers.get("content-type") ?? "";
         if (res.ok && type.startsWith("audio")) {
           const url = URL.createObjectURL(await res.blob());

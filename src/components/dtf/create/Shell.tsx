@@ -11,6 +11,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { api, loadBag, type Capabilities } from "@/lib/dtf/client";
 import { reportCaught } from "@/lib/site-errors/client";
+import { useDtfBrand } from "../brand";
 import "./create.css";
 
 type Tab = "explore" | "designs";
@@ -40,6 +41,7 @@ function bagCount(): number {
 
 export function Shell({ tab, children }: { tab: Tab; children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
+  const brand = useDtfBrand();
   const [caps, setCaps] = useState<Capabilities | null>(null);
   const [bag, setBag] = useState(0);
 
@@ -64,11 +66,11 @@ export function Shell({ tab, children }: { tab: Tab; children: ReactNode }) {
     <ShellCtx.Provider value={{ toast, caps }}>
       <div className="dtfc">
         <header className="top">
-          <a className="wm" href="/apps/dtf-studio" aria-label="DTF Studio — the garment editor">
-            <span className="dtf">DTF</span>
-            <span className="st">STUDIO</span>
+          <a className="wm" href="/apps/dtf-studio" aria-label={`${brand.name} — the garment editor`}>
+            <span className="dtf">{brand.mark}</span>
+            <span className="st">{brand.sub.toUpperCase()}</span>
           </a>
-          <nav className="tabs" aria-label="DTF Studio">
+          <nav className="tabs" aria-label={brand.name}>
             <a className="tab" href="/apps/dtf-studio/explore" aria-current={tab === "explore" ? "page" : undefined}>
               Explore
             </a>

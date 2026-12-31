@@ -82,7 +82,7 @@ export function Weave({ fabric, gsm, scale = 6, className = "" }: WeaveProps) {
       <rect width="120" height="120" fill={`url(#w${id})`} />
       {sheen > 0.25 && <rect width="120" height="120" fill={`url(#s${id})`} />}
       {share === null && (
-        <text x="60" y="64" textAnchor="middle" fontSize="11" fill="#5e6a80" fontFamily="system-ui">
+        <text x="60" y="64" textAnchor="middle" fontSize="15" fill="#4a556a" fontFamily="system-ui">
           NOT STATED
         </text>
       )}

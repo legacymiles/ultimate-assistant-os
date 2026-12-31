@@ -7,6 +7,7 @@
 // ---------------------------------------------------------------------------
 
 import { useEffect, useRef, useState } from "react";
+import { ChatComposer } from "@/components/chat-shell/ChatComposer";
 import { shrinkImage } from "@/lib/seedance/create/bridge";
 import { cutImage, LOOKS, lookImage } from "@/lib/seedance/create/styles";
 import { pacing } from "@/lib/seedance/direction/vfxBlocks";
@@ -43,7 +44,6 @@ export function DirectorStory({ d, clips, preset, hasSong, making, onLook, onSty
   const [open, setOpen] = useState<"pace" | "clip" | null>(null);
   const [draft, setDraft] = useState("");
   const [pending, setPending] = useState<StoryPicture[]>([]);
-  const file = useRef<HTMLInputElement>(null);
   const tale = d.tale;
   const card = tale?.card;
   const top = useRef<HTMLElement>(null);
@@ -144,16 +144,30 @@ export function DirectorStory({ d, clips, preset, hasSong, making, onLook, onSty
       )}
 
       <div className="dst-dock">
-        {pending.length > 0 && <div className="dst-pend">{pending.map((p) => <button key={p.url.slice(-40)} type="button" aria-label={`Remove ${p.name}`} onClick={() => setPending((l) => l.filter((x) => x !== p))}><img src={p.url} alt="" />×</button>)}<span>Say what this picture is for, or just send it.</span></div>}{/* eslint-disable-line @next/next/no-img-element */}
-        <form onSubmit={(e) => { e.preventDefault(); say(draft); }}>
-          <button type="button" className="sty-btn" onClick={() => file.current?.click()}>＋ Add<span className="mvc-sr"> a picture, a video or a song</span></button>
-          <input ref={file} type="file" multiple hidden accept="image/*,video/*,audio/*" onChange={(e) => { void take(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
-          <input className="dst-say" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Tell me what to change…" aria-label="Tell me what to change" />
-          <button type="submit" className="sty-btn" disabled={busy || (!draft.trim() && !pending.length)}>Send</button>
-          {!hasSong ? <button type="button" className="sty-btn sty-go" onClick={() => onSong()}>Add my song</button>
-            : d.laid ? <button type="button" className="sty-btn sty-go" disabled={busy || making} onClick={onMake}>{making ? "Making it…" : "Make the video"}</button>
-            : <button type="button" className="sty-btn sty-go" disabled={busy} onClick={() => void d.layOut()}>{d.laying ? `${d.laying}…` : "Accept and lay it out"}</button>}
-        </form>
+        <ChatComposer
+          value={draft}
+          onChange={setDraft}
+          onSend={() => say(draft)}
+          busy={busy}
+          placeholder="Tell me what to change…"
+          label="Tell me what to change"
+          attachLabel="Add a picture, a video or a song"
+          accept="image/*,video/*,audio/*"
+          maxAttachments={8}
+          attachments={pending.map((p) => ({ src: p.url, name: p.name }))}
+          onAttach={(files) => void take(files)}
+          onRemoveAttachment={(i) => setPending((l) => l.filter((_, n) => n !== i))}
+          footnote={pending.length ? "Say what this picture is for, or just send it." : undefined}
+          controls={
+            !hasSong ? (
+              <button type="button" className="jv-btn jv-go" onClick={() => onSong()}>Add my song</button>
+            ) : d.laid ? (
+              <button type="button" className="jv-btn jv-go" disabled={busy || making} onClick={onMake}>{making ? "Making it…" : "Make the video"}</button>
+            ) : (
+              <button type="button" className="jv-btn jv-go" disabled={busy} onClick={() => void d.layOut()}>{d.laying ? `${d.laying}…` : "Accept and lay it out"}</button>
+            )
+          }
+        />
       </div>
     </section>
   );

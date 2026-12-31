@@ -2,7 +2,7 @@
 
 Route: `/apps/dtf-studio` · Category: Apps · Live
 
-Record reviewed: 2026-12-30 — Create moved into the Studio's AI tab (the Create page is gone; its links redirect), with Put it on shirt / Save style to Explore on every result; real-first prompts with designed backdrops; the cut no longer punches holes and keeps a drawing whole when its backdrop is not flat.
+Record reviewed: 2026-12-30 — Legacy Miles Shop: the same app on legacymileshop.com under the shop's name, with no way into Jarvis. Before that: Create moved into the Studio's AI tab (the Create page is gone; its links redirect), with Put it on shirt / Save style to Explore on every result; real-first prompts with designed backdrops; the cut no longer punches holes and keeps a drawing whole when its backdrop is not flat.
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -14,6 +14,15 @@ Record reviewed: 2026-12-30 — Create moved into the Studio's AI tab (the Creat
 A customer-facing apparel studio wired to the shop's real Lancelot M1630 Pro DTF printer. Pick a tee, oversized tee, hoodie, crewneck, long sleeve, tank or tote — shown as a real photo recoloured to the fabric, folds and knit intact — upload art or set type and it is pressed into the cloth as you drag, resize and rotate it. A Preview shows it worn, folded, hanging and laid flat, and each picture downloads. An AI designer reads reference pictures and edits the actual layers when you press Apply. A print-readiness engine checks DPI at the real size, transparency, background boxes, soft edges, hairlines, placement and the 290 mm safe width before anyone can pay. Orders land on a production board (DTF Production): approve the artwork, make an artwork-only 300 DPI PNG for ColorboxRIP, gang several onto one sheet, and send them to a Windows print station that files them by order number and tracks opened and printed — it never prints by itself.
 
 ## Features
+
+- **One chat look, First Light (Dec 30 2026)** — the owner: *"lock in First Light and build it in every app"*. The Create chat uses the shared box with the router in it and a labelled Style button.
+
+**Legacy Miles Shop — `legacymileshop.com` (owner, 2026-12-30)**
+- The owner's own shop domain shows this app, renamed: every wordmark, tab title, link preview and the tab icon say **Legacy Miles Shop** (`brandFor(host)` in `src/lib/shop/site.ts`, handed to the pages by the DTF layouts through `components/dtf/brand.tsx`). On bighomieai.com it is still DTF Studio.
+- ONE code base, not a copy: the same Worker answers both domains (`wrangler.jsonc` `routes`), so every change to DTF Studio reaches the shop by itself.
+- Not connected to Jarvis: on the shop's host `/` is the studio, `/login` is the shop's own sign-in (`/apps/dtf-studio/sign-in`, `ShopSignIn.tsx`), and every other hub page — Jarvis included — redirects to `/` (`shopRoute`, in `src/middleware.ts`). There is no link or back button to the hub anywhere in the shop.
+- The harness stays: APIs are not touched, so the AI artist, drawing on the owner's PC, In Queue and the print station work the same.
+- Sign-in on the shop's domain needs `https://legacymileshop.com/**` in Supabase › Authentication › URL Configuration › Redirect URLs; without it Google returns the customer to bighomieai.com.
 
 **Customer studio — `/apps/dtf-studio` (public; sign-in to save, ask the AI, and buy)**
 - Real-photo garments, Showroom layout (owner's pick, 2026-11-23): a full-bleed light studio stage with the garment photo large in the middle; a floating dark tool dock on the left (Product, Upload, Text, AI, Layers, Check — the selected layer's inspector opens in the same dock); undo/redo, Preview, Designs, Orders and an oversized Add to bag + price pill along the top; zoom in/out/whole-garment and hide-guides buttons on the right.
@@ -63,10 +72,13 @@ A customer-facing apparel studio wired to the shop's real Lancelot M1630 Pro DTF
 - **The same chat bar as every other app.** The composer is the hub's one shared `ChatComposer` (`src/components/chat-shell/ChatComposer.tsx`): the box grows as you type and only then scrolls, Enter sends and Shift+Enter makes a new line, each reference picture shows as a thumbnail with its own remove cross, and everything this chat adds — the reference pictures and the line about what it will change — sits inside that one bar rather than replacing it. What the chat can reach, and the lane it runs in, are unchanged.
 
 ## Must keep working
+- On legacymileshop.com: the name is Legacy Miles Shop everywhere, `/` opens the studio, `/login` is the shop's sign-in, and `/apps/jarvis` (or any hub page) lands back on the shop. bighomieai.com keeps DTF Studio unchanged.
+- `wrangler.jsonc` `routes` lists bighomieai.com and www.bighomieai.com as well as the shop: a deploy removes any custom domain that is not listed.
 - Every shirt, hoodie, sweatshirt, long sleeve and tank prints in ONE blue box per side, 28 × 45 cm, front and back (owner, 2026-12-30) — it never changes size. The canvas tote keeps its own 28 × 28 cm box, and the hoodie front is 28 × 35 cm, starting 1 cm below the collar by the neck and stopping 2 cm above the kangaroo pocket (which starts 38.2 cm below the collar). An old design saved on a chest spot opens on the big box.
 - Put it on shirt keeps the AI tab's conversation: the layer editor opens over it, and pressing AI again brings the chat back with the drawing still there.
 - Save style to Explore always saves: when the AI reader is busy, the style is written from the design's own plan (how it was made, never its subject or words).
 
+- On legacymileshop.com a visitor's browser never goes looking for a PC helper just by opening a page, and on a phone the hint under the shirt stays clear of the zoom buttons.
 - An empty design, or one wider than the printer, can't be added to the bag or ordered (server re-checks; it never trusts the browser's price or readiness).
 - A customer only ever sees their own designs, uploads and orders; the customer order view never includes production notes or storage keys.
 - Uploads are judged by their bytes (PNG/JPEG/WebP/SVG only); SVGs are sanitised; every file class (original, ai, processed, reference, mockup, production) keeps its own storage prefix.
@@ -107,12 +119,14 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - Page `/apps/dtf-studio/create` — public
 - Page `/apps/dtf-studio/designs` — public
 - Page `/apps/dtf-studio/explore` — public
+- Page `/apps/dtf-studio/sign-in` — public
 - `src/app/api/dtf/`
 - `src/components/dtf/`
 - `src/lib/dtf/`
 
 ### Sign-in & who can use it
 
+- Google sign-in — one tap + button (src/lib/auth/google.ts) — `src/components/dtf/ShopSignIn.tsx`
 - Needs a signed-in user (requireUser / auth.getUser) — `src/app/api/dtf/me/account/route.ts`, `src/app/api/dtf/me/ai/route.ts`, `src/app/api/dtf/me/assets/route.ts` +11 more
 - Owner-only check (requireOwner / isOwner) — `src/app/api/dtf/admin/jobs/route.ts`, `src/app/api/dtf/admin/orders/[id]/route.ts`, `src/app/api/dtf/admin/orders/route.ts` +4 more
 

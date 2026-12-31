@@ -99,8 +99,9 @@ import type { UseQueue } from "@/lib/new-jarvis/useQueue";
 import { useIdeas } from "@/lib/new-jarvis/useIdeas";
 import type { AuditProposalLike } from "@/lib/new-jarvis/ideas";
 import type { JarvisStore } from "@/lib/jarvis/types";
-import { MicButton } from "../jarvis/MicButton";
-import { useDictation } from "@/lib/new-jarvis/useDictation";
+import { ChatComposer } from "../chat-shell/ChatComposer";
+import { isModelId } from "@/lib/new-jarvis/chatModels";
+import { useChatModel } from "@/lib/new-jarvis/useChatModel";
 import { phoneLine, sweepReport, type PhoneSignals } from "@/lib/dashboard/phoneStatus";
 import { photoConfidence } from "@/lib/recall/photos/confidence";
 import { passesFilter, sortByConfidence, type Confidence, type ConfidenceFilter, type ConfidenceSort } from "@/lib/confidence/calibrate";
@@ -1155,6 +1156,15 @@ function Sheet({
   );
 }
 
+/** On a phone's keyboard Enter is a new line; the Send button sends. */
+function phoneNewLine(e: React.KeyboardEvent<HTMLTextAreaElement>, set: (text: string) => void) {
+  if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing || !isTouch()) return;
+  e.preventDefault();
+  const el = e.currentTarget;
+  el.setRangeText("\n", el.selectionStart, el.selectionEnd, "end");
+  set(el.value);
+}
+
 /** Starters for a phone, where typing is the slow part. */
 const QUICK_ASKS = [
   "Build an app from this in App Builder",
@@ -1199,6 +1209,7 @@ function PhotoSheet({
   const [draft, setDraft] = useState("");
   const [thinking, setThinking] = useState(false);
   const [full, setFull] = useState<string | null>(null);
+  const { model, setModel } = useChatModel();
   const input = useRef<HTMLTextAreaElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const photo = shot.pending;
@@ -1292,6 +1303,7 @@ function PhotoSheet({
           ownerName,
           // Who people are, from Profiles — the identities recognition uses.
           people: identityDigest(identityCardsNow(), "", 3000),
+          model,
         }),
       });
       const d = (await r.json().catch(() => ({}))) as AutopilotReply & { error?: string };
@@ -1434,37 +1446,19 @@ function PhotoSheet({
         </div>
       </div>
 
-      <form
-        className="flex shrink-0 items-end gap-1.5 border-t border-line px-3 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))]"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void send();
-        }}
-      >
-        <label htmlFor="sheet-ask" className="sr-only">
-          Tell Jarvis what to do with this photo
-        </label>
-        {/* 16px on phones: anything smaller makes iOS zoom the page on tap. */}
-        <textarea
-          id="sheet-ask"
-          ref={input}
-          rows={1}
+      <div className="shrink-0 border-t border-line px-3 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))]">
+        <ChatComposer
           value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey && !isTouch()) {
-              e.preventDefault();
-              void send();
-            }
-          }}
-          enterKeyHint="send"
+          onChange={setDraft}
+          onSend={() => void send()}
+          textareaRef={input}
+          onKeyDown={(e) => phoneNewLine(e, setDraft)}
+          busy={thinking}
           placeholder="Tell Jarvis what to do with this…"
-          className="max-h-32 min-h-[44px] min-w-0 flex-1 resize-none rounded-lg border border-line bg-panel-2 px-3 py-2.5 text-[16px] leading-snug text-ink placeholder:text-ink-faint sm:text-[12.5px]"
+          label="Tell Jarvis what to do with this photo"
+          model={{ value: isModelId(model) ? model : "", onChange: setModel, cloudOnly: true }}
         />
-        <button type="submit" className="deck-btn deck-btn--go h-[44px] w-[44px] justify-center" aria-label="Send" disabled={!draft.trim() || thinking}>
-          <Icon.Send width={15} height={15} aria-hidden />
-        </button>
-      </form>
+      </div>
     </Sheet>
   );
 }
@@ -1508,9 +1502,8 @@ function AutopilotBar({
   const [draft, setDraft] = useState("");
   const [thinking, setThinking] = useState(false);
   const [showThread, setShowThread] = useState(true);
-  const input = useRef<HTMLTextAreaElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
-  const dictation = useDictation(() => input.current?.value ?? "", setDraft);
+  const { model, setModel } = useChatModel();
 
   const targets = picked.size ? queue.filter((p) => picked.has(p.id)) : queue;
   const scope = picked.size ? `${picked.size} selected` : `all ${queue.length} photo${queue.length === 1 ? "" : "s"}`;
@@ -1550,7 +1543,6 @@ function AutopilotBar({
   };
 
   const send = async () => {
-    dictation.stop();
     const text = draft.trim();
     if (!text || thinking) return;
     setDraft("");
@@ -1579,6 +1571,7 @@ function AutopilotBar({
           ownerName,
           // Who people are, from Profiles — the identities recognition uses.
           people: identityDigest(identityCardsNow(), "", 3000),
+          model,
         }),
       });
       const d = (await r.json().catch(() => ({}))) as AutopilotReply & { error?: string };
@@ -1645,39 +1638,18 @@ function AutopilotBar({
           </button>
         )}
       </div>
-      {dictation.error && <p className="px-3 pt-1 text-[11px] text-amber-300">{dictation.error}</p>}
-      <form
-        className="flex items-end gap-1.5 px-3 pt-2 pb-[max(0.625rem,env(safe-area-inset-bottom))]"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void send();
-        }}
-      >
-        <label htmlFor="autopilot-ask" className="sr-only">
-          Tell Jarvis what to do with these photos
-        </label>
-        {/* 16px on phones: anything smaller makes iOS zoom the page on tap. */}
-        <textarea
-          id="autopilot-ask"
-          ref={input}
-          rows={1}
+      <div className="px-3 pt-2 pb-[max(0.625rem,env(safe-area-inset-bottom))]">
+        <ChatComposer
           value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey && !isTouch()) {
-              e.preventDefault();
-              void send();
-            }
-          }}
-          enterKeyHint="send"
+          onChange={setDraft}
+          onSend={() => void send()}
+          onKeyDown={(e) => phoneNewLine(e, setDraft)}
+          busy={thinking}
           placeholder={picked.size ? "What should I do with these?" : "Tell Jarvis what to do with your photos…"}
-          className="max-h-32 min-h-[44px] min-w-0 flex-1 resize-none rounded-lg border border-line bg-panel-2 px-3 py-2.5 text-[16px] leading-snug text-ink placeholder:text-ink-faint sm:text-[13px]"
+          label="Tell Jarvis what to do with these photos"
+          model={{ value: isModelId(model) ? model : "", onChange: setModel, cloudOnly: true }}
         />
-        <MicButton dictation={dictation} />
-        <button type="submit" className="deck-btn deck-btn--go h-[44px] w-[44px] justify-center" aria-label="Send" disabled={!draft.trim() || thinking}>
-          <Icon.Send width={15} height={15} aria-hidden />
-        </button>
-      </form>
+      </div>
     </div>
   );
 }

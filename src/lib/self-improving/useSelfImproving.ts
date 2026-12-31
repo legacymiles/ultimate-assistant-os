@@ -34,6 +34,7 @@ import type { ErrorEntry } from "../site-errors/log";
 import { scan, summarize, type AppFacts, type ScanSummary } from "./scan";
 import { buildDeepenDigest, draftFromChat, offlineReply, MIN_IDEA_CHARS } from "./chat";
 import { coerceDoc, emptyDoc, type ImproveDoc, type Improvement } from "./types";
+import { readChatModel } from "@/lib/new-jarvis/useChatModel";
 import { reportCaught } from "@/lib/site-errors/client";
 
 /** How often the page re-reads its signals. Cheap: four small GETs. */
@@ -295,7 +296,7 @@ export function useSelfImproving(query: BoardQuery = {}): UseSelfImproving {
         const res = await fetch("/api/self-improving/chat", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ mode: "chat", said: text, digest }),
+          body: JSON.stringify({ mode: "chat", said: text, digest, model: readChatModel() }),
         });
         const j = (await res.json().catch(() => null)) as
           | { reply?: string; improvements?: unknown[]; notice?: string }

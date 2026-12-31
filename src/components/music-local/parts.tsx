@@ -11,6 +11,7 @@
 // ---------------------------------------------------------------------------
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { ChatComposer } from "@/components/chat-shell/ChatComposer";
 import { vdSans, appBuilderMono } from "@/lib/fonts";
 import { addFile, addLink, audioUrl, makeTake, pcState, type JobState, type PcState, type Source, type Take } from "@/lib/music-local/client";
 import { applyChange, type ChangePatch, type Recipe } from "@/lib/music-local/change";
@@ -714,18 +715,16 @@ export function Producer({
         ))}
         {thinking && <div className="gr-jv">Listening back…</div>}
       </div>
-      <form
-        className="gr-chat"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void ask(text);
-        }}
-      >
-        <input value={text} onChange={(e) => setText(e.target.value)} placeholder="e.g. harder 808s, make it gospel" aria-label="Tell the Producer what to change" />
-        <button type="submit" className="gr-btn is-hot" disabled={!text.trim() || thinking || busy}>
-          {busy ? "Recording…" : has ? "Change it" : "Set it"}
-        </button>
-      </form>
+      <ChatComposer
+        value={text}
+        onChange={setText}
+        onSend={() => void ask(text)}
+        busy={thinking || Boolean(busy)}
+        placeholder="e.g. harder 808s, make it gospel"
+        label="Tell the Producer what to change"
+        sendLabel={has ? "Change it" : "Set it"}
+        footnote={busy ? "Recording a take. You can type while it runs." : undefined}
+      />
       <div className="gr-chips" aria-label="Ideas to try">
         <span className="gr-try">Try</span>
         {[...extraChips, ...CHIPS].map((c) => (

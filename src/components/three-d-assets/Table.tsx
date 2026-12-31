@@ -224,13 +224,9 @@ export const Table = forwardRef<HTMLDivElement, Props>(function Table({ assets, 
         {/* THE CHIEF'S CLIPBOARD = the one Jarvis chat, 3D Assets lane */}
         <aside className="tda-clip tda-item" id="chief" aria-label="Ask the chief engineer">
           <div className="tda-clip-paper">
-            <h2>Ask the chief</h2>
-            <p>Describe a machine or attach a photo. It answers here and builds it on your PC.</p>
             <JarvisChatPane
               purpose="assets"
               queueFolder="app:3d-assets"
-              accent="#ffd60a"
-              brainWhenAlone
               className="tda-chat"
               onJob={async ({ text, files }) => {
                 // A photo or a described machine starts its build here and now; a question goes on to the chat's own brain.
@@ -242,7 +238,7 @@ export const Table = forwardRef<HTMLDivElement, Props>(function Table({ assets, 
                 }
                 const intent = chiefIntent(text);
                 if (intent === "ask") return null;
-                if (intent === "photo") throw new Error("Attach the photo first with Picture, then send. Its build starts at once.");
+                if (intent === "photo") throw new Error("Add the photo first, then send. Its build starts at once.");
                 if (!(intent === "batch" ? await lib.batch() : await lib.describe(text))) failed();
                 return intent === "batch"
                   ? "Your PC is drawing three new concepts. They land by the concepts corner, each waiting for Build it."

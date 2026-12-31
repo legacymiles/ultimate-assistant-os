@@ -504,7 +504,10 @@ export async function POST(req: Request) {
         // The page echoes this back on the next round (see clean()). Sanitised
         // here as well, so the loop holds even for a caller that replays it
         // without going through clean() first.
-        assistant: sanitizeAssistant(message as Record<string, unknown>),
+        //
+        // Only the step being taken. Echoing the others back unanswered told the
+        // model they had been done, so it reported work nobody did.
+        assistant: { ...sanitizeAssistant(message as Record<string, unknown>), tool_calls: [c] },
         text: typeof message?.content === "string" ? message.content : "",
         model: usedModel,
         rerouted: rerouted || undefined,

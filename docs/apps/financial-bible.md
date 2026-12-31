@@ -2,7 +2,7 @@
 
 Route: `/apps/financial-bible` · Category: Utilities · Live
 
-Record reviewed: 2026-12-17 — every chat on the page moved onto the hub's one shared composer.
+Record reviewed: 2026-12-30 — every chat on the page moved onto the hub's one shared composer.
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -15,6 +15,7 @@ Several rooms behind one front door, and the first of them answers the question 
 
 ## Features
 
+- **One chat look, First Light (Dec 30 2026)** — the owner: *"lock in First Light and build it in every app"*. The plan agent's box is the shared one, with the router. Enter sends. A failed message puts the words back and says why.
 _Seeded from this app's edit log. Rewrite it into plain features the next time the app is edited, then set Record reviewed._
 
 - **The sheet, the gate, and four rooms** — Design driven by interactive-web-studio. Warm paper raised on a graphite chassis, one accent hue per room as ambient light, tabular numerals, no WebGL — every figure on this sheet is money about to b…

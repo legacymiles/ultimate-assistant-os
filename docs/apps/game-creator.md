@@ -2,7 +2,7 @@
 
 Route: `/apps/game-creator` · Category: Apps · Live
 
-Record reviewed: never — seeded from the edit log on 2026-11-13
+Record reviewed: 2026-12-30 — seeded from the edit log on 2026-11-13
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -15,6 +15,7 @@ Type an idea for a video game and Unreal Engine 5.8 on your own PC builds it. A 
 
 ## Features
 
+- **One chat look, First Light (Dec 30 2026)** — the owner: *"lock in First Light and build it in every app"*. The game idea box and each game's chat use the shared box; words typed while a message is sending are kept.
 _Seeded from this app's edit log. Rewrite it into plain features the next time the app is edited, then set Record reviewed._
 
 - **Prompt -> Unreal Engine game built on your PC** — tools/unreal-bridge: MCP server (registered at user scope) that creates UE 5.8 Blueprint projects from engine templates (with their shared content packs), launches the editor with Epic's built-in MCP…

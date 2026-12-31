@@ -38,7 +38,14 @@ const SEL = {
   back: 'button[aria-label="Back"]',
   addIngredients: 'button[aria-label="Add ingredients to the prompt box"]',
   asset: 'img[src*="/asb/"]',
+  // The thumbnails sitting IN the prompt box. Measured 2026-12-30.
+  chip: "flow-ingredient-bar flow-ingredient-chip",
 };
+
+// The ingredients menu. Uploads are listed as role="option" (measured
+// 2026-12-30); the other two are what earlier builds used.
+const OPTIONS = ".cdk-overlay-container [role='option']";
+const OTHER_ITEMS = ".cdk-overlay-container [role='menuitem'], .cdk-overlay-container button";
 
 /** Flow's first-run tour puts a click shield over the whole page. */
 export async function clearWalkthrough(page) {
@@ -67,8 +74,13 @@ async function dismissBanners(page) {
  *
  * A set must stay in ONE project: that is what makes its images siblings in the
  * library and what lets later images reference the lead.
+ *
+ * `needProject` is for a caller with a picture to attach: the home screen's
+ * composer has no "Add ingredients" button (measured 2026-12-30), so a project
+ * is made first. Creating one is free. If that fails, the home composer is
+ * still used and the attach step says it could not.
  */
-export async function openComposer(page, { projectUrl } = {}) {
+export async function openComposer(page, { projectUrl, needProject = false } = {}) {
   const target = projectUrl || FLOW_HOME;
   if (!page.url().startsWith(target)) {
     await page.goto(target, { waitUntil: "domcontentloaded", timeout: 60_000 });
@@ -77,7 +89,9 @@ export async function openComposer(page, { projectUrl } = {}) {
   await clearWalkthrough(page);
   await dismissBanners(page);
 
-  if (!projectUrl) {
+  if (needProject && !projectUrlOf(page)) await newProject(page).catch(() => {});
+
+  if (!projectUrl && !projectUrlOf(page)) {
     // The home screen needs the "Create Image" quick flow opened before it has
     // a prompt box at all.
     const ci = page.getByText("Create Image", { exact: true }).first();
@@ -88,6 +102,18 @@ export async function openComposer(page, { projectUrl } = {}) {
   // open settings panel, and `.first()` on presence alone picks that one.
   await page.locator(`${SEL.promptBox}:visible`).first().waitFor({ state: "visible", timeout: 30_000 });
   return page;
+}
+
+/** Home → Projects → New project, and wait to be inside it. */
+async function newProject(page) {
+  // The first-run tour sits outside the overlay clearWalkthrough looks in.
+  const skip = page.locator("button:visible").filter({ hasText: /^\s*(skip|got it|close tour)\s*$/i }).first();
+  if (await skip.count().catch(() => 0)) await skip.click({ timeout: 3000 }).catch(() => {});
+  await page.locator("button[role=tab]").filter({ hasText: /Projects/ }).first().click({ timeout: 10_000 }).catch(() => {});
+  await page.waitForTimeout(2500);
+  await page.locator("flow-projects-grid button").filter({ hasText: /New project/i }).first().click({ timeout: 10_000 });
+  await page.waitForURL(/\/project\//, { timeout: 30_000 });
+  await page.waitForTimeout(5000);
 }
 
 /**
@@ -286,6 +312,68 @@ export async function downloadAsset(page, url) {
   return { bytes: body, contentType: type, ext: type.includes("png") ? "png" : type.includes("jpeg") ? "jpg" : "webp" };
 }
 
+// ---------------------------------------------------------------------------
+// Proof that a picture is really attached.
+//
+// Both attach functions used to report success when the prompt box was visible,
+// which it is whether or not anything landed in it. Measured 2026-12-30: an
+// upload went into the library only, `attached: true` came back, and the
+// picture was drawn without the reference. The one proof is a new chip in the
+// prompt box, so nothing below says "attached" without counting one.
+// ---------------------------------------------------------------------------
+
+/** How many pictures are sitting in the prompt box. */
+export async function ingredientCount(page) {
+  return page.locator(SEL.chip).count().catch(() => 0);
+}
+
+async function waitForChip(page, before, { tries = 8 } = {}) {
+  for (let i = 0; ; i += 1) {
+    if ((await ingredientCount(page)) > before) return true;
+    if (i >= tries) return false;
+    await page.waitForTimeout(1000);
+  }
+}
+
+async function menuOpen(page) {
+  if (await page.locator(OPTIONS).count().catch(() => 0)) return true;
+  const upload = page.locator(".cdk-overlay-container button").filter({ hasText: /Upload media/i });
+  return (await upload.count().catch(() => 0)) > 0;
+}
+
+async function openIngredients(page) {
+  if (await menuOpen(page)) return;
+  await page.locator(SEL.addIngredients).first().click({ timeout: 6000 }).catch(() => {});
+  await page.waitForTimeout(2000);
+}
+
+async function closeIngredients(page) {
+  if (!(await menuOpen(page))) return;
+  await page.keyboard.press("Escape").catch(() => {});
+  await page.waitForTimeout(1000);
+}
+
+/** The finished entry for an uploaded file, or null. "Uploading <name>" is not one. */
+async function listedUpload(page, name) {
+  for (const items of [OPTIONS, OTHER_ITEMS]) {
+    const mine = page.locator(items).filter({ hasText: name }).filter({ hasNotText: /Uploading/i }).first();
+    if (await mine.count().catch(() => 0)) return mine;
+  }
+  return null;
+}
+
+/** Click a menu entry and answer whether a new chip really turned up. */
+async function pickAndProve(page, item, before) {
+  await item.click({ timeout: 6000 }).catch(() => {});
+  await page.waitForTimeout(1200);
+  if ((await ingredientCount(page)) <= before) {
+    // Some builds open a preview first, with its own button.
+    const add = page.locator(".cdk-overlay-container button").filter({ hasText: /^Add to prompt$/i }).first();
+    if (await add.count().catch(() => 0)) await add.click({ timeout: 6000 }).catch(() => {});
+  }
+  return waitForChip(page, before);
+}
+
 /**
  * Attach an image already in the project as a reference for the next prompt.
  *
@@ -302,47 +390,40 @@ export async function downloadAsset(page, url) {
 export async function attachReference(page, assetUrl) {
   if (!assetUrl) return { attached: false, why: "no lead image to attach" };
   const want = stripSize(assetUrl);
+  const before = await ingredientCount(page);
 
   const trigger = page.locator(SEL.addIngredients).first();
   if (!(await trigger.count().catch(() => 0))) return { attached: false, why: "no Add ingredients button" };
   await trigger.click({ timeout: 8000 }).catch(() => {});
   await page.waitForTimeout(2500);
 
-  const idx = await page.evaluate((w) => {
-    const strip = (u) => String(u).replace(/=s\d+(-[a-z]+)*$/i, "");
-    const c = document.querySelector(".cdk-overlay-container");
-    const items = [...(c?.querySelectorAll('[role="menuitem"], button') ?? [])];
-    for (let i = 0; i < items.length; i += 1) {
-      const img = items[i].querySelector("img");
-      if (img && strip(img.src) === w) return i;
-    }
-    return -1;
-  }, want);
+  // Mark the entry rather than remember its position, which shifts.
+  const found = await page.evaluate(
+    ([w, selectors]) => {
+      const strip = (u) => String(u).replace(/=s\d+(-[a-z]+)*$/i, "");
+      for (const el of document.querySelectorAll("[data-gflow-pick]")) el.removeAttribute("data-gflow-pick");
+      for (const selector of selectors) {
+        for (const item of document.querySelectorAll(selector)) {
+          const img = item.querySelector("img");
+          if (img && strip(img.src) === w) {
+            item.setAttribute("data-gflow-pick", "1");
+            return true;
+          }
+        }
+      }
+      return false;
+    },
+    [want, [OPTIONS, OTHER_ITEMS]],
+  );
 
-  if (idx < 0) {
-    await page.keyboard.press("Escape").catch(() => {});
-    await page.waitForTimeout(800);
+  if (!found) {
+    await closeIngredients(page);
     return { attached: false, why: "the lead image was not in the Recent list" };
   }
 
-  await page.locator('.cdk-overlay-container [role="menuitem"], .cdk-overlay-container button').nth(idx)
-    .click({ timeout: 6000 })
-    .catch(() => {});
-  await page.waitForTimeout(1200);
-
-  const add = page.locator('.cdk-overlay-container button').filter({ hasText: /^Add to prompt$/i }).first();
-  if (await add.count().catch(() => 0)) {
-    await add.click({ timeout: 6000 }).catch(() => {});
-    await page.waitForTimeout(2000);
-  }
-
-  await page.keyboard.press("Escape").catch(() => {});
-  await page.waitForTimeout(1000);
-
-  // Only report success once the composer is usable again, for the same reason
-  // closeSettingsPanel exists.
-  const ok = await page.locator(`${SEL.promptBox}:visible`).first().isVisible().catch(() => false);
-  return { attached: ok, why: ok ? "lead image attached" : "menu would not close" };
+  const attached = await pickAndProve(page, page.locator("[data-gflow-pick]").first(), before);
+  await closeIngredients(page);
+  return { attached, why: attached ? "lead image attached" : "the lead image never reached the prompt box" };
 }
 
 /**
@@ -378,36 +459,37 @@ export async function rightsDialogOpen(page) {
 }
 
 /**
+ * Has an upload really gone through? The proof `allow-uploads` records.
+ *
+ * Only the file's own entry (or a new chip) counts. "Some item has a
+ * thumbnail" is true of any project with pictures in it, including after the
+ * owner pressed Cancel.
+ */
+export async function uploadLanded(page, filePath, before = 0) {
+  if ((await ingredientCount(page)) > before) return true;
+  await openIngredients(page);
+  return (await listedUpload(page, baseName(filePath))) !== null;
+}
+
+/**
  * Upload a picture from disk and attach it to the next prompt.
  *
- * The uploaded item is found by DIFFING the menu's thumbnails before and after,
- * for the same reason attachReference matches by thumbnail URL: Flow titles by
- * content, entries repeat, and positions shift as images land. Whatever is new
- * after the upload is the upload.
+ * The uploaded item is matched by FILE NAME: it is listed with a generic file
+ * icon, not a thumbnail (measured 2026-12-23), so diffing thumbnails silently
+ * finds nothing. Give the file a unique name (refToFile does) — the list keeps
+ * every past upload.
+ *
+ * Measured 2026-12-30: clicking the entry attaches it at once and closes the
+ * menu, and an upload can be listed before it is usable. So this clicks until a
+ * chip appears, reopening the menu as needed.
  *
  * Returns { attached, why }. It never throws for an ordinary failure -- a set
  * that loses its reference should say so and carry on, not die.
  */
 export async function attachUpload(page, filePath, { timeoutMs = 90_000 } = {}) {
   if (!filePath) return { attached: false, why: "no file to upload" };
-
-  // An uploaded file is listed by NAME with a generic file icon -- it has no
-  // <img> thumbnail, so diffing thumbnails (which is how the lead image is
-  // found) silently finds nothing and the reference is dropped. Measured
-  // 2026-12-23: after an upload the item reads "image fb-1.jpg Image" and the
-  // count of items carrying an <img> goes DOWN, not up.
-  const base = String(filePath).split(/[\\/]/).pop();
-  const findByName = () =>
-    page.evaluate((want) => {
-      const c = document.querySelector(".cdk-overlay-container");
-      const items = [...(c?.querySelectorAll('[role="menuitem"], button') ?? [])];
-      for (let i = 0; i < items.length; i += 1) {
-        const t = (items[i].innerText || "").replace(/\s+/g, " ").trim();
-        // "Uploading <name>" means it is still on its way up.
-        if (t.includes(want) && !/^Uploading/i.test(t)) return i;
-      }
-      return -1;
-    }, base);
+  const base = baseName(filePath);
+  const before = await ingredientCount(page);
 
   let chooser;
   try {
@@ -429,36 +511,33 @@ export async function attachUpload(page, filePath, { timeoutMs = 90_000 } = {}) 
   }
 
   const deadline = Date.now() + timeoutMs;
-  let idx = -1;
-  while (Date.now() < deadline) {
+  let listed = false;
+  let attached = false;
+  while (!attached && Date.now() < deadline) {
     await page.waitForTimeout(1500);
-    idx = await findByName();
-    if (idx >= 0) break;
-  }
-  if (idx < 0) {
-    await page.keyboard.press("Escape").catch(() => {});
-    await page.waitForTimeout(800);
-    return { attached: false, why: `the upload (${base}) never finished in the ingredients list` };
-  }
-
-  await page
-    .locator('.cdk-overlay-container [role="menuitem"], .cdk-overlay-container button')
-    .nth(idx)
-    .click({ timeout: 6000 })
-    .catch(() => {});
-  await page.waitForTimeout(1200);
-
-  const add = page.locator(".cdk-overlay-container button").filter({ hasText: /^Add to prompt$/i }).first();
-  if (await add.count().catch(() => 0)) {
-    await add.click({ timeout: 6000 }).catch(() => {});
-    await page.waitForTimeout(2000);
+    if ((await ingredientCount(page)) > before) {
+      attached = true;
+      break;
+    }
+    await openIngredients(page);
+    const mine = await listedUpload(page, base);
+    if (!mine) continue;
+    listed = true;
+    attached = await pickAndProve(page, mine, before);
   }
 
-  await page.keyboard.press("Escape").catch(() => {});
-  await page.waitForTimeout(1000);
+  await closeIngredients(page);
+  if (attached) return { attached: true, why: "your reference uploaded and attached" };
+  return {
+    attached: false,
+    why: listed
+      ? `the upload (${base}) is in the library but never reached the prompt box`
+      : `the upload (${base}) never finished in the ingredients list`,
+  };
+}
 
-  const ok = await page.locator(`${SEL.promptBox}:visible`).first().isVisible().catch(() => false);
-  return { attached: ok, why: ok ? "your reference uploaded and attached" : "menu would not close" };
+function baseName(filePath) {
+  return String(filePath).split(/[\\/]/).pop();
 }
 
 /** The project a set is living in, once Flow has made one. */

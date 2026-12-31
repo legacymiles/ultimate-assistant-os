@@ -75,21 +75,13 @@ export function modelLadder(model = "") {
 
 const SECRET_NAME = /(KEY|TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIAL|DATABASE_URL|COOKIES)/i;
 
-// Git can be handed its whole config through GIT_CONFIG_COUNT plus a
-// GIT_CONFIG_KEY_<n>/GIT_CONFIG_VALUE_<n> pair each, which is how managed
-// environments (a cloud session's container, most CI) inject a proxy or an
-// auth header. The three names belong together: dropping GIT_CONFIG_KEY_0 for
-// holding "KEY" while leaving the count behind makes every git command die
-// with "missing config key GIT_CONFIG_KEY_0", which took out Glob, Grep and
-// anything else git-backed. A value can carry a token, so the trio goes as a
-// trio and git falls back to the config in the repo.
-const GIT_CONFIG_ARG = /^GIT_CONFIG_(COUNT|KEY_\d+|VALUE_\d+)$/;
+// Git's settings-by-environment (COUNT, KEY_0, VALUE_0…) go or stay as one: a count
+// without its keys stops git dead, and a value can carry a login.
+const GIT_ENV_CONFIG = /^GIT_CONFIG_(COUNT|KEY_\d+|VALUE_\d+)$/i;
 
 /** The environment a command runs in: everything but the keys. */
 export function safeEnv(env = process.env) {
-  return Object.fromEntries(
-    Object.entries(env).filter(([k]) => !SECRET_NAME.test(k) && !GIT_CONFIG_ARG.test(k)),
-  );
+  return Object.fromEntries(Object.entries(env).filter(([k]) => !SECRET_NAME.test(k) && !GIT_ENV_CONFIG.test(k)));
 }
 
 /** Blanks every key value the bridge knows out of a text. */

@@ -1,0 +1,23 @@
+{
+  "title": "Wholesale Vendor Sourcing \u2014 the clerk on the side",
+  "screens": [
+    {
+      "id": "01-as-asked",
+      "title": "01 As asked",
+      "file": "01-as-asked.html",
+      "note": "Clerk becomes a fixed 420px right column. Nothing else moves."
+    },
+    {
+      "id": "02-polished",
+      "title": "02 Polished",
+      "file": "02-polished.html",
+      "note": "Two columns, one section at a time from a rail, clerk hideable."
+    },
+    {
+      "id": "03-bold",
+      "title": "03 Bold",
+      "file": "03-bold.html",
+      "note": "Workbench: no hero, full-height table, live quantity slider."
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 // The design brief the mockup gate requires before any screen is written.
 // The script lives in claude-home (mirrored to ~/.claude/tools/mockup-gate).
-import { AXES, bankRows, checkBrief, EXAMPLE, loadGrammar, similar } from "../../../claude-home/tools/mockup-gate/brief.mjs";
+import { AXES, bankRows, checkBrief, detectKinds, EXAMPLE, loadGrammar, similar } from "../../../claude-home/tools/mockup-gate/brief.mjs";
 
 const g = loadGrammar(new URL("../../../claude-home/tools/mockup-gate/grammar.json", import.meta.url).pathname.replace(/^\/(\w:)/, "$1"));
 const copy = () => JSON.parse(JSON.stringify(EXAMPLE));
@@ -60,6 +60,46 @@ describe("design brief", () => {
     expect(similar("warm studio black with tungsten", "studio black, tungsten glow")).toBe(true);
     expect(similar("bright daylight paper", "neon night city")).toBe(false);
     expect(AXES).toHaveLength(8);
+  });
+});
+
+describe("what the site is for", () => {
+  // The Email desk, 2026-12-29: fifteen addresses to organise, drawn as a wallet.
+  const email = () => {
+    const b = copy();
+    b.request = "i need a app to show my emails and there purpose, organized";
+    b.purpose = { ...b.purpose, kind: "email-productivity", said: "show my emails and there purpose" };
+    return b;
+  };
+
+  it("refuses a prop world on a tool people work in", () => {
+    const b = email();
+    b.personality.metaphor = "a wallet: every address is a pass card";
+    expect(checkBrief(b, g).join()).toMatch(/gets no prop world/);
+  });
+
+  it("allows it when the owner asked in those words", () => {
+    const b = email();
+    b.request += " and make it look like a wallet";
+    b.personality.concept = "a wallet";
+    b.personality.asked = "look like a wallet";
+    expect(checkBrief(b, g).join()).not.toMatch(/prop world/);
+  });
+
+  it("holds the brief to the owner's own words", () => {
+    const b = email();
+    b.purpose.said = "a fast inbox that answers mail";
+    expect(checkBrief(b, g).join()).toMatch(/purpose\.said/);
+    delete b.purpose.not;
+    expect(checkBrief(b, g).join()).toMatch(/purpose\.not/);
+  });
+
+  it("does not take a site from memory", () => {
+    expect(checkBrief(copy(), g, [], { studied: () => false }).join()).toMatch(/never photographed/);
+  });
+
+  it("knows the kind from the request", () => {
+    expect(detectKinds("an app to categorize my emails")[0]).toBe("email-productivity");
   });
 });
 

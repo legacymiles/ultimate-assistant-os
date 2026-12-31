@@ -138,8 +138,6 @@
 .gr-me { align-self: flex-end; background: var(--tang); color: #fff; border-radius: 18px 18px 4px 18px; padding: 10px 14px; max-width: 78%; }
 .gr-jv { align-self: flex-start; background: #fff; border: 1.5px solid var(--ink); border-radius: 18px 18px 18px 4px; padding: 10px 14px; max-width: 78%; }
 .gr-jv small { display: block; opacity: .65; margin-top: 4px; font-size: 12px; }
-.gr-chat { display: flex; gap: 10px; flex-wrap: wrap; }
-.gr-chat input { flex: 1; min-width: 220px; font: 600 17px var(--display); border: 2px solid var(--ink); border-radius: 999px; padding: 14px 20px; background: var(--cream); color: var(--ink); }
 .gr-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
 .gr-try { align-self: center; font: 600 12px var(--mono); letter-spacing: .14em; text-transform: uppercase; opacity: .7; margin-right: 2px; }
 .gr-chips button { border: 1.5px dashed var(--ink); border-radius: 999px; padding: 8px 13px; font-size: 14px; background: #fff; min-height: 40px; }

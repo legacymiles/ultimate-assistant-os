@@ -70,13 +70,13 @@ export function SlashSkills<T extends SlashItem = Skill>({
 
   return (
     <div className="absolute bottom-full left-0 z-40 mb-2 w-[22rem] max-w-[calc(100vw-2rem)] overflow-hidden rounded-lg border border-line bg-panel shadow-[0_18px_50px_rgba(0,0,0,0.5)]">
-      <p className="border-b border-line-soft px-3 py-1.5 text-[10px] uppercase tracking-wider text-ink-faint">
+      <p className="border-b border-line-soft px-3 py-1.5 text-[15px] uppercase tracking-wider text-ink-faint">
         {label} · {query ? `“${query}”` : "type to filter"}
       </p>
-      {state === "loading" && <p className="px-3 py-2 text-[11px] text-ink-muted">Reading your skills…</p>}
-      {state === "failed" && <p className="px-3 py-2 text-[11px] text-ink-muted">Your skills couldn't be read just now.</p>}
+      {state === "loading" && <p className="px-3 py-2 text-[15px] text-ink-muted">Reading your skills…</p>}
+      {state === "failed" && <p className="px-3 py-2 text-[15px] text-ink-muted">Your skills couldn't be read just now.</p>}
       {state === "ready" && found.length === 0 && (
-        <p className="px-3 py-2 text-[11px] text-ink-muted">No skill called “{query}”.</p>
+        <p className="px-3 py-2 text-[15px] text-ink-muted">No skill called “{query}”.</p>
       )}
       {found.length > 0 && (
         <ul className="max-h-64 overflow-y-auto py-1">
@@ -91,8 +91,8 @@ export function SlashSkills<T extends SlashItem = Skill>({
                 }}
                 className="flex w-full flex-col px-3 py-1.5 text-left transition hover:bg-elevated"
               >
-                <span className="text-[12px] text-ink">{skill.title}</span>
-                <span className="truncate text-[10.5px] text-ink-muted">{skill.overview}</span>
+                <span className="text-[15px] text-ink">{skill.title}</span>
+                <span className="truncate text-[15px] text-ink-muted">{skill.overview}</span>
               </button>
             </li>
           ))}

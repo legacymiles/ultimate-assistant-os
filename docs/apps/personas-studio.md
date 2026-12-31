@@ -2,7 +2,7 @@
 
 Route: `/apps/personas-studio` · Category: AI · Live
 
-Record reviewed: 2026-12-18 — every chat on the page moved onto the hub's one shared composer.
+Record reviewed: 2026-12-30 — every chat on the page moved onto the hub's one shared composer.
 
 Renamed from **Personas Studio** on 2026-12-17. The slug, routes, API paths, storage bucket, the
 `social-personas:v1` data key and the Recall credential folder path all keep the old name on
@@ -19,6 +19,7 @@ A content studio for people who run several creator personas at once — a rap c
 
 ## Features
 
+- **One chat look, First Light (Dec 30 2026)** — the owner: *"lock in First Light and build it in every app"*. The Brainstorm box is the shared one; if a message fails, the words go back in the box.
 _Seeded from this app's edit log. Rewrite it into plain features the next time the app is edited, then set Record reviewed._
 
 - **The figures count up** (2026-12-17) — `TickNumber` in `bits.tsx` puts Magic UI’s Number

@@ -447,9 +447,7 @@ export function CreateView({ api, go, draftId }: { api: StyleprintApi; go: (s: S
               onRemoveAttachment={(n) => setPics(pics.filter((_, i) => i !== n))}
               maxAttachments={4}
               accept="image/*"
-              layout="clear"
-              clear={{ ask: "Say the look you want", askHint: "a picture is optional", settings: "Brain", settingsHint: "free unless you change it" }}
-              controls={<ModelPicker value={brain} onChange={setBrain} up triggerLabel="Brain" />}
+              model={{ value: brain, onChange: setBrain }}
             />
 
             {draft?.referenceIds.length ? (

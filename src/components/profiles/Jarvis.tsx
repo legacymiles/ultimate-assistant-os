@@ -17,7 +17,7 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import {
-  ArrowUp, ArrowUpRight, Check, ChevronDown, ChevronUp, Copy, Eye, Images, Minimize2, Move, Paperclip, Pencil, Plus, ShieldCheck, Trash2, Undo2, X,
+  ArrowUpRight, Check, ChevronUp, Copy, Eye, Images, Minimize2, Move, Pencil, Plus, Trash2, Undo2, X,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { ask } from "@/lib/profiles/brain";
@@ -28,7 +28,8 @@ import { ROOT } from "@/lib/profiles/seed";
 import { findItem, hueOf, mediaUnder, pathTo, resolveNode, whereLabel } from "@/lib/profiles/tree";
 import type { AgentActions, Change, Media, ProfilesData } from "@/lib/profiles/types";
 import type { ProfilesStore } from "@/lib/profiles/useProfiles";
-import { useVoiceTarget } from "../voice/VoiceProvider";
+import { useHubVoice, useVoiceTarget } from "../voice/VoiceProvider";
+import { ChatComposer } from "../chat-shell/ChatComposer";
 import { ChatVoiceButton } from "../voice/ChatVoiceButton";
 import { fileToMedia, MediaTile, Mark } from "./bits";
 import { describeIdentity, identifyImage } from "@/lib/identity/match";
@@ -51,6 +52,8 @@ type Msg =
 
 const uid = () => Math.random().toString(36).slice(2, 10);
 const sty = (o: Record<string, string | number>) => o as CSSProperties;
+/** Most photos one message carries. */
+const MAX_ATTACH = 24;
 const GLOBAL_ASKS = ["What email do I use for my printing suppliers?", "What is the gas code at my job?", "Show me pictures of my son"];
 
 export interface JarvisProps {
@@ -80,10 +83,9 @@ export function Jarvis(p: JarvisProps) {
   const [scope, setScope] = useState<"all" | "here">("all");
   const [busy, setBusy] = useState(false);
   const [reveal, setReveal] = useState<Set<string>>(new Set());
-  const barInput = useRef<HTMLInputElement>(null);
+  const barInput = useRef<HTMLTextAreaElement>(null);
   const area = useRef<HTMLTextAreaElement>(null);
   const thread = useRef<HTMLDivElement>(null);
-  const file = useRef<HTMLInputElement>(null);
   const abort = useRef<AbortController | null>(null);
   const dataRef = useRef(data);
   dataRef.current = data;
@@ -91,6 +93,7 @@ export function Jarvis(p: JarvisProps) {
   // After a new profile is saved, the conversation stays with it, so the
   // answers to its intake questions are filed there — until the page moves.
   const [focus, setFocus] = useState<string | null>(null);
+  const hub = useHubVoice();
   useEffect(() => setFocus(null), [here]);
   const chatHere = focus && data.nodes[focus] && !data.nodes[focus].archived ? focus : here;
   const hereNode = data.nodes[chatHere];
@@ -251,11 +254,11 @@ export function Jarvis(p: JarvisProps) {
   const setPending = (id: string, patch: Partial<Pending>) =>
     setMsgs((all) => all.map((x) => (x.id === id && x.role === "jarvis" && x.pending ? { ...x, pending: { ...x.pending, ...patch } } : x)));
 
-  const onFiles = async (files: FileList | null) => {
-    if (!files?.length) return;
-    const made = (await Promise.all([...files].slice(0, 24).map(fileToMedia))).filter((m): m is Media => Boolean(m));
+  const onFiles = async (files: File[]) => {
+    if (!files.length) return;
+    const made = (await Promise.all(files.slice(0, MAX_ATTACH).map(fileToMedia))).filter((m): m is Media => Boolean(m));
     if (!made.length) p.toast("Those files aren't photos or videos");
-    setAttach((a) => [...a, ...made]);
+    setAttach((a) => [...a, ...made].slice(0, MAX_ATTACH));
     setMode("full");
   };
 
@@ -360,65 +363,40 @@ export function Jarvis(p: JarvisProps) {
                     ),
                   )}
                 </div>
-                <form
-                  className="pf-composer"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    void send(draft, "full", attach);
-                    setDraft("");
-                    setAttach([]);
-                  }}
-                >
-                  {attach.length ? (
-                    <div className="pf-attach">
-                      {attach.map((x) => (
-                        <MediaTile key={x.id} m={x} onClick={() => setAttach((a) => a.filter((y) => y.id !== x.id))} />
-                      ))}
-                    </div>
-                  ) : null}
-                  <textarea
-                    ref={area}
-                    id="pf-composer"
-                    onFocus={voiceTarget.touch}
-                    rows={1}
+                <div className="pf-composer">
+                  <ChatComposer
                     value={draft}
+                    onChange={setDraft}
+                    onSend={() => {
+                      void send(draft, "full", attach);
+                      setDraft("");
+                      setAttach([]);
+                    }}
+                    onStop={() => abort.current?.abort()}
+                    textareaRef={area}
+                    onFocus={voiceTarget.touch}
+                    busy={busy}
                     placeholder={chatHere !== ROOT && hereNode ? `Tell Jarvis about ${hereNode.name}, or ask anything…` : "Tell Jarvis something, or ask anything…"}
-                    onChange={(e) => {
-                      setDraft(e.target.value);
-                      e.target.style.height = "auto";
-                      e.target.style.height = `${Math.min(160, e.target.scrollHeight)}px`;
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" && !e.shiftKey) {
-                        e.preventDefault();
-                        e.currentTarget.form?.requestSubmit();
-                      }
-                    }}
+                    label="Message Jarvis"
+                    attachments={attach.map((x) => ({ src: x.src ?? "", name: x.caption, kind: x.src ? ("image" as const) : ("file" as const) }))}
+                    maxAttachments={MAX_ATTACH}
+                    accept="image/*,video/*"
+                    attachLabel="Attach photos or videos"
+                    onAttach={(files) => void onFiles(files)}
+                    onRemoveAttachment={(n) => setAttach((a) => a.filter((_, i) => i !== n))}
                     onPaste={(e) => {
-                      if (e.clipboardData.files.length) {
-                        e.preventDefault();
-                        void onFiles(e.clipboardData.files);
-                      }
+                      // Every pasted file goes to onFiles, which says so when it isn't a photo or video.
+                      if (!e.clipboardData.files.length) return;
+                      e.preventDefault();
+                      void onFiles([...e.clipboardData.files]);
                     }}
+                    // The one voice button: it talks to this chat through the hub
+                    // voice. Without a hub voice, the box's own talk-to-type mic.
+                    mic={!hub?.allowed}
+                    trailing={<ChatVoiceButton size="sm" busy={busy} />}
+                    footnote="Jarvis asks before saving anything"
                   />
-                  <div className="pf-c-row">
-                    <input ref={file} id="pf-attach" type="file" accept="image/*,video/*" multiple hidden onChange={(e) => { void onFiles(e.target.files); e.target.value = ""; }} />
-                    <button type="button" className="pf-ib" onClick={() => file.current?.click()} aria-label="Attach photos or videos">
-                      <Paperclip />
-                    </button>
-                    {/* The one voice button: Jarvis's avatar (owner, 2026-11-22 —
-                        "there should only be 1 tts button"). It talks to this
-                        chat through the hub voice, replacing the old Dictate mic. */}
-                    <ChatVoiceButton size="sm" busy={busy} />
-                    <span className="pf-hint">
-                      <ShieldCheck />
-                      Jarvis asks before saving anything
-                    </span>
-                    <button type="submit" className="pf-send" aria-label="Send" disabled={busy || (!draft.trim() && !attach.length)}>
-                      <ArrowUp />
-                    </button>
-                  </div>
-                </form>
+                </div>
               </div>
               <LivePanel data={data} waiting={waiting} todays={todays} undo={(id) => store.undo(id)} />
             </motion.section>
@@ -483,51 +461,41 @@ export function Jarvis(p: JarvisProps) {
                 <span className="pf-orb" />
               </motion.button>
             ) : (
-              <motion.form
+              <motion.div
                 key="bar"
-                className={`pf-bar${focused ? " focus" : ""}`}
+                className="pf-bar"
                 initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: 16 }}
                 transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  void send(bar, "bar");
-                  setBar("");
-                }}
               >
-                {/* Jarvis's avatar in place of the decorative orb: tap it to talk. */}
-                <ChatVoiceButton size="sm" busy={busy} />
-                <input
-                  ref={barInput}
-                  id="pf-bar"
+                <ChatComposer
                   value={bar}
-                  autoComplete="off"
-                  onChange={(e) => setBar(e.target.value)}
+                  onChange={setBar}
+                  onSend={() => {
+                    void send(bar, "bar");
+                    setBar("");
+                  }}
+                  onStop={() => abort.current?.abort()}
+                  textareaRef={barInput}
                   onFocus={() => {
                     setFocused(true);
                     voiceTarget.touch();
                   }}
                   onBlur={() => setTimeout(() => setFocused(false), 120)}
-                  placeholder={chatHere !== ROOT && hereNode ? `Ask about ${hereNode.name}, or tell Jarvis something…` : "Ask about anything, or tell Jarvis something new"}
-                  aria-label="Ask or tell Jarvis"
-                />
-                {bar ? (
-                  <button type="submit" className="pf-send" aria-label="Ask" disabled={busy}>
-                    <ArrowUp />
-                  </button>
-                ) : (
-                  <>
-                    <span className="pf-kbd">/</span>
-                    <span className="pf-vr" />
-                    <button type="button" className="pf-exp" onClick={() => { setPeek(false); setMode("full"); }} aria-label="Open the chat">
-                      {msgs.length ? <span className="pf-badge" /> : null}
-                      <span>Chat</span>
-                      <ChevronUp />
+                  busy={busy}
+                  placeholder={chatHere !== ROOT && hereNode ? `Ask about ${hereNode.name}, or tell Jarvis something…` : "Ask, or tell Jarvis something new"}
+                  label="Ask or tell Jarvis"
+                  mic={!hub?.allowed}
+                  trailing={<ChatVoiceButton size="sm" busy={busy} />}
+                  controls={
+                    <button type="button" className="jv-btn" onClick={() => { setPeek(false); setMode("full"); }} aria-label="Open the chat">
+                      <ChevronUp aria-hidden />
+                      <span>{msgs.length ? "Back to chat" : "Open chat"}</span>
                     </button>
-                  </>
-                )}
-              </motion.form>
+                  }
+                />
+              </motion.div>
             )}
           </AnimatePresence>
         </div>

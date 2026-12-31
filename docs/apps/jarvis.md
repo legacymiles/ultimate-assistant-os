@@ -2,7 +2,13 @@
 
 Route: `/apps/jarvis` · Category: AI · Live
 
-Record reviewed: 2026-12-29 — **The free text model answers short calls again, and Claude Code
+Record reviewed: 2026-12-30 — **gflow video is the first pick for making video.**
+Same day — **Every chat in every app wears one look, First Light, and answers
+on any page.** See the Features entry of the same date.
+Same day — **The Router shows every job's pick order, and every voice is Phonon first.**
+See the Features entry of the same date.
+Also 2026-12-30 — **The Router shows every job's pick order, and every voice is Phonon first.**
+Before that, 2026-12-29 — **The free text model answers short calls again, and Claude Code
 can read the error log.** See the Features entry of the same date.
 Before that, 2026-12-29 — **The Forms chat answers you in the side column, and a
 card can be corrected in words.** See the Features entry of the same date.
@@ -127,6 +133,44 @@ app is edited.
 Your memory, folders, photos, lists, calendar and Record in one place. Every request, typed or spoken, becomes a block: exactly what you said, a numbered ledger of every step it took, and what each step actually returned, rendered as the thing it is — a table, a page, a screenshot, a command's real output. Nothing is flattened into "Done" and nothing scrolls away; a block from an hour ago is still there and still re-runnable. Voice is always on rather than a button you press: it waits for its name, hears the sentence after it, and can be talked over mid-answer — with an echo test so it never replies to itself. The part no web assistant has: a local agent on the PC, so it drives a real Chromium that keeps your logins, runs shell commands, reads and writes files, lists and focuses windows, and sees the screen. It reads freely and stops for a yes on the one class of step that cannot be undone. With the agent off it still thinks, remembers and answers, and says plainly which capability is missing.
 
 ## Features
+
+- **gflow video is the first pick for making video** (owner, 2026-12-30: *"make sure that my
+  router, u and other models know to use gflow videos first when creating videos"*). The Router's
+  Making video ladder is gflow video (Veo 3.1 Lite on free Google Flow credits), then MiniMax H3,
+  then Wan. The website media queue follows the same order.
+- **One chat, one look, in every app (Dec 29 2026)** — the owner: *"everytime i say create this
+  universal chat harness it looks different. .it needs to have 1 look"*, then *"lock in First Light
+  and build it in every app"* (picked from three looks, `docs/mockups/universal-chat`). The look is
+  `src/components/chat-shell/first-light.css` and nothing else may style it: the photo slot, Talk,
+  the Jarvis router and Send sit in the same places everywhere. Hand-drawn message boxes across the
+  apps were replaced by the shared `ChatComposer`.
+  - **It answers on any page.** *"the chat harness in every app should work. it shouldnt be a error
+    to sign in, or anything."* With no agent mounted, `src/lib/jarvis-chat/alone.ts` runs the turn on
+    the page: the same brain ladder, web search, page reading, and a hand-off to the PC when a job
+    needs it. A page can lend it tools (`hands`), which is how Vendor Sourcing fills its database.
+  - **It shows its work.** Each step ticks in as it happens and folds away after; saved rows come
+    back as a card with one Undo; every failure has Try again.
+  - **It says only what it did.** A model that asks for two actions at once now gets both done; the
+    second used to be dropped while the chat said it had happened. Any "saved" or "added" is checked
+    against what was really written before it is shown.
+  - **It stays that way.** `npm run check:chats` fails a page that draws its own message box or
+    restyles the shared one. Every exception is listed there with its reason.
+- **The Router shows the pick order for every job, and Phonon is the first voice everywhere**
+  (owner, 2026-12-30: *"it needs to show free image model being used first, then the backup / fall
+  back if its down … and then all the other image models installed … phonon should be the first
+  voice model being picked"*). Toolbox › Router opens on a **Pick order** card
+  (`router/PickOrder.tsx`): a row of seven jobs — Speaking, Drawing pictures, Making video, Reading
+  pictures and sound, App AI calls, Jarvis chat, Music — each showing its 1st pick, and below it the
+  chosen job's ladder: **Picked first** (lit green), **Backup**, **Then 3rd…**, each with free/paid,
+  when it answers and where the order is written; then **Also on your PC** (installed models of that
+  kind from the disk scan, used only when named) and **Never** (the paid sources that are off unless
+  asked for). The ladders live in `src/lib/ai/pickOrder.ts`, read from the routers' own constants
+  where they exist (picture readers, app tiers, chat ladder, drawing engines), and are printed to
+  `docs/pick-order.md` for every session. **The voice fix:** the Voice preview, AI Live Studio, its
+  talkback and the voice-only agent went straight to `/api/tts`, which on the live site cannot reach
+  Phonon — so they spoke in fish.audio or the robot voice. Every page now speaks through
+  `speakFirst()` (`voice-settings/localPhonon.ts`): Phonon on this PC, then `/api/tts`. The music
+  ladder shows its backup as **down** (the cloud pod was deleted), which is true today.
 
 - **It watches your screen until you turn it off, and you always know it is on** (owner,
   2026-12-29: *"there should be like a flashing pulsing button so i know and remember its watching
@@ -1840,6 +1884,13 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
 
 ## Must keep working
 
+- Every chat box is `ChatComposer` in First Light. A page positions it and never restyles it.
+- Sending turns the mic off, so the sent words cannot come back into the box.
+- **Phonon is rung 1 of the voice ladder, and no page POSTs `/api/tts` except `speakFirst()`** —
+  `src/lib/ai/pickOrder.test.ts` fails otherwise. The Voice preview speaks in the same voice as a real
+  answer.
+- **The Router's Pick order card shows every job's first pick without a click**, and its ladders
+  match `docs/pick-order.md`.
 - **The red pulse is on screen exactly while a screen is shared**, on every Jarvis tab, and one
   press ends the share. The browser's own Stop sharing ends it too, and says so.
 - **A paused or stopped watch sends no picture**, and no picture of the screen is saved with a chat.

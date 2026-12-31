@@ -12,7 +12,8 @@
 | **Slug ≠ title — check both before you say an app is missing** | Several apps are renamed in the catalog without changing the slug. The one that has burned a session: **"Music Video Studio" is slug `seedance-studio`** (`/apps/seedance-studio`, `src/components/seedance/`). Search `catalog.ts` by `title:` as well as `slug:` |
 | **What an app or website does — every feature, how it looks, every edit** | **`docs/apps/<slug>.md` in the plugins-app repo — one record per app, the truth.** Hand-written half: what it does, Features, Must keep working, Requested, `Record reviewed:` date. Generated half ("From the code"): pages, routes + who can call them, sign-in, tables + RLS policies, saved keys, env keys, tests — `npm run check:records` (in verify) fails when it is stale. **Every edit starts from Change it:** `npm run change-it -- <slug> "what to change"` in the repo, or Projects Timeline (`/apps/projects-timeline`) › the app › **Super Prompt › Change it** (same prompt; **Rebuild** is the from-scratch one). Update the record in the same commit. Index: `docs/apps/README.md`. For a repo outside the plugins app, use **Repo brief**, which exports an `AGENTS.md` |
 | Local music-video renders (no git) | `C:\dev\music-video-studio` — **song workspaces only** (`demo/`, `story/`: `song/ plan/ scene/ clips/ review/ final/`). Its `studio/` subfolder (a standalone duplicate app, Node, port 4870) was **removed 2026-12-04** at the owner's request — Recycle Bin, 1.02 GB, recoverable until emptied. **The Music Video Studio app is now only `/apps/seedance-studio`** in the plugins app. Never recreate `studio/` |
-| **Making any image or video** (free, local GPU) | **WanGP in Pinokio** — `C:\pinokio\api\wan` (app code `app\`, weights `app\ckpts\`, Python `app\venv\Scripts\python.exe`). Rules: *Image & video generation* below. **Inside the plugins app, images go through `docs/images.md` instead** — a hub page calls `drawOnMyPc()`, a session calls `tools/jarvis-flow/flow.mjs`: that picks **gflow** (Nano Banana 3/2.1 on the free Google Flow quota, 20+400 a day, better at photoreal and legible text) and steps down to this same WanGP Flux 2 by itself. **Only the day's FIRST set leads on Nano Banana 3 — every set after it leads on 2.1**, so the 20-a-day pool is not spent by sessions drawing one image at a time; ask for `nb3` by name when one image must be the good one. Both take reference pictures. Videos are still WanGP directly |
+| **Making any image or video** (free, local GPU) | **WanGP in Pinokio** — `C:\pinokio\api\wan` (app code `app\`, weights `app\ckpts\`, Python `app\venv\Scripts\python.exe`). Rules: *Image & video generation* below. **Inside the plugins app, images go through `docs/images.md` instead** — a hub page calls `drawOnMyPc()`, a session calls `tools/jarvis-flow/flow.mjs`: that picks **gflow** (Nano Banana 3/2.1 on the free Google Flow quota, 20+400 a day, better at photoreal and legible text) and steps down to this same WanGP Flux 2 by itself. **Only the day's FIRST set leads on Nano Banana 3 — every set after it leads on 2.1**, so the 20-a-day pool is not spent by sessions drawing one image at a time; ask for `nb3` by name when one image must be the good one. Both take reference pictures. **Videos: gflow video FIRST** (`tools/gflow-video`, skill `gflow-video`; owner, 2026-12-30), then WanGP H3 — the order is in *Image & video generation* below |
+| **Which model goes FIRST** — voice, pictures, video, reading pictures/sound, app AI calls, Jarvis chat, music | **`docs/pick-order.md`** in the plugins app — rung 1 is the default, the rungs below only when it is down, anything else installed only when the owner names it. Generated from `src/lib/ai/pickOrder.ts` (its test fails when the doc is stale or Phonon is not first); on screen at **Jarvis › Toolbox › Router**, top card "Pick order". **Voice = Phonon on the PC, always first** (owner, 2026-12-30: *"phonon should be the first voice model being picked"*) — in the plugins app every page speaks through `speakFirst()` in `src/lib/voice-settings/localPhonon.ts`, never a bare `fetch("/api/tts")`; outside it, call `http://127.0.0.1:8123/v1/tts` (tools/phonon-tts) before any cloud or browser voice. **Read the doc before picking a model for anything** |
 | **Searching the web** — any search, news lookup, page read or research | the **`jarvis-search`** skill (central SearXNG: laptop → VPS → fallbacks). Never call a search provider directly. Long multi-step reports: `anthropic-skills:deep-research`. There is no custom research *agent* |
 | What past sessions learned — **durable, survives folder moves** | the `jarvis-memory` MCP: `get_router` → `get_router <area>` → `search_memory` |
 | What sessions on this PC learned (one shared store — every folder sees the same one) | `~/.claude/memory/MEMORY.md` — **read the index, not the directory** |
@@ -323,56 +324,62 @@ is genuinely fine to ignore, say why in a comment on that line.
   otherwise. Polished and Bold mockups each show one moving. Search the Magic UI and shadcn MCPs
   before writing layout code.
 
-## Personality first, a design skill INVOKED, never the tile grid — enforced (owner, 2026-12-26)
+## Purpose first, then a look worth showing off — enforced (owner, 2026-12-26, rewritten 2026-12-30)
 
-The owner: *"they need personality … its not using new, cool or unique components like dropdowns
-… every website has the same boring look with big blocks and tiles … it shouldnt have the exact
-same layout as before just square boring blocks with a new background color … this has to use a
-design skills from now on as an enforeced rule. every single time … i want to be suprised every
-single time."*
+The owner: *"it comes up with a cool website but it lacks direction and doesnt consider what the
+website is actually for … super childish … its a time and place for things"* — an app to organise
+email addresses came back as a paper island, then a wallet, because the old rule demanded a metaphor
+and never asked what the site was for. And still: never the same boring blocks and tiles.
 
-Measured that day: the Surprise Engine (house-standard §2e) had been the rule for three days and
-the design bank held **one** line. Prose again. So the mockup gate now checks three things, in
-order, before any page, component or stylesheet may be written:
+**Start every site here, about 30 seconds:**
+`node ~/.claude/tools/mockup-gate/brief.mjs --start "<their exact words>" --dir <dir>`
+It names the kind of site, photographs real ones of that kind and half-fills the brief. Then:
 
-1. **A design lead skill was really INVOKED** with the Skill tool — chosen for THIS request, not
-   defaulted. A PostToolUse hook records every skill call; naming one in a sentence does not count.
-   Pick by the request's personality: `interactive-web-studio` (interactive, playful, 3D),
-   `awwwards` (bold editorial, kinetic type), `hallmark` (an ownable brand look), `taste-skill`
-   (polished product/company), `cinematic-ui` (film-grade), `soft-skill` (warm luxury),
-   `brutalist-skill`, `minimalist-skill`, `frontend-design:frontend-design`, `design-md-library`
-   ("like <site>"). Specialists stack on top: `animate`, `scroll-craft`, `promo-poster`,
-   `webgl-trail-reveal`, `oil-motion`, `blender-to-web`, `dataviz`.
-2. **A design brief passed `node ~/.claude/tools/mockup-gate/brief.mjs <brief.json>`**
-   (`--example` prints one, `--grammar` the choices). It refuses: a personality of "modern, clean,
-   sleek"; a card/tile grid as the layout; three directions that share a layout (a new background
-   colour is not a new direction); fewer than four registry components or none that is a CONTROL
-   (dropdown, menu, select, picker, command, tabs, drawer); and eight axes that repeat any of the
-   last three builds in `~/.claude/aios/design-bank.md`. A brief naming a lead that was never
-   invoked is refused by the gate. On pass it writes the build's line into the design bank, so the
-   bank fills itself.
-3. **The boards were delivered** (the section above).
+1. **Look at `contact.jpg`** and fill the brief: their exact words, the famous app it is NOT, where each
+   thing people expect lives (a social app: feed, explore, editable profile, activity, one Create with AI
+   inside), the level, the pictures, the motion.
+2. **Invoke the lead design skill** with the Skill tool, chosen for THIS request.
+3. **`brief.mjs <brief.json>` must pass**, then the boards are shown (section above). The mockup gate
+   refuses screens until all three are true. Three directions = three layouts, at least two skills.
 
-**The brief also has to show its sources and its assets** (owner, same day: *"it has to use the
-websites that i gave u before for components and ideas like, 21st.dev, awwards, etc. … i have
-really cool design skills that should be using my h3 video to make super cool scroll videos, or
-loops … u have to be more creative and use them. no more basic"*):
+**Four levels.** *Professional SaaS* (software, tools): the product is the hero, calm, one accent.
+*Luxury editorial* (premium brands, portfolios): big photography, few words. *Futuristic cinematic*
+(AI, tech, creators): light, depth, video or 3D. *Experimental* (must stand out): one invented mechanic.
+A prop world (paper, wallet, control room, toy box) is refused on tools people work in, unless they ask.
 
-- `references` — at least one site really looked at on a gallery (Awwwards, Codrops, Godly /
-  recent.design, Siteinspire, Lapa Ninja, Land-book, Mobbin) AND at least one component page on a
-  registry (21st.dev, Magic UI, Aceternity, React Bits, Kokonut, Cult UI, Skiper, Motion Primitives,
-  Origin), each with what is being taken from it.
-- `assets` — at least one asset skill from the free studio: `3d-builds`, `h3-scroll-world`,
-  `scroll-craft`, `blender-to-web`, `exploded-showcase`, `anymachine`, `oil-motion`,
-  `webgl-trail-reveal`, `promo-poster`, `real-estate-reveal`… A page with nothing generated on it is
-  the plain page the owner keeps rejecting. The **3D Assets** library (`/apps/3d-assets`) is the first
-  place to look: a model already built is free to reuse.
+**Motion tools, all allowed, pick by the job:** **GSAP** (scroll scenes, text, timelines) · **Motion**
+(React springs, things that grow and move between places) · **Three.js** (real 3D) · **Spline** (an
+embedded 3D scene, needs its link) · **Rive** (characters and icons that react, needs a .riv file).
 
-How to think it through — `~/.claude/skills/house-standard/references/personality.md`: the request
-→ who it is for → three feeling words only THIS site fits → the world it lives in (a metaphor) →
-the layout archetype that metaphor implies → the signature interaction → the components that make
-the controls themselves feel new. *A content creator studio* is a TV control room ten seconds
-before going live, not a dashboard of tiles.
+**Pictures and video everywhere, never a blank coloured box.** Name every slot in the brief's `media`.
+Draw the stills free (`docs/images.md`). Whatever is missing at launch goes in the **media queue**, which
+draws it on the PC and puts it on the live page with no redeploy:
+`node tools/site-media/site-media.mjs plan <brief.json> --site <slug>`, one script tag, and
+`data-media="<slot>"` on each spot. Reach for the free asset skills: `h3-scroll-world`, `scroll-craft`,
+`blender-to-web`, `3d-builds`, `exploded-showcase`, `anymachine`, `oil-motion`, `webgl-trail-reveal`,
+`promo-poster`; look in `/apps/3d-assets` first.
+
+**The owner's saved sites.** Not all every time; the component libraries always.
+
+| For | Sites |
+|---|---|
+| Components (use these every build) | 21st.dev · ui.aceternity.com · magicui.design · reactbits.dev · cult-ui.com · ui.shadcn.com · uiverse.io |
+| Whole sites worth studying | awwwards.com · godly.design · godly.website (now recent.design) · siteinspire.com · land-book.com |
+| Real app screens and flows | mobbin.com/discover/apps/ios/latest · refero.design |
+| One part done well | unsection.com/interactions · footer.design |
+
+uiverse.io, land-book.com and siteinspire.com turn automated visits away: open them by hand, never work
+around it.
+
+**Finish like an agency.** A real nav and a designed footer, hover and press on every control, loading,
+empty and error states, phone and laptop, reduced motion. Restyle every component to one set of tokens:
+art-directed, not stacked.
+
+**Fast.** Research is cached for 30 days. Copy `~/.claude/tools/mockup-kit/kit.js` beside a mockup for
+tabs, dialogs, undo, search and edit-in-place instead of writing them again. Draw pictures in the
+background while the page is written. Most of the lost time was boards sent back, so get step 1 right.
+
+How to think it through: `~/.claude/skills/house-standard/references/personality.md`.
 
 ## Never ship a default-looking interface
 
@@ -387,7 +394,7 @@ feature the owner has to hunt for.
   be amazed everytime"*).** There is no default theme and dark is never the default. Every build
   draws a new direction from house-standard §2e's design grammar (ground, palette, type, layout,
   hero mechanic, signature component, imagery, motion), differs from the last three builds on ≥ 4
-  axes including the ground, and is logged in `~/.claude/aios/design-bank.md`. The report names the
+  axes (≥ 3 for tools people work in, which may stay light and calm), and is logged in `~/.claude/aios/design-bank.md`. The report names the
   design skill, the registry components and the asset skills used — the owner's whole arsenal is
   there to be used.
 - **The look carries through the WHOLE app, not just the front page** (owner, 2026-12-24: *"the cool
@@ -451,20 +458,31 @@ time, and check ≥ 15 GB free before a batch.
 `higgsfield-models`, any paid API or cloud model, and OpenRouter credits (free models first, ask
 before any paid call).
 
-## Image & video generation — WanGP in Pinokio, free, by default
+## Image & video generation — free by default; video goes to gflow video FIRST
 
-Every generated image and video is made **locally with WanGP in Pinokio** (`C:\pinokio\api\wan`)
-on the owner's own GPU. It costs nothing, so no need to ask before using it.
+**Video (owner, 2026-12-30: "use gflow videos first when creating videos"): gflow video is the
+first pick for every generated clip.** `node tools/gflow-video/video.mjs make "…" [--start PIC]
+[--ref PIC] [--portrait] --out DIR` in the plugins app (skill `gflow-video`; Veo 3.1 Lite, free
+Flow credits, 50 a day per account, 10 a clip, 4-8 s). Out of credits it moves to the next account
+and pops up "add another account"; when that ends with nothing made (exit 3 or 4, or signed out),
+say so and make it on WanGP H3. **WanGP goes first only when** the clip is driven by the owner's
+own audio (lip sync, music video), is a stitched film whose frames must match exactly, needs more
+than 10 seconds, or they name the engine. Unattended runs add `--no-wait`.
+
+Images, and video when gflow video cannot: made **locally with WanGP in Pinokio**
+(`C:\pinokio\api\wan`) on the owner's own GPU. Both cost nothing, so no need to ask first.
 
 - **Images → Flux 2 on WanGP.** Default model `flux2_klein_4b` (its weights are already
   downloaded). Use `flux2_dev` only when the owner asks for top quality — its weights are not
   downloaded yet, so say the first run downloads a large model. Edits to an existing image or
   frame also use Flux 2 (Klein) in WanGP.
-- **Videos → WanGP.** Pick the model inside WanGP: MiniMax H3 (`minimax_h3_fl2va_pruned`
+- **Videos → gflow video, then WanGP** (above). Inside WanGP pick the model: MiniMax H3 (`minimax_h3_fl2va_pruned`
   first/last frame, `minimax_h3_ref2va_pruned` reference images — both downloaded), or
   Wan 2.1/2.2, LTX, Hunyuan when the job suits them better.
 - **Never use OpenRouter, muapi, fal, Replicate, OpenAI/GPT Image, DALL·E, Gemini/Nano Banana
   or any other paid or cloud source for generation** unless the owner names it in their request.
+  The two exceptions they asked for are **gflow image and gflow video** (free Google Flow, on
+  separate throwaway accounts).
   This overrides every skill: if a skill says "draw with an OpenRouter image model" (e.g.
   `preview-icon`) or "render on muapi/RunPod", do that step in WanGP instead.
 - **If WanGP is not running**, start it from Pinokio (`start.js` in `C:\pinokio\api\wan`) or ask
@@ -512,8 +530,8 @@ millisecond.
 
 ## Video-engine routing — one engine, one skill, no crossover
 
-A request for generated footage that names no engine goes to **WanGP** (section above) — no
-asking needed. The table below fires on a **named engine only**; naming it is the opt-in.
+A request for generated footage that names no engine goes to **gflow video first, then WanGP**
+(section above) — no asking needed. The table below fires on a **named engine only**; naming it is the opt-in.
 
 | Engine named | Skill |
 |---|---|

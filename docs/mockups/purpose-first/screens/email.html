@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Email Desk</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f4f3;--card:#fff;--ink:#15211d;--soft:#55635d;--line:#e1e5e3;--pine:#14614b;--tint:#e4f0eb;--warn:#a8430f;--r:14px}
+*{box-sizing:border-box;margin:0}
+body{font:400 16px/1.5 "Hanken Grotesk",system-ui,sans-serif;color:var(--ink);background:var(--bg);height:100dvh;overflow:hidden}
+button,input,textarea{font:inherit;color:inherit}
+button{border:0;background:none;cursor:pointer;text-align:left}
+:focus-visible{outline:2px solid var(--pine);outline-offset:2px}
+svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.app{display:grid;grid-template-columns:232px minmax(380px,460px) 1fr;height:100dvh}
+nav{padding:20px 14px;display:flex;flex-direction:column;gap:2px}
+.brand{font-weight:700;font-size:19px;letter-spacing:-.02em;padding:4px 12px 20px}
+nav button{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 12px;border-radius:10px;font-weight:500;color:var(--soft);width:100%;transition:background .15s,color .15s}
+nav button:hover{background:#e8ebe9;color:var(--ink)}
+nav button[aria-current=true]{background:var(--card);color:var(--ink);font-weight:600;box-shadow:0 1px 2px #15211d14}
+nav b{margin-left:auto;font-weight:500;font-size:15px;font-variant-numeric:tabular-nums}
+nav [aria-current=true] b{color:var(--pine);font-weight:700}
+nav hr{border:0;height:14px}
+.acct{margin-top:auto;display:flex;gap:10px;align-items:center;padding:10px 12px;font-size:15px;color:var(--soft)}
+.av{width:42px;height:42px;border-radius:50%;object-fit:cover;flex:none;display:grid;place-items:center;font-weight:700;font-size:15px;color:#fff}
+.sq{border-radius:11px}
+.list,.read{background:var(--card);margin:12px 0;overflow:hidden;display:flex;flex-direction:column;min-height:0}
+.list{border-radius:var(--r) 0 0 var(--r);border-right:1px solid var(--line)}
+.read{border-radius:0 var(--r) var(--r) 0;margin-right:12px;position:relative}
+.head{padding:20px 22px 12px}
+h1{font-size:28px;line-height:1.15;letter-spacing:-.03em;font-weight:700}
+.head p{color:var(--soft);margin-top:3px}
+.find{display:flex;align-items:center;gap:10px;margin:0 22px 10px;padding:0 12px;height:44px;border-radius:10px;background:var(--bg);color:var(--soft)}
+.find input{border:0;background:none;outline:0;flex:1;min-width:0;color:var(--ink)}
+.find:focus-within{box-shadow:0 0 0 2px var(--pine)}
+kbd{font:500 15px "Hanken Grotesk";border:1px solid #cfd6d2;border-radius:6px;padding:1px 6px;background:#fff}
+.rows{overflow:auto;flex:1;padding:0 10px 110px;scrollbar-width:thin}
+.row{display:grid;grid-template-columns:42px 1fr auto;gap:2px 12px;width:100%;padding:13px 12px;border-radius:12px;position:relative;transition:background .12s}
+.row:hover{background:#f4f6f5}
+.row[aria-current=true]{background:var(--tint)}
+.row .av{grid-row:span 3}
+.row strong{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row time{font-size:15px;color:var(--soft)}.row time.bad{color:var(--warn);font-weight:600}
+.row .s{grid-column:2/4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--soft)}
+.row.un .s{color:var(--ink)}
+.why{grid-column:2/4;font-size:15px;font-weight:500;color:var(--pine)}
+.why.late{color:var(--warn)}
+.cover{height:210px;position:relative;flex:none;overflow:hidden;background:var(--tint)}
+.cover img{width:100%;height:100%;object-fit:cover;display:block}
+.mail.c{padding-top:0}.who{display:flex;gap:16px;align-items:flex-end;margin:24px 0 6px}
+.who .av{width:72px;height:72px;font-size:24px}.up .who{margin-top:-36px;position:relative}.up .who .av{border:4px solid #fff;box-sizing:content-box}
+.adr{font-size:19px;color:var(--soft);display:flex;gap:10px;align-items:center;flex-wrap:wrap;overflow-wrap:anywhere}
+.adr button{color:var(--pine);font-weight:600;min-height:44px;padding:0 10px;border-radius:9px}.adr button:hover{background:var(--tint)}
+.for{font-size:19px;line-height:1.45;margin:14px 0 24px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-bottom:28px}.two h3,.sec h3{font-size:17px;margin-bottom:8px}
+.two li,.sec li{list-style:none;display:flex;gap:10px;padding:5px 0}.two ul,.sec ul{padding:0}.two svg{color:var(--pine);margin-top:2px}.two .no svg{color:var(--warn)}
+.sec{border-top:1px solid var(--line);padding:20px 0}.logins{display:flex;flex-wrap:wrap;gap:8px}.logins span{background:var(--bg);border-radius:10px;padding:8px 14px;font-weight:500}
+.junk{display:flex;gap:14px;align-items:center;justify-content:space-between;background:#fdf0e8;border-radius:var(--r);padding:14px 14px 14px 18px;margin-bottom:24px}.junk b{display:block;color:var(--warn)}
+.filed{padding:22px 12px 6px;font-weight:600}
+.row.f{grid-template-columns:42px 1fr auto;align-items:center}.row.f .av{background:var(--bg);color:var(--pine);grid-row:span 2}.row.f:hover .av{background:#fff}
+.none{padding:40px 22px;color:var(--soft)}
+.tools{display:flex;gap:4px;padding:12px 18px;border-bottom:1px solid var(--line);align-items:center;flex-wrap:wrap}
+.tools button,.btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:10px;font-weight:600;transition:background .15s,transform .1s}
+.tools button:hover{background:var(--bg)}
+.btn:active,.tools button:active{transform:scale(.98)}
+.btn{background:var(--pine);color:#fff}.btn:hover{background:#0e4f3d}
+.btn.q{background:var(--bg);color:var(--ink)}.btn.q:hover{background:#e6eae8}
+.back{display:none!important}
+.mail{overflow:auto;flex:1;padding:30px clamp(22px,4vw,56px) 130px;scrollbar-width:thin}
+.mail>*{max-width:720px}
+.mail h2{font-size:30px;line-height:1.18;letter-spacing:-.03em;font-weight:700;text-wrap:balance}
+.from{display:flex;gap:12px;align-items:center;margin:18px 0 22px}
+.from small{display:block;color:var(--soft);font-size:15px}
+.brief{background:var(--tint);border-radius:var(--r);padding:16px 18px;margin-bottom:24px}
+.brief b{display:block;margin-bottom:2px}
+.brief button{color:var(--pine);font-weight:600;text-decoration:underline;text-underline-offset:3px;min-height:32px}
+.body p{margin-bottom:14px;font-size:17px;line-height:1.6}
+.pics{display:grid;grid-template-columns:1.35fr 1fr;gap:10px;margin:18px 0 24px}
+.pics img{width:100%;height:250px;object-fit:cover;border-radius:12px}
+.file{display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:12px 16px;width:min(100%,340px);margin:6px 0 24px}
+.file small{display:block;color:var(--soft)}
+.reply{border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;box-shadow:0 6px 24px -14px #15211d40}
+.reply span{color:var(--soft);font-size:15px}
+.reply p{padding:6px 0 14px;font-size:17px;outline:0}
+.reply div{display:flex;gap:8px;flex-wrap:wrap}
+.ask{position:fixed;z-index:3;bottom:28px;left:calc(692px + (100vw - 704px)/2);translate:-50%;width:min(640px,calc(100vw - 750px));background:var(--ink);color:#fff;border-radius:18px;padding:8px;box-shadow:0 18px 50px -14px #15211d99}
+.ask form{display:flex;align-items:center;gap:10px;padding-left:12px}
+.ask input{flex:1;background:none;border:0;outline:0;min-width:0;height:44px;color:#fff}
+.ask input::placeholder{color:#b9c6c0}
+.ask kbd{color:#dfe9e4;background:none;border-color:#ffffff40}
+.ask .btn{background:#fff;color:var(--ink)}
+.ask output{display:block;padding:8px 12px 10px;color:#dfe9e4}
+.ask output:empty{display:none}
+.tips{display:none;gap:6px;padding:2px 4px 6px;overflow:auto;scrollbar-width:none}
+.ask:focus-within .tips{display:flex}
+.tips button{white-space:nowrap;background:#ffffff1c;border-radius:9px;padding:0 12px;min-height:44px;font-size:15px}
+.tips button:hover{background:#ffffff33}
+dialog{border:0;border-radius:18px;padding:22px;width:min(400px,92vw);margin:auto;box-shadow:0 30px 80px -20px #15211d80}
+dialog::backdrop{background:#15211d66}
+dialog h3{font-size:22px;letter-spacing:-.02em;margin-bottom:10px}
+dialog .o{display:flex;gap:12px;align-items:center;width:100%;min-height:48px;padding:0 10px;border-radius:10px;font-weight:500}
+dialog .o:hover{background:var(--tint)}
+#kit-toast{position:fixed;z-index:9;bottom:30px;left:462px;translate:-50% 120px;background:var(--ink);color:#fff;border-radius:12px;padding:10px 12px 10px 18px;display:flex;gap:14px;align-items:center;font-weight:500;transition:translate .28s cubic-bezier(.2,.9,.3,1);visibility:hidden}
+#kit-toast[data-on]{translate:-50% 0;visibility:visible}
+#kit-toast button{min-height:36px;padding:0 12px;border-radius:8px;background:#ffffff24;font-weight:600}
+::view-transition-group(*){animation-duration:.24s}
+@media(max-width:1100px) and (min-width:761px){.app{grid-template-columns:200px 340px 1fr}.ask{left:calc(540px + (100vw - 552px)/2);width:calc(100vw - 580px)}.ask kbd{display:none}}
+@media(max-width:760px){
+ .app{display:flex;flex-direction:column}
+ nav{flex-direction:row;overflow:auto;padding:12px 12px 8px;gap:6px;scrollbar-width:none;flex:none}
+ nav .brand,nav hr,.acct,nav svg{display:none}
+ nav button{width:auto;white-space:nowrap;background:#e8ebe9;gap:8px}
+ nav button[aria-current=true]{background:var(--pine);color:#fff}nav [aria-current=true] b{color:#fff}
+ .list{margin:0;border-radius:18px 18px 0 0;flex:1;border:0}
+ .read{position:fixed;inset:0;margin:0;border-radius:0;z-index:2;translate:100% 0;visibility:hidden;transition:translate .26s cubic-bezier(.2,.9,.3,1),visibility .26s}
+ .reading .read,.zero .read{translate:0;visibility:visible}
+ .zero .read{position:relative;flex:1;border-radius:18px 18px 0 0;z-index:0}.zero .list{display:none}
+ .back{display:inline-flex!important}.tools .t{display:none}
+ #kit-toast{left:50%;bottom:88px;width:max-content;max-width:92vw}
+ .ask{left:50%;bottom:12px;width:calc(100vw - 20px)}
+ kbd,.tools span{display:none}.pics img{height:170px}.mail{padding-top:22px}.mail h2{font-size:28px}.two{grid-template-columns:1fr;gap:18px}.cover{height:150px}.junk{flex-direction:column;align-items:stretch}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<div class="app" id="app">
+ <nav id="nav" aria-label="Purposes"></nav>
+ <main class="list"><div class="head"><h1 id="title"></h1><p id="sub"></p></div>
+  <label class="find"><svg><use href="#search"/></svg><input id="q" placeholder="Find an address, login or person" aria-label="Find an address, login or person"></label>
+  <div class="rows" id="rows"></div></main>
+ <section class="read" id="read" aria-label="Open address"></section>
+</div>
+<div class="ask"><output id="said" role="status"></output>
+ <div class="tips"><button data-say="where should a supplier invoice go?">Where should a supplier invoice go?</button><button data-say="add clips.backup@gmail.com for storage">Add a storage email</button><button data-say="which ones are full of junk?">Which are full of junk?</button></div>
+ <form id="ask"><svg><use href="#spark"/></svg><input data-command placeholder="Add an email, move one, or ask where something goes" aria-label="Talk to Jarvis about your emails" autocomplete="off"><kbd>Ctrl K</kbd><button class="btn">Ask</button></form></div>
+<dialog id="move"><h3>What is it for?</h3><div id="opts"></div></dialog>
+<svg style="display:none">
+<symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+<symbol id="spark" viewBox="0 0 24 24"><path d="M12 3l1.9 5.6L19.500 10.500 13.900 12.400 12 18l-1.900-5.600L4.500 10.500l5.600-1.900zM19 16v5M16.500 18.500h5"/></symbol>
+<symbol id="needs" viewBox="0 0 24 24"><path d="M4 13h4l2 3h4l2-3h4M4 13l3-8h10l3 8v6H4z"/></symbol>
+<symbol id="business" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V4h6v3M3 13h18"/></symbol>
+<symbol id="personal" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.500-7 8-7s8 3 8 7"/></symbol>
+<symbol id="banking" viewBox="0 0 24 24"><path d="M3 10l9-6 9 6zM5 10v8M10 10v8M14 10v8M19 10v8M3 20h18"/></symbol>
+<symbol id="trading" viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-9M15 6h6v6"/></symbol>
+<symbol id="storage" viewBox="0 0 24 24"><path d="M7 18a4.500 4.500 0 0 1-.5-9A6 6 0 0 1 18 10a4 4 0 0 1-.5 8z"/></symbol>
+<symbol id="spam" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M5.600 5.600l12.800 12.800"/></symbol>
+<symbol id="all" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 8l9 6 9-6"/></symbol><symbol id="channels" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9l5 3-5 3z"/></symbol><symbol id="shopping" viewBox="0 0 24 24"><path d="M5 8h14l1 13H4zM9 8a3 3 0 0 1 6 0"/></symbol><symbol id="no" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol><symbol id="done" viewBox="0 0 24 24"><path d="M4 12.500l5 5L20 6.500"/></symbol>
+<symbol id="moveto" viewBox="0 0 24 24"><path d="M3 7V5h6l2 2h10v12H3zM9 13h7M13 10l3 3-3 3"/></symbol>
+<symbol id="later" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+<symbol id="fileic" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></symbol>
+</svg>
+<script src="kit.js"></script>
+<script>
+const CATS={all:"All emails",personal:"Personal",business:"Business",banking:"Banking",trading:"Trading",channels:"Channels",storage:"Storage",shopping:"Shopping",spam:"Junk drawer"};
+// name, address, purpose, owner, picture, cover, junk (0 clean, 1 some, 2 drowning), what it is for, should come here, never, logins
+const D=[["Home","home.first@gmail.com","personal","You","post-portrait","",1,"Family, friends, school and doctors. The one people know.",["Family and friends","Doctors and school","Travel you booked yourself"],["New sign-ups","Newsletters"],["Apple","Netflix","Airline miles"]],
+["Northside front door","info@northsideprints.com","business","Northside Prints","","post-ceramic",0,"Every customer and supplier writes here first.",["Customers","Suppliers and quotes","Invoices to pay"],["Personal mail","Your own sign-ups"],["Card reader","Business listing"]],
+["Northside orders","orders@northsideprints.com","business","Northside Prints","","",0,"Order tickets only. Nobody expects a reply from it.",["New orders","Shipping updates"],["Anything that needs an answer"],["Online store"]],
+["Main bank","home.banking@gmail.com","banking","You","post-portrait","",0,"Statements, cards and tax letters. Kept off every sign-up form.",["Bank and card statements","Tax letters","Payouts"],["Any sign-up at all","Shopping"],["Bank","Card app"]],
+["Trading desk","desk.trades@gmail.com","trading","You","post-portrait","cover-city",2,"Brokers and withdrawal alerts. Money moves through this one.",["Broker notices","Withdrawal alerts","Licence keys"],["Signal groups","Newsletters"],["Broker","Chart app"]],
+["Food channel","late.ramen.tv@gmail.com","channels","Late Ramen","post-ramen","post-ramen",0,"Everything the food channel signs up for, and every brand that wants in.",["Brand deals","Platform notices","Strikes and policy"],["Personal mail","Another channel's mail"],["Video platform","Editing app","Music library"]],
+["Dance channel","rain.on.5th@gmail.com","channels","Rain on 5th","post-dancer","post-dancer",1,"The dance channel's own login and inbox.",["Brand deals","Collab requests"],["Personal mail"],["Video platform","Photo app"]],
+["Skate clips","gap.day.clips@gmail.com","channels","Gap Day","post-skate","post-skate",0,"Skate clips, sponsors and comments.",["Sponsors","Platform notices"],["Banking","Personal mail"],["Video platform"]],
+["Storage 1","keep.one@gmail.com","storage","You","","hero-lake",0,"Holds files. 91 of 100 GB used, mostly old phone backups.",["Space warnings","Shared files"],["Anything that needs an answer"],["Cloud drive"]],
+["Storage 2","keep.two@gmail.com","storage","You","","",0,"Holds finished videos. 22 of 100 GB used.",["Space warnings"],["Anything that needs an answer"],["Cloud drive"]],
+["Orders and deliveries","home.parcels@gmail.com","shopping","You","post-portrait","",1,"Every shop gets this one, so receipts are in one place.",["Receipts","Delivery notices"],["Bank mail"],["Three shops"]],
+["Junk drawer","throwaway.first@gmail.com","spam","Nobody","","",2,"Give this one to any site you do not trust.",["One-time codes","Free trials"],["Anything you would miss"],["Trial accounts"]]].map((d,i)=>({id:i+1,n:d[0],a:d[1],cat:d[2],who:d[3],img:d[4],cover:d[5],junk:d[6],f:d[7],yes:d[8],no:d[9],log:d[10]}));
+let cat="all",open=6;
+const $=x=>document.getElementById(x),use=i=>`<svg aria-hidden="true"><use href="#${i}"/></svg>`;
+const live=()=>D.filter(m=>!m.gone),esc=t=>t.replace(/[<>&]/g,"");
+const av=m=>m.img?`<img class="av ${m.cat==="channels"?"sq":""}" src="../img/${m.img}.jpg" alt="">`:`<span class="av sq" style="background:${m.cat==="spam"?"#7d4a2c":m.cat==="business"?"#23407a":"#14614b"}">${use(m.cat)}</span>`;
+const go=f=>document.startViewTransition&&!matchMedia("(prefers-reduced-motion:reduce)").matches?document.startViewTransition(f):f();
+const JUNK=["Clean","Some junk","Full of junk"];
+const row=m=>`<button class="row" data-id="${m.id}" aria-current="${m.id===open}" style="view-transition-name:m${m.id}">${av(m)}<strong>${m.n}</strong><time class="${m.junk>1&&m.cat!=="spam"?"bad":""}">${JUNK[m.junk]}</time><span class="s">${m.a}</span></button>`;
+function draw(){
+ const q=$("q").value.trim().toLowerCase(),L=live();
+ $("nav").innerHTML=`<div class="brand">Email Desk</div>`+Object.entries(CATS).map(([k,v])=>`<button data-cat="${k}" aria-current="${k===cat}">${use(k)}${v}<b>${(k==="all"?L:L.filter(m=>m.cat===k)).length||""}</b></button>${k==="all"?"<hr>":""}`).join("")+`<div class="acct"><img class="av" src="../img/post-portrait.jpg" alt="" style="width:34px;height:34px">Your profile</div>`;
+ const list=L.filter(m=>q?(m.n+m.a+m.who+m.f+m.log).toLowerCase().includes(q):cat==="all"||m.cat===cat);
+ $("title").textContent=q?"Search":CATS[cat];
+ $("sub").textContent=q?`${list.length} found`:cat==="all"?`${L.length} addresses, each with one job.`:cat==="spam"?"Junk goes here on purpose.":`${list.length} ${list.length===1?"address":"addresses"} for this.`;
+ $("rows").innerHTML=!list.length?`<p class="none">${q?"No address matches. Try a login or a person's name.":"No address for this yet. Type one in the box below."}</p>`:cat==="all"&&!q?Object.keys(CATS).slice(1).map(c=>{const g=list.filter(m=>m.cat===c);return g.length?`<p class="filed">${CATS[c]}</p>`+g.map(row).join(""):""}).join(""):list.map(row).join("");
+ if(!list.some(m=>m.id===open))open=list[0]?.id;
+ const m=D.find(x=>x.id===open);
+ $("read").innerHTML=!m?`<div class="none">Pick an address to see its job.</div>`:`<div class="tools"><button class="back" data-back>${use("left")}Back</button><button data-open="move">${use("moveto")}Change its job</button><button data-do="copy">${use("fileic")}Copy for agents</button></div>
+ <article class="mail c ${m.cover?"up":""}" style="padding-left:0;padding-right:0">${m.cover?`<div class="cover" style="max-width:none"><img src="../img/${m.cover}.jpg" alt=""></div>`:""}<div style="padding:0 clamp(22px,4vw,56px);max-width:830px">
+ <div class="who">${av(m)}</div><h2>${m.n}</h2><div class="adr">${m.a}<button data-do="addr">Copy</button></div>
+ <p class="for">${m.f} Belongs to <b>${m.who==="You"?"you":m.who}</b>.</p>
+ ${m.junk>1&&m.cat!=="spam"?`<div class="junk"><div><b>Full of junk</b>41 senders that don't belong here</div><button class="btn" data-do="clean">Send them to the junk drawer</button></div>`:""}
+ <div class="two"><div><h3>Send here</h3><ul>${m.yes.map(x=>`<li>${use("done")}${x}</li>`).join("")}</ul></div><div class="no"><h3>Never here</h3><ul>${m.no.map(x=>`<li>${use("no")}${x}</li>`).join("")}</ul></div></div>
+ <div class="sec"><h3>Signs in to</h3><div class="logins">${m.log.map(x=>`<span>${x}</span>`).join("")}</div></div></div></article>`;
+}
+function change(ms,to,words){const was=ms.map(m=>({...m}));go(()=>{ms.forEach(m=>Object.assign(m,to));draw()});kit.toast(words,()=>go(()=>{ms.forEach((m,i)=>{delete m.gone;Object.assign(m,was[i])});draw()}))}
+const cur=()=>D.find(m=>m.id===open),show=m=>{cat="all";$("q").value="";open=m.id;go(draw);setTimeout(()=>document.querySelector(`[data-id="${m.id}"]`)?.scrollIntoView({block:"center"}),60)};
+document.addEventListener("click",e=>{
+ const t=e.target.closest("[data-cat],[data-id],[data-do],[data-to],[data-back],[data-say]");if(!t)return;const d=t.dataset;
+ if(d.cat){$("q").value="";cat=d.cat;open=0;$("app").classList.remove("reading");go(draw);$("rows").scrollTop=0}
+ if(d.id){open=+d.id;$("app").classList.add("reading");document.querySelectorAll("[data-id]").forEach(r=>r.setAttribute("aria-current",r===t));draw2()}
+ if("back"in d)$("app").classList.remove("reading");
+ if(d.do==="clean")change([cur()],{junk:0},"41 senders moved to the junk drawer");
+ if(d.do==="copy"||d.do==="addr"){const m=cur(),w=d.do==="addr"?m.a:`${m.a}: ${m.f} Owner: ${m.who}. Send: ${m.yes.join(", ")}. Never: ${m.no.join(", ")}.`;(navigator.clipboard?.writeText(w)??Promise.reject()).then(()=>kit.toast(d.do==="addr"?"Address copied":"Copied. Paste it into AGENTS.md."),()=>kit.toast("Copying is blocked here. Select the text instead."))}
+ if(d.to){$("move").close();change([cur()],{cat:d.to},`Now for ${CATS[d.to]}`)}
+ if(d.say){const i=document.querySelector("[data-command]");i.value=d.say;$("ask").requestSubmit()}
+});
+const draw2=()=>{const y=$("rows").scrollTop;draw();$("rows").scrollTop=y};
+$("opts").innerHTML=Object.entries(CATS).slice(1).map(([k,v])=>`<button class="o" data-to="${k}">${use(k)}${v}</button>`).join("");
+$("q").oninput=()=>{open=0;draw()};
+const WORDS={personal:/family|friend|doctor|school|flight/,business:/invoice|supplier|customer|client|quote|order/,banking:/bank|tax|statement|card|payout/,trading:/broker|trad|withdraw/,channels:/brand|sponsor|channel|collab|video/,storage:/file|backup|drive|space|storage/,shopping:/parcel|receipt|deliver|shop/,spam:/trial|coupon|signup|sign up|wifi|junk/};
+$("ask").onsubmit=e=>{e.preventDefault();const i=e.target.querySelector("input"),w=esc(i.value.trim()),l=w.toLowerCase();if(!w){$("said").textContent="Type an address to add, or ask where something should go.";i.focus();return}
+ const names=Object.keys(CATS).slice(1),adr=w.match(/[\w.+-]+@[\w.-]+\.\w+/)?.[0],job=names.find(c=>l.replace(adr?.toLowerCase()||"","").includes(c.replace(/s$/,"")))||names.find(c=>WORDS[c].test(l)),who=live().find(m=>l.includes(m.n.toLowerCase())||l.includes(m.a));
+ let say;
+ if(adr&&!D.some(m=>m.a===adr.toLowerCase()&&!m.gone)){const c=job||"spam",m={id:D.length+1,n:adr.split("@")[0].replace(/[._-]+/g," ").replace(/^./,x=>x.toUpperCase()),a:adr.toLowerCase(),cat:c,who:"You",img:"",cover:"",junk:0,f:`Added just now for ${CATS[c].toLowerCase()}.`,yes:["Anything about "+CATS[c].toLowerCase()],no:["Everything else"],log:["None yet"]};D.push(m);show(m);kit.toast(`Added to ${CATS[c]}`,()=>{m.gone=1;open=0;go(draw)});say=`Added ${m.a} under ${CATS[c]}. Tell me who it belongs to and what never goes there.`}
+ else if(who&&/move|change|make|put/.test(l)){const c=names.filter(c=>c!==who.cat).find(c=>new RegExp(`(to|for|as|in|into) (my )?${c.replace(/s$/,"")}`).test(l));if(c){open=who.id;change([who],{cat:c},`Now for ${CATS[c]}`);say=`${who.n} is now for ${CATS[c]}.`}else say="Which job should it have? For example: move Skate clips to personal."}
+ else if(/junk|spam/.test(l)&&/which|full|what/.test(l)){const b=live().filter(m=>m.junk>1&&m.cat!=="spam");if(b[0])show(b[0]);say=b.length?`${b.map(m=>m.n).join(", ")}. Clean it with one press.`:"None. They are all clean."}
+ else if(who){show(who);say=`${who.n}: ${who.f}`}
+ else if(job){const m=live().find(x=>x.cat===job);if(m){show(m);say=`Use ${m.a}. ${m.n} is for that.`}else say=`You have no address for ${CATS[job]} yet. Type one and I'll add it.`}
+ else say="Try: add an address, move Skate clips to personal, or where should a receipt go?";
+ $("said").textContent=say;i.value="";$("app").classList.remove("reading")};
+draw();{const h=location.hash.slice(1);if(h==="trading"){cat="trading";draw()}if(h==="read")$("app").classList.add("reading")}
+</script></body></html>

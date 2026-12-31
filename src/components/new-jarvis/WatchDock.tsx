@@ -19,14 +19,16 @@
 // cannot say on when nothing is shared.
 // ---------------------------------------------------------------------------
 
-import { ArrowUp, Camera, ChevronDown, Mic, Pause, PictureInPicture2, Play, ScreenShare } from "lucide-react";
+import { Camera, ChevronDown, Mic, Pause, PictureInPicture2, Play, ScreenShare } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { PulsatingButton } from "../magicui/pulsating-button";
 import { Ripple } from "../magicui/ripple";
+import { ChatComposer } from "../chat-shell/ChatComposer";
 import { useHubVoice } from "../voice/VoiceProvider";
 import { floatSupported, openFloat } from "@/lib/new-jarvis/floatWindow";
 import { lookedLine, screenWatch, WATCH_OFF, type WatchState } from "@/lib/new-jarvis/screenWatch";
+import { useChatModel } from "@/lib/new-jarvis/useChatModel";
 import { reportCaught } from "@/lib/site-errors/client";
 import type { ErrorFix } from "@/lib/new-jarvis/errorFix";
 import type { Block } from "@/lib/new-jarvis/types";
@@ -285,6 +287,8 @@ function WatchPanel({
 }) {
   const paused = watch.status === "paused";
   const [text, setText] = useState("");
+  const { model, setModel } = useChatModel();
+  const running = [...blocks].reverse().find((b) => b.status === "running")?.id;
   const [now, setNow] = useState(() => Date.now());
   const log = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
@@ -358,31 +362,23 @@ function WatchPanel({
         ))}
       </div>
 
-      <VoiceRow running={[...blocks].reverse().find((b) => b.status === "running")?.id} onStop={onStop} />
-      <form
-        className="wd-type"
-        onSubmit={(e) => {
-          e.preventDefault();
-          send();
-        }}
-      >
-        <textarea
-          rows={1}
+      <VoiceRow running={running} onStop={onStop} />
+      <div className="wd-type">
+        <ChatComposer
           value={text}
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-              e.preventDefault();
-              send();
-            }
-          }}
+          onChange={setText}
+          onSend={send}
+          // Words typed while it answers still go; with an empty box the button stops it.
+          busy={Boolean(running) && !text.trim()}
+          onStop={() => running && onStop(running)}
           placeholder="Or type here"
-          aria-label="Type to Jarvis"
+          label="Type to Jarvis"
+          // The big Talk row right above is this panel's one microphone.
+          mic={false}
+          // Its menu opens on the page, which a floating window cannot show.
+          model={floating ? undefined : { value: model, onChange: setModel }}
         />
-        <button type="submit" className="njc-btn njc-btn--go" disabled={!text.trim()} aria-label="Send">
-          <ArrowUp size={22} aria-hidden />
-        </button>
-      </form>
+      </div>
     </section>
   );
 }

@@ -26,6 +26,7 @@ import { LocalRecognition, localAsrAvailable, localAsrKnown } from "@/lib/ai-liv
 import { afterWakeWord, isEcho, needsConfirm, talkbackVerdict, type ListenMode, type OutputDevice } from "@/lib/ai-live-studio/routing";
 import { splitSentences } from "@/lib/ai-live-studio/speech";
 import { loadLocal, saveLocal } from "@/lib/sync/appState";
+import { speakFirst } from "@/lib/voice-settings/localPhonon";
 import type { Studio } from "./useStudio";
 
 /** Per device: which headphones are yours depends on the machine. */
@@ -207,12 +208,7 @@ export function useDirector(studio: Studio, boothRef: RefObject<HTMLElement | nu
         if (verdictRef.current.mode !== "voice") break;
         const ctrl = new AbortController();
         const t = setTimeout(() => ctrl.abort(), 12_000);
-        const res = await fetch("/api/tts", {
-          method: "POST",
-          signal: ctrl.signal,
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text: piece, format: "wav", speed: s.speed, voiceId: s.voice }),
-        });
+        const res = await speakFirst({ text: piece, format: "wav", speed: s.speed, voiceId: s.voice }, { signal: ctrl.signal });
         clearTimeout(t);
         if (!res.ok || res.headers.get("content-type")?.includes("application/json")) return false;
         const url = URL.createObjectURL(await res.blob());

@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useRef } from "react";
 import type { SpeechClock } from "@/lib/new-jarvis/useWakeVoice";
 import { loadVoiceSettings, ttsBody } from "@/lib/voice-settings/settings";
-import { phononSpeak } from "@/lib/voice-settings/localPhonon";
+import { speakFirst } from "@/lib/voice-settings/localPhonon";
 
 export function useVoiceOnly() {
   const analyser = useRef<AnalyserNode | null>(null);
@@ -23,12 +23,8 @@ export function useVoiceOnly() {
 
   const fromServer = useCallback(async (text: string): Promise<boolean> => {
     try {
-      const res = await fetch("/api/tts", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(ttsBody(text, loadVoiceSettings())),
-        signal: AbortSignal.timeout(12_000),
-      });
+      // Phonon on this PC first, then /api/tts — src/lib/ai/pickOrder.ts.
+      const res = await speakFirst(ttsBody(text, loadVoiceSettings()), { signal: AbortSignal.timeout(12_000) });
       if (!res.ok || !(res.headers.get("content-type") ?? "").startsWith("audio")) return false;
       const url = URL.createObjectURL(await res.blob());
       const el = new Audio(url);

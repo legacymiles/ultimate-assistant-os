@@ -48,14 +48,13 @@ export function StylePicker({ styles, value, onPick }: { styles: ShirtStyle[]; v
     <div ref={wrap} style={{ position: "relative" }}>
       <button
         type="button"
-        className="chip"
+        className="jv-btn"
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
         data-component="cmdk"
-        style={{ paddingRight: 16 }}
       >
-        <small>Style</small> {current ? current.name : "none"} ▾
+        Style: {current ? current.name : "none"}
       </button>
       {open && (
         <div className="cmdk" style={{ position: "absolute", bottom: "calc(100% + 8px)", left: 0, zIndex: 30 }}>

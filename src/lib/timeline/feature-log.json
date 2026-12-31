@@ -1,19 +1,145 @@
 [
  {
-  "id": "ce810de:front-page",
-  "date": "2026-12-31",
-  "slug": "front-page",
-  "title": "Bighomieai.com shows the 50 apps instead of a sign-in box",
-  "detail": "`/` was owner-only in the middleware, so a stranger who typed the domain got a sign-in box and nothing else — fifty finished apps behind a door with no sign on it. `/` is now public and renders the pitch; anybody already signed in is sent on to their own home by the middleware, which has the session",
+  "id": "860001a:projects-timeline",
+  "date": "2026-12-30",
+  "slug": "projects-timeline",
+  "title": "Log the Legacy Miles Shop fixes",
+  "detail": "",
   "group": "supporting",
   "source": "git"
  },
  {
-  "id": "ce810de:fonts",
-  "date": "2026-12-31",
-  "slug": "fonts",
-  "title": "Bighomieai.com shows the 50 apps instead of a sign-in box",
-  "detail": "`/` was owner-only in the middleware, so a stranger who typed the domain got a sign-in box and nothing else — fifty finished apps behind a door with no sign on it. `/` is now public and renders the pitch; anybody already signed in is sent on to their own home by the middleware, which has the session",
+  "id": "4450772:dtf-studio",
+  "date": "2026-12-30",
+  "slug": "dtf-studio",
+  "title": "The shop no longer looks for a PC helper on visitors' computers, and the phone hint clears the zoom buttons",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "4450772:jarvis-chat",
+  "date": "2026-12-30",
+  "slug": "jarvis-chat",
+  "title": "The shop no longer looks for a PC helper on visitors' computers, and the phone hint clears the zoom buttons",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "01eb838:site-media",
+  "date": "2026-12-30",
+  "slug": "site-media",
+  "title": "Purpose first, real research, and a media queue for live sites",
+  "detail": "- The design brief now asks what the site is for, in the owner's exact words, names the look-alike it is not, and refuses prop worlds on work tools. - One command photographs real sites of the same kind before the first idea. - GSAP, Motion, Three.js, Spline, Rive, four design levels and the owner's",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "01eb838:design-intelligence",
+  "date": "2026-12-30",
+  "slug": "design-intelligence",
+  "title": "Purpose first, real research, and a media queue for live sites",
+  "detail": "- The design brief now asks what the site is for, in the owner's exact words, names the look-alike it is not, and refuses prop worlds on work tools. - One command photographs real sites of the same kind before the first idea. - GSAP, Motion, Three.js, Spline, Rive, four design levels and the owner's",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "01eb838:projects-timeline",
+  "date": "2026-12-30",
+  "slug": "projects-timeline",
+  "title": "Purpose first, real research, and a media queue for live sites",
+  "detail": "- The design brief now asks what the site is for, in the owner's exact words, names the look-alike it is not, and refuses prop worlds on work tools. - One command photographs real sites of the same kind before the first idea. - GSAP, Motion, Three.js, Spline, Rive, four design levels and the owner's",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ec170a8:dtf-studio",
+  "date": "2026-12-30",
+  "slug": "dtf-studio",
+  "title": "Legacy Miles Shop on legacymileshop.com, with no way into Jarvis",
+  "detail": "The same Worker now answers legacymileshop.com. On that host every DTF page is named Legacy Miles Shop (wordmark, titles, link preview, tab icon), / opens the studio, /login is the shop's own sign-in, and Jarvis or any other hub page redirects back to the shop. APIs are untouched, so the AI artist, ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ec170a8:shop",
+  "date": "2026-12-30",
+  "slug": "shop",
+  "title": "Legacy Miles Shop on legacymileshop.com, with no way into Jarvis",
+  "detail": "The same Worker now answers legacymileshop.com. On that host every DTF page is named Legacy Miles Shop (wordmark, titles, link preview, tab icon), / opens the studio, /login is the shop's own sign-in, and Jarvis or any other hub page redirects back to the shop. APIs are untouched, so the AI artist, ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ec170a8:projects-timeline",
+  "date": "2026-12-30",
+  "slug": "projects-timeline",
+  "title": "Legacy Miles Shop on legacymileshop.com, with no way into Jarvis",
+  "detail": "The same Worker now answers legacymileshop.com. On that host every DTF page is named Legacy Miles Shop (wordmark, titles, link preview, tab icon), / opens the studio, /login is the shop's own sign-in, and Jarvis or any other hub page redirects back to the shop. APIs are untouched, so the AI artist, ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "20a9c8d:projects-timeline",
+  "date": "2026-12-30",
+  "slug": "projects-timeline",
+  "title": "Regenerate the app records after the vendor-sourcing record edit",
+  "detail": "check:records went red on main: the hand-written half of docs/apps/vendor-sourcing.md was edited without regenerating its mirror in src/lib/timeline/app-records.json.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "cfe3bee:vendor-sourcing",
+  "date": "2026-12-30",
+  "slug": "vendor-sourcing",
+  "title": "A pasted link really saves, and a promise never counts as a save",
+  "detail": "The owner pasted an Alibaba link, said \"add this vendor\", and the clerk answered \"ok\" while the desk stayed empty. Two separate faults behind that one sentence, both now covered by tests.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7167dc8:ai-live-studio",
+  "date": "2026-12-30",
+  "slug": "ai-live-studio",
+  "title": "The Router shows each job's pick order, and every voice is Phonon first",
+  "detail": "Router › Pick order (top of the page): seven jobs — voice, pictures, video, reading pictures and sound, app AI calls, Jarvis chat, music — each with its first pick, its backups, what else is installed on the PC, and what is never used unless named. The ladders live in src/lib/ai/pickOrder.ts, read f",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7167dc8:jarvis",
+  "date": "2026-12-30",
+  "slug": "jarvis",
+  "title": "The Router shows each job's pick order, and every voice is Phonon first",
+  "detail": "Router › Pick order (top of the page): seven jobs — voice, pictures, video, reading pictures and sound, app AI calls, Jarvis chat, music — each with its first pick, its backups, what else is installed on the PC, and what is never used unless named. The ladders live in src/lib/ai/pickOrder.ts, read f",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7167dc8:realtime-agent",
+  "date": "2026-12-30",
+  "slug": "realtime-agent",
+  "title": "The Router shows each job's pick order, and every voice is Phonon first",
+  "detail": "Router › Pick order (top of the page): seven jobs — voice, pictures, video, reading pictures and sound, app AI calls, Jarvis chat, music — each with its first pick, its backups, what else is installed on the PC, and what is never used unless named. The ladders live in src/lib/ai/pickOrder.ts, read f",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7167dc8:projects-timeline",
+  "date": "2026-12-30",
+  "slug": "projects-timeline",
+  "title": "The Router shows each job's pick order, and every voice is Phonon first",
+  "detail": "Router › Pick order (top of the page): seven jobs — voice, pictures, video, reading pictures and sound, app AI calls, Jarvis chat, music — each with its first pick, its backups, what else is installed on the PC, and what is never used unless named. The ladders live in src/lib/ai/pickOrder.ts, read f",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7167dc8:voice-settings",
+  "date": "2026-12-30",
+  "slug": "voice-settings",
+  "title": "The Router shows each job's pick order, and every voice is Phonon first",
+  "detail": "Router › Pick order (top of the page): seven jobs — voice, pictures, video, reading pictures and sound, app AI calls, Jarvis chat, music — each with its first pick, its backups, what else is installed on the PC, and what is never used unless named. The ladders live in src/lib/ai/pickOrder.ts, read f",
   "group": "supporting",
   "source": "git"
  },
@@ -176,6 +302,384 @@
   "slug": "projects-timeline",
   "title": "Create moves into the Studio's AI tab, with Put it on shirt and Save style to Explore",
   "detail": "- The Create page is gone; its chat, modes (AI Design, Portrait, Meme & Quote, Style) and tools live in the Studio's left AI tab. The old layout assistant is the fifth mode, Edit layout. Old /create links redirect with their mode, style or design. - Every result shows two big buttons: Put it on shir",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ef16a38f:financial-bible",
+  "date": "2026-12-30",
+  "slug": "financial-bible",
+  "title": "One look, First Light, in every app; Vendor Sourcing's chat saves, searches and undoes",
+  "detail": "Every chat mounts the shared composer or pane from chat-shell. A blank model name now goes to the router instead of failing as \"No AI is set up\".",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ef16a38f:jarvis-brain",
+  "date": "2026-12-30",
+  "slug": "jarvis-brain",
+  "title": "One look, First Light, in every app; Vendor Sourcing's chat saves, searches and undoes",
+  "detail": "Every chat mounts the shared composer or pane from chat-shell. A blank model name now goes to the router instead of failing as \"No AI is set up\".",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ef16a38f:jarvis",
+  "date": "2026-12-30",
+  "slug": "jarvis",
+  "title": "One look, First Light, in every app; Vendor Sourcing's chat saves, searches and undoes",
+  "detail": "Every chat mounts the shared composer or pane from chat-shell. A blank model name now goes to the router instead of failing as \"No AI is set up\".",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ef16a38f:projects-timeline",
+  "date": "2026-12-30",
+  "slug": "projects-timeline",
+  "title": "One look, First Light, in every app; Vendor Sourcing's chat saves, searches and undoes",
+  "detail": "Every chat mounts the shared composer or pane from chat-shell. A blank model name now goes to the router instead of failing as \"No AI is set up\".",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ef16a38f:vendor-sourcing",
+  "date": "2026-12-30",
+  "slug": "vendor-sourcing",
+  "title": "One look, First Light, in every app; Vendor Sourcing's chat saves, searches and undoes",
+  "detail": "Every chat mounts the shared composer or pane from chat-shell. A blank model name now goes to the router instead of failing as \"No AI is set up\".",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ef16a38f:app-builder",
+  "date": "2026-12-30",
+  "slug": "app-builder",
+  "title": "One look, First Light, in every app; Vendor Sourcing's chat saves, searches and undoes",
+  "detail": "Every chat mounts the shared composer or pane from chat-shell. A blank model name now goes to the router instead of failing as \"No AI is set up\".",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ef16a38f:chat-shell",
+  "date": "2026-12-30",
+  "slug": "chat-shell",
+  "title": "One look, First Light, in every app; Vendor Sourcing's chat saves, searches and undoes",
+  "detail": "Every chat mounts the shared composer or pane from chat-shell. A blank model name now goes to the router instead of failing as \"No AI is set up\".",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ef16a38f:client-review",
+  "date": "2026-12-30",
+  "slug": "client-review",
+  "title": "One look, First Light, in every app; Vendor Sourcing's chat saves, searches and undoes",
+  "detail": "Every chat mounts the shared composer or pane from chat-shell. A blank model name now goes to the router instead of failing as \"No AI is set up\".",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ef16a38f:dtf-studio",
+  "date": "2026-12-30",
+  "slug": "dtf-studio",
+  "title": "One look, First Light, in every app; Vendor Sourcing's chat saves, searches and undoes",
+  "detail": "Every chat mounts the shared composer or pane from chat-shell. A blank model name now goes to the router instead of failing as \"No AI is set up\".",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ef16a38f:game-creator",
+  "date": "2026-12-30",
+  "slug": "game-creator",
+  "title": "One look, First Light, in every app; Vendor Sourcing's chat saves, searches and undoes",
+  "detail": "Every chat mounts the shared composer or pane from chat-shell. A blank model name now goes to the router instead of failing as \"No AI is set up\".",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ef16a38f:game-studio",
+  "date": "2026-12-30",
+  "slug": "game-studio",
+  "title": "One look, First Light, in every app; Vendor Sourcing's chat saves, searches and undoes",
+  "detail": "Every chat mounts the shared composer or pane from chat-shell. A blank model name now goes to the router instead of failing as \"No AI is set up\".",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ef16a38f:image-studio",
+  "date": "2026-12-30",
+  "slug": "image-studio",
+  "title": "One look, First Light, in every app; Vendor Sourcing's chat saves, searches and undoes",
+  "detail": "Every chat mounts the shared composer or pane from chat-shell. A blank model name now goes to the router instead of failing as \"No AI is set up\".",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ef16a38f:interview",
+  "date": "2026-12-30",
+  "slug": "interview",
+  "title": "One look, First Light, in every app; Vendor Sourcing's chat saves, searches and undoes",
+  "detail": "Every chat mounts the shared composer or pane from chat-shell. A blank model name now goes to the router instead of failing as \"No AI is set up\".",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ef16a38f:iphone-notes",
+  "date": "2026-12-30",
+  "slug": "iphone-notes",
+  "title": "One look, First Light, in every app; Vendor Sourcing's chat saves, searches and undoes",
+  "detail": "Every chat mounts the shared composer or pane from chat-shell. A blank model name now goes to the router instead of failing as \"No AI is set up\".",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ef16a38f:jarvis-chat",
+  "date": "2026-12-30",
+  "slug": "jarvis-chat",
+  "title": "One look, First Light, in every app; Vendor Sourcing's chat saves, searches and undoes",
+  "detail": "Every chat mounts the shared composer or pane from chat-shell. A blank model name now goes to the router instead of failing as \"No AI is set up\".",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ef16a38f:motion-lab",
+  "date": "2026-12-30",
+  "slug": "motion-lab",
+  "title": "One look, First Light, in every app; Vendor Sourcing's chat saves, searches and undoes",
+  "detail": "Every chat mounts the shared composer or pane from chat-shell. A blank model name now goes to the router instead of failing as \"No AI is set up\".",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ef16a38f:music-local",
+  "date": "2026-12-30",
+  "slug": "music-local",
+  "title": "One look, First Light, in every app; Vendor Sourcing's chat saves, searches and undoes",
+  "detail": "Every chat mounts the shared composer or pane from chat-shell. A blank model name now goes to the router instead of failing as \"No AI is set up\".",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ef16a38f:profiles",
+  "date": "2026-12-30",
+  "slug": "profiles",
+  "title": "One look, First Light, in every app; Vendor Sourcing's chat saves, searches and undoes",
+  "detail": "Every chat mounts the shared composer or pane from chat-shell. A blank model name now goes to the router instead of failing as \"No AI is set up\".",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ef16a38f:queue247",
+  "date": "2026-12-30",
+  "slug": "queue247",
+  "title": "One look, First Light, in every app; Vendor Sourcing's chat saves, searches and undoes",
+  "detail": "Every chat mounts the shared composer or pane from chat-shell. A blank model name now goes to the router instead of failing as \"No AI is set up\".",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ef16a38f:dashboard",
+  "date": "2026-12-30",
+  "slug": "dashboard",
+  "title": "One look, First Light, in every app; Vendor Sourcing's chat saves, searches and undoes",
+  "detail": "Every chat mounts the shared composer or pane from chat-shell. A blank model name now goes to the router instead of failing as \"No AI is set up\".",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ef16a38f:seedance-studio",
+  "date": "2026-12-30",
+  "slug": "seedance-studio",
+  "title": "One look, First Light, in every app; Vendor Sourcing's chat saves, searches and undoes",
+  "detail": "Every chat mounts the shared composer or pane from chat-shell. A blank model name now goes to the router instead of failing as \"No AI is set up\".",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ef16a38f:personas-studio",
+  "date": "2026-12-30",
+  "slug": "personas-studio",
+  "title": "One look, First Light, in every app; Vendor Sourcing's chat saves, searches and undoes",
+  "detail": "Every chat mounts the shared composer or pane from chat-shell. A blank model name now goes to the router instead of failing as \"No AI is set up\".",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ef16a38f:soundprint",
+  "date": "2026-12-30",
+  "slug": "soundprint",
+  "title": "One look, First Light, in every app; Vendor Sourcing's chat saves, searches and undoes",
+  "detail": "Every chat mounts the shared composer or pane from chat-shell. A blank model name now goes to the router instead of failing as \"No AI is set up\".",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ef16a38f:3d-assets",
+  "date": "2026-12-30",
+  "slug": "3d-assets",
+  "title": "One look, First Light, in every app; Vendor Sourcing's chat saves, searches and undoes",
+  "detail": "Every chat mounts the shared composer or pane from chat-shell. A blank model name now goes to the router instead of failing as \"No AI is set up\".",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ef16a38f:timeline-lab",
+  "date": "2026-12-30",
+  "slug": "timeline-lab",
+  "title": "One look, First Light, in every app; Vendor Sourcing's chat saves, searches and undoes",
+  "detail": "Every chat mounts the shared composer or pane from chat-shell. A blank model name now goes to the router instead of failing as \"No AI is set up\".",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ef16a38f:video-director",
+  "date": "2026-12-30",
+  "slug": "video-director",
+  "title": "One look, First Light, in every app; Vendor Sourcing's chat saves, searches and undoes",
+  "detail": "Every chat mounts the shared composer or pane from chat-shell. A blank model name now goes to the router instead of failing as \"No AI is set up\".",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ef16a38f:video-hub",
+  "date": "2026-12-30",
+  "slug": "video-hub",
+  "title": "One look, First Light, in every app; Vendor Sourcing's chat saves, searches and undoes",
+  "detail": "Every chat mounts the shared composer or pane from chat-shell. A blank model name now goes to the router instead of failing as \"No AI is set up\".",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ef16a38f:website-studio",
+  "date": "2026-12-30",
+  "slug": "website-studio",
+  "title": "One look, First Light, in every app; Vendor Sourcing's chat saves, searches and undoes",
+  "detail": "Every chat mounts the shared composer or pane from chat-shell. A blank model name now goes to the router instead of failing as \"No AI is set up\".",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ef16a38f:websites",
+  "date": "2026-12-30",
+  "slug": "websites",
+  "title": "One look, First Light, in every app; Vendor Sourcing's chat saves, searches and undoes",
+  "detail": "Every chat mounts the shared composer or pane from chat-shell. A blank model name now goes to the router instead of failing as \"No AI is set up\".",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "01eb8383:site-media",
+  "date": "2026-12-30",
+  "slug": "site-media",
+  "title": "Purpose first, real research, and a media queue for live sites",
+  "detail": "- The design brief now asks what the site is for, in the owner's exact words, names the look-alike it is not, and refuses prop worlds on work tools. - One command photographs real sites of the same kind before the first idea. - GSAP, Motion, Three.js, Spline, Rive, four design levels and the owner's",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "01eb8383:design-intelligence",
+  "date": "2026-12-30",
+  "slug": "design-intelligence",
+  "title": "Purpose first, real research, and a media queue for live sites",
+  "detail": "- The design brief now asks what the site is for, in the owner's exact words, names the look-alike it is not, and refuses prop worlds on work tools. - One command photographs real sites of the same kind before the first idea. - GSAP, Motion, Three.js, Spline, Rive, four design levels and the owner's",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "01eb8383:projects-timeline",
+  "date": "2026-12-30",
+  "slug": "projects-timeline",
+  "title": "Purpose first, real research, and a media queue for live sites",
+  "detail": "- The design brief now asks what the site is for, in the owner's exact words, names the look-alike it is not, and refuses prop worlds on work tools. - One command photographs real sites of the same kind before the first idea. - GSAP, Motion, Three.js, Spline, Rive, four design levels and the owner's",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ec170a8e:dtf-studio",
+  "date": "2026-12-30",
+  "slug": "dtf-studio",
+  "title": "Legacy Miles Shop on legacymileshop.com, with no way into Jarvis",
+  "detail": "The same Worker now answers legacymileshop.com. On that host every DTF page is named Legacy Miles Shop (wordmark, titles, link preview, tab icon), / opens the studio, /login is the shop's own sign-in, and Jarvis or any other hub page redirects back to the shop. APIs are untouched, so the AI artist, ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ec170a8e:shop",
+  "date": "2026-12-30",
+  "slug": "shop",
+  "title": "Legacy Miles Shop on legacymileshop.com, with no way into Jarvis",
+  "detail": "The same Worker now answers legacymileshop.com. On that host every DTF page is named Legacy Miles Shop (wordmark, titles, link preview, tab icon), / opens the studio, /login is the shop's own sign-in, and Jarvis or any other hub page redirects back to the shop. APIs are untouched, so the AI artist, ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ec170a8e:projects-timeline",
+  "date": "2026-12-30",
+  "slug": "projects-timeline",
+  "title": "Legacy Miles Shop on legacymileshop.com, with no way into Jarvis",
+  "detail": "The same Worker now answers legacymileshop.com. On that host every DTF page is named Legacy Miles Shop (wordmark, titles, link preview, tab icon), / opens the studio, /login is the shop's own sign-in, and Jarvis or any other hub page redirects back to the shop. APIs are untouched, so the AI artist, ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "20a9c8df:projects-timeline",
+  "date": "2026-12-30",
+  "slug": "projects-timeline",
+  "title": "Regenerate the app records after the vendor-sourcing record edit",
+  "detail": "check:records went red on main: the hand-written half of docs/apps/vendor-sourcing.md was edited without regenerating its mirror in src/lib/timeline/app-records.json.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "cfe3beea:vendor-sourcing",
+  "date": "2026-12-30",
+  "slug": "vendor-sourcing",
+  "title": "A pasted link really saves, and a promise never counts as a save",
+  "detail": "The owner pasted an Alibaba link, said \"add this vendor\", and the clerk answered \"ok\" while the desk stayed empty. Two separate faults behind that one sentence, both now covered by tests.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7167dc8b:ai-live-studio",
+  "date": "2026-12-30",
+  "slug": "ai-live-studio",
+  "title": "The Router shows each job's pick order, and every voice is Phonon first",
+  "detail": "Router › Pick order (top of the page): seven jobs — voice, pictures, video, reading pictures and sound, app AI calls, Jarvis chat, music — each with its first pick, its backups, what else is installed on the PC, and what is never used unless named. The ladders live in src/lib/ai/pickOrder.ts, read f",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7167dc8b:jarvis",
+  "date": "2026-12-30",
+  "slug": "jarvis",
+  "title": "The Router shows each job's pick order, and every voice is Phonon first",
+  "detail": "Router › Pick order (top of the page): seven jobs — voice, pictures, video, reading pictures and sound, app AI calls, Jarvis chat, music — each with its first pick, its backups, what else is installed on the PC, and what is never used unless named. The ladders live in src/lib/ai/pickOrder.ts, read f",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7167dc8b:realtime-agent",
+  "date": "2026-12-30",
+  "slug": "realtime-agent",
+  "title": "The Router shows each job's pick order, and every voice is Phonon first",
+  "detail": "Router › Pick order (top of the page): seven jobs — voice, pictures, video, reading pictures and sound, app AI calls, Jarvis chat, music — each with its first pick, its backups, what else is installed on the PC, and what is never used unless named. The ladders live in src/lib/ai/pickOrder.ts, read f",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7167dc8b:projects-timeline",
+  "date": "2026-12-30",
+  "slug": "projects-timeline",
+  "title": "The Router shows each job's pick order, and every voice is Phonon first",
+  "detail": "Router › Pick order (top of the page): seven jobs — voice, pictures, video, reading pictures and sound, app AI calls, Jarvis chat, music — each with its first pick, its backups, what else is installed on the PC, and what is never used unless named. The ladders live in src/lib/ai/pickOrder.ts, read f",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7167dc8b:voice-settings",
+  "date": "2026-12-30",
+  "slug": "voice-settings",
+  "title": "The Router shows each job's pick order, and every voice is Phonon first",
+  "detail": "Router › Pick order (top of the page): seven jobs — voice, pictures, video, reading pictures and sound, app AI calls, Jarvis chat, music — each with its first pick, its backups, what else is installed on the PC, and what is never used unless named. The ladders live in src/lib/ai/pickOrder.ts, read f",
   "group": "supporting",
   "source": "git"
  },
@@ -788,69 +1292,6 @@
   "slug": "projects-timeline",
   "title": "Ship it works on every builder, because the PC helper now puts the change live",
   "detail": "The builder's sandbox cannot write .git, so asking it to commit and merge failed on every press. The button now calls the helper's publish step, shows each stage, and says why with a way on when it stops.",
-  "group": "supporting",
-  "source": "git"
- },
- {
-  "id": "01725e7:jarvis",
-  "date": "2026-12-29",
-  "slug": "jarvis",
-  "title": "The line-up — say it in any chat and the cast stands up",
-  "detail": "Say \"use Brandy my persona and this video, make a video of her as the lady dancing\" in the main chat, the Video Studio chat, Content Creator Studio or the app itself, and the casting sheet comes up over it with Brandy already in a chair. One pure rule reads the sentence (casting.ts → intent.ts), so ",
-  "group": "supporting",
-  "source": "git"
- },
- {
-  "id": "01725e7:personas-studio",
-  "date": "2026-12-29",
-  "slug": "personas-studio",
-  "title": "The line-up — say it in any chat and the cast stands up",
-  "detail": "Say \"use Brandy my persona and this video, make a video of her as the lady dancing\" in the main chat, the Video Studio chat, Content Creator Studio or the app itself, and the casting sheet comes up over it with Brandy already in a chair. One pure rule reads the sentence (casting.ts → intent.ts), so ",
-  "group": "supporting",
-  "source": "git"
- },
- {
-  "id": "01725e7:video-hub",
-  "date": "2026-12-29",
-  "slug": "video-hub",
-  "title": "The line-up — say it in any chat and the cast stands up",
-  "detail": "Say \"use Brandy my persona and this video, make a video of her as the lady dancing\" in the main chat, the Video Studio chat, Content Creator Studio or the app itself, and the casting sheet comes up over it with Brandy already in a chair. One pure rule reads the sentence (casting.ts → intent.ts), so ",
-  "group": "supporting",
-  "source": "git"
- },
- {
-  "id": "01725e7:jarvis-chat",
-  "date": "2026-12-29",
-  "slug": "jarvis-chat",
-  "title": "The line-up — say it in any chat and the cast stands up",
-  "detail": "Say \"use Brandy my persona and this video, make a video of her as the lady dancing\" in the main chat, the Video Studio chat, Content Creator Studio or the app itself, and the casting sheet comes up over it with Brandy already in a chair. One pure rule reads the sentence (casting.ts → intent.ts), so ",
-  "group": "supporting",
-  "source": "git"
- },
- {
-  "id": "01725e7:projects-timeline",
-  "date": "2026-12-29",
-  "slug": "projects-timeline",
-  "title": "The line-up — say it in any chat and the cast stands up",
-  "detail": "Say \"use Brandy my persona and this video, make a video of her as the lady dancing\" in the main chat, the Video Studio chat, Content Creator Studio or the app itself, and the casting sheet comes up over it with Brandy already in a chair. One pure rule reads the sentence (casting.ts → intent.ts), so ",
-  "group": "supporting",
-  "source": "git"
- },
- {
-  "id": "a9a53d7:jarvis",
-  "date": "2026-12-29",
-  "slug": "jarvis",
-  "title": "The free text model answers short calls again, and Claude Code can read the error log",
-  "detail": "INTELLECT-4 (free) refuses any call that switches its thinking off (400 \"Reasoning is mandatory\"). Every capped call carried that switch, so the free text rung was skipped. The provider now decides per model: one that must think gets its lightest effort and room to think in.",
-  "group": "supporting",
-  "source": "git"
- },
- {
-  "id": "a9a53d7:projects-timeline",
-  "date": "2026-12-29",
-  "slug": "projects-timeline",
-  "title": "The free text model answers short calls again, and Claude Code can read the error log",
-  "detail": "INTELLECT-4 (free) refuses any call that switches its thinking off (400 \"Reasoning is mandatory\"). Every capped call carried that switch, so the free text rung was skipped. The provider now decides per model: one that must think gets its lightest effort and room to think in.",
   "group": "supporting",
   "source": "git"
  },

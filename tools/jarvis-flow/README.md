@@ -114,7 +114,7 @@ meant a second set of gates.) One engine, two front doors: it emits lines
 through `onLine`, so both say the same words, and hands back bytes rather than
 writing files, so each door puts them where it wants.
 
-`npx vitest run tools/jarvis-flow/` — 47 tests, none of which need a browser
+`npx vitest run tools/jarvis-flow/` — 110 tests, none of which need a browser
 or a graphics card.
 
 ## When Flow runs out

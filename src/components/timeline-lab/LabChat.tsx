@@ -6,7 +6,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ChatComposer } from "@/components/chat-shell/ChatComposer";
-import { ModelPicker } from "../new-jarvis/ModelPicker";
 import { GLM_FREE, modelLabel } from "@/lib/new-jarvis/chatModels";
 import { purposeById } from "@/lib/jarvis-chat/purposes";
 import { findFeature, plainReply } from "@/lib/timeline/lab/engine";
@@ -45,7 +44,6 @@ export function LabChat({ api, onShowRules, onOpen }: { api: LabApi; onShowRules
           <p className="blab-muted">{LANE.tagline}</p>
         </div>
         <div className="blab-row">
-          <ModelPicker value={model} onChange={setModel} triggerLabel={model === GLM_FREE ? "GLM 5.3 · free" : undefined} className="blab-btn is-accent" />
           {model !== GLM_FREE && (
             <button type="button" className="blab-btn" onClick={() => setModel(GLM_FREE)}>
               Use GLM 5.3 free
@@ -158,6 +156,7 @@ export function LabChat({ api, onShowRules, onOpen }: { api: LabApi; onShowRules
           onStop={stop}
           placeholder={LANE.placeholder}
           label="Message Jarvis"
+          model={{ value: model, onChange: setModel }}
           sendLabel="Send to Jarvis"
           footnote="Enter sends · Shift+Enter for a new line"
         />

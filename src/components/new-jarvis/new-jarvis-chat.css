@@ -249,7 +249,7 @@
 .njc-room .njc-composer button.h-10 { background: var(--njc-soft); }
 /* The page's primary action: 56px is the floor the house standard sets. */
 .njc-room .njc-composer .chat-send { min-height: 56px; padding-inline: 26px; background: var(--hud); box-shadow: none; color: #fff; }
-.njc-room .njc-composer .chat-send:disabled { background: var(--color-elevated); color: var(--color-ink-muted); }
+.njc-room .njc-composer .chat-send:is(:disabled, [aria-disabled="true"]) { background: var(--color-elevated); color: var(--color-ink-muted); }
 .njc-composer__media { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 14px 0; }
 
 .njc-more { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-bottom: 1px solid var(--color-line-soft); animation: njc-up 260ms var(--njc-out) backwards; }

@@ -249,10 +249,19 @@ export async function drawSet(
     }
 
     try {
-      await openComposer(page, { projectUrl });
+      await openComposer(page, { projectUrl, needProject: refFiles.length > 0 });
     } catch (err) {
       line(`${n}/${steps.length}  FAILED — Flow's composer never appeared: ${err.message.split("\n")[0]}`);
       continue;
+    }
+
+    // A project made for the references (or in place of a deleted one) is the
+    // set's home from here on, and the model and x1 can be set in it at once.
+    const openedIn = projectUrlOf(page);
+    if (refFiles.length && openedIn && openedIn !== projectUrl) {
+      projectUrl = openedIn;
+      ledger = { ...ledger, projectUrl };
+      saveLedger(ledger);
     }
 
     const pool = step.pool;

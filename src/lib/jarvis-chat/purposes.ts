@@ -408,11 +408,10 @@ export const PURPOSES: Purpose[] = [
     lane: ["save a supplier", "add a product and price", "cheapest vs best value", "landed cost and margin", "write the negotiation"],
     // The desk's OWN tools - save_vendor, save_product, rate_product, show,
     // compare, draft_negotiation and the rest - are not harness tools and are
-    // not listed here: they run inside the app, through the pane's onJob and
-    // /api/vendor-sourcing/chat, which is what lets a sentence write a row
-    // whether or not a PC agent is mounted. What IS in lane here is the harness
-    // work the sourcing desk leans on: looking a supplier up on the web,
-    // reading a listing page, remembering a preference, and changing this app.
+    // not listed here: the page hands them over itself (useDesk `hands`), which
+    // is what lets a sentence write a row whether or not a PC agent is mounted.
+    // What IS in lane here is the harness work the desk leans on: looking a
+    // supplier up on the web, reading a listing page, remembering a preference.
     tools: [...COMMON, "draw_image"],
   },
   {
@@ -428,7 +427,7 @@ export const PURPOSES: Purpose[] = [
       "making real 3D assets with the 3d-builds pipeline: a picture the owner drops, or a machine they describe, becomes "
       + "plain-background hero, side, front, top and exploded views, a parts list with sizes in millimetres, a CAD build "
       + "in Claude's 3D Builds and a Three.js model that spins, comes apart and shows each part's specs, plus a loop film; "
-      + "always free (gflow pictures, WanGP film), new batches three at a time, never repeating an idea; and dropping a "
+      + "always free (gflow pictures; gflow video first for film, WanGP when it cannot), new batches three at a time, never repeating an idea; and dropping a "
       + "finished asset into one of the owner's websites or games. The building happens on the owner's PC by itself: "
       + "call build_3d_asset once per machine (pictures on the message go with it) and say it has started, never that it is "
       + "finished. queue_build is only for changing the 3D Assets app itself. No weapons, no weapon look-alikes, no armed vehicles - say so "
