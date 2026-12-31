@@ -1,0 +1,6 @@
+{ "project": "Trading Studio — redesign + Library",
+  "screens": [
+    { "id": "a-desk", "file": "screens/a-desk.html", "title": "A · The Desk — light three-pane workspace", "page": "library" },
+    { "id": "b-terminal", "file": "screens/b-terminal.html", "title": "B · The Terminal — ink-blue floor, dictionary table", "page": "library" },
+    { "id": "c-glossary", "file": "screens/c-glossary.html", "title": "C · The Glossary — warm editorial spread", "page": "library" }
+  ] }

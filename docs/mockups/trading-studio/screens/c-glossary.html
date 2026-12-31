@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="mockup-label" content="C · The Glossary">
+<meta name="mockup-reading" content="Warm stone ground, a big serif, one vermilion accent: the library reads like a printed reference — a sticky index on the left, one word as a full spread on the right, the websites as a 'further reading' column.">
+<title>Trading Studio — C · The Glossary</title>
+<link rel="preconnect" href="https://fonts.gstatic.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<script src="../lib.js"></script>
+<style>
+:root{
+  --field:#efe9df; --paper:#f8f4ec; --edge:rgba(60,40,20,.12); --ink:#231a12; --ink-2:#5a4c3f; --ink-3:#6e604f;
+  --accent:oklch(0.58 0.19 35); --accent-soft:oklch(0.58 0.19 35 / .1);
+  --serif:"Fraunces",Georgia,serif; --sans:"Inter",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
+}
+*{box-sizing:border-box;margin:0}
+body{font:18px/1.6 var(--sans);color:var(--ink);min-height:100vh;
+ background:
+  radial-gradient(50vw 50vh at 100% 0%, oklch(0.9 0.07 60 / .9), transparent 70%),
+  radial-gradient(50vw 60vh at 0% 100%, oklch(0.88 0.06 150 / .7), transparent 70%),
+  radial-gradient(40vw 40vh at 40% 40%, oklch(0.92 0.04 20 / .6), transparent 70%),
+  var(--field);}
+header{display:flex;align-items:baseline;gap:36px;padding:26px 48px;border-bottom:1px solid var(--edge)}
+.brand{font:400 28px var(--serif);letter-spacing:-.02em;white-space:nowrap}
+.brand em{color:var(--accent)}
+nav{display:flex;gap:2px;overflow-x:auto}
+nav a{display:inline-flex;align-items:center;min-height:48px;padding:0 14px;color:var(--ink-2);text-decoration:none;font-size:16px;white-space:nowrap;border-bottom:2px solid transparent}
+nav a.on{color:var(--ink);border-color:var(--accent);font-weight:600}
+.cover{padding:96px 48px 40px;display:grid;grid-template-columns:1.4fr 1fr;gap:64px;align-items:end}
+.kicker{font:400 15px var(--mono);color:var(--accent);letter-spacing:.08em}
+h1{font:300 clamp(3.25rem,7vw,7rem)/0.98 var(--serif);letter-spacing:-.035em;margin-top:14px}
+h1 em{font-style:italic;color:var(--accent)}
+.cover p{color:var(--ink-2);max-width:46ch}
+/* Request check — signature */
+.ask{margin-top:22px;display:flex;flex-direction:column;gap:10px}
+.ask input{min-height:56px;border:0;border-bottom:2px solid var(--ink);background:transparent;font:400 22px var(--serif);color:var(--ink);padding:0 2px;outline:0}
+.ask input:focus{border-color:var(--accent)}
+.btn{min-height:56px;min-width:180px;border:0;border-radius:999px;font:600 17px var(--sans);cursor:pointer;align-self:flex-start;padding:0 28px}
+.btn[data-primary]{background:var(--accent);color:#fff}
+.found{display:flex;flex-wrap:wrap;gap:8px;font-size:16px;color:var(--ink-2);align-items:center;min-height:44px}
+.found button{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--edge);background:var(--paper);font:500 15px var(--sans);cursor:pointer;color:var(--ink)}
+.found button.broad{border-color:var(--accent);color:var(--accent)}
+/* Feature rail */
+.frail{display:grid;grid-template-columns:repeat(4,1fr);margin:0 48px;border-top:1px solid var(--ink);border-bottom:1px solid var(--edge)}
+.frail div{padding:18px 20px 18px 0}
+.frail b{font:500 20px var(--serif);display:block}
+.frail span{font-size:15px;color:var(--ink-2)}
+/* Spread */
+.spread{display:grid;grid-template-columns:300px 1fr 320px;gap:48px;padding:64px 48px 120px}
+.index{position:sticky;top:24px;align-self:start;max-height:calc(100vh - 48px);overflow:auto}
+.index input{width:100%;min-height:48px;border:1px solid var(--edge);border-radius:999px;background:var(--paper);padding:0 18px;font:inherit;font-size:16px;margin-bottom:14px}
+.index h6{font:400 15px var(--mono);color:var(--ink-3);letter-spacing:.06em;margin:18px 0 4px;text-transform:uppercase}
+.index button{display:flex;justify-content:space-between;width:100%;min-height:44px;border:0;background:transparent;text-align:left;font:400 17px var(--sans);color:var(--ink-2);cursor:pointer;padding:0 6px;border-radius:8px}
+.index button:hover{background:var(--accent-soft)}
+.index button.on{color:var(--ink);font-weight:600}
+.index button.on::before{content:"→ ";color:var(--accent)}
+.index i{font-style:normal;font:400 15px var(--mono);color:var(--accent)}
+.entry .num{font:400 15px var(--mono);color:var(--accent)}
+.entry h2{font:300 clamp(2.6rem,5vw,5rem)/1 var(--serif);letter-spacing:-.03em;margin:10px 0}
+.entry .aka{font:italic 400 18px var(--serif);color:var(--ink-3)}
+.entry blockquote{font:400 clamp(1.5rem,2.4vw,2.1rem)/1.3 var(--serif);margin:34px 0;padding-left:26px;border-left:3px solid var(--accent)}
+.entry blockquote small{display:block;font:400 15px var(--mono);color:var(--ink-3);margin-bottom:6px}
+.entry h3{font:500 15px var(--mono);letter-spacing:.08em;color:var(--ink-3);margin:30px 0 6px;text-transform:uppercase}
+.entry p{max-width:62ch}
+.entry .formula{font:400 17px var(--mono);background:var(--paper);padding:14px 18px;border-radius:12px;border:1px solid var(--edge);display:inline-block}
+.entry ol{padding:0;list-style:none;counter-reset:k;display:grid;grid-template-columns:1fr 1fr;gap:16px 32px;margin-top:10px}
+.entry li{counter-increment:k;padding-top:12px;border-top:1px solid var(--edge)}
+.entry li::before{content:counter(k,decimal-leading-zero);font:400 15px var(--mono);color:var(--accent);display:block}
+.entry li b{font:500 20px var(--serif);display:block}
+.entry li span{font-size:16px;color:var(--ink-2)}
+.note{margin-top:26px;padding:16px 20px;background:var(--accent-soft);border-radius:14px;font-size:17px}
+.see{display:flex;flex-wrap:wrap;gap:10px}
+.see button{min-height:44px;border:0;background:transparent;font:italic 400 19px var(--serif);color:var(--accent);cursor:pointer;text-decoration:underline;text-underline-offset:4px;padding:0 4px}
+aside h4{font:400 15px var(--mono);letter-spacing:.08em;color:var(--ink-3);text-transform:uppercase;border-bottom:1px solid var(--ink);padding-bottom:10px}
+.site{padding:22px 0;border-bottom:1px solid var(--edge)}
+.site h5{font:400 28px var(--serif);letter-spacing:-.02em}
+.site .u{font:400 15px var(--mono);color:var(--accent)}
+.site p{font-size:16px;color:var(--ink-2);margin:6px 0}
+.site ul{padding-left:18px;font-size:15px;color:var(--ink-2)}
+.site a{display:inline-flex;align-items:center;min-height:44px;color:var(--ink);font-weight:600}
+@media (max-width:1100px){.spread{grid-template-columns:260px 1fr}aside{grid-column:1/-1}}
+@media (max-width:760px){
+ header{flex-direction:column;align-items:stretch;gap:8px;padding:18px} nav{max-width:100%}.cover{grid-template-columns:1fr;padding:48px 18px 24px;gap:24px}
+ .frail{grid-template-columns:1fr 1fr;margin:0 18px}.spread{grid-template-columns:1fr;padding:32px 18px 88px;gap:28px}
+ .index{position:static;max-height:300px}.entry ol{grid-template-columns:1fr}.btn{width:100%}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">Trading <em>Studio</em></div>
+  <nav id="nav" aria-label="Trading Studio tools"></nav>
+</header>
+<section class="cover" data-rail="library">
+  <div>
+    <div class="kicker">THE LIBRARY · 22 WORDS · 3 WEBSITES</div>
+    <h1>A shared <em>vocabulary</em> for every bot we build.</h1>
+  </div>
+  <div>
+    <p>Your definitions, kept word for word. Next to each, what I take it to mean when you ask for it — and for broad words like hedging, the kinds to pick from.</p>
+    <form class="ask" onsubmit="event.preventDefault();spot()">
+      <input id="ask" value="Mean reversion with a liquidity sweep entry, hedged" aria-label="Your request">
+      <button class="btn" data-primary>Check the words</button>
+      <div class="found" id="found"></div>
+    </form>
+  </div>
+</section>
+<div class="frail">
+  <div><b>Check a request</b><span>See the words your ask leans on.</span></div>
+  <div><b>Read a word</b><span>Your line, my meaning, the maths.</span></div>
+  <div><b>Pick a kind</b><span>Broad words list their flavours.</span></div>
+  <div><b>Further reading</b><span>Myfxbook, FX Blue, MQL5.</span></div>
+</div>
+<div class="spread">
+  <div class="index"><input id="q" placeholder="Find a word…" oninput="idx()" aria-label="Find a word"><div id="idx"></div></div>
+  <article class="entry" id="entry"></article>
+  <aside><h4>Further reading</h4><div id="sites"></div></aside>
+</div>
+<script>
+const L=window.LIB;let cur="hedging";const T=id=>L.terms.find(t=>t.id===id);
+document.getElementById("nav").innerHTML=["EA World","EA Lab","Trading Agent","Replay","Terminals","Feature List","Calculator","Library"].map(n=>`<a href="#" class="${n==="Library"?"on":""}">${n}</a>`).join("");
+function idx(){const q=document.getElementById("q").value.toLowerCase();let h="";
+ for(const g of L.groups){const ts=L.terms.filter(t=>t.group===g.id&&(!q||(t.term+t.aka.join(" ")+t.said).toLowerCase().includes(q)));if(!ts.length)continue;
+  h+=`<h6>${g.label}</h6>`+ts.map(t=>`<button class="${t.id===cur?"on":""}" onclick="show('${t.id}')">${t.term}${t.broad?"<i>broad</i>":""}</button>`).join("")}
+ document.getElementById("idx").innerHTML=h||`<p>No word called that. <button onclick="q.value='';idx()">Show all</button></p>`;}
+function show(id){cur=id;idx();const t=T(id),n=L.terms.indexOf(t)+1,g=L.groups.find(x=>x.id===t.group);
+ document.getElementById("entry").innerHTML=`<div class="num">No. ${String(n).padStart(2,"0")} · ${g.label}</div><h2>${t.term}</h2>${t.aka.length?`<div class="aka">also ${t.aka.join(", ")}</div>`:""}
+ <blockquote><small>IN YOUR WORDS</small>“${t.said}”</blockquote>
+ <h3>What I build when you ask for it</h3><p>${t.means}</p>
+ ${t.formula?`<h3>Worked out</h3><div class="formula">${t.formula}</div>`:""}${t.good?`<h3>A good reading</h3><p>${t.good}</p>`:""}
+ ${t.kinds?`<h3>${t.broad?"Pick a kind":"The kinds"}</h3><ol>${t.kinds.map(k=>`<li><b>${k.name}</b><span>${k.line}</span></li>`).join("")}</ol>${t.broad?`<div class="note">Say “${t.term.toLowerCase()}” and I'll ask which kind — or name the one I picked before I build.</div>`:""}`:""}
+ <h3>See also</h3><div class="see">${t.related.map(r=>`<button onclick="show('${r}')">${T(r).term}</button>`).join("")}</div>`;}
+function spot(){const h=L.spot(document.getElementById("ask").value);
+ document.getElementById("found").innerHTML=h.length?"Leans on "+h.map(t=>`<button type="button" class="${t.broad?"broad":""}" onclick="show('${t.id}')">${t.term}${t.broad?" · pick a kind":""}</button>`).join(""):"No library words in that.";}
+document.getElementById("sites").innerHTML=L.sites.map(s=>`<div class="site"><h5>${s.name}</h5><div class="u">${s.url.replace("https://www.","")}</div><p>${s.is}</p><ul>${s.useFor.map(u=>`<li>${u}</li>`).join("")}</ul><a href="${s.url}" target="_blank" rel="noopener">Open ${s.name} ↗</a></div>`).join("");
+show(cur);spot();
+</script>
+</body>
+</html>

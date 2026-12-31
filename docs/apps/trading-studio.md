@@ -28,7 +28,7 @@ _The flows a user would notice breaking. Sign-in, data rules, routes and keys ar
 
 ## Requested, not built yet
 
-_Nothing waiting._
+- **Redesign Trading Studio and add a Library section** (owner, 2026-12-31): "upgrade and redesign trading studio … a trading websites, and terminology library page added also for me and u. so we are on the same page about terminology words when i am asking for things." The words and the three sites (Myfxbook, FX Blue, MQL5) are in `src/lib/trading-library/library.ts` and `docs/trading-terms.md`; three style directions are on the board in `docs/mockups/trading-studio/` — the screens are built once a direction is picked.
 
 <!-- code:start -->
 ## From the code

@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="mockup-label" content="A · The Desk">
+<meta name="mockup-reading" content="Light, calm three-pane workspace: tools down the left, words in the middle, the open word on the right. Like a pro terminal on a bright desk.">
+<title>Trading Studio — A · The Desk</title>
+<link rel="preconnect" href="https://fonts.gstatic.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="../lib.js"></script>
+<style>
+:root{
+  --field:#eef2f4; --panel:rgba(255,255,255,.72); --panel-hi:#fff; --edge:rgba(16,40,52,.09); --edge-top:rgba(255,255,255,.9);
+  --ink:#0f1f27; --ink-2:#4b5d66; --ink-3:#6a7b84; --accent:oklch(0.52 0.11 192); --accent-soft:oklch(0.52 0.11 192 / .1);
+  --up:oklch(0.58 0.14 150); --down:oklch(0.58 0.17 25);
+  --sans:"Inter Tight",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
+}
+*{box-sizing:border-box;margin:0}
+body{font:17px/1.6 var(--sans);color:var(--ink);min-height:100vh;
+  background:
+   radial-gradient(60vw 50vh at 8% -10%, oklch(0.9 0.06 200 / .9), transparent 70%),
+   radial-gradient(50vw 60vh at 100% 20%, oklch(0.92 0.06 95 / .85), transparent 70%),
+   radial-gradient(70vw 50vh at 50% 120%, oklch(0.9 0.05 300 / .7), transparent 70%),
+   var(--field);}
+.app{display:grid;grid-template-columns:272px 1fr;min-height:100vh}
+/* Left: the studio's tools */
+.rail{padding:28px 18px;border-right:1px solid var(--edge);background:rgba(255,255,255,.45);backdrop-filter:blur(24px)}
+.brand{font-size:22px;font-weight:600;letter-spacing:-.02em;padding:0 10px 22px}
+.brand em{font-style:normal;color:var(--accent)}
+.tool{display:flex;gap:12px;align-items:center;min-height:56px;padding:8px 12px;border-radius:14px;color:var(--ink);text-decoration:none;margin-bottom:4px}
+.tool:hover{background:var(--panel)}
+.tool .dot{width:10px;height:10px;border-radius:99px;background:oklch(0.62 0.13 var(--h));flex:none}
+.tool b{display:block;font-weight:500;font-size:17px;line-height:1.2}
+.tool span{display:block;font-size:15px;color:var(--ink-3);line-height:1.3}
+.tool.on{background:var(--panel-hi);box-shadow:0 1px 0 var(--edge-top) inset,0 6px 24px rgba(16,40,52,.08)}
+.tool.on b{color:var(--accent)}
+.rail hr{border:0;border-top:1px solid var(--edge);margin:14px 10px}
+.main{padding:32px 40px 60px;min-width:0}
+h1{font-size:clamp(2.6rem,4.6vw,4.4rem);font-weight:400;letter-spacing:-.03em;line-height:1.05}
+.lede{color:var(--ink-2);max-width:62ch;margin-top:10px}
+/* Feature rail */
+.frail{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:26px 0 22px}
+.frail div{padding:14px 16px;border-radius:14px;background:var(--panel);border:1px solid var(--edge)}
+.frail b{display:block;font-weight:600}
+.frail span{font-size:15px;color:var(--ink-2)}
+/* Check a request — the signature */
+.check{display:flex;gap:10px;padding:10px;border-radius:20px;background:var(--panel-hi);border:1px solid var(--edge);box-shadow:0 10px 40px rgba(16,40,52,.08)}
+.check input{flex:1;border:0;outline:0;font:inherit;font-size:19px;padding:0 14px;background:transparent;color:var(--ink);min-height:56px}
+.btn{min-height:56px;min-width:180px;border:0;border-radius:14px;font:600 17px var(--sans);cursor:pointer}
+.btn[data-primary]{background:var(--accent);color:#fff}
+.btn.ghost{background:transparent;border:1px solid var(--edge);color:var(--ink);min-width:0;padding:0 18px;min-height:48px}
+.spotted{display:flex;flex-wrap:wrap;gap:8px;min-height:44px;margin:12px 4px 0;align-items:center;color:var(--ink-2);font-size:15px}
+.chip{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--edge);background:var(--panel-hi);font:500 15px var(--sans);cursor:pointer;color:var(--ink)}
+.chip.broad{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+/* Workspace */
+.work{display:grid;grid-template-columns:minmax(280px,380px) 1fr;gap:20px;margin-top:22px}
+.pane{background:var(--panel);border:1px solid var(--edge);border-radius:20px;backdrop-filter:blur(24px);box-shadow:0 1px 0 var(--edge-top) inset}
+.list{padding:10px;max-height:760px;overflow:auto}
+.search{display:flex;gap:8px;padding:6px 6px 10px}
+.search input{flex:1;min-height:48px;border-radius:12px;border:1px solid var(--edge);background:#fff;padding:0 14px;font:inherit;font-size:16px}
+.grp{font:500 15px var(--mono);color:var(--ink-3);text-transform:uppercase;letter-spacing:.06em;padding:14px 12px 6px}
+.row{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;min-height:52px;padding:6px 12px;border-radius:12px;cursor:pointer}
+.row:hover{background:rgba(255,255,255,.7)}
+.row.on{background:#fff;box-shadow:0 4px 16px rgba(16,40,52,.07)}
+.row b{font-weight:500}
+.row .tag{font:500 15px var(--mono);color:var(--accent)}
+.detail{padding:34px 38px}
+.detail .group{font:500 15px var(--mono);color:var(--accent);letter-spacing:.04em}
+.detail h2{font-size:clamp(2rem,3.4vw,3.2rem);font-weight:400;letter-spacing:-.025em;line-height:1.1;margin:6px 0 4px}
+.aka{color:var(--ink-3);font-size:15px}
+.said{margin:22px 0;padding:18px 22px;border-left:3px solid var(--accent);background:#fff;border-radius:0 14px 14px 0;font-size:20px}
+.said small{display:block;font:500 15px var(--mono);color:var(--ink-3);margin-bottom:2px}
+.kv{display:grid;grid-template-columns:150px 1fr;gap:10px 22px;margin-top:8px}
+.kv dt{font:500 15px var(--mono);color:var(--ink-3);padding-top:3px}
+.kv dd{color:var(--ink)}
+.kv .mono{font-family:var(--mono);font-size:16px}
+.kinds{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:6px}
+.kind{padding:14px 16px;border-radius:14px;background:#fff;border:1px solid var(--edge);cursor:pointer;text-align:left;font:inherit;color:inherit;min-height:44px}
+.kind b{display:block;font-weight:600}
+.kind span{font-size:15px;color:var(--ink-2)}
+.kind.pick{outline:2px solid var(--accent)}
+.broad-note{display:flex;gap:10px;align-items:center;margin-top:18px;padding:12px 16px;border-radius:14px;background:var(--accent-soft);color:var(--ink)}
+.rel{display:flex;flex-wrap:wrap;gap:8px}
+/* Websites */
+.sites{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:28px}
+.site{padding:22px;border-radius:20px;background:var(--panel);border:1px solid var(--edge)}
+.site h3{font-size:22px;font-weight:600;letter-spacing:-.01em}
+.site .url{font:15px var(--mono);color:var(--accent)}
+.site p{color:var(--ink-2);margin:8px 0;font-size:16px}
+.site ul{padding-left:18px;font-size:15px;color:var(--ink-2)}
+.site a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;margin-top:12px}
+h4{font-size:clamp(1.6rem,2.6vw,2.2rem);font-weight:400;letter-spacing:-.02em;margin-top:44px}
+@media (max-width:900px){
+  .app{grid-template-columns:1fr}.rail{display:flex;overflow-x:auto;gap:6px;padding:12px;border-right:0;border-bottom:1px solid var(--edge)}
+  .brand,.rail hr{display:none}.tool{flex:none}.tool span{display:none}
+  .main{padding:22px 16px}.frail{grid-template-columns:1fr 1fr}.work{grid-template-columns:1fr}.list{max-height:380px}
+  .sites{grid-template-columns:1fr}.check{flex-direction:column}.btn{width:100%}.detail{padding:24px 20px}.kv{grid-template-columns:1fr;gap:2px}
+  .kv dd{margin-bottom:10px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="rail" aria-label="Trading Studio tools">
+    <div class="brand">Trading <em>Studio</em></div>
+    <div id="tools"></div>
+  </nav>
+  <main class="main">
+    <section data-rail="library">
+      <h1>The words we agree on.</h1>
+      <p class="lede">Every trading word you use, with your definition and what I build when you ask for it. Plus the three sites we read numbers from.</p>
+      <div class="frail">
+        <div><b>Check a request</b><span>Paste what you want; I show the words it leans on.</span></div>
+        <div><b>Broad words</b><span>Hedging and friends — pick the kind first.</span></div>
+        <div><b>22 terms</b><span>Your words, formulas, a good reading.</span></div>
+        <div><b>3 websites</b><span>Myfxbook, FX Blue, MQL5 — what each is for.</span></div>
+      </div>
+      <form class="check" onsubmit="event.preventDefault();spot()">
+        <input id="ask" value="Add hedging to the gold bot and keep max DD under 20%" aria-label="Your request">
+        <button class="btn" data-primary>Check the words</button>
+      </form>
+      <div class="spotted" id="spotted"></div>
+    </section>
+    <div class="work">
+      <div class="pane list">
+        <div class="search"><input id="q" placeholder="Search 22 words…" oninput="list()" aria-label="Search words"></div>
+        <div id="rows"></div>
+      </div>
+      <article class="pane detail" id="detail"></article>
+    </div>
+    <h4>Trading websites</h4>
+    <div class="sites" id="sites"></div>
+  </main>
+</div>
+<script>
+const L=window.LIB; let cur="hedging", pick=null;
+const tools=[["world","EA World","what you've learned",45],["lab","EA Lab","measure a bot",150],["agent","Trading Agent","argue with the thesis",320],["replay","Replay","watch it trade",205],["terminals","Terminals","the market around it",175],["features","Feature List","the specs",265],["calculator","Calculator","basket P/L",20]];
+document.getElementById("tools").innerHTML=tools.map(t=>`<a class="tool" style="--h:${t[3]}" href="#"><i class="dot"></i><div><b>${t[1]}</b><span>${t[2]}</span></div></a>`).join("")+`<hr><a class="tool on" style="--h:192" href="#"><i class="dot"></i><div><b>Library</b><span>words & websites</span></div></a>`;
+const T=id=>L.terms.find(t=>t.id===id);
+function list(){const q=document.getElementById("q").value.toLowerCase();let h="";
+ for(const g of L.groups){const ts=L.terms.filter(t=>t.group===g.id&&(!q||(t.term+t.aka.join(" ")+t.said+t.means).toLowerCase().includes(q)));if(!ts.length)continue;
+  h+=`<div class="grp">${g.label}</div>`+ts.map(t=>`<div class="row ${t.id===cur?"on":""}" onclick="openT('${t.id}')"><b>${t.term}</b>${t.broad?'<span class="tag">BROAD</span>':""}</div>`).join("")}
+ document.getElementById("rows").innerHTML=h||'<p style="padding:14px">No word matches. <button class="chip" onclick="q.value=\'\';list()">Show all</button></p>';}
+function openT(id){cur=id;pick=null;list();const t=T(id),g=L.groups.find(x=>x.id===t.group);
+ document.getElementById("detail").innerHTML=`<div class="group">${g.label.toUpperCase()}</div><h2>${t.term}</h2>${t.aka.length?`<div class="aka">Also said: ${t.aka.join(" · ")}</div>`:""}
+ <div class="said"><small>YOU SAID</small>${t.said}</div>
+ <dl class="kv"><dt>WHAT I BUILD</dt><dd>${t.means}</dd>${t.formula?`<dt>WORKED OUT</dt><dd class="mono">${t.formula}</dd>`:""}${t.good?`<dt>GOOD READING</dt><dd>${t.good}</dd>`:""}
+ ${t.kinds?`<dt>${t.broad?"PICK A KIND":"KINDS"}</dt><dd><div class="kinds">${t.kinds.map((k,i)=>`<button class="kind" onclick="pk(this)"><b>${k.name}</b><span>${k.line}</span></button>`).join("")}</div>${t.broad?`<div class="broad-note">When you say “${t.term.toLowerCase()}”, I ask which of these — or tell you the one I picked.</div>`:""}</dd>`:""}
+ <dt>GOES WITH</dt><dd class="rel">${t.related.map(r=>`<button class="chip" onclick="openT('${r}')">${T(r).term}</button>`).join("")}</dd>
+ ${t.seenOn.length?`<dt>SEEN ON</dt><dd>${t.seenOn.map(s=>L.sites.find(x=>x.id===s).name).join(" · ")}</dd>`:""}</dl>`;}
+function pk(b){document.querySelectorAll(".kind").forEach(k=>k.classList.remove("pick"));b.classList.add("pick")}
+function spot(){const hits=L.spot(document.getElementById("ask").value);
+ document.getElementById("spotted").innerHTML=hits.length?`Leans on:`+hits.map(t=>`<button class="chip ${t.broad?"broad":""}" onclick="openT('${t.id}')">${t.term}${t.broad?" — pick a kind":""}</button>`).join(""):"No library words in that. Plain English is fine.";}
+document.getElementById("sites").innerHTML=L.sites.map(s=>`<div class="site"><h3>${s.name}</h3><div class="url">${s.url.replace("https://","")}</div><p>${s.is}</p><ul>${s.useFor.map(u=>`<li>${u}</li>`).join("")}</ul><a class="btn ghost" href="${s.url}" target="_blank" rel="noopener">Open ${s.name} ↗</a></div>`).join("");
+openT(cur);spot();
+</script>
+</body>
+</html>

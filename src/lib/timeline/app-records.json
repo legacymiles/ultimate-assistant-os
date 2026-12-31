@@ -10493,7 +10493,9 @@
   "mustKeep": [
    "Replay loads real ticks on the live site (`/api/ea-replay/ticks`). The live site is a Cloudflare Worker, so the LZMA decoder must be bundled: import `lzma/src/lzma_worker.js` directly, never `lzma`, whose index finds that file with a `require()` built at run time and takes the whole route down."
   ],
-  "requested": [],
+  "requested": [
+   "Redesign Trading Studio and add a Library section (owner, 2026-12-31): \"upgrade and redesign trading studio … a trading websites, and terminology library page added also for me and u. so we are on the same page about terminology words when i am asking for things.\" The words and the three sites (Myfxbook, FX Blue, MQL5) are in `src/lib/trading-library/library.ts` and `docs/trading-terms.md`; three style directions are on the board in `docs/mockups/trading-studio/` — the screens are built once a direction is picked."
+  ],
   "code": {
    "pages": [
     {
