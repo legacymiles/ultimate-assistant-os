@@ -23,6 +23,7 @@ import type { FinanceContext } from "./context";
 import type { Account, Bill, Finding, FinanceSettings, Txn } from "../types";
 import type { Connection, ProviderAccount, ProviderTxn } from "../providers/types";
 import type { SyncStore } from "../providers/sync";
+import type { DisconnectStore } from "../providers/disconnect";
 
 export interface Ledger {
   accounts: Account[];
@@ -233,6 +234,62 @@ export async function connectionByItemId(
     .eq("item_id", itemId)
     .maybeSingle();
   return data?.id ? String(data.id) : null;
+}
+
+// ----- letting go of a bank ------------------------------------------------
+
+/** PostgREST puts ids in the URL, so long lists go in pieces. */
+const ID_CHUNK = 100;
+
+/** The steps of providers/disconnect.ts, which says why they run in order. */
+export function supabaseDisconnectStore(ctx: FinanceContext): DisconnectStore {
+  const accountIds = async (connectionId: string): Promise<string[]> => {
+    const { data, error } = await ctx.db
+      .from("finance_accounts")
+      .select("id")
+      .eq("connection_id", connectionId);
+    if (error) throw new Error(`accounts: ${error.message}`);
+    return (data ?? []).map((r: Record<string, unknown>) => String(r.id));
+  };
+
+  return {
+    async releasePayments(connectionId) {
+      const accounts = await accountIds(connectionId);
+      if (accounts.length === 0) return;
+      const { data, error } = await ctx.db
+        .from("finance_bill_payments")
+        .select("id, finance_txns!inner(account_id)")
+        .in("finance_txns.account_id", accounts);
+      if (error) throw new Error(`payments: ${error.message}`);
+      const ids = (data ?? []).map((r: Record<string, unknown>) => String(r.id));
+      for (let i = 0; i < ids.length; i += ID_CHUNK) {
+        // The old note quotes the merchant from the statement, so it goes too.
+        const { error: failed } = await ctx.db
+          .from("finance_bill_payments")
+          .update({
+            source: "user",
+            txn_id: null,
+            note: "marked paid from a bank you have since disconnected",
+            updated_at: new Date().toISOString(),
+          })
+          .in("id", ids.slice(i, i + ID_CHUNK));
+        if (failed) throw new Error(`payments: ${failed.message}`);
+      }
+    },
+
+    async deleteAlerts(connectionId) {
+      const accounts = await accountIds(connectionId);
+      if (accounts.length === 0) return;
+      const { error } = await ctx.db.from("finance_alerts").delete().in("account_id", accounts);
+      if (error) throw new Error(`alerts: ${error.message}`);
+    },
+
+    async deleteConnection(connectionId) {
+      // Accounts and transactions go with it: on delete cascade, twice.
+      const { error } = await ctx.db.from("finance_connections").delete().eq("id", connectionId);
+      if (error) throw new Error(`connection: ${error.message}`);
+    },
+  };
 }
 
 // ----- the SyncStore the provider loop drives ------------------------------

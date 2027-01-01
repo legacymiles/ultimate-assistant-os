@@ -9,17 +9,17 @@ const A = ({ href, children }: { href: string; children: React.ReactNode }) => (
 
 export function PrivacyPolicy() {
   return (
-    <LegalPage title="Privacy Policy" updated="December 30, 2026">
+    <LegalPage title="Privacy Policy" updated="January 1, 2027">
       <p>
-        {NAME} (bighomieai.com) is a personal workspace: an AI assistant, notes, photos and videos, and tools for planning and posting
-        content. This policy covers the whole site. It says what we collect, why, where it is kept, who else handles it, and how to remove it.
+        {NAME} (bighomieai.com) is a personal workspace: an AI assistant, notes, photos and videos, a bills calendar, and tools for planning
+        and posting content. This policy covers the whole site. It says what we collect, why, where it is kept, who else handles it, and how to remove it.
       </p>
 
       <h2>What we collect</h2>
       <ul>
         <li>Your account: when you sign in with Google we receive your name, email address, profile picture and Google account ID.</li>
         <li>What you add: notes, messages to the assistant, photos, videos, files and settings.</li>
-        <li>Accounts you choose to connect, such as Google Drive, YouTube, TikTok, Instagram or Facebook, as described below.</li>
+        <li>Accounts you choose to connect, such as Google Drive, YouTube, TikTok, Instagram, Facebook or a bank, as described below.</li>
         <li>Technical records: sign-in cookies, and error reports when a page fails.</li>
       </ul>
 
@@ -51,6 +51,32 @@ export function PrivacyPolicy() {
         <li>We publish only posts you schedule or tell us to post, and send only replies you send.</li>
       </ul>
 
+      <h2>Bank accounts you connect</h2>
+      <p>Connecting a bank is optional. We ask you first, and we use what we read only for your bills.</p>
+      <ul>
+        <li>
+          You connect through Plaid or SimpleFIN, and you sign in to your bank with them. We never see or store your bank username or password.
+          Plaid handles your information under its <A href="https://plaid.com/legal/">end user privacy policy</A>.
+        </li>
+        <li>
+          We read your account names, the last digits of your account numbers, balances, credit limits, and transactions: the date, amount,
+          merchant, category and whether the charge is still pending.
+        </li>
+        <li>
+          We use them to match charges to your bills, so a bill can show as paid, and to check for charges that look wrong. A bill is marked paid
+          automatically only if you turned that on for that bill.
+        </li>
+        <li>Access is read-only. We cannot move money, make payments or change your accounts.</li>
+        <li>
+          We don&apos;t sell your bank data, use it for advertising, or send your transactions to AI providers. If you ask the assistant about your
+          bills, it sees the bill and whether it is paid.
+        </li>
+        <li>
+          You can disconnect a bank at any time in Bills. That deletes its saved access, accounts and transactions from our server straight away.
+          Bills already marked paid keep the date and the amount.
+        </li>
+      </ul>
+
       <h2>AI features</h2>
       <p>
         When you use an AI feature, the text, pictures or files it needs are sent to an AI provider to produce your answer. That includes a file you
@@ -62,13 +88,15 @@ export function PrivacyPolicy() {
         <li>Supabase stores accounts and app data, and Cloudflare hosts and delivers the site.</li>
         <li>AI providers process the requests described above.</li>
         <li>Google, TikTok and Meta, when you connect those accounts.</li>
+        <li>Plaid or SimpleFIN, when you connect a bank.</li>
         <li>People you invite to something you share see what you shared with them.</li>
       </ul>
       <p>We don&apos;t sell or rent your data or share it with advertisers. We may disclose it if the law requires it.</p>
 
       <h2>How it is kept safe</h2>
       <p>
-        The site uses encrypted connections. Lasting access tokens for connected accounts are stored only on our server. Your data is tied to your
+        The site uses encrypted connections. Lasting access tokens for connected accounts are stored only on our server,
+        and bank access tokens are encrypted before they are saved. Your data is tied to your
         account, and access checks keep other people&apos;s accounts out of it.
       </p>
 

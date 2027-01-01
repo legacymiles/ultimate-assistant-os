@@ -87,6 +87,8 @@ export function BillsConnect({ onPaidChanged }: { onPaidChanged: () => void }) {
   const [sfAsking, setSfAsking] = useState(false);
   const [sfToken, setSfToken] = useState("");
   const [report, setReport] = useState<SyncReport | null>(null);
+  /** The connection whose "disconnect?" question is open. */
+  const [leaving, setLeaving] = useState("");
 
   const load = useCallback(async () => {
     try {
@@ -154,6 +156,26 @@ export function BillsConnect({ onPaidChanged }: { onPaidChanged: () => void }) {
       await load();
     } catch {
       setSaid("Couldn't reach the server.");
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const disconnect = async (id: string) => {
+    setBusy(`disconnect:${id}`);
+    setSaid("");
+    setReport(null);
+    try {
+      const res = await fetch(`/api/finance/link?id=${encodeURIComponent(id)}`, { method: "DELETE" });
+      const j = (await res.json()) as { ok?: boolean; reason?: string; message?: string };
+      setSaid(j.ok ? (j.message ?? "Disconnected.") : (j.reason ?? "That bank could not be disconnected."));
+      if (j.ok) {
+        setLeaving("");
+        onPaidChanged();
+        await load();
+      }
+    } catch {
+      setSaid("Couldn't reach the server, so the bank is still connected.");
     } finally {
       setBusy("");
     }
@@ -250,7 +272,7 @@ export function BillsConnect({ onPaidChanged }: { onPaidChanged: () => void }) {
       {live.length > 0 && (
         <ul className="mb-2 space-y-1.5">
           {live.map((c) => (
-            <li key={c.id} className="flex items-start gap-2 text-xs">
+            <li key={c.id} className="flex flex-wrap items-start gap-2 text-xs">
               <span
                 className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${
                   c.status === "active" ? "bg-emerald-400" : "bg-amber-400"
@@ -264,6 +286,34 @@ export function BillsConnect({ onPaidChanged }: { onPaidChanged: () => void }) {
                 <button className={btn} onClick={() => setAsking(true)} disabled={busy !== ""}>
                   Sign in again
                 </button>
+              )}
+              {leaving !== c.id && (
+                <button className={btn} onClick={() => setLeaving(c.id)} disabled={busy !== ""}>
+                  Disconnect
+                </button>
+              )}
+              {leaving === c.id && (
+                <div className="w-full rounded-lg border border-line bg-panel-2 p-3">
+                  <p className="text-xs font-semibold text-ink">
+                    Disconnect {c.institutionName || "this bank"}?
+                  </p>
+                  <p className="mt-1 text-[11px] text-ink-muted">
+                    This deletes its saved access, accounts and transactions from Jarvis. Bills already
+                    marked paid stay paid. To use this bank again, you connect it again.
+                  </p>
+                  <div className="mt-2.5 flex gap-2">
+                    <button
+                      className={`${btn} border-ink-faint text-ink`}
+                      onClick={() => void disconnect(c.id)}
+                      disabled={busy !== ""}
+                    >
+                      {busy === `disconnect:${c.id}` ? "Disconnecting…" : "Yes, disconnect it"}
+                    </button>
+                    <button className={btn} onClick={() => setLeaving("")} disabled={busy !== ""}>
+                      Keep it
+                    </button>
+                  </div>
+                </div>
               )}
             </li>
           ))}
@@ -326,7 +376,7 @@ export function BillsConnect({ onPaidChanged }: { onPaidChanged: () => void }) {
             <li>· It can read your balances and your transactions. That is all it can do — it cannot move money, pay anything, or change your account.</li>
             <li>· It uses them for one job: matching a charge to a bill so the bill can show as paid.</li>
             <li>· No bill closes itself until you say so, bill by bill.</li>
-            <li>· You can disconnect it here at any time.</li>
+            <li>· You can disconnect it here at any time, and that deletes what was read.</li>
           </ul>
           <div className="mt-2.5 flex gap-2">
             <button

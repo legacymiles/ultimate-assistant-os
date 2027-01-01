@@ -2,8 +2,8 @@
 // Personal Finance — one interface, several banks' worth of reality behind it.
 //
 // `capabilities` exists because the providers genuinely differ and the UI must
-// say so rather than papering over it. Plaid publishes credit-card statement
-// dates; UK/EU open banking publishes none. Plaid pushes webhooks; GoCardless
+// say so rather than papering over it. Plaid can publish credit-card statement
+// dates, but only with its Liabilities product (not asked for here); UK/EU open banking publishes none. Plaid pushes webhooks; GoCardless
 // must be polled, expires consent at 90 days, and some banks allow as few as
 // four calls per account per day. A missing capability is shown to the owner,
 // never hidden behind a guess.
@@ -73,4 +73,9 @@ export interface BankProvider {
   fetchTransactions(conn: Connection): Promise<TxnPage>;
   /** Only present where capabilities.cardStatements is true. */
   fetchCardTerms?(conn: Connection): Promise<ProviderCardTerms[]>;
+  /**
+   * End the link on the provider's side. Absent where only the owner can, as
+   * with SimpleFIN, whose access is withdrawn in their own account there.
+   */
+  endConnection?(conn: Connection): Promise<void>;
 }

@@ -12,48 +12,57 @@
 // false "missed bill" alerts and a wrong spend figure.
 // ---------------------------------------------------------------------------
 
-import { configured, plaidFetch } from "./client";
-import { mapAccounts, mapLiabilities, mapSync } from "./map";
+import { configured, PlaidError, plaidFetch } from "./client";
+import { mapAccounts, mapSync } from "./map";
 import type { PlaidAccount, PlaidSyncResponse } from "./map";
 import type {
   BankProvider,
   Connection,
   ProviderAccount,
   ProviderCapabilities,
-  ProviderCardTerms,
   TxnPage,
 } from "../types";
 
 /**
- * What Plaid can actually do, stated honestly.
+ * What this app asks Plaid for: Transactions, in the US, and nothing else.
  *
- * `cardStatements: true` is a ceiling, not a promise about every account:
- * liabilities coverage is US-first with limited Canada, so an individual card
- * may still come back without terms. That case is handled in the mapper, which
- * leaves `datesSource` as "typed" rather than inventing a date.
+ * `cardStatements: false` because card due dates come from Plaid's Liabilities
+ * product, which this account does not ask for. Cards keep the dates the owner
+ * typed. Turning it on again means requesting Liabilities from Plaid first,
+ * then calling /liabilities/get here (`mapLiabilities` in ./map is ready).
  */
 export const PLAID_CAPABILITIES: ProviderCapabilities = {
-  cardStatements: true,
+  cardStatements: false,
   sync: "webhook",
   consentDays: null,
   maxCallsPerDay: null,
-  regions: ["US", "CA"],
+  regions: ["US"],
 };
 
-/** Create a Link token — the handoff that opens Plaid's own bank picker. */
-export async function createLinkToken(userId: string, webhookUrl?: string): Promise<string> {
-  const res = await plaidFetch("/link/token/create", {
+/**
+ * The Link request.
+ *
+ * Plaid refuses the WHOLE request (INVALID_PRODUCT) if any product in any
+ * product list is not enabled for the account in every country named, optional
+ * ones included. So this lists exactly what Production access was asked for.
+ */
+export function linkTokenRequest(userId: string, webhookUrl?: string) {
+  return {
     user: { client_user_id: userId },
     client_name: "Jarvis — Personal Finance",
     // Read-only aggregation. There is no payment-initiation product here, and
     // that is a design line rather than an oversight: this app can tell you a
     // bill is due, it cannot pay it.
     products: ["transactions"],
-    optional_products: ["liabilities"],
-    country_codes: ["US", "CA", "GB"],
+    country_codes: ["US"],
     language: "en",
     ...(webhookUrl ? { webhook: webhookUrl } : {}),
-  });
+  };
+}
+
+/** Create a Link token — the handoff that opens Plaid's own bank picker. */
+export async function createLinkToken(userId: string, webhookUrl?: string): Promise<string> {
+  const res = await plaidFetch("/link/token/create", linkTokenRequest(userId, webhookUrl));
   return String(res.link_token ?? "");
 }
 
@@ -82,20 +91,18 @@ export async function fetchTransactions(conn: Connection): Promise<TxnPage> {
   return mapSync(res as PlaidSyncResponse);
 }
 
+/** Plaid's answers that mean the link is already over. */
+const ALREADY_ENDED = new Set(["ITEM_NOT_FOUND", "INVALID_ACCESS_TOKEN"]);
+
 /**
- * Card terms, where this item has them.
- *
- * An item outside liabilities coverage answers with PRODUCT_NOT_READY or
- * PRODUCTS_NOT_SUPPORTED. That is an ordinary outcome for a UK card, not a
- * failure, so it returns an empty list and the cards keep their typed dates.
+ * End the link at Plaid: the token stops working and the billing for it stops.
+ * An item Plaid no longer knows is a success, so a retry can finish the job.
  */
-export async function fetchCardTerms(conn: Connection): Promise<ProviderCardTerms[]> {
+export async function endConnection(conn: Connection): Promise<void> {
   try {
-    const res = await plaidFetch("/liabilities/get", { access_token: conn.accessToken });
-    return mapLiabilities(res as { liabilities?: { credit?: never } });
+    await plaidFetch("/item/remove", { access_token: conn.accessToken });
   } catch (e) {
-    const code = (e as { code?: string }).code ?? "";
-    if (code === "PRODUCTS_NOT_SUPPORTED" || code === "PRODUCT_NOT_READY") return [];
+    if (e instanceof PlaidError && ALREADY_ENDED.has(e.code)) return;
     throw e;
   }
 }
@@ -107,5 +114,5 @@ export const plaidProvider: BankProvider = {
   configured: () => configured(),
   fetchAccounts,
   fetchTransactions,
-  fetchCardTerms,
+  endConnection,
 };

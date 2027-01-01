@@ -62,7 +62,7 @@ export function SimpleFinPanel({
         <li>· It can read your balances and your transactions. That is all — it cannot move money, pay anything, or change your account.</li>
         <li>· It is used for one job: matching a charge to a bill so the bill can show as paid.</li>
         <li>· No bill closes itself until you say so, bill by bill.</li>
-        <li>· You can disconnect it here at any time.</li>
+        <li>· You can disconnect it in Bills › Your bank at any time, and that deletes what was read.</li>
         <li className="text-amber-300/90">
           · SimpleFIN charges <b>$15 a year</b> for this, paid to them, not to Jarvis. Your banks
           — PNC, Navy Federal and U.S. Bank — are all on their supported list.

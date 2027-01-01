@@ -2,7 +2,9 @@
 
 Route: `/apps/jarvis` · Category: AI · Live
 
-Record reviewed: 2026-12-30 — **gflow video is the first pick for making video.**
+Record reviewed: 2027-01-01 — **A bank can be disconnected, and Plaid is asked for Transactions only.**
+See the Features entry of the same date.
+Before that, 2026-12-30 — **gflow video is the first pick for making video.**
 Same day — **Every chat in every app wears one look, First Light, and answers
 on any page.** See the Features entry of the same date.
 Same day — **The Router shows every job's pick order, and every voice is Phonon first.**
@@ -1582,6 +1584,18 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
   because it was. A *named* annual month (`every June 3rd`) still means next June — that is a real
   instruction rather than a default. Two tests asserted the old behaviour and now assert this one.
 
+- **Disconnect a bank, and ask Plaid for Transactions only (1 Jan 2027)** — three gaps found while
+  getting the new Plaid Production request ready. *Disconnect.* The consent panel had always said
+  "you can disconnect it here at any time" and nothing did. Each bank under **Your bank** now has a
+  **Disconnect** button that asks once, ends the link at Plaid (`/item/remove`, which also stops the
+  billing), and deletes the saved token, accounts, transactions and the alerts about them
+  (`src/lib/finance/providers/disconnect.ts`, `DELETE /api/finance/link?id=`). A bill the bank marked
+  paid stays paid but stops quoting the charge. SimpleFIN has no way to be told, so the message says
+  to remove it there too. *Bank link.* Plaid asked on 8 Dec 2026 for a Transactions-only request, and
+  it refuses a whole Link request that names any product or country the account lacks, so the link now
+  asks for Transactions in the US and nothing else. Card due dates stay typed. *Privacy policy.* It and
+  the Delete your data page now say what is read from a bank, why, who handles it and how to remove it.
+
 - **A bank Jarvis can actually read: SimpleFIN (8 Dec 2026)** — Bills could match charges to bills
   since November, but only against Plaid's *test* bank: the Plaid Production request has sat
   unanswered since 11 Oct 2025, so the Keys page still shows a Sandbox secret only. **SimpleFIN
@@ -2208,6 +2222,14 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
 - **A connection syncs whatever provider it names.** `providerFor` resolves it and an unknown
   provider is *reported*; nothing may go back to testing `provider !== "plaid"`, which made a
   non-Plaid connection look linked and silently never sync.
+- **Disconnecting ends the link at the provider before anything here is deleted.** The stored token is
+  the only way to end a Plaid link, and Plaid bills while it lives. Payments let go of their charge
+  before the charge is deleted, or `finance_bill_payments_evidence` refuses the delete
+  (`src/lib/finance/providers/disconnect.test.ts`).
+- **The Plaid link names only products and countries Production access was granted for.** One extra,
+  optional ones included, and Plaid refuses every connection.
+- **The privacy policy matches the bank code.** Reading something new from a bank, or sending it
+  somewhere new, changes `src/app/legal/PrivacyPolicy.tsx` in the same commit.
 - **The price is stated before the bank is linked, not after.** The SimpleFIN ask names the
   $15/year charge in the consent list.
 - **The SimpleFIN consent panel exists once.** Bills and Profile › Connections both mount
@@ -2432,7 +2454,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 | POST DELETE | `/api/bills/payments` | owner's sign-in |
 | GET POST | `/api/bills/state` | owner's sign-in |
 | GET POST DELETE | `/api/finance/bills` | owner's sign-in |
-| GET POST | `/api/finance/link` | owner's sign-in |
+| GET POST DELETE | `/api/finance/link` | owner's sign-in |
 | GET POST | `/api/finance/state` | owner's sign-in |
 | POST | `/api/finance/sync` | owner's sign-in |
 | GET POST | `/api/finance/webhook/plaid` | owner's sign-in |
@@ -2513,7 +2535,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
   - policy public.finance_accounts · finance_accounts_owner — for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid())
 - Table `finance_alerts` (public.finance_alerts) · RLS on — used in `src/lib/finance/server/store.ts`
   - policy public.finance_alerts · finance_alerts_owner — for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid())
-- Table `finance_bill_payments` (public.finance_bill_payments) · RLS on — used in `src/lib/bills/server/store.ts`
+- Table `finance_bill_payments` (public.finance_bill_payments) · RLS on — used in `src/lib/bills/server/store.ts`, `src/lib/finance/server/store.ts`
   - policy public.finance_bill_payments · finance_bill_payments_owner — for all using (auth.uid() = user_id) with check (auth.uid() = user_id)
 - Table `finance_bills` (public.finance_bills) · RLS on — used in `src/app/api/finance/bills/route.ts`, `src/lib/bills/server/store.ts`, `src/lib/finance/server/store.ts`
   - policy public.finance_bills · finance_bills_owner — for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid())
@@ -2629,6 +2651,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `src/lib/finance/merchant.test.ts`
 - `src/lib/finance/money.test.ts`
 - `src/lib/finance/occurrences.test.ts`
+- `src/lib/finance/providers/disconnect.test.ts`
 - `src/lib/finance/providers/plaid/client.test.ts`
 - `src/lib/finance/providers/plaid/live-sandbox.test.ts`
 - `src/lib/finance/providers/plaid/map.test.ts`

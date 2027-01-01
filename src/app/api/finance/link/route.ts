@@ -1,10 +1,16 @@
 import { NextResponse } from "next/server";
 import { financeContext } from "@/lib/finance/server/context";
-import { listConnections, saveConnection } from "@/lib/finance/server/store";
+import {
+  listConnections,
+  openConnection,
+  saveConnection,
+  supabaseDisconnectStore,
+} from "@/lib/finance/server/store";
 import { configured } from "@/lib/finance/providers/plaid/client";
 import { createLinkToken, exchangePublicToken } from "@/lib/finance/providers/plaid";
 import { claimSetupToken, configured as simplefinConfigured } from "@/lib/finance/providers/simplefin/client";
-import { providerStatuses } from "@/lib/finance/providers/registry";
+import { disconnectBank, disconnectMessage } from "@/lib/finance/providers/disconnect";
+import { providerFor, providerStatuses } from "@/lib/finance/providers/registry";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -131,6 +137,43 @@ export async function POST(req: Request) {
   } catch (e) {
     return NextResponse.json(
       { ok: false, reason: e instanceof Error ? e.message : "The bank provider refused the request." },
+      { status: 502 },
+    );
+  }
+}
+
+/**
+ * Disconnect a bank: `?id=<connection id>`.
+ *
+ * Ends the link at the provider, then deletes the token, the accounts and the
+ * transactions. The order, and why a provider that cannot be reached stops it,
+ * is in providers/disconnect.ts.
+ */
+export async function DELETE(req: Request) {
+  const ctx = await financeContext();
+  if (!ctx.available) {
+    return NextResponse.json({ ok: false, reason: ctx.reason }, { status: 401 });
+  }
+  const id = new URL(req.url).searchParams.get("id") ?? "";
+  try {
+    // Read through RLS, so an id that is not this person's is simply not found.
+    const connection = (await listConnections(ctx)).find((c) => c.id === id);
+    if (!connection) {
+      return NextResponse.json({ ok: false, reason: "That bank is not connected." }, { status: 404 });
+    }
+    const provider = providerFor(connection.provider);
+    // Without the provider's keys, or with a token that no longer decrypts,
+    // there is nobody to ask; what is stored here is deleted all the same.
+    const conn = provider?.configured().ok ? await openConnection(ctx, id).catch(() => null) : null;
+    const side = await disconnectBank(provider, conn, id, supabaseDisconnectStore(ctx));
+    return NextResponse.json({
+      ok: true,
+      message: disconnectMessage(connection.provider, connection.institutionName, side),
+    });
+  } catch (e) {
+    const why = e instanceof Error ? e.message : "The bank provider refused the request.";
+    return NextResponse.json(
+      { ok: false, reason: `Not disconnected yet. Press Disconnect again in a minute to finish it. (${why})` },
       { status: 502 },
     );
   }
