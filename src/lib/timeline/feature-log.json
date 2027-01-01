@@ -1,5 +1,23 @@
 [
  {
+  "id": "ddefa05:jarvis",
+  "date": "2027-01-01",
+  "slug": "jarvis",
+  "title": "Disconnect a bank, and ask Plaid for Transactions only",
+  "detail": "Each bank under Your bank has a Disconnect button that ends the link at Plaid and deletes the saved access, accounts and transactions. Plaid is asked for Transactions in the US and nothing else. The privacy policy and the Delete your data page now cover bank data.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ddefa05:projects-timeline",
+  "date": "2027-01-01",
+  "slug": "projects-timeline",
+  "title": "Disconnect a bank, and ask Plaid for Transactions only",
+  "detail": "Each bank under Your bank has a Disconnect button that ends the link at Plaid and deletes the saved access, accounts and transactions. Plaid is asked for Transactions in the US and nothing else. The privacy policy and the Delete your data page now cover bank data.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "285e55e:dtf-studio",
   "date": "2026-12-31",
   "slug": "dtf-studio",
